@@ -1,0 +1,987 @@
+"use client";
+import { useTranslations } from "next-intl";
+
+import { safe } from "@orpc/client";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import {
+  DownloadIcon,
+  ListChecksIcon,
+  PlusIcon,
+  Settings2Icon,
+  TagIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Avatar,
+  AvatarFallback,
+  Badge,
+  Button,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Field,
+  FieldError,
+  FieldLabel,
+} from "@systemcraft/design-system/components";
+import { Checkbox } from "@systemcraft/design-system/ui/checkbox";
+import { Input } from "@systemcraft/design-system/ui/input";
+import { ScrollArea } from "@systemcraft/design-system/ui/scroll-area";
+import {
+  CRM_CONTACT_TYPES,
+  type CrmContact,
+  type CrmTag,
+} from "@systemcraft/shared";
+import { client, orpc } from "@/lib/orpc/client";
+import { crmContactFieldDescriptors } from "@/lib/crm/contact-filter";
+import { crmContactRoute, routes } from "@/lib/routes";
+import { crmErrorMessage } from "./crm-errors";
+import { ContactDrawer } from "./contact-drawer";
+import {
+  BulkBar,
+  ColumnsManager,
+  CrmTable,
+  FilterDrawer,
+  SortPopover,
+  TablePagination,
+  TableToolbar,
+  type TableColumn,
+  type TableFilterDescriptor,
+  type TableFilters,
+  type TableSort,
+} from "./table-kit";
+import {
+  CONTACTS_EXPORT_MAX_ROWS,
+  CONTACT_CORE_COLUMNS,
+  contactCellText,
+  customColumnId,
+  exportContactsCsv,
+} from "./smart-lists/export-contacts";
+import {
+  SmartListTabs,
+  type SaveViewDraft,
+} from "./smart-lists/smart-list-tabs";
+import {
+  toContractFilters,
+  toKitFilters,
+  useContactView,
+} from "./smart-lists/use-contact-view";
+
+/** Tag actions touch contacts one by one, so v1 caps them. */
+const BULK_TAG_LIMIT = 50;
+/** "Select all" fetches up to this many matching contacts. */
+const SELECT_ALL_LIMIT = 500;
+const SEARCH_DEBOUNCE_MS = 300;
+const SELECT_ALL_PAGE_SIZE = 100;
+
+// Route constants for the landed duplicates and imports pages; the Lead will
+// add proper entries to `lib/routes.ts`.
+const crmDuplicatesRoute = routes.crmDuplicates;
+const crmImportsRoute = routes.crmImports;
+
+const COLUMN_WIDTHS: Readonly<Record<string, string>> = {
+  name: "w-56",
+  phone: "w-40",
+  email: "w-52",
+  companyName: "w-40",
+  type: "w-24",
+  timeZone: "w-44",
+  source: "w-32",
+  dateOfBirth: "w-32",
+  createdAt: "w-28",
+};
+
+type BulkResult = { applied: number; skipped: number; failed: number };
+
+/**
+ * The workspace's CRM contacts: a smart-list-aware table with filters, sort,
+ * column choices, saved views, bulk tag and delete actions, and CSV export.
+ */
+export function ContactsTab({ initialListId }: { initialListId?: string }) {
+  const t = useTranslations("crm");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: listsData } = useSuspenseQuery(
+    orpc.crm.listSmartLists.queryOptions(),
+  );
+  const { data: customFieldsData } = useSuspenseQuery(
+    orpc.crm.listCustomFields.queryOptions(),
+  );
+  const { data: tagsData } = useSuspenseQuery(orpc.crm.listTags.queryOptions());
+  const customFields = customFieldsData.customFields;
+  const tags = tagsData.tags;
+
+  const view = useContactView(listsData.smartLists, initialListId);
+
+  // The list uses `useQuery` rather than `useSuspenseQuery`: the suspense
+  // variant can't keep the previous rows visible while a new filter/sort/page
+  // fetch is in flight (it omits `placeholderData`), so every view change
+  // would suspend the whole tab.
+  const { data, isFetching, isPlaceholderData } = useQuery({
+    ...orpc.crm.listContacts.queryOptions({ input: view.queryInput }),
+    placeholderData: keepPreviousData,
+  });
+  const contacts = useMemo(() => data?.contacts ?? [], [data]);
+  const total = data?.total ?? 0;
+  const pageCount = data?.pageCount ?? 1;
+
+  // Everything bulk actions need about the selected rows: the rows the table
+  // fetched, kept by id so off-page selections still resolve.
+  const [allFetched, setAllFetched] = useState<CrmContact[]>([]);
+  const records = useMemo(() => {
+    const byId = new Map<string, CrmContact>();
+    for (const contact of allFetched) byId.set(contact.id, contact);
+    for (const contact of contacts) byId.set(contact.id, contact);
+    return byId;
+  }, [allFetched, contacts]);
+
+  const [searchInput, setSearchInput] = useState(view.search);
+  const committedSearch = useRef(view.search);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    // Sync the input when the view's search changes for a reason other than
+    // this input's own debounce (applying a smart list clears it).
+    if (view.search !== committedSearch.current) {
+      committedSearch.current = view.search;
+      setSearchInput(view.search);
+    }
+  }, [view.search]);
+  useEffect(
+    () => () => {
+      if (searchTimer.current) clearTimeout(searchTimer.current);
+    },
+    [],
+  );
+
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const [bulkDialog, setBulkDialog] = useState<
+    "addTags" | "removeTags" | "delete" | null
+  >(null);
+  const [exporting, setExporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [adding, setAdding] = useState(false);
+
+  // -- Columns ----------------------------------------------------------------
+
+  const allColumns = useMemo<TableColumn<CrmContact>[]>(
+    () => [
+      ...CONTACT_CORE_COLUMNS.map((meta) => ({
+        id: meta.id,
+        label: meta.label,
+        kind: meta.kind,
+        group: meta.group,
+        width: COLUMN_WIDTHS[meta.id],
+        cell: (contact: CrmContact) => renderCell(meta.id, contact),
+      })),
+      ...customFields.map((field) => ({
+        id: customColumnId(field.id),
+        label: field.name,
+        kind: field.type,
+        group: t("customFields"),
+        width: "w-40",
+        cell: (contact: CrmContact) =>
+          renderCell(customColumnId(field.id), contact),
+      })),
+    ],
+    [customFields, t],
+  );
+
+  const visibleColumns = useMemo(() => {
+    const visible = new Set(view.visibleColumnIds);
+    return allColumns.filter((column) => visible.has(column.id));
+  }, [allColumns, view.visibleColumnIds]);
+
+  // -- Filter and sort descriptors --------------------------------------------
+
+  const fieldDescriptors = useMemo<TableFilterDescriptor[]>(() => {
+    const typeOptions = CRM_CONTACT_TYPES.map((type) => ({
+      value: type,
+      label: capitalize(type),
+    }));
+    const tagOptions = tags.map((tag) => ({
+      value: tag.name,
+      label: tag.name,
+    }));
+    const customById = new Map(customFields.map((field) => [field.id, field]));
+    return crmContactFieldDescriptors(customFields).map((descriptor) => ({
+      field: descriptor.id,
+      label: descriptor.label,
+      kind: descriptor.kind === "tag" ? "tags" : descriptor.kind,
+      group:
+        descriptor.group === t("system") ? t("activity") : descriptor.group,
+      options:
+        descriptor.id === "type"
+          ? typeOptions
+          : descriptor.id === "tags"
+            ? tagOptions
+            : descriptor.id.startsWith("custom:")
+              ? customById
+                  .get(descriptor.id.slice("custom:".length))
+                  ?.options?.map((option) => ({
+                    value: option,
+                    label: option,
+                  }))
+              : undefined,
+    }));
+  }, [customFields, tags, t]);
+
+  // -- Smart list saving --------------------------------------------------------
+
+  const captureDraft = (): SaveViewDraft => {
+    const conditions = view.filters.groups.reduce(
+      (count, group) => count + group.conditions.length,
+      0,
+    );
+    const sortLabel = view.sort
+      ? (fieldDescriptors.find(
+          (descriptor) => descriptor.field === view.sort?.field,
+        )?.label ?? view.sort.field)
+      : null;
+    return {
+      filters: view.filters,
+      sort: view.sort,
+      columns: [...view.visibleColumnIds],
+      summary: `Filters ${conditions} applied · ${
+        sortLabel ? t("sortBy", { label: sortLabel }) : t("noSort")
+      } · Fields ${view.visibleColumnIds.length} selected`,
+    };
+  };
+
+  const saveActiveView = async () => {
+    const activeList = view.activeList;
+    if (!activeList) {
+      setSaveOpen(true);
+      return;
+    }
+    setNotice(null);
+    const [error] = await safe(
+      client.crm.updateSmartList({
+        id: activeList.id,
+        name: activeList.name,
+        filters: view.filters,
+        sort: view.sort,
+        columns: [...view.visibleColumnIds],
+      }),
+    );
+    if (error) {
+      setNotice(crmErrorMessage(error, t("theSmartListCouldnTBeSaved")));
+      return;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: orpc.crm.listSmartLists.key(),
+    });
+  };
+
+  // -- Export -------------------------------------------------------------------
+
+  const exportView = async () => {
+    setExporting(true);
+    setNotice(null);
+    try {
+      const result = await exportContactsCsv({
+        search: view.search.trim() === "" ? undefined : view.search,
+        filters: view.filters,
+        sort: view.sort ?? undefined,
+        columns: view.visibleColumnIds,
+        customFields,
+        filename: `${
+          view.activeList ? filenameSlug(view.activeList.name) : "contacts"
+        }.csv`,
+      });
+      if (result.capped) {
+        setNotice(
+          t("theExportStoppedAtTheFirstContactsOfThisView", {
+            limit: CONTACTS_EXPORT_MAX_ROWS,
+          }),
+        );
+      }
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // -- Selection and bulk actions ------------------------------------------------
+
+  const selectAll = async () => {
+    setNotice(null);
+    const ids: string[] = [];
+    const fetched = new Map<string, CrmContact>();
+    for (
+      let page = 1;
+      page <= SELECT_ALL_LIMIT / SELECT_ALL_PAGE_SIZE;
+      page += 1
+    ) {
+      const list = await client.crm.listContacts({
+        filters: view.filters,
+        ...(view.search.trim() === "" ? {} : { search: view.search }),
+        ...(view.sort ? { sort: view.sort } : {}),
+        page,
+        pageSize: SELECT_ALL_PAGE_SIZE,
+      });
+      ids.push(...list.contacts.map((contact) => contact.id));
+      for (const contact of list.contacts) {
+        fetched.set(contact.id, contact);
+      }
+      if (list.total <= page * SELECT_ALL_PAGE_SIZE) break;
+    }
+    setAllFetched((current) => {
+      const byId = new Map(current.map((contact) => [contact.id, contact]));
+      for (const [id, contact] of fetched) byId.set(id, contact);
+      return [...byId.values()];
+    });
+    view.setSelectedIds(ids.slice(0, SELECT_ALL_LIMIT));
+    if (ids.length >= SELECT_ALL_LIMIT) {
+      setNotice(
+        t("selectAllIsCappedAtTheFirstContactsOfThisView", {
+          limit: SELECT_ALL_LIMIT,
+        }),
+      );
+    }
+  };
+
+  const afterBulkChange = () => {
+    view.setSelectedIds([]);
+    void queryClient.invalidateQueries({
+      queryKey: orpc.crm.listContacts.key(),
+    });
+  };
+
+  const onTagApplied = (result: BulkResult) => {
+    afterBulkChange();
+    if (result.skipped > 0 || result.failed > 0) {
+      const parts: string[] = [];
+      if (result.skipped > 0)
+        parts.push(t("skipped", { count: result.skipped }));
+      if (result.failed > 0)
+        parts.push(t("failedTmpl2", { count: result.failed }));
+      setNotice(
+        t("tagsChangedOnContacts", {
+          count: result.applied,
+          details: parts.join(", "),
+        }),
+      );
+    }
+  };
+
+  const toolbarActions = [
+    {
+      label: t("addContact"),
+      icon: <PlusIcon data-icon="inline-start" aria-hidden />,
+      variant: "default" as const,
+      onSelect: () => {
+        setAdding(true);
+      },
+    },
+    {
+      label: t("import"),
+      icon: <DownloadIcon aria-hidden />,
+      onSelect: () => router.push(crmImportsRoute),
+    },
+  ];
+
+  const kebabItems = [
+    {
+      label: exporting ? "Exporting…" : t("exportCsv"),
+      icon: <DownloadIcon aria-hidden />,
+      disabled: exporting,
+      onSelect: () => void exportView(),
+    },
+    {
+      label: t("manageDuplicates"),
+      onSelect: () => router.push(crmDuplicatesRoute),
+    },
+    {
+      label: t("manageSmartLists"),
+      icon: <Settings2Icon aria-hidden />,
+      onSelect: () => router.push(routes.crmSmartLists),
+    },
+  ];
+
+  const bulkActions = [
+    {
+      label: t("exportCsv"),
+      icon: <DownloadIcon aria-hidden />,
+      disabled: exporting,
+      onSelect: () => void exportView(),
+    },
+    {
+      label: t("addTags"),
+      icon: <TagIcon aria-hidden />,
+      disabled: view.selectedIds.length > BULK_TAG_LIMIT,
+      onSelect: () => setBulkDialog("addTags"),
+    },
+    {
+      label: t("removeTags"),
+      icon: <TagIcon aria-hidden />,
+      disabled: view.selectedIds.length > BULK_TAG_LIMIT,
+      onSelect: () => setBulkDialog("removeTags"),
+    },
+    {
+      label: t("delete"),
+      icon: <Trash2Icon aria-hidden />,
+      variant: "destructive" as const,
+      onSelect: () => setBulkDialog("delete"),
+    },
+  ];
+
+  const unsavedBadge = view.dirty ? (
+    <span className="flex items-center gap-1">
+      <Badge variant="secondary">{t("unsavedChanges")}</Badge>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="h-7 px-2 text-muted-foreground"
+        onClick={() => void saveActiveView()}
+      >
+        {t("save")}
+      </Button>
+    </span>
+  ) : null;
+
+  return (
+    <section aria-label={t("contacts")} className="flex flex-col gap-3">
+      <TableToolbar
+        view={
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <SmartListTabs
+              activeId={view.activeListId}
+              onSelect={view.applyList}
+              saveOpen={saveOpen}
+              onSaveOpenChange={setSaveOpen}
+              captureDraft={captureDraft}
+            />
+            {unsavedBadge}
+          </span>
+        }
+        activeFilterCount={view.filters.groups.reduce(
+          (count, group) => count + group.conditions.length,
+          0,
+        )}
+        onOpenFilters={() => setFiltersOpen(true)}
+        sortTrigger={
+          <SortPopover
+            open={sortOpen}
+            onOpenChange={setSortOpen}
+            sort={view.sort}
+            onApply={(sort: TableSort) => {
+              view.setSort(sort);
+              view.setPage(1);
+            }}
+            fieldDescriptors={fieldDescriptors}
+          />
+        }
+        countLabel={t("contactTmpl", { total: total })}
+        searchValue={searchInput}
+        onSearchChange={(value) => {
+          setSearchInput(value);
+          if (searchTimer.current) clearTimeout(searchTimer.current);
+          searchTimer.current = setTimeout(() => {
+            committedSearch.current = value;
+            view.setSearch(value);
+          }, SEARCH_DEBOUNCE_MS);
+        }}
+        searchPlaceholder={t("searchContacts")}
+        actions={toolbarActions}
+        menuItems={kebabItems}
+      />
+      {notice !== null && (
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      )}
+      <CrmTable
+        rows={contacts}
+        columns={visibleColumns}
+        getRowId={(contact) => contact.id}
+        selectedIds={view.selectedIds}
+        onSelectedIdsChange={view.setSelectedIds}
+        sort={view.sort}
+        onSortChange={(sort) => {
+          view.setSort(sort);
+          view.setPage(1);
+        }}
+        onRowClick={(contact) => router.push(crmContactRoute(contact.id))}
+        loading={isPlaceholderData && isFetching}
+        footer={
+          <TablePagination
+            page={view.page}
+            pageCount={pageCount}
+            onPageChange={view.setPage}
+            pageSize={view.pageSize}
+            onPageSizeChange={(pageSize) => {
+              view.setPageSize(pageSize);
+              view.setPage(1);
+            }}
+          />
+        }
+      />
+      <BulkBar
+        selectedIds={view.selectedIds}
+        totalCount={total}
+        onSelectAll={() => void selectAll()}
+        onClearSelection={() => view.setSelectedIds([])}
+        actions={bulkActions}
+      />
+      <FilterDrawer
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        filters={toKitFilters(view.filters)}
+        onApply={(filters: TableFilters) => {
+          view.setFilters(toContractFilters(filters));
+          view.setPage(1);
+        }}
+        fieldDescriptors={fieldDescriptors}
+      />
+      <ColumnsManager
+        open={columnsOpen}
+        onOpenChange={setColumnsOpen}
+        allColumns={allColumns.map((column) => ({
+          id: column.id,
+          label: column.label,
+          group: column.group,
+        }))}
+        visibleIds={view.visibleColumnIds}
+        onApply={view.setVisibleColumnIds}
+        addCustomField={
+          <Button
+            variant="link"
+            size="sm"
+            className="self-start px-2"
+            onClick={() => router.push(routes.crmCustomFields)}
+          >
+            <ListChecksIcon aria-hidden />
+
+            {t("manageCustomFields")}
+          </Button>
+        }
+      />
+      <TagBulkDialog
+        mode={bulkDialog === "removeTags" ? "remove" : "add"}
+        open={bulkDialog === "addTags" || bulkDialog === "removeTags"}
+        onOpenChange={(open) => {
+          if (!open) setBulkDialog(null);
+        }}
+        selectedIds={view.selectedIds}
+        records={records}
+        tags={tags}
+        onApplied={onTagApplied}
+      />
+      <DeleteContactsDialog
+        open={bulkDialog === "delete"}
+        selectedIds={view.selectedIds}
+        onOpenChange={(open) => {
+          if (!open) setBulkDialog(null);
+        }}
+        onDeleted={afterBulkChange}
+      />
+      <ContactDrawer open={adding} onOpenChange={setAdding} />
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Cells
+
+const DASH = <span className="text-muted-foreground">—</span>;
+
+function renderCell(columnId: string, contact: CrmContact) {
+  if (columnId === "name") {
+    return (
+      <span className="flex items-center gap-2">
+        <Avatar size="sm">
+          <AvatarFallback className="text-foreground">
+            {initialsOf(contact.name)}
+          </AvatarFallback>
+        </Avatar>
+        <span className="truncate font-medium">{contact.name}</span>
+      </span>
+    );
+  }
+  if (columnId === "tags") {
+    if (contact.tags.length === 0) return DASH;
+    return (
+      <span className="flex flex-wrap gap-1">
+        {contact.tags.map((tag) => (
+          <TagChip key={tag.id} tag={tag} />
+        ))}
+      </span>
+    );
+  }
+  const text = contactCellText(contact, columnId);
+  if (text === "") return DASH;
+  return <span className="block truncate">{text}</span>;
+}
+
+function TagChip({ tag }: { tag: CrmTag }) {
+  const hex = /^#[0-9a-fA-F]{3,8}$/.test(tag.color ?? "");
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs whitespace-nowrap">
+      {hex && (
+        <span
+          aria-hidden="true"
+          className="size-2 rounded-full"
+          style={{ backgroundColor: tag.color ?? undefined }}
+        />
+      )}
+      {tag.name}
+    </span>
+  );
+}
+
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return `${parts[0]?.charAt(0) ?? ""}${
+    parts[1]?.charAt(0) ?? ""
+  }`.toUpperCase();
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function filenameSlug(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug === "" ? "smart-list" : slug;
+}
+
+// ---------------------------------------------------------------------------
+// Tag bulk dialog
+
+type TagBulkDialogProps = {
+  mode: "add" | "remove";
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  selectedIds: readonly string[];
+  records: ReadonlyMap<string, CrmContact>;
+  tags: readonly CrmTag[];
+  onApplied: (result: BulkResult) => void;
+};
+
+/**
+ * Adds or removes tags on the selection, contact by contact: each contact
+ * keeps its other tags, because `setContactTags` replaces the whole set.
+ * Selected contacts whose current tags aren't loaded are skipped, since a
+ * blind replace would erase their tags.
+ */
+function TagBulkDialog({
+  mode,
+  open,
+  onOpenChange,
+  selectedIds,
+  records,
+  tags,
+  onApplied,
+}: TagBulkDialogProps) {
+  const t = useTranslations("crm");
+  const queryClient = useQueryClient();
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const [newTagName, setNewTagName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const pending = useRef<Promise<unknown>>(Promise.resolve());
+
+  // Resetting on close keeps every open starting from a clean draft; the
+  // dialog's own close event is the only way it unmounts its state.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setChosen(new Set());
+      setNewTagName("");
+      setError(null);
+    }
+    onOpenChange(next);
+  };
+
+  const known = selectedIds
+    .map((id) => records.get(id))
+    .filter((contact): contact is CrmContact => contact !== undefined);
+  const skipped = selectedIds.length - known.length;
+
+  const removableTags = useMemo(() => {
+    if (mode !== "remove") return tags;
+    const present = new Set<string>();
+    for (const contact of known) {
+      for (const tag of contact.tags) present.add(tag.id);
+    }
+    return tags.filter((tag) => present.has(tag.id));
+  }, [mode, tags, known]);
+
+  const apply = async () => {
+    setWorking(true);
+    setError(null);
+    const previous = pending.current.catch(() => undefined);
+    const request = previous.then(async () => {
+      let createdTag: CrmTag | undefined;
+      const name = newTagName.trim();
+      if (mode === "add" && name !== "") {
+        const existing = tags.find(
+          (tag) => tag.name.trim().toLowerCase() === name.toLowerCase(),
+        );
+        if (existing) {
+          createdTag = existing;
+        } else {
+          const [tagError, tag] = await safe(
+            client.crm.createTag({ name, color: null }),
+          );
+          if (!tag) {
+            return {
+              ok: false as const,
+              message: crmErrorMessage(
+                tagError,
+                t("theTagCouldnTBeCreatedTryAgain"),
+              ),
+            };
+          }
+          createdTag = tag;
+        }
+      }
+      const chosenIds = [...chosen];
+      let applied = 0;
+      let failed = 0;
+      for (const contact of known) {
+        const current = contact.tags.map((tag) => tag.id);
+        const next =
+          mode === "add"
+            ? [
+                ...new Set([
+                  ...current,
+                  ...chosenIds,
+                  ...(createdTag ? [createdTag.id] : []),
+                ]),
+              ]
+            : current.filter(
+                (id) =>
+                  !chosenIds.includes(id) &&
+                  (createdTag === undefined || id !== createdTag.id),
+              );
+        if (sameIds(current, next)) continue;
+        const [saveError] = await safe(
+          client.crm.setContactTags({ id: contact.id, tagIds: next }),
+        );
+        if (saveError) failed += 1;
+        else applied += 1;
+      }
+      return { ok: true as const, applied, failed, skipped };
+    });
+    pending.current = request;
+    try {
+      const result = await request;
+      if (!result.ok) {
+        setError(result.message);
+        return;
+      }
+      if (mode === "add") {
+        // A new tag may have been created in the loop above; refetch cheaply.
+        void queryClient.invalidateQueries({
+          queryKey: orpc.crm.listTags.key(),
+        });
+      }
+      onApplied({
+        applied: result.applied,
+        skipped: result.skipped,
+        failed: result.failed,
+      });
+      handleOpenChange(false);
+    } finally {
+      if (pending.current === request) pending.current = Promise.resolve();
+      setWorking(false);
+    }
+  };
+
+  const canApply =
+    chosen.size > 0 || (mode === "add" && newTagName.trim() !== "");
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>
+            {mode === "add" ? t("addTags") : t("removeTags")}
+          </DialogTitle>
+          <DialogDescription>
+            {mode === "add"
+              ? t("everySelectedContactKeepsItsOtherTags")
+              : "Only the chosen tags are removed; the rest stay."}
+          </DialogDescription>
+        </DialogHeader>
+        <ScrollArea className="max-h-56">
+          <ul className="flex flex-col gap-1">
+            {removableTags.map((tag) => (
+              <li key={tag.id}>
+                <label
+                  htmlFor={`bulk-tag-${tag.id}`}
+                  className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/50"
+                >
+                  <Checkbox
+                    id={`bulk-tag-${tag.id}`}
+                    checked={chosen.has(tag.id)}
+                    onCheckedChange={(checked) => {
+                      const next = new Set(chosen);
+                      if (checked === true) next.add(tag.id);
+                      else next.delete(tag.id);
+                      setChosen(next);
+                    }}
+                  />
+                  <span className="truncate text-sm">{tag.name}</span>
+                </label>
+              </li>
+            ))}
+            {removableTags.length === 0 && (
+              <li className="px-2 py-1 text-sm text-muted-foreground">
+                {mode === "remove"
+                  ? t("noneOfTheSelectedContactsHasTags")
+                  : t("noTagsYet")}
+              </li>
+            )}
+          </ul>
+        </ScrollArea>
+        {mode === "add" && (
+          <Field>
+            <FieldLabel htmlFor="bulk-tag-new">
+              {t("orCreateANewTag")}
+            </FieldLabel>
+            <Input
+              id="bulk-tag-new"
+              value={newTagName}
+              onChange={(event) => setNewTagName(event.target.value)}
+              placeholder="Newsletter"
+            />
+          </Field>
+        )}
+        {skipped > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {skipped} of the selected contacts aren&apos;t loaded and will be
+            skipped.
+          </p>
+        )}
+        {error !== null && <FieldError>{error}</FieldError>}
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>
+            {t("cancel")}
+          </DialogClose>
+          <Button disabled={working || !canApply} onClick={() => void apply()}>
+            {working ? "Applying…" : mode === "add" ? t("add") : t("remove")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const bSet = new Set(b);
+  return a.every((id) => bSet.has(id));
+}
+
+// ---------------------------------------------------------------------------
+// Delete dialog
+
+function DeleteContactsDialog({
+  open,
+  selectedIds,
+  onOpenChange,
+  onDeleted,
+}: {
+  open: boolean;
+  selectedIds: readonly string[];
+  onOpenChange: (open: boolean) => void;
+  onDeleted: () => void;
+}) {
+  const t = useTranslations("crm");
+  const queryClient = useQueryClient();
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pending = useRef<Promise<unknown>>(Promise.resolve());
+
+  const handleOpenChange = (next: boolean) => {
+    if (!next) setError(null);
+    onOpenChange(next);
+  };
+
+  const remove = async () => {
+    setWorking(true);
+    setError(null);
+    const ids = [...selectedIds];
+    const previous = pending.current.catch(() => undefined);
+    const request = previous.then(async () => {
+      let deleted = 0;
+      let failed = 0;
+      for (const id of ids) {
+        const [deleteError] = await safe(client.crm.deleteContact({ id }));
+        if (deleteError) failed += 1;
+        else deleted += 1;
+      }
+      return { deleted, failed };
+    });
+    pending.current = request;
+    try {
+      const result = await request;
+      void queryClient.invalidateQueries({
+        queryKey: orpc.crm.listContacts.key(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: orpc.crm.listOpportunities.key(),
+      });
+      if (result.failed > 0) {
+        setError(
+          t("deletedCouldnTBeDeleted", {
+            deleted: result.deleted,
+            failed: result.failed,
+          }),
+        );
+        return;
+      }
+      onDeleted();
+      handleOpenChange(false);
+    } finally {
+      if (pending.current === request) pending.current = Promise.resolve();
+      setWorking(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>
+            {t("delete")} {selectedIds.length} contact
+            {selectedIds.length === 1 ? "" : "s"}?
+          </DialogTitle>
+          <DialogDescription>
+            {t("thisPermanentlyRemovesTheSelectedContacts")}
+          </DialogDescription>
+        </DialogHeader>
+        {error !== null && <FieldError>{error}</FieldError>}
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>
+            {t("cancel")}
+          </DialogClose>
+          <Button
+            variant="destructive"
+            disabled={working}
+            onClick={() => void remove()}
+          >
+            {working ? "Deleting…" : t("delete")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

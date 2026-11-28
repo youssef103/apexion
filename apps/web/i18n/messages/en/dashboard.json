@@ -1,0 +1,20 @@
+{
+  "dashboard": {
+    "home": "Dashboard",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "notifications": {
+      "turnOn": "Turn on notifications",
+      "on": "Notifications on",
+      "blocked": "Notifications blocked",
+      "onHint": "You get a browser notification when a visitor writes to a conversation that needs you. Click to turn them off.",
+      "blockedHint": "Your browser blocks notifications for this site. Allow them in the site settings to turn them on."
+    },
+    "settings": "Settings",
+    "tenantBanner": {
+      "message": "{actor} is acting in {tenant}{from}. Changes are recorded in the audit log.",
+      "from": " from {agency}",
+      "unknown": "a tenant"
+    }
+  }
+}

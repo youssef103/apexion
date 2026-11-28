@@ -1,0 +1,179 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
+import { MARKETING_AREAS, SITE_AREAS } from "@systemcraft/shared";
+import { localizedHref } from "@/i18n/links";
+import { usePathname } from "@/i18n/navigation";
+import { useLocale } from "next-intl";
+import { orpc } from "@/lib/orpc/client";
+import { routes } from "@/lib/routes";
+
+type Crumb = { label: string; href?: string };
+
+function cachedName(
+  queryClient: ReturnType<typeof useQueryClient>,
+  queryKey: readonly unknown[],
+  fallback: string,
+): string {
+  const data = queryClient.getQueryData<{ name?: string }>(queryKey as never);
+  return data?.name || fallback;
+}
+
+function trailFor(
+  pathname: string,
+  queryClient: ReturnType<typeof useQueryClient>,
+): Crumb[] {
+  const home: Crumb = { label: "Home", href: routes.dashboard };
+
+  // Sites area
+  if (pathname === routes.sites) return [home, { label: "Sites" }];
+  if (pathname.startsWith(`${routes.sites}/`)) {
+    const segments = pathname.slice(routes.sites.length + 1).split("/");
+    const area = SITE_AREAS.find((candidate) => candidate.slug === segments[0]);
+    const areaLabel = area?.label ?? segments[0] ?? "Sites";
+    const trail: Crumb[] = [
+      home,
+      { label: "Sites", href: routes.sites },
+      { label: areaLabel },
+    ];
+    if (segments[1]) {
+      trail[2] = { label: areaLabel, href: `${routes.sites}/${segments[0]}` };
+      trail.push({
+        label: cachedName(
+          queryClient,
+          orpc.sites.get.queryKey({ input: { id: segments[1] } }),
+          "Detail",
+        ),
+      });
+    }
+    return trail;
+  }
+
+  // Marketing area
+  if (pathname === routes.marketing) {
+    return [home, { label: "Marketing" }];
+  }
+  if (pathname.startsWith(`${routes.marketing}/`)) {
+    const slug = pathname.slice(routes.marketing.length + 1).split("/")[0];
+    const area = MARKETING_AREAS.find((candidate) => candidate.slug === slug);
+    return [
+      home,
+      { label: "Marketing", href: routes.marketing },
+      { label: area?.label ?? slug ?? "Marketing" },
+    ];
+  }
+
+  // Workflows area
+  if (pathname === routes.workflows) {
+    return [home, { label: "Automation" }, { label: "Workflows list" }];
+  }
+  if (pathname.startsWith(`${routes.workflows}/`)) {
+    const tail = pathname.slice(routes.workflows.length + 1);
+    const automation: Crumb = { label: "Automation", href: routes.workflows };
+    if (tail === "overview") return [home, automation, { label: "Overview" }];
+    if (tail === "settings")
+      return [home, automation, { label: "Global Workflow Settings" }];
+    const id = tail.split("/")[0];
+    if (id) {
+      return [
+        home,
+        automation,
+        { label: "Workflows list", href: routes.workflows },
+        {
+          label: cachedName(
+            queryClient,
+            orpc.workflows.get.queryKey({ input: { id } }),
+            "Workflow builder",
+          ),
+        },
+      ];
+    }
+  }
+
+  // Agency governance area
+  if (pathname === routes.agency) return [home, { label: "Agency" }];
+  if (pathname.startsWith(`${routes.agency}/`)) {
+    const tail = pathname.slice(routes.agency.length + 1);
+    const agency: Crumb = { label: "Agency", href: routes.agency };
+    if (tail.startsWith("settings/")) {
+      return [home, agency, { label: "Settings" }];
+    }
+    if (tail === "permissions") {
+      return [home, agency, { label: "Roles and permissions" }];
+    }
+    return [home, agency];
+  }
+
+  // Existing single-level pages, presented as a trail starting at Home.
+  const single: Record<string, string> = {
+    [routes.inbox]: "Inbox",
+    [routes.channels]: "Channels",
+    [routes.knowledge]: "Knowledge base",
+    [routes.appointments]: "Appointments",
+    [routes.crmPipeline]: "Pipeline",
+    [routes.crm]: "Contacts",
+    [routes.crmSmartLists]: "Smart lists",
+    [routes.crmBulk]: "Bulk actions",
+    [routes.crmCustomFields]: "Custom fields",
+    [routes.crmTasks]: "Tasks",
+    [routes.crmAuditLogs]: "Audit logs",
+    [routes.crmCompanies]: "Companies",
+    [routes.features]: "Features",
+  };
+  for (const [prefix, label] of Object.entries(single)) {
+    if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
+      return [home, { label }];
+    }
+  }
+  return [home];
+}
+
+export function PageTitle() {
+  const pathname = usePathname();
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const crumbs = trailFor(pathname, queryClient);
+
+  return (
+    <nav
+      aria-label="Breadcrumb"
+      className="flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-[-0.01em]"
+    >
+      {crumbs.map((crumb, index) => {
+        const last = index === crumbs.length - 1;
+        return (
+          <span
+            key={`${crumb.label}-${index}`}
+            className="flex min-w-0 items-center gap-1.5"
+          >
+            {index > 0 ? (
+              <span aria-hidden className="text-muted-foreground/60">
+                /
+              </span>
+            ) : null}
+            {crumb.href && !last ? (
+              <Link
+                href={localizedHref(crumb.href, locale)}
+                className="truncate text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {crumb.label}
+              </Link>
+            ) : (
+              <span
+                className={
+                  last
+                    ? "truncate text-foreground"
+                    : "truncate text-muted-foreground"
+                }
+                aria-current={last ? "page" : undefined}
+              >
+                {crumb.label}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </nav>
+  );
+}

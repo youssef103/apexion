@@ -1,0 +1,253 @@
+"use client";
+import { useTranslations } from "next-intl";
+
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { InboxIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  Badge,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@systemcraft/design-system/components";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@systemcraft/design-system/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@systemcraft/design-system/ui/table";
+import {
+  CRM_IMPORT_STATUSES,
+  type CrmImportMode,
+  type CrmImportObject,
+  type CrmImportRun,
+  type CrmImportStatus,
+} from "@systemcraft/shared";
+import { orpc } from "@/lib/orpc/client";
+
+/** Fixed locale and zone so server and client render the same string. */
+const dateTimeFormat = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "UTC",
+});
+
+function formatDateTime(iso: string): string {
+  return dateTimeFormat.format(new Date(iso));
+}
+
+const DATE_RANGES = ["all", "today", "last7", "last30"] as const;
+type DateRange = (typeof DATE_RANGES)[number];
+
+const DATE_RANGE_LABELS = (
+  t: (key: string) => string,
+): Record<DateRange, string> => ({
+  all: t("allTime"),
+  today: t("today"),
+  last7: t("last7Days"),
+  last30: t("last30Days"),
+});
+
+const STATUS_LABELS = (
+  t: (key: string) => string,
+): Record<CrmImportStatus, string> => ({
+  running: t("running"),
+  completed: t("completed"),
+  completed_with_errors: t("completedWithErrors"),
+  failed: t("failed"),
+});
+
+const OBJECT_LABELS = (
+  t: (key: string) => string,
+): Record<CrmImportObject, string> => ({
+  contact: t("contacts"),
+  company: t("companies"),
+  opportunity: t("opportunities"),
+});
+
+const MODE_LABELS = (
+  t: (key: string) => string,
+): Record<CrmImportMode, string> => ({
+  create: t("create"),
+  create_update: "Create & update",
+  update: "Update",
+});
+
+/**
+ * The workspace's bulk operations, as far back as v1 records them: the
+ * import runs. Real bulk-action history (tag edits, deletes) needs an audit
+ * log behind it and is future work.
+ */
+export function BulkTab() {
+  const t = useTranslations("crm");
+  const { data } = useSuspenseQuery(orpc.crm.listImportRuns.queryOptions());
+  const [status, setStatus] = useState<CrmImportStatus | "all">("all");
+  const [range, setRange] = useState<DateRange>("all");
+
+  const runs = useMemo(() => {
+    let filtered = data.importRuns;
+    if (status !== "all") {
+      filtered = filtered.filter((run) => run.status === status);
+    }
+    if (range !== "all") {
+      const start = new Date();
+      start.setHours(0, 0, 0, 0);
+      if (range === "last7") start.setDate(start.getDate() - 6);
+      if (range === "last30") start.setDate(start.getDate() - 29);
+      const startIso = start.toISOString();
+      filtered = filtered.filter((run) => run.startedAt >= startIso);
+    }
+    return filtered;
+  }, [data.importRuns, status, range]);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <p className="text-sm text-muted-foreground">
+          {t("bulkImportsOfYourCrmRecordsMostRecentFirst")}
+        </p>
+        <span className="flex items-center gap-2">
+          <Select
+            value={range}
+            onValueChange={(value) => {
+              if (value !== null) setRange(value as DateRange);
+            }}
+          >
+            <SelectTrigger
+              size="sm"
+              className="w-36"
+              aria-label={t("dateRange")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {DATE_RANGES.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {DATE_RANGE_LABELS(t)[option]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              if (value !== null) setStatus(value as CrmImportStatus | "all");
+            }}
+          >
+            <SelectTrigger size="sm" className="w-44" aria-label={t("status")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t("allStatuses")}</SelectItem>
+              {CRM_IMPORT_STATUSES.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {STATUS_LABELS(t)[option]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </span>
+      </div>
+      <div className="overflow-hidden rounded-xl border bg-background">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-72">{t("source")}</TableHead>
+              <TableHead className="w-40">{t("status")}</TableHead>
+              <TableHead>{t("records")}</TableHead>
+              <TableHead className="w-32">{t("started")}</TableHead>
+              <TableHead className="w-32">{t("completed")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {runs.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="p-0">
+                  <Empty className="py-16">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <InboxIcon />
+                      </EmptyMedia>
+                      <EmptyTitle>{t("noBulkActionsFound")}</EmptyTitle>
+                      <EmptyDescription>
+                        {t(
+                          "importACsvOfContactsCompaniesOrOpportunitiesAndItWillSho",
+                        )}
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </td>
+              </tr>
+            ) : (
+              runs.map((run) => <ImportRunRow key={run.id} run={run} />)
+            )}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
+function ImportRunRow({ run }: { run: CrmImportRun }) {
+  const t = useTranslations("crm");
+  const summary = [
+    t("createdTmpl", { count: run.createdCount }),
+    t("updatedTmpl", { count: run.updatedCount }),
+    t("skipped", { count: run.skippedCount }),
+    t("failedTmpl2", { count: run.failedCount }),
+  ].join(" · ");
+
+  return (
+    <TableRow>
+      <TableCell>
+        <span className="flex flex-col gap-0.5">
+          <span className="truncate font-medium">{run.fileName}</span>
+          <span className="text-xs text-muted-foreground">
+            {OBJECT_LABELS(t)[run.object]} · {MODE_LABELS(t)[run.mode]}
+          </span>
+        </span>
+      </TableCell>
+      <TableCell>
+        <Badge
+          variant={
+            run.status === "failed"
+              ? "destructive"
+              : run.status === "running"
+                ? "secondary"
+                : run.status === "completed_with_errors"
+                  ? "outline"
+                  : "default"
+          }
+        >
+          {STATUS_LABELS(t)[run.status]}
+        </Badge>
+      </TableCell>
+      <TableCell>
+        <span className="text-sm text-muted-foreground">
+          {run.totalRows} rows · {summary}
+        </span>
+      </TableCell>
+      <TableCell>
+        <span className="text-sm text-muted-foreground">
+          {formatDateTime(run.startedAt)}
+        </span>
+      </TableCell>
+      <TableCell>
+        <span className="text-sm text-muted-foreground">
+          {run.completedAt === null ? "—" : formatDateTime(run.completedAt)}
+        </span>
+      </TableCell>
+    </TableRow>
+  );
+}

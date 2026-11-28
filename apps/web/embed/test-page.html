@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acme Outdoor Co.</title>
+    <style>
+      * {
+        margin: 0;
+        box-sizing: border-box;
+      }
+      :root {
+        --green: #2c4034;
+        --cream: #f4efe7;
+        --ink: #1f2a24;
+        --muted: #6b6459;
+        --card: #e5ddcd;
+      }
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+        background: var(--cream);
+        color: var(--ink);
+      }
+      header {
+        background: var(--green);
+        color: #f3efe2;
+        padding: 3rem 2rem 2.5rem;
+      }
+      header h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(2rem, 5vw, 3.25rem);
+        font-weight: 700;
+      }
+      header p {
+        margin-top: 1rem;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.05rem;
+        opacity: 0.9;
+      }
+      main {
+        max-width: 62rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 4rem;
+      }
+      .tester {
+        background: #fff;
+        border: 1px solid rgb(0 0 0 / 8%);
+        border-radius: 12px;
+        padding: 1.5rem;
+        max-width: 56rem;
+        margin: 0 auto 3.5rem;
+        box-shadow: 0 1px 3px rgb(0 0 0 / 6%);
+      }
+      .tester h2 {
+        font-size: 1.15rem;
+        font-weight: 650;
+      }
+      .tester .lead {
+        margin: 0.6rem 0 1rem;
+        font-size: 0.9rem;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .tester code {
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.82em;
+        background: rgb(0 0 0 / 5%);
+        border-radius: 4px;
+        padding: 0.1em 0.35em;
+      }
+      .tester a {
+        color: #1a4fa0;
+      }
+      textarea {
+        width: 100%;
+        min-height: 8.5rem;
+        resize: vertical;
+        border: 1px solid rgb(0 0 0 / 15%);
+        border-radius: 8px;
+        padding: 0.7rem 0.9rem;
+        font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 0.82rem;
+        line-height: 1.6;
+        color: var(--ink);
+        background: #fdfcfa;
+      }
+      textarea:focus {
+        outline: 2px solid var(--green);
+        outline-offset: 1px;
+      }
+      .actions {
+        display: flex;
+        gap: 0.6rem;
+        margin-top: 0.9rem;
+        flex-wrap: wrap;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        border-radius: 8px;
+        padding: 0.55rem 1.1rem;
+        cursor: pointer;
+        border: 1px solid transparent;
+      }
+      .primary {
+        background: var(--green);
+        color: #f3efe2;
+      }
+      .primary:hover {
+        background: #37503f;
+      }
+      .secondary {
+        background: #fff;
+        color: var(--ink);
+        border-color: rgb(0 0 0 / 18%);
+      }
+      .secondary:hover {
+        background: #f1ede4;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .status {
+        margin-top: 0.9rem;
+        font-size: 0.88rem;
+        color: var(--muted);
+      }
+      .status code {
+        word-break: break-all;
+      }
+      .error {
+        color: #a13226;
+      }
+      section h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.7rem;
+        margin-bottom: 1.2rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.4rem;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .tile {
+        background: var(--card);
+        border-radius: 10px;
+        aspect-ratio: 4 / 3;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Acme Outdoor Co.</h1>
+      <p>Tents, packs and trail gear since 1998.</p>
+    </header>
+    <main>
+      <div class="tester">
+        <h2>Test your widget snippet</h2>
+        <p class="lead">
+          Paste the snippet from the Install section of the dashboard, then
+          embed it. The page reloads with the widget. This page runs on
+          <code>localhost</code>, so add <code>localhost</code> as an allowed
+          domain first. To check a domain that isn't allowed,
+          <a id="blocked-link" href="#">open the same page on 127.0.0.1</a>.
+        </p>
+        <textarea
+          id="snippet"
+          spellcheck="false"
+          aria-label="Widget snippet"
+          placeholder='<script src="http://localhost:3000/embed.js" data-widget="…" async></script>'
+        ></textarea>
+        <div class="actions">
+          <button class="primary" id="embed">Embed and reload</button>
+          <button class="secondary" id="remove" disabled>Remove widget</button>
+        </div>
+        <p class="status" id="status" role="status"></p>
+      </div>
+      <section>
+        <h2>New this season</h2>
+        <div class="grid">
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+          <div class="tile"></div>
+        </div>
+      </section>
+    </main>
+    <script>
+      const STORAGE_KEY = "systemcraft-widget-test-snippet";
+
+      const textarea = document.getElementById("snippet");
+      const embedButton = document.getElementById("embed");
+      const removeButton = document.getElementById("remove");
+      const statusLine = document.getElementById("status");
+
+      function parseSnippet(text) {
+        const src = text.match(/src\s*=\s*["']([^"']+)["']/)?.[1];
+        const widgetId = text.match(/data-widget\s*=\s*["']([^"']+)["']/)?.[1];
+        if (!src || !widgetId) return null;
+        try {
+          // A relative src still has to point at an absolute script URL.
+          return { src: new URL(src).href, widgetId };
+        } catch {
+          return null;
+        }
+      }
+
+      function setStatus(message, isError = false) {
+        statusLine.textContent = "";
+        if (isError) statusLine.className = "status error";
+        else statusLine.className = "status";
+        statusLine.append(...message);
+      }
+
+      // The blocked-domain link swaps localhost for 127.0.0.1, which no
+      // workspace allows in development, so the widget must refuse to start.
+      const blockedUrl = new URL(location.href);
+      blockedUrl.hostname = "127.0.0.1";
+      blockedUrl.port = location.port;
+      document.getElementById("blocked-link").href = blockedUrl.href;
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const savedSnippet = saved ? parseSnippet(saved) : null;
+      textarea.value = saved ?? "";
+
+      if (savedSnippet) {
+        const script = document.createElement("script");
+        script.src = savedSnippet.src;
+        script.dataset.widget = savedSnippet.widgetId;
+        script.async = true;
+        document.body.append(script);
+
+        const idCode = document.createElement("code");
+        idCode.textContent = savedSnippet.widgetId;
+        setStatus([
+          "Widget embedded with id ",
+          idCode,
+          ` on ${location.host}.`,
+        ]);
+        removeButton.disabled = false;
+      } else {
+        setStatus(["No widget embedded yet."]);
+      }
+
+      embedButton.addEventListener("click", () => {
+        const parsed = parseSnippet(textarea.value);
+        if (!parsed) {
+          setStatus(
+            [
+              "Couldn't read that snippet: it needs a src URL and a " +
+                "data-widget attribute, like the one the dashboard shows.",
+            ],
+            true,
+          );
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY, textarea.value.trim());
+        location.reload();
+      });
+
+      removeButton.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

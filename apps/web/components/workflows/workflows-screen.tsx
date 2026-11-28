@@ -1,0 +1,688 @@
+"use client";
+
+import { safe } from "@orpc/client";
+import {
+  useMutation,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
+import {
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Input,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from "@systemcraft/design-system/components";
+import {
+  ArrowUpIcon,
+  ChevronRightIcon,
+  ClockIcon,
+  FolderPlusIcon,
+  LayoutListIcon,
+  ListIcon,
+  MicIcon,
+  PlusIcon,
+  SearchIcon,
+  Settings2Icon,
+  SparklesIcon,
+  Trash2Icon,
+} from "lucide-react";
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import type { WorkflowSummary } from "@systemcraft/shared";
+import { client, orpc } from "@/lib/orpc/client";
+import { realtimeEnabled } from "@/lib/realtime/use-realtime-room";
+import { workflowBuilderRoute } from "@/lib/routes";
+import { WorkflowsSubnav } from "./workflows-subnav";
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
+export function WorkflowsScreen() {
+  const t = useTranslations("workflows");
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const listQuery = orpc.workflows.list.queryOptions({
+    input: {
+      folderId: null,
+      view: "all",
+      search: "",
+      page: 1,
+      pageSize: 10,
+    },
+    // Realtime updates the cache live; poll only when the room is unavailable.
+    refetchInterval: realtimeEnabled ? false : 15_000,
+  });
+  const { data: result } = useSuspenseQuery(listQuery);
+  const { data: folders } = useSuspenseQuery(
+    orpc.workflows.listFolders.queryOptions(),
+  );
+  const [search, setSearch] = useState("");
+  const [tab, setTab] = useState("all");
+  const [createOpen, setCreateOpen] = useState(false);
+  const [folderOpen, setFolderOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [folderName, setFolderName] = useState("");
+  const [prompt, setPrompt] = useState(t("ai.defaultPrompt"));
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });
+  };
+
+  const createBlank = useMutation({
+    mutationFn: async () => {
+      const [err, created] = await safe(
+        client.workflows.create({ name: newName, folderId: null }),
+      );
+      if (err) throw err;
+      return created;
+    },
+    onSuccess: async (created) => {
+      await refresh();
+      setCreateOpen(false);
+      setNewName("");
+      router.push(workflowBuilderRoute(created.id));
+    },
+    onError: (err: Error) => setError(err.message || t("list.createFailed")),
+  });
+
+  const createFolder = useMutation({
+    mutationFn: async () => {
+      const [err, created] = await safe(
+        client.workflows.createFolder({ name: folderName }),
+      );
+      if (err) throw err;
+      return created;
+    },
+    onSuccess: async () => {
+      await refresh();
+      setFolderOpen(false);
+      setFolderName("");
+    },
+    onError: (err: Error) => setError(err.message || t("folder.createFailed")),
+  });
+
+  const createFromTemplate = useMutation({
+    mutationFn: async (
+      templateId: "email-drip" | "appointment-confirmation" | "faq-auto-reply",
+    ) => {
+      const [err, created] = await safe(
+        client.workflows.createFromTemplate({ templateId }),
+      );
+      if (err) throw err;
+      return created;
+    },
+    onSuccess: async (created) => {
+      await refresh();
+      setTemplatesOpen(false);
+      router.push(workflowBuilderRoute(created.id));
+    },
+    onError: (err: Error) => setError(err.message || t("list.templateFailed")),
+  });
+
+  const buildWithAi = useMutation({
+    mutationFn: async () => {
+      const [draftErr, draft] = await safe(
+        client.workflows.aiDraft({ prompt }),
+      );
+      if (draftErr) throw draftErr;
+      const [err, created] = await safe(
+        client.workflows.create({
+          name: draft.name,
+          folderId: null,
+          document: draft.document,
+        }),
+      );
+      if (err) throw err;
+      return { created, note: draft.note };
+    },
+    onSuccess: async ({ created }) => {
+      await refresh();
+      setAiOpen(false);
+      setPrompt("");
+      router.push(workflowBuilderRoute(created.id));
+    },
+    onError: (err: Error) => setError(err.message || t("ai.buildFailed")),
+  });
+
+  const remove = useMutation({
+    mutationFn: async (id: string) => {
+      const [err] = await safe(client.workflows.remove({ id }));
+      if (err) throw err;
+    },
+    onSuccess: refresh,
+  });
+
+  const filtered = result.items.filter((item) =>
+    search ? item.name.toLowerCase().includes(search.toLowerCase()) : true,
+  );
+  const visible: WorkflowSummary[] =
+    tab === "needsReview" ? [] : tab === "deleted" ? [] : filtered;
+
+  return (
+    <>
+      <WorkflowsSubnav />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1.5">
+            <h1 className="font-display text-3xl tracking-[-0.04em]">
+              {t("list.title")}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {t("list.description")}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => setFolderOpen(true)}>
+              <FolderPlusIcon className="size-4" /> {t("folder.create")}
+            </Button>
+            <Button variant="outline" onClick={() => setAiOpen(true)}>
+              <SparklesIcon className="size-4" /> {t("ai.buildUsing")}
+            </Button>
+            <Button onClick={() => setCreateOpen(true)}>
+              <PlusIcon className="size-4" /> {t("list.create")}
+            </Button>
+          </div>
+        </div>
+
+        {error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        {result.total === 0 && !search ? (
+          <Card className="overflow-hidden p-0">
+            <div className="bg-linear-to-br from-primary/10 via-background to-primary/5 px-6 py-12 text-center">
+              <SparklesIcon className="mx-auto mb-3 size-6 text-primary" />
+              <h2 className="text-lg font-semibold">
+                {t("ai.whatToAutomate")}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t("ai.chatToBuild")}
+              </p>
+              <div className="mx-auto mt-6 max-w-2xl rounded-xl border bg-background p-4 text-left shadow-sm">
+                <Input
+                  value={prompt}
+                  onChange={(event) => setPrompt(event.target.value)}
+                  placeholder={t("ai.promptPlaceholder")}
+                  aria-label={t("ai.describeWorkflow")}
+                />
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {[
+                    t("ai.chipNurturing"),
+                    t("ai.chipForm"),
+                    t("ai.chipEmail"),
+                    t("common.more"),
+                  ].map((chip) => (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => {
+                        setPrompt(
+                          chip === t("common.more")
+                            ? t("ai.chipMorePrompt")
+                            : `Create a ${chip.toLowerCase()} workflow`,
+                        );
+                        setAiOpen(true);
+                      }}
+                      className="rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="border-t px-6 py-6">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                <span className="h-px flex-1 bg-border" /> {t("common.or")}{" "}
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-medium">{t("list.templates")}</h3>
+                <button
+                  type="button"
+                  onClick={() => setTemplatesOpen(true)}
+                  className="text-sm text-primary hover:underline"
+                >
+                  {t("list.viewTemplates")}
+                </button>
+              </div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  {
+                    id: "email-drip",
+                    name: t("templates.emailDrip"),
+                    description: t("templates.emailDripDescription"),
+                  },
+                  {
+                    id: "appointment-confirmation",
+                    name: t("templates.appointment"),
+                    description: t("templates.appointmentDescription"),
+                  },
+                  {
+                    id: "faq-auto-reply",
+                    name: t("templates.faq"),
+                    description: t("templates.faqDescription"),
+                  },
+                ].map((template) => (
+                  <button
+                    key={template.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      await createFromTemplate.mutateAsync(
+                        template.id as never,
+                      );
+                      setBusy(false);
+                    }}
+                    className="rounded-lg border p-4 text-left transition-colors hover:bg-muted"
+                  >
+                    <p className="text-sm font-medium">{template.name}</p>
+                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                      {template.description}
+                    </p>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-6 text-sm text-muted-foreground">
+                {t("list.understanding")}{" "}
+                <a
+                  href="https://help.gohighlevel.com/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  {t("common.learnMore")}
+                </a>
+              </p>
+            </div>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden p-0">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
+              <Tabs value={tab} onValueChange={setTab}>
+                <TabsList>
+                  <TabsTrigger value="all">
+                    {t("list.allWorkflows")}
+                  </TabsTrigger>
+                  <TabsTrigger value="needsReview">
+                    {t("list.needsReview")} (0)
+                  </TabsTrigger>
+                  <TabsTrigger value="deleted">{t("list.deleted")}</TabsTrigger>
+                </TabsList>
+              </Tabs>
+              <button
+                type="button"
+                onClick={() => setTemplatesOpen(true)}
+                className="text-sm text-muted-foreground hover:text-foreground"
+              >
+                + {t("list.newSmartList")}
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5 text-sm">
+              <button
+                type="button"
+                className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
+              >
+                {t("list.advancedFilters")}
+              </button>
+              <span className="text-border">|</span>
+              <span className="flex items-center gap-1">
+                {t("list.dashboard")}
+              </span>
+              <div className="ml-auto flex items-center gap-2">
+                <ClockIcon className="size-4 text-muted-foreground" />
+                <ListIcon className="size-4 text-muted-foreground" />
+                <LayoutListIcon className="size-4 text-muted-foreground" />
+                <div className="flex items-center gap-1 rounded-md border px-2 py-1">
+                  <SearchIcon className="size-3.5 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder={t("common.search")}
+                    aria-label={t("list.searchWorkflows")}
+                    className="h-6 w-32 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
+                  />
+                </div>
+                <Settings2Icon className="size-4 text-muted-foreground" />
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10">
+                      <input type="checkbox" aria-label={t("list.selectAll")} />
+                    </TableHead>
+                    <TableHead>{t("common.name")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
+                    <TableHead>{t("list.totalEnrolled")}</TableHead>
+                    <TableHead>{t("list.activeEnrolled")}</TableHead>
+                    <TableHead>{t("common.lastUpdated")}</TableHead>
+                    <TableHead>{t("list.createdOn")}</TableHead>
+                    <TableHead>{t("common.analytics")}</TableHead>
+                    <TableHead className="w-12">
+                      <span className="sr-only">{t("common.actions")}</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={9}
+                        className="py-10 text-center text-sm text-muted-foreground"
+                      >
+                        {tab === "deleted"
+                          ? t("list.noDeleted")
+                          : tab === "needsReview"
+                            ? t("list.nothingToReview")
+                            : t("list.empty")}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visible.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${item.name}`}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Link
+                            href={workflowBuilderRoute(item.id)}
+                            className="font-medium hover:underline"
+                          >
+                            {item.name}
+                          </Link>
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              item.status === "published"
+                                ? "default"
+                                : "secondary"
+                            }
+                          >
+                            {item.status === "published"
+                              ? t("common.published")
+                              : t("common.draft")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          {item.totalEnrolled}
+                        </TableCell>
+                        <TableCell className="tabular-nums">
+                          {item.activeEnrolled}
+                        </TableCell>
+                        <TableCell>{formatDate(item.lastUpdated)}</TableCell>
+                        <TableCell>{formatDate(item.createdAt)}</TableCell>
+                        <TableCell>—</TableCell>
+                        <TableCell>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Actions for ${item.name}`}
+                                />
+                              }
+                            >
+                              <span aria-hidden>⋯</span>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                render={
+                                  <Link href={workflowBuilderRoute(item.id)} />
+                                }
+                              >
+                                {t("common.open")}
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => remove.mutate(item.id)}
+                                className="text-destructive"
+                              >
+                                <Trash2Icon className="size-4" />{" "}
+                                {t("common.delete")}
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t px-4 py-3 text-sm">
+              <Button variant="outline" size="sm" disabled>
+                {t("common.previous")}
+              </Button>
+              <Button variant="outline" size="sm">
+                1
+              </Button>
+              <Button variant="outline" size="sm" disabled>
+                {t("common.next")}
+              </Button>
+              <span className="text-muted-foreground">
+                10 / {t("list.page")}
+              </span>
+            </div>
+          </Card>
+        )}
+
+        {folders.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <ChevronRightIcon className="size-4" /> {t("common.folders")}:{" "}
+            {folders.map((folder) => (
+              <Badge key={folder.id} variant="outline">
+                {folder.name}
+              </Badge>
+            ))}
+          </div>
+        ) : null}
+
+        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("list.create")}</DialogTitle>
+              <DialogDescription>
+                {t("list.createDescription")}
+              </DialogDescription>
+            </DialogHeader>
+            <Input
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder={t("list.workflowName")}
+              aria-label={t("list.workflowName")}
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setCreateOpen(false)}>
+                {t("common.cancel")}
+              </Button>
+              <Button
+                disabled={!newName.trim() || createBlank.isPending}
+                onClick={() => createBlank.mutate()}
+              >
+                {t("list.create")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={folderOpen} onOpenChange={setFolderOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("folder.create")}</DialogTitle>
+              <DialogDescription>{t("folder.description")}</DialogDescription>
+            </DialogHeader>
+            <Input
+              value={folderName}
+              onChange={(event) => setFolderName(event.target.value)}
+              placeholder={t("folder.name")}
+              aria-label={t("folder.name")}
+            />
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setFolderOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!folderName.trim() || createFolder.isPending}
+                onClick={() => createFolder.mutate()}
+              >
+                {t("folder.create")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={aiOpen} onOpenChange={setAiOpen}>
+          <DialogContent className="max-h-[90dvh] w-[calc(100vw-2rem)] overflow-y-auto p-0 sm:max-w-4xl">
+            <div className="relative">
+              <div className="flex flex-col items-center px-8 pt-10 pb-6 text-center">
+                <span className="flex size-10 items-center justify-center rounded-full bg-violet-500/10 text-violet-600">
+                  <SparklesIcon className="size-5" />
+                </span>
+                <h2 className="mt-3 text-lg font-semibold">
+                  {t("ai.whatToAutomate")}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {t("ai.chatToBuild")}
+                </p>
+              </div>
+
+              <div className="relative px-10 pb-3">
+                <div className="rounded-2xl border bg-background p-5 shadow-sm transition-all focus-within:border-primary focus-within:shadow-md">
+                  <Textarea
+                    value={prompt}
+                    onChange={(event) => setPrompt(event.target.value)}
+                    placeholder={t("ai.promptPlaceholder")}
+                    aria-label={t("ai.promptLabel")}
+                    rows={5}
+                    className="min-h-40 resize-none border-0 bg-transparent p-0 text-base leading-relaxed shadow-none focus-visible:ring-0"
+                  />
+                  <div className="mt-2 flex items-center justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="size-8"
+                      aria-label={t("ai.dictate")}
+                      title={t("ai.dictate")}
+                    >
+                      <MicIcon className="size-4 text-muted-foreground" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      className="size-8 rounded-full bg-linear-to-br from-violet-500 to-fuchsia-500 text-white shadow-md transition-transform hover:scale-105 disabled:opacity-50"
+                      aria-label={t("ai.build")}
+                      title={t("ai.build")}
+                      disabled={!prompt.trim() || buildWithAi.isPending}
+                      onClick={() => buildWithAi.mutate()}
+                    >
+                      <ArrowUpIcon className="size-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-sky-100 via-violet-100/60 to-transparent dark:from-sky-950/40 dark:via-violet-950/30 dark:to-transparent" />
+
+              <div className="relative flex flex-wrap items-center justify-center gap-3 px-8 pt-8 pb-10">
+                {[
+                  t("ai.chipNurturing"),
+                  t("ai.chipForm"),
+                  t("ai.chipEmail"),
+                  t("common.more"),
+                ].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() =>
+                      setPrompt(
+                        chip === t("common.more")
+                          ? t("ai.chipMorePrompt")
+                          : `Build a ${chip.toLowerCase()} workflow`,
+                      )
+                    }
+                    className="rounded-full border bg-background px-4 py-2 text-sm text-muted-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:text-foreground motion-reduce:transform-none"
+                  >
+                    {chip}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={templatesOpen} onOpenChange={setTemplatesOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("list.templates")}</DialogTitle>
+              <DialogDescription>
+                {t("list.templatesDescription")}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-col gap-2">
+              {[
+                { id: "email-drip", name: t("templates.emailDrip") },
+                {
+                  id: "appointment-confirmation",
+                  name: t("templates.appointmentReminders"),
+                },
+                { id: "faq-auto-reply", name: t("templates.faq") },
+              ].map((template) => (
+                <Button
+                  key={template.id}
+                  variant="outline"
+                  className="justify-start"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    await createFromTemplate.mutateAsync(template.id as never);
+                    setBusy(false);
+                  }}
+                >
+                  {template.name}
+                </Button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </>
+  );
+}

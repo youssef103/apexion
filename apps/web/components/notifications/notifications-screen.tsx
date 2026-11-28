@@ -1,0 +1,230 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale, useTranslations } from "next-intl";
+import Link from "next/link";
+import { useState } from "react";
+import { NotificationsToggle } from "@/components/dashboard/notifications-toggle";
+import {
+  Badge,
+  Button,
+  Card,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  ToggleGroup,
+  ToggleGroupItem,
+} from "@systemcraft/design-system/components";
+import { BellIcon, CheckCheckIcon } from "lucide-react";
+import { client, orpc } from "@/lib/orpc/client";
+import { inboxRoute, routes } from "@/lib/routes";
+import type { Notification, NotificationFilter } from "@systemcraft/shared";
+import { localizedHref } from "@/i18n/links";
+
+function entityHref(notification: Notification, locale: string): string {
+  if (notification.entityType === "conversation") {
+    return localizedHref(
+      inboxRoute({ conversationId: notification.entityId }),
+      locale,
+    );
+  }
+  if (notification.entityType === "appointment") {
+    return localizedHref(
+      `${routes.appointments}?${new URLSearchParams({ appointmentId: notification.entityId })}`,
+      locale,
+    );
+  }
+  return localizedHref(
+    `${routes.knowledge}?${new URLSearchParams({ sourceId: notification.entityId })}`,
+    locale,
+  );
+}
+
+function relativeTime(value: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
+}
+
+function translationParams(
+  params: Notification["params"],
+): Record<string, string | number | Date> {
+  const result: Record<string, string | number | Date> = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string" || typeof value === "number") {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+export function NotificationsScreen() {
+  const t = useTranslations();
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState<NotificationFilter>("all");
+
+  const { data, isPending, isError, refetch } = useQuery(
+    orpc.notifications.list.queryOptions({ input: { filter } }),
+  );
+  const { data: unread } = useQuery(
+    orpc.notifications.unreadCount.queryOptions(),
+  );
+
+  const invalidate = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: orpc.notifications.key() }),
+      queryClient.invalidateQueries({ queryKey: orpc.owner.getCurrent.key() }),
+    ]);
+  };
+
+  const markOne = useMutation({
+    mutationFn: (id: string) => client.notifications.markRead({ id }),
+    onSuccess: invalidate,
+  });
+  const markAll = useMutation({
+    mutationFn: () => client.notifications.markAllRead(),
+    onSuccess: invalidate,
+  });
+
+  const notifications = data?.notifications ?? [];
+
+  return (
+    <div className="flex flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-[-0.03em]">
+            {t("notifications.title")}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {t("notifications.description")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <NotificationsToggle />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!unread?.count || markAll.isPending}
+            onClick={() => markAll.mutate()}
+          >
+            <CheckCheckIcon className="size-4" />
+            {t("notifications.markAllAsRead")}
+          </Button>
+        </div>
+      </div>
+
+      <Card className="divide-y overflow-hidden">
+        <div className="flex items-center justify-between gap-4 p-3">
+          <ToggleGroup
+            value={[filter]}
+            onValueChange={(value) => {
+              const next = value[0];
+              if (next === "all" || next === "unread" || next === "read") {
+                setFilter(next);
+              }
+            }}
+            variant="outline"
+            size="sm"
+            aria-label={t("notifications.filters.all")}
+          >
+            <ToggleGroupItem value="all">
+              {t("notifications.filters.all")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="unread">
+              {t("notifications.filters.unread")}
+            </ToggleGroupItem>
+            <ToggleGroupItem value="read">
+              {t("notifications.filters.read")}
+            </ToggleGroupItem>
+          </ToggleGroup>
+          {unread?.count ? (
+            <Badge variant="secondary">{unread.count}</Badge>
+          ) : null}
+        </div>
+
+        {isError ? (
+          <div className="flex flex-col items-center gap-3 p-10 text-center">
+            <EmptyHeader>
+              <EmptyTitle>{t("notifications.loadFailed")}</EmptyTitle>
+              <EmptyDescription>
+                {t("notifications.emptyFiltered")}
+              </EmptyDescription>
+            </EmptyHeader>
+            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+              {t("common.retry")}
+            </Button>
+          </div>
+        ) : isPending ? (
+          <div className="p-6 text-sm text-muted-foreground">
+            {t("common.loading")}
+          </div>
+        ) : notifications.length === 0 ? (
+          <Empty className="border-0">
+            <EmptyHeader>
+              <EmptyMedia>
+                <BellIcon className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle>
+                {filter === "all"
+                  ? t("notifications.empty")
+                  : t("notifications.emptyFiltered")}
+              </EmptyTitle>
+              <EmptyDescription>
+                {t("notifications.description")}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          notifications.map((notification) => (
+            <div key={notification.id} className="flex items-start gap-3 p-4">
+              <span
+                className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                  notification.readAt ? "bg-muted" : "bg-primary"
+                }`}
+                aria-hidden
+              />
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={entityHref(notification, locale)}
+                  className="text-sm font-medium hover:underline"
+                  onClick={() => {
+                    if (!notification.readAt) markOne.mutate(notification.id);
+                  }}
+                >
+                  {t(
+                    notification.titleKey,
+                    translationParams(notification.params),
+                  )}
+                </Link>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {t(
+                    notification.bodyKey,
+                    translationParams(notification.params),
+                  )}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {relativeTime(notification.createdAt, locale)}
+                </p>
+              </div>
+              {!notification.readAt ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("notifications.markAsRead")}
+                  disabled={markOne.isPending}
+                  onClick={() => markOne.mutate(notification.id)}
+                >
+                  <CheckCheckIcon className="size-4" />
+                </Button>
+              ) : null}
+            </div>
+          ))
+        )}
+      </Card>
+    </div>
+  );
+}

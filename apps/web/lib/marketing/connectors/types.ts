@@ -1,0 +1,169 @@
+import "server-only";
+
+/** Shown when a deterministic fake handled a call instead of a real provider. */
+export const NO_CREDENTIAL_MESSAGE =
+  "Connect a provider in Settings to perform this action for real.";
+
+export type ConnectorCapabilities = {
+  supportsSchedule: boolean;
+  supportsMedia: boolean;
+  supportsInsights: boolean;
+};
+
+/** Decrypted token material. Never persisted or returned by an API. */
+export type ConnectorAuth = {
+  accessToken: string;
+  refreshToken?: string;
+  accountId?: string;
+  listId?: string;
+  siteId?: string;
+};
+
+export type ConnectorResult = {
+  simulated: boolean;
+  raw: unknown;
+};
+
+export type ConnectorAccount = {
+  externalId: string;
+  name: string;
+  capabilities: ConnectorCapabilities;
+  raw: unknown;
+};
+
+export type PublishPostInput = {
+  accountId: string;
+  content: string;
+  mediaUrls: readonly string[];
+  scheduledAt?: string | null;
+};
+
+export type PublishPostResult = ConnectorResult & {
+  providerPostId: string | null;
+  scheduled: boolean;
+};
+
+export type InsightsInput = {
+  accountId?: string;
+  targetId?: string;
+  rangeDays?: number;
+};
+
+export type InsightsResult = ConnectorResult & {
+  impressions: number;
+  clicks: number;
+  spend: number;
+};
+
+export interface SocialConnector {
+  readonly simulated: boolean;
+  readonly capabilities: ConnectorCapabilities;
+  listAccounts(): Promise<ConnectorAccount[]>;
+  publishPost(input: PublishPostInput): Promise<PublishPostResult>;
+  getInsights(input: InsightsInput): Promise<InsightsResult>;
+}
+
+export type UpsertContactInput = {
+  email: string;
+  userId?: string;
+  subscribed?: boolean;
+};
+
+export type CreateCampaignInput = {
+  name: string;
+  subject: string;
+  html: string;
+  text?: string | null;
+  senderName?: string | null;
+  senderEmail?: string | null;
+  listId?: string;
+};
+
+export type SendCampaignInput = {
+  providerCampaignId: string;
+  mode: "now" | "schedule";
+  scheduledAt?: string;
+  listId?: string;
+  contactIds?: readonly string[];
+};
+
+export type EmailStatsResult = ConnectorResult & {
+  sent: number;
+  delivered?: number;
+  opens: number;
+  clicks: number;
+  bounces?: number;
+  unsubscribes?: number;
+  series?: Record<string, number[]>;
+};
+
+export interface EmailProviderConnector {
+  readonly simulated: boolean;
+  upsertContact(input: UpsertContactInput): Promise<ConnectorResult>;
+  createCampaign(
+    input: CreateCampaignInput,
+  ): Promise<ConnectorResult & { providerCampaignId: string }>;
+  sendCampaign(input: SendCampaignInput): Promise<ConnectorResult>;
+  getStats(input: { providerCampaignId: string }): Promise<EmailStatsResult>;
+}
+
+export type AdCampaign = {
+  externalId: string;
+  name: string;
+  status: string;
+  raw: unknown;
+};
+
+export interface AdConnector {
+  readonly simulated: boolean;
+  listAccounts(): Promise<ConnectorAccount[]>;
+  listCampaigns(input: { accountId: string }): Promise<AdCampaign[]>;
+  getInsights(input: InsightsInput): Promise<InsightsResult>;
+}
+
+export type SocialConnectorFactory = (auth: ConnectorAuth) => SocialConnector;
+export type AdConnectorFactory = (auth: ConnectorAuth) => AdConnector;
+
+export function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+export function asString(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+function asFiniteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+export function asNumber(value: unknown, fallback = 0): number {
+  return asFiniteNumber(value) ?? fallback;
+}
+
+function providerError(provider: string, status: number, body: string): Error {
+  const detail = body.trim().slice(0, 240);
+  return new Error(
+    detail
+      ? `${provider} request failed (${status}): ${detail}`
+      : `${provider} request failed (${status}).`,
+  );
+}
+
+/** All provider calls go through here so error bodies never leak tokens. */
+export async function jsonRequest(
+  provider: string,
+  url: string,
+  init: RequestInit,
+): Promise<Record<string, unknown> | null> {
+  const response = await fetch(url, init);
+  const body = await response.text();
+  if (!response.ok) throw providerError(provider, response.status, body);
+  if (!body) return null;
+  try {
+    return asRecord(JSON.parse(body) as unknown);
+  } catch {
+    throw new Error(`${provider} returned an unreadable response.`);
+  }
+}

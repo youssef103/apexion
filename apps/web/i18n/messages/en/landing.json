@@ -1,0 +1,43 @@
+{
+  "landing": {
+    "title": "Customer support that knows its limits",
+    "description": "An AI agent that answers only from your knowledge base.",
+    "nav": {
+      "dashboard": "Dashboard",
+      "product": "Product",
+      "howItWorks": "How it works",
+      "contact": "Contact"
+    },
+    "homeAriaLabel": "systemcraft home",
+    "mainNavAriaLabel": "Main",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menu": "Menu",
+    "signIn": "Sign in",
+    "dashboard": "Dashboard",
+    "trust": {
+      "label": "Answers only from your knowledge base",
+      "knowledgeBase": "Knowledge base",
+      "declinesOffTopic": "Declines off-topic messages",
+      "handsOff": "Hands off to you"
+    },
+    "hero": {
+      "line1": "Stop answering",
+      "line2": "the same questions",
+      "subhead": "Your agent answers visitors from your knowledge base around the clock, and only brings you in when it isn't sure.",
+      "cta": "Get started"
+    },
+    "showcase": {
+      "line1": "An agent that",
+      "line2": "knows its limits",
+      "subhead": "It answers from your knowledge base, declines what's off-topic, and hands off to you when it isn't sure."
+    },
+    "stats": {
+      "minSuffix": " min",
+      "fromSignup": "From sign-up to live widget",
+      "classified": "Of messages classified first",
+      "answers": "Answers for your visitors",
+      "snippet": "Snippet to paste on your website"
+    }
+  }
+}

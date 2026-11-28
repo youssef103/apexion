@@ -1,0 +1,132 @@
+import "server-only";
+import {
+  asNumber,
+  asRecord,
+  jsonRequest,
+  type ConnectorAuth,
+  type CreateCampaignInput,
+  type EmailConnectorFactory,
+  type EmailProviderConnector,
+  type SendCampaignInput,
+  type UpsertContactInput,
+} from "./types";
+
+const BASE = "https://api.brevo.com/v3";
+
+function headers(auth: ConnectorAuth): Record<string, string> {
+  return {
+    "api-key": auth.accessToken,
+    "Content-Type": "application/json",
+  };
+}
+
+function listIds(input: { listId?: string }, auth: ConnectorAuth): number[] {
+  const value = input.listId ?? auth.listId;
+  if (!value) return [];
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error("Brevo needs a numeric list id for this campaign.");
+  }
+  return [parsed];
+}
+
+export const createBrevoConnector: EmailConnectorFactory = (
+  auth,
+): EmailProviderConnector => ({
+  simulated: false,
+
+  async upsertContact(input: UpsertContactInput) {
+    const body: Record<string, unknown> = {
+      email: input.email,
+      updateEnabled: true,
+    };
+    if (auth.listId) {
+      const parsed = Number(auth.listId);
+      if (Number.isFinite(parsed)) body.listIds = [parsed];
+    }
+    const raw = await jsonRequest("Brevo", `${BASE}/contacts`, {
+      method: "POST",
+      headers: headers(auth),
+      body: JSON.stringify(body),
+    });
+    return { simulated: false, raw: raw ?? {} };
+  },
+
+  async createCampaign(input: CreateCampaignInput) {
+    if (!input.senderEmail) {
+      throw new Error("Add a sender email before sending with Brevo.");
+    }
+    const recipients = listIds(input, auth);
+    const raw = await jsonRequest("Brevo", `${BASE}/emailCampaigns`, {
+      method: "POST",
+      headers: headers(auth),
+      body: JSON.stringify({
+        name: input.name,
+        sender: {
+          name: input.senderName ?? "systemcraft",
+          email: input.senderEmail,
+        },
+        subject: input.subject,
+        htmlContent: input.html,
+        ...(recipients.length > 0
+          ? { recipients: { listIds: recipients } }
+          : {}),
+      }),
+    });
+    const id = raw?.["id"];
+    const providerCampaignId =
+      typeof id === "string" || typeof id === "number" ? String(id) : "";
+    if (!providerCampaignId) {
+      throw new Error("Brevo did not return a campaign id.");
+    }
+    return { simulated: false, providerCampaignId, raw: raw ?? {} };
+  },
+
+  async sendCampaign(input: SendCampaignInput) {
+    const id = encodeURIComponent(input.providerCampaignId);
+    if (input.mode === "now") {
+      const raw = await jsonRequest(
+        "Brevo",
+        `${BASE}/emailCampaigns/${id}/sendNow`,
+        { method: "POST", headers: headers(auth) },
+      );
+      return { simulated: false, raw: raw ?? {} };
+    }
+    if (!input.scheduledAt) {
+      throw new Error("Choose when to send this Brevo campaign.");
+    }
+    const raw = await jsonRequest("Brevo", `${BASE}/emailCampaigns/${id}`, {
+      method: "PUT",
+      headers: headers(auth),
+      body: JSON.stringify({ scheduledAt: input.scheduledAt }),
+    });
+    return { simulated: false, raw: raw ?? {} };
+  },
+
+  async getStats({ providerCampaignId }) {
+    const raw = await jsonRequest(
+      "Brevo",
+      `${BASE}/emailCampaigns/${encodeURIComponent(providerCampaignId)}?statistics=globalStats`,
+      { method: "GET", headers: headers(auth) },
+    );
+    const stats = asRecord(raw?.["globalStats"]);
+    const sent = asNumber(stats["sent"]);
+    const opensRate = asNumber(stats["opensRate"]);
+    const bounces =
+      asNumber(stats["hardBounces"]) + asNumber(stats["softBounces"]);
+    return {
+      simulated: false,
+      sent,
+      ...(stats["delivered"] !== undefined
+        ? { delivered: asNumber(stats["delivered"]) }
+        : {}),
+      opens: Math.round((sent * opensRate) / 100),
+      clicks: asNumber(stats["clickers"]),
+      ...(bounces > 0 ? { bounces } : {}),
+      ...(stats["unsubscriptions"] !== undefined
+        ? { unsubscribes: asNumber(stats["unsubscriptions"]) }
+        : {}),
+      raw: asRecord(raw),
+    };
+  },
+});

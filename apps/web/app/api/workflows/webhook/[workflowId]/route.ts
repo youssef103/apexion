@@ -1,0 +1,65 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { getWorkflowForWebhook } from "@systemcraft/db";
+import { triggerNodeFor, type WorkflowDocument } from "@systemcraft/shared";
+import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
+
+export const runtime = "nodejs";
+
+function signature(workflowId: string): string {
+  const secret = process.env["VISITOR_TOKEN_SECRET"];
+  if (!secret) return "";
+  return createHmac("sha256", secret).update(workflowId).digest("hex");
+}
+
+function validSignature(workflowId: string, provided: string | null): boolean {
+  const expected = signature(workflowId);
+  if (!expected || !provided) return false;
+  const a = Buffer.from(expected);
+  const b = Buffer.from(provided);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Inbound webhook trigger. Authorization is the capability signature on the URL. */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ workflowId: string }> },
+): Promise<Response> {
+  const { workflowId } = await params;
+  const url = new URL(request.url);
+  if (!validSignature(workflowId, url.searchParams.get("sig"))) {
+    return Response.json({ error: "invalid_signature" }, { status: 403 });
+  }
+
+  const workflow = await getWorkflowForWebhook(workflowId);
+  if (!workflow) {
+    return Response.json({ error: "not_found" }, { status: 404 });
+  }
+  const document = workflow.document as WorkflowDocument;
+  if (!triggerNodeFor(document, "inboundWebhook")) {
+    return Response.json({ error: "no_webhook_trigger" }, { status: 400 });
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "invalid_body" }, { status: 400 });
+  }
+  const data =
+    body && typeof body === "object" && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : {};
+  if (Object.keys(data).length > 100) {
+    return Response.json({ error: "invalid_body" }, { status: 400 });
+  }
+
+  const email = typeof data["email"] === "string" ? data["email"] : workflow.id;
+  await dispatchWorkflowTriggers({
+    workspaceId: workflow.workspaceId,
+    triggerKind: "inboundWebhook",
+    contactKey: email,
+    contact: { email },
+    data,
+  });
+  return Response.json({ ok: true }, { status: 202 });
+}

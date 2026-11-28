@@ -1,0 +1,42 @@
+{
+  "notifications": {
+    "title": "Notifications",
+    "description": "Updates from your workspace.",
+    "filters": {
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read"
+    },
+    "empty": "You're all caught up.",
+    "emptyFiltered": "No notifications in this view.",
+    "markAllAsRead": "Mark all as read",
+    "markAsRead": "Mark as read",
+    "handoff": {
+      "title": "A visitor needs a person",
+      "body": "A conversation is waiting for you."
+    },
+    "visitorMessage": {
+      "title": "New visitor message",
+      "body": "A visitor replied in a conversation."
+    },
+    "appointmentCreated": {
+      "title": "New appointment",
+      "body": "A visitor booked an appointment."
+    },
+    "appointmentCancelled": {
+      "title": "Appointment cancelled",
+      "body": "An appointment was cancelled."
+    },
+    "sourceFailed": {
+      "title": "Source failed to process",
+      "body": "A knowledge base source could not be processed."
+    },
+    "conversationClosed": {
+      "title": "Conversation closed",
+      "body": "A conversation was closed."
+    },
+    "loadFailed": "We couldn't load your notifications.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…"
+  }
+}

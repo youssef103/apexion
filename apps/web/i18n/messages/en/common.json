@@ -1,0 +1,21 @@
+{
+  "common": {
+    "save": "Save",
+    "saved": "Saved.",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "close": "Close",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "all": "All",
+    "unread": "Unread",
+    "read": "Read",
+    "markAsRead": "Mark as read",
+    "markAllAsRead": "Mark all as read",
+    "empty": "Nothing here yet.",
+    "back": "Back",
+    "search": "Search"
+  }
+}

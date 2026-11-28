@@ -1,0 +1,564 @@
+import "server-only";
+import { createWorkspaceWithOwner, getWorkspace } from "@systemcraft/db";
+import { WorkspaceRequiredError } from "@systemcraft/shared";
+import { resolveAvatarUrl } from "@/lib/avatar";
+import {
+  confirmAvatarUpload,
+  createAvatarUpload,
+  removeAvatar,
+} from "./handlers/agent-avatar";
+import * as inbox from "./handlers/inbox";
+import * as notifications from "./handlers/notifications";
+import * as channels from "./handlers/channels";
+import * as knowledge from "./handlers/knowledge";
+import * as knowledgeParity from "./handlers/knowledge-parity";
+import * as demo from "./handlers/demo";
+import * as agentConfig from "./handlers/agent-config";
+import * as voiceAi from "./handlers/voice-ai";
+import * as calendarConnection from "./handlers/calendar-connection";
+import * as booking from "./handlers/booking";
+import * as appointments from "./handlers/appointments";
+import * as crm from "./handlers/crm";
+import * as crmConversations from "./handlers/crm-conversations";
+import * as crmOpportunities from "./handlers/crm-opportunities";
+import * as crmTags from "./handlers/crm-tags";
+import * as crmCustomFields from "./handlers/crm-custom-fields";
+import * as crmTasks from "./handlers/crm-tasks";
+import * as crmNotes from "./handlers/crm-notes";
+import * as crmAudit from "./handlers/crm-audit";
+import * as crmSmartLists from "./handlers/crm-smart-lists";
+import * as crmImports from "./handlers/crm-imports";
+import * as features from "./handlers/features";
+import * as customValues from "./handlers/custom-values";
+import * as reports from "./handlers/reports";
+import * as auditLogs from "./handlers/audit-log";
+import * as privateIntegrations from "./handlers/private-integrations";
+import * as mcp from "./handlers/mcp";
+import * as billing from "./handlers/billing";
+import * as agencyBilling from "./handlers/agency-billing";
+import * as sites from "./handlers/sites";
+import * as siteDomains from "./handlers/site-domains";
+import * as portal from "./handlers/portal";
+import * as workflows from "./handlers/workflows";
+import * as media from "./handlers/media";
+import * as widgets from "./handlers/widgets";
+import { getToken as getTokenFromHandler } from "./handlers/realtime";
+import {
+  createAttachmentUpload as createWidgetAttachmentUpload,
+  getAttachmentUrl,
+  getConfig,
+  getRealtimeToken,
+  getThread,
+  requestHuman,
+  sendMessage,
+  submitLead,
+  start,
+} from "./handlers/widget";
+import { getSettings, updateSettings } from "./handlers/widget-settings";
+import * as workspace from "./handlers/workspace";
+import * as users from "./handlers/users";
+import * as agencies from "./handlers/agencies";
+import * as roles from "./handlers/roles";
+import * as platform from "./handlers/platform";
+import * as tenant from "./handlers/tenant";
+import * as tracking from "./handlers/tracking";
+import * as externalApi from "./handlers/external-api";
+import {
+  base,
+  ownerProcedure,
+  requireCapability,
+  resolveCurrentAgency,
+  verifiedProcedure,
+} from "./procedures";
+import { gateWrites, gateWritesDeep } from "./capability-gates";
+import { marketing } from "./handlers/marketing";
+
+const getCurrentOwner = ownerProcedure.owner.getCurrent.handler(
+  async ({ context }) => {
+    const workspace = await getWorkspace(context.workspaceId);
+    if (!workspace) {
+      throw new WorkspaceRequiredError();
+    }
+    const agency = await resolveCurrentAgency(
+      context.user.id,
+      context.headers,
+      context.tenantSession,
+    );
+    return {
+      owner: {
+        id: context.user.id,
+        name: context.member.name,
+        email: context.user.email,
+        avatarUrl: resolveAvatarUrl(context.member),
+      },
+      workspace,
+      role: context.member.role,
+      capabilities: [...context.capabilities],
+      isSuperadmin: context.isSuperadmin,
+      agency: agency ? { id: agency.id, name: agency.name } : null,
+      impersonating: context.impersonating,
+    };
+  },
+);
+
+/** The Worker claims stay unchanged; the token is simply gated on capability. */
+const getToken = requireCapability(getTokenFromHandler, "conversations.manage");
+
+const createWorkspace = verifiedProcedure.workspace.create.handler(
+  async ({ context, input }) => {
+    const { workspace } = await createWorkspaceWithOwner({
+      userId: context.user.id,
+      workspaceName: input.name,
+      ownerName: context.user.name,
+      avatarUrl: context.user.image,
+    });
+    return workspace;
+  },
+);
+
+export const router = base.router({
+  owner: { getCurrent: getCurrentOwner },
+  workspace: {
+    create: createWorkspace,
+    get: workspace.get,
+    update: requireCapability(workspace.update, "settings.manage"),
+  },
+  widgets: gateWrites(
+    {
+      list: widgets.list,
+      create: widgets.create,
+      rename: widgets.rename,
+      delete: widgets.remove,
+    },
+    "settings.manage",
+  ),
+  widgetSettings: gateWrites(
+    {
+      get: getSettings,
+      update: updateSettings,
+      createAvatarUpload,
+      confirmAvatarUpload,
+      removeAvatar,
+    },
+    "settings.manage",
+  ),
+  widget: {
+    getConfig,
+    getAttachmentUrl,
+    createAttachmentUpload: createWidgetAttachmentUpload,
+    start,
+    getThread,
+    sendMessage,
+    submitLead,
+    requestHuman,
+    getRealtimeToken,
+  },
+  channels: gateWrites(
+    {
+      list: channels.list,
+      connect: channels.connect,
+      setEnabled: channels.setEnabled,
+      disconnect: channels.disconnect,
+      createAttachmentUpload: channels.createAttachmentUpload,
+    },
+    "integrations.manage",
+  ),
+  inbox: gateWrites(
+    {
+      list: inbox.list,
+      get: inbox.get,
+      reply: inbox.reply,
+      comment: inbox.comment,
+      takeOver: inbox.takeOver,
+      handBack: inbox.handBack,
+      close: inbox.close,
+      markRead: inbox.markRead,
+    },
+    "conversations.manage",
+  ),
+  notifications: gateWrites(
+    {
+      list: requireCapability(notifications.list, "conversations.manage"),
+      unreadCount: requireCapability(
+        notifications.unreadCount,
+        "conversations.manage",
+      ),
+      markRead: notifications.markRead,
+      markAllRead: notifications.markAllRead,
+    },
+    "conversations.manage",
+  ),
+  knowledge: gateWrites(
+    {
+      get: knowledge.get,
+      updateSettings: knowledge.updateSettings,
+      getSource: knowledge.getSource,
+      createUpload: knowledge.createUpload,
+      createText: knowledge.createText,
+      createLink: knowledge.createLink,
+      refreshLink: knowledge.refreshLink,
+      updateText: knowledge.updateText,
+      deleteSource: knowledge.deleteSource,
+      abandonUpload: knowledge.abandonUpload,
+      listChunks: knowledge.listChunks,
+    },
+    "settings.manage",
+  ),
+  knowledgeParity: gateWrites(knowledgeParity, "settings.manage"),
+  realtime: { getToken },
+  demo: {
+    create: demo.create,
+    sealEvents: demo.sealEvents,
+  },
+  agentConfig: gateWrites(
+    {
+      get: agentConfig.get,
+      update: agentConfig.update,
+      remove: agentConfig.remove,
+      testConnection: agentConfig.testConnection,
+      listModels: agentConfig.listModels,
+      getModels: agentConfig.getModels,
+      disconnectOpenAI: agentConfig.disconnectOpenAI,
+    },
+    "settings.manage",
+  ),
+  voiceAi: gateWrites(
+    {
+      get: voiceAi.get,
+      update: voiceAi.update,
+      listVoices: voiceAi.listVoices,
+      listModels: voiceAi.listModels,
+      audition: voiceAi.audition,
+      listCalls: voiceAi.listCalls,
+      getCall: voiceAi.getCall,
+      listPhoneNumbers: voiceAi.listPhoneNumbers,
+      buyPhoneNumber: voiceAi.buyPhoneNumber,
+      startWebCall: voiceAi.startWebCall,
+      endWebCall: voiceAi.endWebCall,
+      webCallTurn: voiceAi.webCallTurn,
+      startOutboundCall: voiceAi.startOutboundCall,
+    },
+    "settings.manage",
+  ),
+  calendarConnection: gateWrites(
+    {
+      getStatus: calendarConnection.getStatus,
+      disconnect: calendarConnection.disconnect,
+    },
+    "settings.manage",
+  ),
+  booking: {
+    listTypes: booking.listTypes,
+    getAvailability: booking.getAvailability,
+    book: booking.book,
+    lookup: booking.lookup,
+    selfServiceAvailability: booking.selfServiceAvailability,
+    reschedule: booking.reschedule,
+    cancel: booking.cancel,
+  },
+  appointments: gateWrites(
+    {
+      listTypes: appointments.listTypes,
+      createType: appointments.createType,
+      updateType: appointments.updateType,
+      archiveType: appointments.archiveType,
+      getSettings: appointments.getSettings,
+      updateSettings: appointments.updateSettings,
+      listAppointments: appointments.listAppointments,
+      getAppointment: appointments.getAppointment,
+      cancelAppointment: appointments.cancelAppointment,
+      getManageLink: appointments.getManageLink,
+    },
+    "settings.manage",
+  ),
+  crm: gateWrites(
+    {
+      getSettings: crm.getSettings,
+      updateSettings: crm.updateSettings,
+      listCompanies: crm.listCompanies,
+      createCompany: crm.createCompany,
+      updateCompany: crm.updateCompany,
+      deleteCompany: crm.deleteCompany,
+      listContacts: crm.listContacts,
+      getContact: crmConversations.getContact,
+      createContact: crm.createContact,
+      updateContact: crm.updateContact,
+      deleteContact: crm.deleteContact,
+      listContactConversations: crmConversations.listContactConversations,
+      getLinkedConversation: crmConversations.getLinkedConversation,
+      linkConversation: crmConversations.linkConversation,
+      unlinkConversation: crmConversations.unlinkConversation,
+      mergeContacts: crm.mergeContacts,
+      createContactImageUpload: crm.createContactImageUpload,
+      confirmContactImageUpload: crm.confirmContactImageUpload,
+      listOpportunities: crm.listOpportunities,
+      createOpportunity: crm.createOpportunity,
+      updateOpportunity: crm.updateOpportunity,
+      deleteOpportunity: crm.deleteOpportunity,
+      listPipelines: crmOpportunities.listPipelines,
+      createPipeline: crmOpportunities.createPipeline,
+      updatePipeline: crmOpportunities.updatePipeline,
+      deletePipeline: crmOpportunities.deletePipeline,
+      reorderPipelines: crmOpportunities.reorderPipelines,
+      listOpportunitySmartLists: crmOpportunities.listOpportunitySmartLists,
+      createOpportunitySmartList: crmOpportunities.createOpportunitySmartList,
+      updateOpportunitySmartList: crmOpportunities.updateOpportunitySmartList,
+      deleteOpportunitySmartList: crmOpportunities.deleteOpportunitySmartList,
+      listPipelinePermissions: crmOpportunities.listPipelinePermissions,
+      updatePipelinePermissions: crmOpportunities.updatePipelinePermissions,
+      listBulkJobs: crmOpportunities.listBulkJobs,
+      getBulkJob: crmOpportunities.getBulkJob,
+      createBulkJob: crmOpportunities.createBulkJob,
+      getForecast: crmOpportunities.getForecast,
+      updateRiskSettings: crmOpportunities.updateRiskSettings,
+      listTags: crmTags.listTags,
+      createTag: crmTags.createTag,
+      updateTag: crmTags.updateTag,
+      deleteTag: crmTags.deleteTag,
+      setContactTags: crmTags.setContactTags,
+      listCustomFields: crmCustomFields.listCustomFields,
+      createCustomField: crmCustomFields.createCustomField,
+      updateCustomField: crmCustomFields.updateCustomField,
+      archiveCustomField: crmCustomFields.archiveCustomField,
+      deleteCustomField: crmCustomFields.deleteCustomField,
+      setContactCustomValues: crmCustomFields.setContactCustomValues,
+      listTasks: crmTasks.listTasks,
+      getTask: crmTasks.getTask,
+      createTask: crmTasks.createTask,
+      updateTask: crmTasks.updateTask,
+      setTaskDone: crmTasks.setTaskDone,
+      deleteTask: crmTasks.deleteTask,
+      listContactNotes: crmNotes.listContactNotes,
+      createNote: crmNotes.createNote,
+      updateNote: crmNotes.updateNote,
+      deleteNote: crmNotes.deleteNote,
+      listAuditEvents: crmAudit.listAuditEvents,
+      listSmartLists: crmSmartLists.listSmartLists,
+      createSmartList: crmSmartLists.createSmartList,
+      updateSmartList: crmSmartLists.updateSmartList,
+      duplicateSmartList: crmSmartLists.duplicateSmartList,
+      reorderSmartLists: crmSmartLists.reorderSmartLists,
+      deleteSmartList: crmSmartLists.deleteSmartList,
+      listImportRuns: crmImports.listImportRuns,
+      getImportRun: crmImports.getImportRun,
+      startImportRun: crmImports.startImportRun,
+      completeImportRun: crmImports.completeImportRun,
+    },
+    "settings.manage",
+  ),
+  features: gateWrites(
+    {
+      get: features.get,
+      update: features.update,
+    },
+    "features.manage",
+  ),
+  customValues: gateWrites(
+    {
+      list: customValues.list,
+      create: customValues.create,
+      update: customValues.update,
+      delete: customValues.remove,
+      createFolder: customValues.createFolder,
+      renameFolder: customValues.renameFolder,
+      deleteFolder: customValues.deleteFolder,
+    },
+    "settings.manage",
+  ),
+  reports: gateWrites(
+    {
+      list: reports.list,
+      get: reports.get,
+      create: reports.create,
+      update: reports.update,
+      delete: reports.remove,
+      duplicate: reports.duplicate,
+      data: requireCapability(reports.data, "reports.view"),
+    },
+    "settings.manage",
+    ["data"],
+  ),
+  auditLogs: {
+    list: auditLogs.list,
+  },
+  billing: gateWrites(
+    {
+      getStatus: billing.getStatus,
+      createCheckout: billing.createCheckout,
+      createPortal: billing.createPortal,
+    },
+    "billing.manage",
+  ),
+  agencyBilling,
+  externalApi: {
+    profile: externalApi.profile,
+    features: externalApi.features,
+  },
+  externalTracking: gateWrites(
+    {
+      get: tracking.get,
+      update: tracking.update,
+    },
+    "settings.manage",
+  ),
+  privateIntegrations: gateWrites(
+    {
+      scopes: privateIntegrations.scopes,
+      list: privateIntegrations.list,
+      create: privateIntegrations.create,
+      revoke: privateIntegrations.revoke,
+    },
+    "integrations.manage",
+  ),
+  mcp: gateWrites(
+    {
+      scopes: mcp.scopes,
+      list: mcp.list,
+      create: mcp.create,
+      revoke: mcp.revoke,
+    },
+    "integrations.manage",
+  ),
+  users: gateWrites(
+    {
+      list: users.list,
+      invite: users.invite,
+      updateRole: users.updateRole,
+      remove: users.remove,
+      acceptInvitation: users.acceptInvitation,
+    },
+    "users.manage",
+    ["acceptInvitation"],
+  ),
+  agency: gateWrites(
+    {
+      list: agencies.list,
+      get: agencies.get,
+      listWorkspaces: agencies.listWorkspaces,
+      createWorkspace: agencies.createWorkspace,
+      select: agencies.select,
+      listMembers: agencies.listMembers,
+      inviteMember: agencies.inviteMember,
+      updateMemberRole: agencies.updateMemberRole,
+      removeMember: agencies.removeMember,
+    },
+    "agency.manage",
+    ["createWorkspace"],
+  ),
+  roles,
+  platform: gateWrites(platform, "platform.manage"),
+  tenant,
+  sites: gateWrites(
+    {
+      list: sites.list,
+      get: sites.get,
+      create: sites.create,
+      update: sites.update,
+      remove: sites.remove,
+      duplicate: sites.duplicate,
+      move: sites.move,
+      publish: sites.publish,
+      versions: sites.versions,
+      rotateSubmitToken: sites.rotateSubmitToken,
+      listFolders: sites.listFolders,
+      createFolder: sites.createFolder,
+      deleteFolder: sites.deleteFolder,
+      listSubmissions: sites.listSubmissions,
+      getSubmission: sites.getSubmission,
+      analytics: sites.analytics,
+      recordPageView: sites.recordPageView,
+      submit: sites.submit,
+      domainList: siteDomains.domainList,
+      domainCreate: siteDomains.domainCreate,
+      domainVerify: siteDomains.domainVerify,
+      domainRemove: siteDomains.domainRemove,
+    },
+    "settings.manage",
+    ["submit", "recordPageView"],
+  ),
+  workflows: gateWrites(
+    {
+      transitionAppointment: workflows.transitionAppointment,
+      presence: workflows.presence,
+      presenceLeft: workflows.presenceLeft,
+      globalSettingsGet: workflows.globalSettingsGet,
+      globalSettingsUpdate: workflows.globalSettingsUpdate,
+      overview: workflows.overview,
+      list: workflows.list,
+      get: workflows.get,
+      create: workflows.create,
+      update: workflows.update,
+      remove: workflows.remove,
+      publish: workflows.publish,
+      versions: workflows.versions,
+      history: workflows.history,
+      restore: workflows.restore,
+      listFolders: workflows.listFolders,
+      createFolder: workflows.createFolder,
+      deleteFolder: workflows.deleteFolder,
+      templates: workflows.templates,
+      createFromTemplate: workflows.createFromTemplate,
+      aiDraft: workflows.aiDraft,
+      test: workflows.test,
+      enrollments: workflows.enrollments,
+      logs: workflows.logs,
+    },
+    "settings.manage",
+    ["transitionAppointment"],
+  ),
+  portal: gateWrites(
+    {
+      invites: portal.invites,
+      createInvite: portal.createInvite,
+      revokeInvite: portal.revokeInvite,
+      files: portal.files,
+      createFileUpload: portal.createFileUpload,
+      confirmFileUpload: portal.confirmFileUpload,
+      deleteFile: portal.deleteFile,
+      updateSettings: portal.updateSettings,
+      me: portal.me,
+      overview: portal.overview,
+      clientFiles: portal.clientFiles,
+      clientAppointments: portal.clientAppointments,
+      claim: portal.claim,
+    },
+    "settings.manage",
+    ["me", "overview", "clientFiles", "clientAppointments", "claim"],
+  ),
+  media: gateWrites(
+    {
+      listFolders: media.listFolders,
+      folderPath: media.folderPath,
+      createFolder: media.createFolder,
+      renameFolder: media.renameFolder,
+      moveFolder: media.moveFolder,
+      trashFolder: media.trashFolder,
+      list: media.list,
+      get: media.get,
+      createUpload: media.createUpload,
+      confirmUpload: media.confirmUpload,
+      update: media.update,
+      replace: media.replace,
+      moveFile: media.moveFile,
+      getLink: media.getLink,
+      revokeLink: media.revokeLink,
+      downloadUrl: media.downloadUrl,
+      importUrl: media.importUrl,
+      trashFile: media.trashFile,
+      restoreItem: media.restoreItem,
+      deleteTrashItem: media.deleteTrashItem,
+      trashList: media.trashList,
+      emptyTrash: media.emptyTrash,
+      bulkMove: media.bulkMove,
+      bulkTrash: media.bulkTrash,
+      storageUsage: media.storageUsage,
+      driveStatus: media.driveStatus,
+      driveList: media.driveList,
+      driveImport: media.driveImport,
+      driveDisconnect: media.driveDisconnect,
+    },
+    "settings.manage",
+  ),
+  mediaPublic: { get: media.publicGet },
+  marketing: gateWritesDeep(marketing, "settings.manage"),
+});
