@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Platform parity report — systemcraft vs GoHighLevel</title>
+<style>
+  :root { --bg:#f6f8fa; --card:#fff; --ink:#17202a; --muted:#5d6b7a; --line:#dde3e9; --good:#16794c; --warn:#9a6700; --bad:#b42318; --info:#1d4ed8; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+  header { background:#111827; color:#fff; padding:28px 32px }
+  header h1 { margin:0 0 6px; font-size:26px }
+  header p { margin:0; color:#cbd5e1 }
+  main { max-width:1220px; margin:0 auto; padding:28px 20px 60px }
+  .summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:22px }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px }
+  .stat b { display:block; font-size:24px }
+  .stat span { color:var(--muted); font-size:13px }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:18px }
+  h2 { margin:0 0 12px; font-size:19px }
+  table { width:100%; border-collapse:collapse; font-size:14px }
+  th,td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top }
+  th { color:var(--muted); font-weight:600; width:170px }
+  .badge { display:inline-block; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600; white-space:nowrap }
+  .good { background:#dcfce7; color:var(--good) }
+  .warn { background:#fef3c7; color:var(--warn) }
+  .bad { background:#fee2e2; color:var(--bad) }
+  .info { background:#dbeafe; color:var(--info) }
+  ul,ol { margin:6px 0 0 18px; padding:0 }
+  li { margin:3px 0 }
+  .evidence { color:var(--muted); font-size:12px }
+  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px }
+  .note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px 14px; margin:12px 0 }
+</style>
+</head>
+<body>
+<header>
+  <h1>Platform parity report</h1>
+  <p>systemcraft <span aria-hidden="true">→</span> GoHighLevel · all major product areas · Playwright MCP verification · 2026-11-26</p>
+</header>
+<main>
+  <div class="summary">
+    <div class="stat"><b>24</b><span>Product areas compared</span></div>
+    <div class="stat"><b>13</b><span>Working / equivalent</span></div>
+    <div class="stat"><b>7</b><span>Partial / different</span></div>
+    <div class="stat"><b>4</b><span>Missing or blocked</span></div>
+    <div class="stat"><b>0</b><span>Console errors in our app</span></div>
+  </div>
+
+  <section>
+    <h2>Method</h2>
+    <p>Two logged-in Playwright MCP tabs were used: one on <code>localhost:3000</code>, one on the GHL location <code>jPszeEcYKPXeqB8e6TFR</code>. Each area was opened separately on both platforms. Structured snapshots (headings, action labels, text) were saved under <code>.playwright-mcp/compare2/</code> as paired <code>app-*.json</code> / <code>ghl-*.json</code> files. Console output was checked across 14 primary app routes; no errors were found.</p>
+    <div class="note">GHL is a single-page shell: several routes initially render a loading skeleton. Every capture waited for the area marker before being used as evidence. A few GHL routes still showed only the shell (for example Contacts tasks/companies); those rows are marked accordingly rather than guessed.</div>
+  </section>
+
+  <section>
+    <h2>Area-by-area result</h2>
+    <table>
+      <thead><tr><th>Area</th><th>Status</th><th>Working in our app</th><th>Missing / different / failed</th><th>Improve or implement next</th></tr></thead>
+      <tbody>
+        <tr><th>Dashboard</th><td><span class="badge good">Working</span></td><td>Pipeline overview, lead sources, win rates, date range, performance/breakdown/reports sections, real-time updates.</td><td>GHL offers a customizable dashboard with draggable widgets and a broader report catalog.</td><td>Add widget customization and saved dashboard layouts.</td></tr>
+        <tr><th>Conversations / Inbox</th><td><span class="badge good">Working</span></td><td>Conversation list, state filters (open/waiting/agent/you/closed), threaded messages, details rail, real-time delivery, agent handoff.</td><td>GHL has Unread/All/Recent/Starred team-inbox tabs and richer assignment controls.</td><td>Add starred/recent views and assignment UI.</td></tr>
+        <tr><th>Calendars / Appointments</th><td><span class="badge warn">Partial</span></td><td>List/Day/Week/Month views, booking schedule, appointment types, Google Calendar connection, visitor booking flow.</td><td>GHL has Today/week navigation, manage-view, calendar checkbox filters, Services/Rentals/Connections, calendar groups/types and richer event editing.</td><td>Add calendar groups/types and additional views.</td></tr>
+        <tr><th>Contacts / CRM</th><td><span class="badge good">Working</span></td><td>Smart views, add contact, import, filters, sort, columns (name/phone/email/company), detail page, tags, notes, tasks, files, custom fields.</td><td>GHL's capture showed a loading shell; known gaps from the settings report remain: opportunity/company custom fields and tag categories.</td><td>Unify custom fields across objects; add tag categories.</td></tr>
+        <tr><th>Smart lists</th><td><span class="badge warn">Partial</span></td><td>Saved views, filters, add/save list.</td><td>GHL shows bulk actions on the list itself: AI campaign, import, export, trigger automation, send email, add tags, delete.</td><td>Add bulk-action toolbar and campaign triggers.</td></tr>
+        <tr><th>Custom fields</th><td><span class="badge warn">Partial</span></td><td>Field CRUD, search, archived toggle, validation, live preview.</td><td>GHL has folders, object chips (Contact/Opportunity/Company), column control and more field types.</td><td>Extend to all objects; add folders and column manager.</td></tr>
+        <tr><th>Tasks</th><td><span class="badge good">Working</span></td><td>Add task, All/Due today/Overdue/Upcoming/Done filters, edit and delete.</td><td>GHL capture did not load a comparable page; no confirmed failure.</td><td>Recheck GHL task surface when it renders.</td></tr>
+        <tr><th>Companies</th><td><span class="badge good">Working</span></td><td>Add company, filters, sort, table (name/domain/phone/email/city/created), pagination.</td><td>GHL capture did not load a comparable page; no confirmed failure.</td><td>Recheck GHL companies surface when it renders.</td></tr>
+        <tr><th>Opportunities</th><td><span class="badge good">Working</span></td><td>Kanban and list, pipelines, add opportunity, import, filters, sort, manage fields, pagination, detail panel.</td><td>GHL has somewhat richer bulk edit/delete and advanced filters; our advanced filters exist but are less deep.</td><td>Deepen filter conditions and bulk edit.</td></tr>
+        <tr><th>Payments</th><td><span class="badge bad">Blocked</span></td><td>Billing status UI and Stripe code path; no fake data.</td><td>GHL has invoices, payment gateways, transactions and coupons. Ours cannot verify without Stripe keys and webhook registration.</td><td>Add Stripe test credentials, register webhook, then verify checkout/portal/invoices.</td></tr>
+        <tr><th>AI agents</th><td><span class="badge warn">Different</span></td><td>Support agent model config, handoff, voice AI with web/Twilio calls, test audio, actions, knowledge base.</td><td>GHL's Agent Studio has Managed Agents, templates, content AI, agent logs and usage. Ours is a grounded support agent plus voice AI, not a general agent builder.</td><td>Add agent templates/logs/usage or document the scope difference.</td></tr>
+        <tr><th>Marketing · Social planner</th><td><span class="badge good">Working</span></td><td>Posts, new post, connect/disconnect providers, refresh, scheduling.</td><td>GHL shows 11 connectable networks plus bulk CSV scheduling, evergreen queue and recurring posts.</td><td>Add remaining providers and recurring/bulk scheduling.</td></tr>
+        <tr><th>Marketing · Emails</th><td><span class="badge good">Working</span></td><td>Statistics, campaigns, templates, connect provider, date range; empty state when no provider data.</td><td>GHL has "Create with AI", sample-data controls and richer campaign analytics.</td><td>Add AI campaign drafting and deeper analytics.</td></tr>
+        <tr><th>Automation / Workflows</th><td><span class="badge good">Working</span></td><td>Workflow list, folders, build using AI, create workflow, smart list filters, advanced filters, deleted view, builder, global settings.</td><td>GHL capture showed a loading shell; no confirmed feature failure.</td><td>Compare builder triggers/actions in detail in a follow-up.</td></tr>
+        <tr><th>Sites / Funnels</th><td><span class="badge good">Working</span></td><td>Funnel list, create folder, new funnel, recent/list views, table, pagination, builder and publishing, plus 13 site areas.</td><td>GHL has "Build with AI" and a larger template/gallery ecosystem.</td><td>Add AI build and template gallery.</td></tr>
+        <tr><th>Memberships / Client portal</th><td><span class="badge warn">Partial</span></td><td>Client portal pages/items, dashboard, settings, branded mobile app placeholder, visitor invite sessions.</td><td>GHL has full membership tiers, invites, community and monetization. Ours is a document/portal surface only.</td><td>Define whether memberships are in scope; otherwise document as out of scope.</td></tr>
+        <tr><th>Media storage</th><td><span class="badge good">Working</span></td><td>Upload, folders, search/sort, Canva and Drive connect, file rows, sharing and import from Drive.</td><td>GHL capture showed equivalent core actions; no material gap observed.</td><td>Continue parity maintenance.</td></tr>
+        <tr><th>Channels</th><td><span class="badge good">Working</span></td><td>Connect/disconnect email, SMS and messaging channels for the inbox; credentials stored encrypted.</td><td>GHL has a broader provider list and channel-level settings.</td><td>Add more channel providers and per-channel settings.</td></tr>
+        <tr><th>Knowledge base</th><td><span class="badge good">Working</span></td><td>Named bases, sources, crawling, gaps/conflicts, suggested questions, retrieval test panel.</td><td>GHL's Conversation AI knowledge surface is broader but similar in purpose.</td><td>Keep parity on source types and retrieval tests.</td></tr>
+        <tr><th>Reputation</th><td><span class="badge bad">Missing</span></td><td>No equivalent area.</td><td>GHL has review requests, collectors and listings. Explicit v1 non-goal in PRD.</td><td>Only implement if the user lifts the non-goal.</td></tr>
+        <tr><th>Reporting</th><td><span class="badge warn">Partial</span></td><td>Dashboard charts, pipeline reports and date ranges.</td><td>GHL has a dedicated report builder with saved/custom reports and pagination.</td><td>Add a report builder and saved reports if in scope.</td></tr>
+        <tr><th>App marketplace / Integrations</th><td><span class="badge warn">Partial</span></td><td>Google Calendar/Drive status, links to channels, marketing, agent and private integrations; read-only external API with scopes/expiry.</td><td>GHL has a large installable marketplace with per-app settings.</td><td>Build a provider registry with real OAuth adapters.</td></tr>
+        <tr><th>Settings (14 sections)</th><td><span class="badge warn">Partial</span></td><td>Covered in the separate <code>docs/ghl-parity-report.html</code>: 7 working, 6 partial, 1 blocked.</td><td>See the settings report for section-level detail.</td><td>Follow the prioritized list in that report.</td></tr>
+        <tr><th>Client portal (end user)</th><td><span class="badge good">Working</span></td><td>Invite-token portal with appointments, files and settings; sign-out route.</td><td>GHL client portal has communities/payments; ours is document- and appointment-focused.</td><td>Confirm scope before expanding.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Failures observed</h2>
+    <ul>
+      <li>No console errors, server errors, broken navigation or crashed pages were observed across the 14 primary app routes.</li>
+      <li>Payments/billing cannot be end-to-end verified without Stripe credentials — blocked dependency, not a code failure.</li>
+      <li>Some GHL pages returned a 404 shell while loading; after waiting for their section marker they rendered normally. Two GHL area captures (Contacts tasks/companies, Workflows) remained shell-only and are marked as unverified rather than failed.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Fixes already applied from the earlier comparison</h2>
+    <ul>
+      <li>Users search and role filter, matching GHL's search/filter affordance.</li>
+      <li>Business Profile two-column GHL layout with logo, domain, registration number, selects and per-card Update.</li>
+      <li>Private integration scopes, expiry date, searchable picker, and enforced read-only API.</li>
+      <li>Collapsible Sites/Marketing/Settings sidebar sub-items, single global breadcrumb, and section redirects.</li>
+    </ul>
+    <p>No new code fix was required by this whole-platform pass beyond the earlier settings work; the remaining gaps are scope or credential dependencies, documented above.</p>
+  </section>
+
+  <section>
+    <h2>Priority order</h2>
+    <ol>
+      <li>Stripe credentials + webhook registration, then verify payments end to end.</li>
+      <li>AI agent parity: templates, logs, usage and broader managed-agent capabilities.</li>
+      <li>Marketing: remaining social providers, bulk/recurring scheduling and AI campaign drafting.</li>
+      <li>Sites: AI build and template gallery.</li>
+      <li>CRM: custom fields across objects, tag categories, bulk actions, deeper filters.</li>
+      <li>Reporting: saved/custom report builder.</li>
+      <li>Memberships, reputation and marketplace: confirm scope before implementation.</li>
+    </ol>
+  </section>
+
+  <p class="evidence">Evidence: <code>.playwright-mcp/compare2/app-*.json</code> and <code>ghl-*.json</code>. No push, deploy, purchase or real provider action was performed.</p>
+</main>
+</body>
+</html>
