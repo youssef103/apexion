@@ -1,0 +1,125 @@
+[
+  {
+    "id": "table.workflow_global_settings",
+    "label": "Create table \"workflow_global_settings\"",
+    "summary": "Creates table \"workflow_global_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workflow_global_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workflow_global_settings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_global_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workflow_global_settings\"",
+        "sql": "CREATE TABLE \"public\".\"workflow_global_settings\" (\n  \"auto_save\" bool DEFAULT false NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"default_builder\" text DEFAULT 'advanced' NOT NULL,\n  \"email_notification\" bool DEFAULT false NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"pause_from\" text,\n  \"pause_to\" text,\n  \"pause_workflow\" bool DEFAULT false NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"who_can_switch\" text DEFAULT 'admins' NOT NULL,\n  \"workflow_ai\" bool DEFAULT true NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"workflow_global_settings_default_builder_check_c82fdd96\" CHECK (\"default_builder\" IN ('standard', 'advanced'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workflow_global_settings\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_global_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workflow_global_settings.workflow_global_settings_workspace_id_key",
+    "label": "Add unique constraint on \"workflow_global_settings\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workflow_global_settings_workspace_id_key",
+        "table": "workflow_global_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workflow_global_settings_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_global_settings_workspace_id_key",
+          "public",
+          "\"public\".\"workflow_global_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workflow_global_settings_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_global_settings\" ADD CONSTRAINT \"workflow_global_settings_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workflow_global_settings_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_global_settings_workspace_id_key",
+          "public",
+          "\"public\".\"workflow_global_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workflow_global_settings.workflow_global_settings_workspace_id_fkey",
+    "label": "Add foreign key \"workflow_global_settings_workspace_id_fkey\" on \"workflow_global_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workflow_global_settings_workspace_id_fkey",
+        "table": "workflow_global_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workflow_global_settings_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_global_settings_workspace_id_fkey",
+          "public",
+          "\"public\".\"workflow_global_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workflow_global_settings_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_global_settings\"\nADD CONSTRAINT \"workflow_global_settings_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workflow_global_settings_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_global_settings_workspace_id_fkey",
+          "public",
+          "\"public\".\"workflow_global_settings\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,129 @@
+[
+  {
+    "id": "dropConstraint.crm_contacts.crm_contacts_company_id_fkey",
+    "label": "Drop constraint \"crm_contacts_company_id_fkey\" on \"crm_contacts\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_contacts_company_id_fkey",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_contacts_company_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contacts_company_id_fkey",
+          "public",
+          "\"public\".\"crm_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"crm_contacts_company_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" DROP CONSTRAINT \"crm_contacts_company_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_contacts_company_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contacts_company_id_fkey",
+          "public",
+          "\"public\".\"crm_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.crm_contacts.company_id",
+    "label": "Drop NOT NULL on \"crm_contacts\".\"company_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "company_id",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"company_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "company_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"company_id\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ALTER COLUMN \"company_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"company_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "company_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_contacts.crm_contacts_company_id_fkey",
+    "label": "Add foreign key \"crm_contacts_company_id_fkey\" on \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_contacts_company_id_fkey",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_contacts_company_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contacts_company_id_fkey",
+          "public",
+          "\"public\".\"crm_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_contacts_company_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\"\nADD CONSTRAINT \"crm_contacts_company_id_fkey\"\nFOREIGN KEY (\"company_id\")\nREFERENCES \"public\".\"crm_companies\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_contacts_company_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contacts_company_id_fkey",
+          "public",
+          "\"public\".\"crm_contacts\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "column.public.agent_configs.encrypted_openai_tokens",
+    "label": "Add column \"encrypted_openai_tokens\" to \"agent_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "encrypted_openai_tokens",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"encrypted_openai_tokens\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_configs",
+          "encrypted_openai_tokens"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"encrypted_openai_tokens\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" ADD COLUMN \"encrypted_openai_tokens\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"encrypted_openai_tokens\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_configs",
+          "encrypted_openai_tokens"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.agent_configs.openai_token_iv",
+    "label": "Add column \"openai_token_iv\" to \"agent_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "openai_token_iv",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"openai_token_iv\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_configs",
+          "openai_token_iv"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"openai_token_iv\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" ADD COLUMN \"openai_token_iv\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"openai_token_iv\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_configs",
+          "openai_token_iv"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.agent_configs.openai_token_tag",
+    "label": "Add column \"openai_token_tag\" to \"agent_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "openai_token_tag",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"openai_token_tag\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_configs",
+          "openai_token_tag"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"openai_token_tag\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" ADD COLUMN \"openai_token_tag\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"openai_token_tag\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_configs",
+          "openai_token_tag"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.agent_models.pricing_source",
+    "label": "Add column \"pricing_source\" to \"agent_models\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pricing_source",
+        "table": "agent_models"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pricing_source\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_models",
+          "pricing_source"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pricing_source\"",
+        "sql": "ALTER TABLE \"public\".\"agent_models\" ADD COLUMN \"pricing_source\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pricing_source\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_models",
+          "pricing_source"
+        ]
+      }
+    ]
+  }
+]

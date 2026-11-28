@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.agent_models.unavailable_reason",
+    "label": "Add column \"unavailable_reason\" to \"agent_models\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "unavailable_reason",
+        "table": "agent_models"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"unavailable_reason\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_models",
+          "unavailable_reason"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"unavailable_reason\"",
+        "sql": "ALTER TABLE \"public\".\"agent_models\" ADD COLUMN \"unavailable_reason\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"unavailable_reason\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "agent_models",
+          "unavailable_reason"
+        ]
+      }
+    ]
+  }
+]

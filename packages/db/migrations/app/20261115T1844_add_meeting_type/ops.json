@@ -1,0 +1,254 @@
+[
+  {
+    "id": "column.public.appointment_types.location",
+    "label": "Add column \"location\" to \"appointment_types\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "location",
+        "table": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"location\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "location"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"location\"",
+        "sql": "ALTER TABLE \"public\".\"appointment_types\" ADD COLUMN \"location\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"location\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "location"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.appointment_types.meeting_type",
+    "label": "Add column \"meeting_type\" to \"appointment_types\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meeting_type",
+        "table": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meeting_type\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "meeting_type"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"meeting_type\"",
+        "sql": "ALTER TABLE \"public\".\"appointment_types\" ADD COLUMN \"meeting_type\" text DEFAULT 'remote' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meeting_type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "meeting_type"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.appointments.location",
+    "label": "Add column \"location\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "location",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"location\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "location"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"location\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"location\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"location\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "location"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.appointments.meeting_type",
+    "label": "Add column \"meeting_type\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "meeting_type",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"meeting_type\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "meeting_type"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"meeting_type\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"meeting_type\" text DEFAULT 'remote' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"meeting_type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "meeting_type"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.appointment_types.appointment_types_meeting_type_check_1eba9cd4",
+    "label": "Add check constraint \"appointment_types_meeting_type_check_1eba9cd4\" on \"appointment_types\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "appointment_types_meeting_type_check_1eba9cd4",
+        "table": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"appointment_types_meeting_type_check_1eba9cd4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointment_types_meeting_type_check_1eba9cd4",
+          "public",
+          "\"public\".\"appointment_types\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"appointment_types_meeting_type_check_1eba9cd4\"",
+        "sql": "ALTER TABLE \"public\".\"appointment_types\" ADD CONSTRAINT \"appointment_types_meeting_type_check_1eba9cd4\" CHECK (\"meeting_type\" IN ('remote', 'in-place'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"appointment_types_meeting_type_check_1eba9cd4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointment_types_meeting_type_check_1eba9cd4",
+          "public",
+          "\"public\".\"appointment_types\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.appointments.appointments_meeting_type_check_1eba9cd4",
+    "label": "Add check constraint \"appointments_meeting_type_check_1eba9cd4\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "appointments_meeting_type_check_1eba9cd4",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"appointments_meeting_type_check_1eba9cd4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_meeting_type_check_1eba9cd4",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"appointments_meeting_type_check_1eba9cd4\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD CONSTRAINT \"appointments_meeting_type_check_1eba9cd4\" CHECK (\"meeting_type\" IN ('remote', 'in-place'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"appointments_meeting_type_check_1eba9cd4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_meeting_type_check_1eba9cd4",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ]
+  }
+]

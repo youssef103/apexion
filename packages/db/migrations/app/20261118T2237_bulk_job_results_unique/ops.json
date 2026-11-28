@@ -1,0 +1,44 @@
+[
+  {
+    "id": "unique.crm_bulk_job_results.crm_bulk_job_results_job_id_target_id_key",
+    "label": "Add unique constraint on \"crm_bulk_job_results\" (job_id, target_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_bulk_job_results_job_id_target_id_key",
+        "table": "crm_bulk_job_results"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_bulk_job_results_job_id_target_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_bulk_job_results_job_id_target_id_key",
+          "public",
+          "\"public\".\"crm_bulk_job_results\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_bulk_job_results_job_id_target_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_bulk_job_results\" ADD CONSTRAINT \"crm_bulk_job_results_job_id_target_id_key\" UNIQUE (\"job_id\", \"target_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_bulk_job_results_job_id_target_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_bulk_job_results_job_id_target_id_key",
+          "public",
+          "\"public\".\"crm_bulk_job_results\""
+        ]
+      }
+    ]
+  }
+]

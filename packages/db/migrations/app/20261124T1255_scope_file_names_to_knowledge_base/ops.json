@@ -1,0 +1,80 @@
+[
+  {
+    "id": "dropIndex.sources.sources_one_file_per_name_53efca60",
+    "label": "Drop index \"sources_one_file_per_name_53efca60\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sources_one_file_per_name_53efca60",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sources_one_file_per_name_53efca60\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_one_file_per_name_53efca60\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"sources_one_file_per_name_53efca60\"",
+        "sql": "DROP INDEX \"public\".\"sources_one_file_per_name_53efca60\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sources_one_file_per_name_53efca60\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_one_file_per_name_53efca60\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sources.sources_one_file_per_name_ce21df02",
+    "label": "Create index \"sources_one_file_per_name_ce21df02\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sources_one_file_per_name_ce21df02",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sources_one_file_per_name_ce21df02\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_one_file_per_name_ce21df02\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sources_one_file_per_name_ce21df02\"",
+        "sql": "CREATE UNIQUE INDEX \"sources_one_file_per_name_ce21df02\" ON \"public\".\"sources\" (\"workspace_id\", \"knowledge_base_id\", \"name\") WHERE ((kind = 'file'))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sources_one_file_per_name_ce21df02\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_one_file_per_name_ce21df02\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,254 @@
+[
+  {
+    "id": "dropCheckConstraint.sources.sources_kind_check_6299d266",
+    "label": "Drop check constraint \"sources_kind_check_6299d266\" on \"sources\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "sources_kind_check_6299d266",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sources_kind_check_6299d266\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_6299d266",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"sources_kind_check_6299d266\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" DROP CONSTRAINT \"sources_kind_check_6299d266\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"sources_kind_check_6299d266\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_6299d266",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.url",
+    "label": "Add column \"url\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "url",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"url\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "url"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"url\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"url\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"url\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "url"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.knowledge_enabled_types",
+    "label": "Add column \"knowledge_enabled_types\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "knowledge_enabled_types",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"knowledge_enabled_types\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "knowledge_enabled_types"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"knowledge_enabled_types\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"knowledge_enabled_types\" text[] DEFAULT ARRAY['.pdf', '.docx', '.md', '.txt']::text[] NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"knowledge_enabled_types\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "knowledge_enabled_types"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.knowledge_max_file_bytes",
+    "label": "Add column \"knowledge_max_file_bytes\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "knowledge_max_file_bytes",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"knowledge_max_file_bytes\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "knowledge_max_file_bytes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"knowledge_max_file_bytes\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"knowledge_max_file_bytes\" int4 DEFAULT 10485760 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"knowledge_max_file_bytes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "knowledge_max_file_bytes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.sources.sources_kind_check_292c8c8f",
+    "label": "Add check constraint \"sources_kind_check_292c8c8f\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "sources_kind_check_292c8c8f",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sources_kind_check_292c8c8f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_292c8c8f",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"sources_kind_check_292c8c8f\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD CONSTRAINT \"sources_kind_check_292c8c8f\" CHECK (\"kind\" IN ('file', 'text', 'link'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"sources_kind_check_292c8c8f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_292c8c8f",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.workspaces.workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7",
+    "label": "Add check constraint \"workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7\" on \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD CONSTRAINT \"workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7\" CHECK (array_position(\"knowledge_enabled_types\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_knowledge_enabled_types_elem_not_null_6f36f6a7",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ]
+  }
+]

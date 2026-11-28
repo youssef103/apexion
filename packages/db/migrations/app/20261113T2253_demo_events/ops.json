@@ -1,0 +1,161 @@
+[
+  {
+    "id": "table.demo_events",
+    "label": "Create table \"demo_events\"",
+    "summary": "Creates table \"demo_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "demo_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"demo_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"demo_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"demo_events\"",
+        "sql": "CREATE TABLE \"public\".\"demo_events\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"label\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"demo_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"demo_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.demo_events.demo_events_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"demo_events_workspace_id_created_at_idx_3f0db799\" on \"demo_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "demo_events_workspace_id_created_at_idx_3f0db799",
+        "table": "demo_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"demo_events_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"demo_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"demo_events_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"demo_events_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"demo_events\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"demo_events_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"demo_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.demo_events.demo_events_workspace_id_idx_90a9f461",
+    "label": "Create index \"demo_events_workspace_id_idx_90a9f461\" on \"demo_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "demo_events_workspace_id_idx_90a9f461",
+        "table": "demo_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"demo_events_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"demo_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"demo_events_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"demo_events_workspace_id_idx_90a9f461\" ON \"public\".\"demo_events\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"demo_events_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"demo_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.demo_events.demo_events_workspace_id_fkey",
+    "label": "Add foreign key \"demo_events_workspace_id_fkey\" on \"demo_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "demo_events_workspace_id_fkey",
+        "table": "demo_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"demo_events_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "demo_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"demo_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"demo_events_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"demo_events\"\nADD CONSTRAINT \"demo_events_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"demo_events_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "demo_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"demo_events\""
+        ]
+      }
+    ]
+  }
+]

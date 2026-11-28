@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.conversations.contact_email",
+    "label": "Add column \"contact_email\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "contact_email",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"contact_email\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "contact_email"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"contact_email\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"contact_email\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"contact_email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "contact_email"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.contact_name",
+    "label": "Add column \"contact_name\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "contact_name",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"contact_name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "contact_name"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"contact_name\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"contact_name\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"contact_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "contact_name"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.contact_phone",
+    "label": "Add column \"contact_phone\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "contact_phone",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"contact_phone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "contact_phone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"contact_phone\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"contact_phone\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"contact_phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "contact_phone"
+        ]
+      }
+    ]
+  }
+]

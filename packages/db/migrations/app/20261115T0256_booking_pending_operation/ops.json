@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.appointments.pending_operation",
+    "label": "Add column \"pending_operation\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pending_operation",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pending_operation\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "pending_operation"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pending_operation\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"pending_operation\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pending_operation\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "pending_operation"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.appointments.pending_operation_data",
+    "label": "Add column \"pending_operation_data\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "pending_operation_data",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"pending_operation_data\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "pending_operation_data"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"pending_operation_data\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"pending_operation_data\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"pending_operation_data\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "pending_operation_data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.appointments.appointments_pending_operation_check_d610e2ee",
+    "label": "Add check constraint \"appointments_pending_operation_check_d610e2ee\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "appointments_pending_operation_check_d610e2ee",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"appointments_pending_operation_check_d610e2ee\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_pending_operation_check_d610e2ee",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"appointments_pending_operation_check_d610e2ee\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD CONSTRAINT \"appointments_pending_operation_check_d610e2ee\" CHECK (\"pending_operation\" IN ('book', 'reschedule', 'cancel'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"appointments_pending_operation_check_d610e2ee\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_pending_operation_check_d610e2ee",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ]
+  }
+]

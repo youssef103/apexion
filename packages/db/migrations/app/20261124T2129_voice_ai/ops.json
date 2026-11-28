@@ -1,0 +1,605 @@
+[
+  {
+    "id": "table.voice_ai_configs",
+    "label": "Create table \"voice_ai_configs\"",
+    "summary": "Creates table \"voice_ai_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "voice_ai_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"voice_ai_configs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_ai_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"voice_ai_configs\"",
+        "sql": "CREATE TABLE \"public\".\"voice_ai_configs\" (\n  \"actions\" jsonb NOT NULL,\n  \"advanced\" jsonb NOT NULL,\n  \"agent_name\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"knowledge_base_id\" text,\n  \"languages\" text[] DEFAULT '{}' NOT NULL,\n  \"model\" text NOT NULL,\n  \"outbound\" jsonb NOT NULL,\n  \"pause_before_speaking_seconds\" int4 NOT NULL,\n  \"post_call\" jsonb NOT NULL,\n  \"prompt\" text NOT NULL,\n  \"reporting\" jsonb NOT NULL,\n  \"timezone\" text NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"voice_id\" text NOT NULL,\n  \"voice_model\" text NOT NULL,\n  \"voice_provider\" text NOT NULL,\n  \"welcome_message\" text NOT NULL,\n  \"who_speaks_first\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"voice_ai_configs_languages_elem_not_null_d4aa0a00\" CHECK (array_position(\"languages\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"voice_ai_configs\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_ai_configs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.voice_calls",
+    "label": "Create table \"voice_calls\"",
+    "summary": "Creates table \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"voice_calls\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"voice_calls\"",
+        "sql": "CREATE TABLE \"public\".\"voice_calls\" (\n  \"conversation_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"direction\" text NOT NULL,\n  \"duration_seconds\" int4,\n  \"ended_at\" timestamptz,\n  \"error\" text,\n  \"from_number\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"mode\" text NOT NULL,\n  \"model\" text NOT NULL,\n  \"primary_language\" text NOT NULL,\n  \"provider_call_id\" text NOT NULL,\n  \"recording_url\" text,\n  \"started_at\" timestamptz NOT NULL,\n  \"status\" text NOT NULL,\n  \"to_number\" text NOT NULL,\n  \"transcript\" text[] DEFAULT '{}' NOT NULL,\n  \"voice_id\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"voice_calls_transcript_elem_not_null_a30238e0\" CHECK (array_position(\"transcript\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"voice_calls\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.voice_phone_numbers",
+    "label": "Create table \"voice_phone_numbers\"",
+    "summary": "Creates table \"voice_phone_numbers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "voice_phone_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"voice_phone_numbers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"voice_phone_numbers\"",
+        "sql": "CREATE TABLE \"public\".\"voice_phone_numbers\" (\n  \"active\" bool DEFAULT true NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"friendly_name\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"number\" text NOT NULL,\n  \"provider\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"voice_phone_numbers\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.voice_ai_configs.voice_ai_configs_workspace_id_key",
+    "label": "Add unique constraint on \"voice_ai_configs\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "voice_ai_configs_workspace_id_key",
+        "table": "voice_ai_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"voice_ai_configs_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_ai_configs_workspace_id_key",
+          "public",
+          "\"public\".\"voice_ai_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"voice_ai_configs_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"voice_ai_configs\" ADD CONSTRAINT \"voice_ai_configs_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"voice_ai_configs_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_ai_configs_workspace_id_key",
+          "public",
+          "\"public\".\"voice_ai_configs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.voice_calls.voice_calls_workspace_id_provider_call_id_key",
+    "label": "Add unique constraint on \"voice_calls\" (workspace_id, provider_call_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "voice_calls_workspace_id_provider_call_id_key",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"voice_calls_workspace_id_provider_call_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_calls_workspace_id_provider_call_id_key",
+          "public",
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"voice_calls_workspace_id_provider_call_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"voice_calls\" ADD CONSTRAINT \"voice_calls_workspace_id_provider_call_id_key\" UNIQUE (\"workspace_id\", \"provider_call_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"voice_calls_workspace_id_provider_call_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_calls_workspace_id_provider_call_id_key",
+          "public",
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.voice_phone_numbers.voice_phone_numbers_workspace_id_number_key",
+    "label": "Add unique constraint on \"voice_phone_numbers\" (workspace_id, number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "voice_phone_numbers_workspace_id_number_key",
+        "table": "voice_phone_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"voice_phone_numbers_workspace_id_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_phone_numbers_workspace_id_number_key",
+          "public",
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"voice_phone_numbers_workspace_id_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"voice_phone_numbers\" ADD CONSTRAINT \"voice_phone_numbers_workspace_id_number_key\" UNIQUE (\"workspace_id\", \"number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"voice_phone_numbers_workspace_id_number_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_phone_numbers_workspace_id_number_key",
+          "public",
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.voice_calls.voice_calls_conversation_id_idx_0c3639df",
+    "label": "Create index \"voice_calls_conversation_id_idx_0c3639df\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "voice_calls_conversation_id_idx_0c3639df",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"voice_calls_conversation_id_idx_0c3639df\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_conversation_id_idx_0c3639df\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"voice_calls_conversation_id_idx_0c3639df\"",
+        "sql": "CREATE INDEX \"voice_calls_conversation_id_idx_0c3639df\" ON \"public\".\"voice_calls\" (\"conversation_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"voice_calls_conversation_id_idx_0c3639df\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_conversation_id_idx_0c3639df\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.voice_calls.voice_calls_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"voice_calls_workspace_id_created_at_idx_3f0db799\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "voice_calls_workspace_id_created_at_idx_3f0db799",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"voice_calls_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"voice_calls_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"voice_calls_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"voice_calls\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"voice_calls_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.voice_calls.voice_calls_workspace_id_direction_idx_296344da",
+    "label": "Create index \"voice_calls_workspace_id_direction_idx_296344da\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "voice_calls_workspace_id_direction_idx_296344da",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"voice_calls_workspace_id_direction_idx_296344da\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_direction_idx_296344da\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"voice_calls_workspace_id_direction_idx_296344da\"",
+        "sql": "CREATE INDEX \"voice_calls_workspace_id_direction_idx_296344da\" ON \"public\".\"voice_calls\" (\"workspace_id\", \"direction\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"voice_calls_workspace_id_direction_idx_296344da\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_direction_idx_296344da\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.voice_calls.voice_calls_workspace_id_idx_90a9f461",
+    "label": "Create index \"voice_calls_workspace_id_idx_90a9f461\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "voice_calls_workspace_id_idx_90a9f461",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"voice_calls_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"voice_calls_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"voice_calls_workspace_id_idx_90a9f461\" ON \"public\".\"voice_calls\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"voice_calls_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.voice_calls.voice_calls_workspace_id_status_idx_1151e294",
+    "label": "Create index \"voice_calls_workspace_id_status_idx_1151e294\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "voice_calls_workspace_id_status_idx_1151e294",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"voice_calls_workspace_id_status_idx_1151e294\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_status_idx_1151e294\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"voice_calls_workspace_id_status_idx_1151e294\"",
+        "sql": "CREATE INDEX \"voice_calls_workspace_id_status_idx_1151e294\" ON \"public\".\"voice_calls\" (\"workspace_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"voice_calls_workspace_id_status_idx_1151e294\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_calls_workspace_id_status_idx_1151e294\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.voice_phone_numbers.voice_phone_numbers_workspace_id_idx_90a9f461",
+    "label": "Create index \"voice_phone_numbers_workspace_id_idx_90a9f461\" on \"voice_phone_numbers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "voice_phone_numbers_workspace_id_idx_90a9f461",
+        "table": "voice_phone_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"voice_phone_numbers_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_phone_numbers_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"voice_phone_numbers_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"voice_phone_numbers_workspace_id_idx_90a9f461\" ON \"public\".\"voice_phone_numbers\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"voice_phone_numbers_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"voice_phone_numbers_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.voice_ai_configs.voice_ai_configs_workspace_id_fkey",
+    "label": "Add foreign key \"voice_ai_configs_workspace_id_fkey\" on \"voice_ai_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "voice_ai_configs_workspace_id_fkey",
+        "table": "voice_ai_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"voice_ai_configs_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_ai_configs_workspace_id_fkey",
+          "public",
+          "\"public\".\"voice_ai_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"voice_ai_configs_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"voice_ai_configs\"\nADD CONSTRAINT \"voice_ai_configs_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"voice_ai_configs_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_ai_configs_workspace_id_fkey",
+          "public",
+          "\"public\".\"voice_ai_configs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.voice_calls.voice_calls_workspace_id_fkey",
+    "label": "Add foreign key \"voice_calls_workspace_id_fkey\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "voice_calls_workspace_id_fkey",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"voice_calls_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_calls_workspace_id_fkey",
+          "public",
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"voice_calls_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"voice_calls\"\nADD CONSTRAINT \"voice_calls_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"voice_calls_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_calls_workspace_id_fkey",
+          "public",
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.voice_phone_numbers.voice_phone_numbers_workspace_id_fkey",
+    "label": "Add foreign key \"voice_phone_numbers_workspace_id_fkey\" on \"voice_phone_numbers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "voice_phone_numbers_workspace_id_fkey",
+        "table": "voice_phone_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"voice_phone_numbers_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_phone_numbers_workspace_id_fkey",
+          "public",
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"voice_phone_numbers_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"voice_phone_numbers\"\nADD CONSTRAINT \"voice_phone_numbers_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"voice_phone_numbers_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_phone_numbers_workspace_id_fkey",
+          "public",
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ]
+  }
+]

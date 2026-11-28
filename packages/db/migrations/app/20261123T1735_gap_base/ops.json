@@ -1,0 +1,83 @@
+[
+  {
+    "id": "column.public.knowledge_gaps.knowledge_base_id",
+    "label": "Add column \"knowledge_base_id\" to \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "knowledge_base_id",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"knowledge_base_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "knowledge_gaps",
+          "knowledge_base_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"knowledge_base_id\"",
+        "sql": "ALTER TABLE \"public\".\"knowledge_gaps\" ADD COLUMN \"knowledge_base_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"knowledge_base_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "knowledge_gaps",
+          "knowledge_base_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.knowledge_gaps.knowledge_gaps_knowledge_base_id_status_idx_014ae231",
+    "label": "Create index \"knowledge_gaps_knowledge_base_id_status_idx_014ae231\" on \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "knowledge_gaps_knowledge_base_id_status_idx_014ae231",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"knowledge_gaps_knowledge_base_id_status_idx_014ae231\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps_knowledge_base_id_status_idx_014ae231\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"knowledge_gaps_knowledge_base_id_status_idx_014ae231\"",
+        "sql": "CREATE INDEX \"knowledge_gaps_knowledge_base_id_status_idx_014ae231\" ON \"public\".\"knowledge_gaps\" (\"knowledge_base_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"knowledge_gaps_knowledge_base_id_status_idx_014ae231\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps_knowledge_base_id_status_idx_014ae231\""
+        ]
+      }
+    ]
+  }
+]

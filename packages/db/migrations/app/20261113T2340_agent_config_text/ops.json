@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dropCheckConstraint.agent_configs.agent_configs_reasoning_effort_check_a9a4ae67",
+    "label": "Drop check constraint \"agent_configs_reasoning_effort_check_a9a4ae67\" on \"agent_configs\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "agent_configs_reasoning_effort_check_a9a4ae67",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agent_configs_reasoning_effort_check_a9a4ae67\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_reasoning_effort_check_a9a4ae67",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"agent_configs_reasoning_effort_check_a9a4ae67\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" DROP CONSTRAINT \"agent_configs_reasoning_effort_check_a9a4ae67\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agent_configs_reasoning_effort_check_a9a4ae67\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_reasoning_effort_check_a9a4ae67",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ]
+  }
+]

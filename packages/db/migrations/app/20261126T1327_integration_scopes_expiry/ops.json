@@ -1,0 +1,170 @@
+[
+  {
+    "id": "column.public.private_integrations.expires_at",
+    "label": "Add column \"expires_at\" to \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "expires_at",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"expires_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "private_integrations",
+          "expires_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"expires_at\"",
+        "sql": "ALTER TABLE \"public\".\"private_integrations\" ADD COLUMN \"expires_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"expires_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "private_integrations",
+          "expires_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.private_integrations.scopes",
+    "label": "Add column \"scopes\" to \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "scopes",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"scopes\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "private_integrations",
+          "scopes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"scopes\"",
+        "sql": "ALTER TABLE \"public\".\"private_integrations\" ADD COLUMN \"scopes\" text[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"scopes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "private_integrations",
+          "scopes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.private_integrations.token_preview",
+    "label": "Add column \"token_preview\" to \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_preview",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_preview\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "private_integrations",
+          "token_preview"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"token_preview\"",
+        "sql": "ALTER TABLE \"public\".\"private_integrations\" ADD COLUMN \"token_preview\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_preview\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "private_integrations",
+          "token_preview"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.private_integrations.private_integrations_scopes_elem_not_null_de6fcc8e",
+    "label": "Add check constraint \"private_integrations_scopes_elem_not_null_de6fcc8e\" on \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "private_integrations_scopes_elem_not_null_de6fcc8e",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"private_integrations_scopes_elem_not_null_de6fcc8e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "private_integrations_scopes_elem_not_null_de6fcc8e",
+          "public",
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"private_integrations_scopes_elem_not_null_de6fcc8e\"",
+        "sql": "ALTER TABLE \"public\".\"private_integrations\" ADD CONSTRAINT \"private_integrations_scopes_elem_not_null_de6fcc8e\" CHECK (array_position(\"scopes\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"private_integrations_scopes_elem_not_null_de6fcc8e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "private_integrations_scopes_elem_not_null_de6fcc8e",
+          "public",
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ]
+  }
+]

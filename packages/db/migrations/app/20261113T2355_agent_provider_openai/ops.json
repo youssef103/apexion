@@ -1,0 +1,86 @@
+[
+  {
+    "id": "dropCheckConstraint.agent_configs.agent_configs_provider_check_bd0f9e2d",
+    "label": "Drop check constraint \"agent_configs_provider_check_bd0f9e2d\" on \"agent_configs\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "agent_configs_provider_check_bd0f9e2d",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agent_configs_provider_check_bd0f9e2d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_provider_check_bd0f9e2d",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"agent_configs_provider_check_bd0f9e2d\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" DROP CONSTRAINT \"agent_configs_provider_check_bd0f9e2d\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agent_configs_provider_check_bd0f9e2d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_provider_check_bd0f9e2d",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.agent_configs.agent_configs_provider_check_e4b82b4a",
+    "label": "Add check constraint \"agent_configs_provider_check_e4b82b4a\" on \"agent_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "agent_configs_provider_check_e4b82b4a",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agent_configs_provider_check_e4b82b4a\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_provider_check_e4b82b4a",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"agent_configs_provider_check_e4b82b4a\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" ADD CONSTRAINT \"agent_configs_provider_check_e4b82b4a\" CHECK (\"provider\" IN ('neon', 'openai', 'custom'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agent_configs_provider_check_e4b82b4a\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_provider_check_e4b82b4a",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ]
+  }
+]

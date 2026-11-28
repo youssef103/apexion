@@ -1,0 +1,1049 @@
+[
+  {
+    "id": "table.portal_files",
+    "label": "Create table \"portal_files\"",
+    "summary": "Creates table \"portal_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "portal_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"portal_files\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"portal_files\"",
+        "sql": "CREATE TABLE \"public\".\"portal_files\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"mime\" character varying(100) NOT NULL,\n  \"name\" character varying(200) NOT NULL,\n  \"object_id\" uuid NOT NULL,\n  \"size\" int4 NOT NULL,\n  \"storage_key\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"portal_files\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.portal_invites",
+    "label": "Create table \"portal_invites\"",
+    "summary": "Creates table \"portal_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"portal_invites\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"portal_invites\"",
+        "sql": "CREATE TABLE \"public\".\"portal_invites\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" character varying(320) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"label\" character varying(120) NOT NULL,\n  \"last_used_at\" timestamptz,\n  \"object_id\" uuid NOT NULL,\n  \"revoked_at\" timestamptz,\n  \"token_hash\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"portal_invites\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.portal_sessions",
+    "label": "Create table \"portal_sessions\"",
+    "summary": "Creates table \"portal_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"portal_sessions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"portal_sessions\"",
+        "sql": "CREATE TABLE \"public\".\"portal_sessions\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"expires_at\" timestamptz,\n  \"id\" uuid NOT NULL,\n  \"invite_id\" uuid NOT NULL,\n  \"token_hash\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"portal_sessions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_domains",
+    "label": "Create table \"site_domains\"",
+    "summary": "Creates table \"site_domains\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_domains"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_domains\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_domains\"",
+        "sql": "CREATE TABLE \"public\".\"site_domains\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"host\" character varying(253) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"object_id\" uuid NOT NULL,\n  \"verification_token\" text NOT NULL,\n  \"verified_at\" timestamptz,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_domains\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.portal_invites.portal_invites_token_hash_key",
+    "label": "Add unique constraint on \"portal_invites\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "portal_invites_token_hash_key",
+        "table": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"portal_invites_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_invites_token_hash_key",
+          "public",
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"portal_invites_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"portal_invites\" ADD CONSTRAINT \"portal_invites_token_hash_key\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"portal_invites_token_hash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_invites_token_hash_key",
+          "public",
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.portal_sessions.portal_sessions_token_hash_key",
+    "label": "Add unique constraint on \"portal_sessions\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "portal_sessions_token_hash_key",
+        "table": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"portal_sessions_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_sessions_token_hash_key",
+          "public",
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"portal_sessions_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"portal_sessions\" ADD CONSTRAINT \"portal_sessions_token_hash_key\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"portal_sessions_token_hash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_sessions_token_hash_key",
+          "public",
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_domains.site_domains_host_key",
+    "label": "Add unique constraint on \"site_domains\" (host)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_domains_host_key",
+        "table": "site_domains"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_domains_host_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_domains_host_key",
+          "public",
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_domains_host_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_domains\" ADD CONSTRAINT \"site_domains_host_key\" UNIQUE (\"host\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_domains_host_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_domains_host_key",
+          "public",
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_files.portal_files_object_id_idx_ec2dc84e",
+    "label": "Create index \"portal_files_object_id_idx_ec2dc84e\" on \"portal_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_files_object_id_idx_ec2dc84e",
+        "table": "portal_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_files_object_id_idx_ec2dc84e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_files_object_id_idx_ec2dc84e\"",
+        "sql": "CREATE INDEX \"portal_files_object_id_idx_ec2dc84e\" ON \"public\".\"portal_files\" (\"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_files_object_id_idx_ec2dc84e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_files.portal_files_workspace_id_idx_90a9f461",
+    "label": "Create index \"portal_files_workspace_id_idx_90a9f461\" on \"portal_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_files_workspace_id_idx_90a9f461",
+        "table": "portal_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_files_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_files_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"portal_files_workspace_id_idx_90a9f461\" ON \"public\".\"portal_files\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_files_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_files.portal_files_workspace_id_object_id_created_at_idx_741f9945",
+    "label": "Create index \"portal_files_workspace_id_object_id_created_at_idx_741f9945\" on \"portal_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_files_workspace_id_object_id_created_at_idx_741f9945",
+        "table": "portal_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_files_workspace_id_object_id_created_at_idx_741f9945\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files_workspace_id_object_id_created_at_idx_741f9945\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_files_workspace_id_object_id_created_at_idx_741f9945\"",
+        "sql": "CREATE INDEX \"portal_files_workspace_id_object_id_created_at_idx_741f9945\" ON \"public\".\"portal_files\" (\"workspace_id\", \"object_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_files_workspace_id_object_id_created_at_idx_741f9945\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_files_workspace_id_object_id_created_at_idx_741f9945\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_invites.portal_invites_object_id_idx_ec2dc84e",
+    "label": "Create index \"portal_invites_object_id_idx_ec2dc84e\" on \"portal_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_invites_object_id_idx_ec2dc84e",
+        "table": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_invites_object_id_idx_ec2dc84e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_invites_object_id_idx_ec2dc84e\"",
+        "sql": "CREATE INDEX \"portal_invites_object_id_idx_ec2dc84e\" ON \"public\".\"portal_invites\" (\"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_invites_object_id_idx_ec2dc84e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_invites.portal_invites_workspace_id_idx_90a9f461",
+    "label": "Create index \"portal_invites_workspace_id_idx_90a9f461\" on \"portal_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_invites_workspace_id_idx_90a9f461",
+        "table": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_invites_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_invites_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"portal_invites_workspace_id_idx_90a9f461\" ON \"public\".\"portal_invites\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_invites_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_invites.portal_invites_workspace_id_object_id_idx_c053d691",
+    "label": "Create index \"portal_invites_workspace_id_object_id_idx_c053d691\" on \"portal_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_invites_workspace_id_object_id_idx_c053d691",
+        "table": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_invites_workspace_id_object_id_idx_c053d691\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites_workspace_id_object_id_idx_c053d691\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_invites_workspace_id_object_id_idx_c053d691\"",
+        "sql": "CREATE INDEX \"portal_invites_workspace_id_object_id_idx_c053d691\" ON \"public\".\"portal_invites\" (\"workspace_id\", \"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_invites_workspace_id_object_id_idx_c053d691\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_invites_workspace_id_object_id_idx_c053d691\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_sessions.portal_sessions_invite_id_idx_0463dbec",
+    "label": "Create index \"portal_sessions_invite_id_idx_0463dbec\" on \"portal_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_sessions_invite_id_idx_0463dbec",
+        "table": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_sessions_invite_id_idx_0463dbec\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions_invite_id_idx_0463dbec\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_sessions_invite_id_idx_0463dbec\"",
+        "sql": "CREATE INDEX \"portal_sessions_invite_id_idx_0463dbec\" ON \"public\".\"portal_sessions\" (\"invite_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_sessions_invite_id_idx_0463dbec\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions_invite_id_idx_0463dbec\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_sessions.portal_sessions_workspace_id_idx_90a9f461",
+    "label": "Create index \"portal_sessions_workspace_id_idx_90a9f461\" on \"portal_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_sessions_workspace_id_idx_90a9f461",
+        "table": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_sessions_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_sessions_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"portal_sessions_workspace_id_idx_90a9f461\" ON \"public\".\"portal_sessions\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_sessions_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.portal_sessions.portal_sessions_workspace_id_invite_id_idx_8e0ee266",
+    "label": "Create index \"portal_sessions_workspace_id_invite_id_idx_8e0ee266\" on \"portal_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "portal_sessions_workspace_id_invite_id_idx_8e0ee266",
+        "table": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"portal_sessions_workspace_id_invite_id_idx_8e0ee266\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions_workspace_id_invite_id_idx_8e0ee266\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"portal_sessions_workspace_id_invite_id_idx_8e0ee266\"",
+        "sql": "CREATE INDEX \"portal_sessions_workspace_id_invite_id_idx_8e0ee266\" ON \"public\".\"portal_sessions\" (\"workspace_id\", \"invite_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"portal_sessions_workspace_id_invite_id_idx_8e0ee266\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"portal_sessions_workspace_id_invite_id_idx_8e0ee266\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_domains.site_domains_object_id_idx_ec2dc84e",
+    "label": "Create index \"site_domains_object_id_idx_ec2dc84e\" on \"site_domains\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_domains_object_id_idx_ec2dc84e",
+        "table": "site_domains"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_domains_object_id_idx_ec2dc84e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_domains_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_domains_object_id_idx_ec2dc84e\"",
+        "sql": "CREATE INDEX \"site_domains_object_id_idx_ec2dc84e\" ON \"public\".\"site_domains\" (\"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_domains_object_id_idx_ec2dc84e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_domains_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_domains.site_domains_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_domains_workspace_id_idx_90a9f461\" on \"site_domains\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_domains_workspace_id_idx_90a9f461",
+        "table": "site_domains"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_domains_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_domains_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_domains_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_domains_workspace_id_idx_90a9f461\" ON \"public\".\"site_domains\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_domains_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_domains_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.portal_files.portal_files_workspace_id_fkey",
+    "label": "Add foreign key \"portal_files_workspace_id_fkey\" on \"portal_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "portal_files_workspace_id_fkey",
+        "table": "portal_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"portal_files_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_files_workspace_id_fkey",
+          "public",
+          "\"public\".\"portal_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"portal_files_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"portal_files\"\nADD CONSTRAINT \"portal_files_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"portal_files_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_files_workspace_id_fkey",
+          "public",
+          "\"public\".\"portal_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.portal_files.portal_files_object_id_fkey",
+    "label": "Add foreign key \"portal_files_object_id_fkey\" on \"portal_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "portal_files_object_id_fkey",
+        "table": "portal_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"portal_files_object_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_files_object_id_fkey",
+          "public",
+          "\"public\".\"portal_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"portal_files_object_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"portal_files\"\nADD CONSTRAINT \"portal_files_object_id_fkey\"\nFOREIGN KEY (\"object_id\")\nREFERENCES \"public\".\"site_objects\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"portal_files_object_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_files_object_id_fkey",
+          "public",
+          "\"public\".\"portal_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.portal_invites.portal_invites_workspace_id_fkey",
+    "label": "Add foreign key \"portal_invites_workspace_id_fkey\" on \"portal_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "portal_invites_workspace_id_fkey",
+        "table": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"portal_invites_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_invites_workspace_id_fkey",
+          "public",
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"portal_invites_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"portal_invites\"\nADD CONSTRAINT \"portal_invites_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"portal_invites_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_invites_workspace_id_fkey",
+          "public",
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.portal_invites.portal_invites_object_id_fkey",
+    "label": "Add foreign key \"portal_invites_object_id_fkey\" on \"portal_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "portal_invites_object_id_fkey",
+        "table": "portal_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"portal_invites_object_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_invites_object_id_fkey",
+          "public",
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"portal_invites_object_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"portal_invites\"\nADD CONSTRAINT \"portal_invites_object_id_fkey\"\nFOREIGN KEY (\"object_id\")\nREFERENCES \"public\".\"site_objects\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"portal_invites_object_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_invites_object_id_fkey",
+          "public",
+          "\"public\".\"portal_invites\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.portal_sessions.portal_sessions_workspace_id_fkey",
+    "label": "Add foreign key \"portal_sessions_workspace_id_fkey\" on \"portal_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "portal_sessions_workspace_id_fkey",
+        "table": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"portal_sessions_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_sessions_workspace_id_fkey",
+          "public",
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"portal_sessions_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"portal_sessions\"\nADD CONSTRAINT \"portal_sessions_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"portal_sessions_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_sessions_workspace_id_fkey",
+          "public",
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.portal_sessions.portal_sessions_invite_id_fkey",
+    "label": "Add foreign key \"portal_sessions_invite_id_fkey\" on \"portal_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "portal_sessions_invite_id_fkey",
+        "table": "portal_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"portal_sessions_invite_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_sessions_invite_id_fkey",
+          "public",
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"portal_sessions_invite_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"portal_sessions\"\nADD CONSTRAINT \"portal_sessions_invite_id_fkey\"\nFOREIGN KEY (\"invite_id\")\nREFERENCES \"public\".\"portal_invites\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"portal_sessions_invite_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "portal_sessions_invite_id_fkey",
+          "public",
+          "\"public\".\"portal_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_domains.site_domains_workspace_id_fkey",
+    "label": "Add foreign key \"site_domains_workspace_id_fkey\" on \"site_domains\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_domains_workspace_id_fkey",
+        "table": "site_domains"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_domains_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_domains_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_domains_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_domains\"\nADD CONSTRAINT \"site_domains_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_domains_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_domains_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_domains.site_domains_object_id_fkey",
+    "label": "Add foreign key \"site_domains_object_id_fkey\" on \"site_domains\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_domains_object_id_fkey",
+        "table": "site_domains"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_domains_object_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_domains_object_id_fkey",
+          "public",
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_domains_object_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_domains\"\nADD CONSTRAINT \"site_domains_object_id_fkey\"\nFOREIGN KEY (\"object_id\")\nREFERENCES \"public\".\"site_objects\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_domains_object_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_domains_object_id_fkey",
+          "public",
+          "\"public\".\"site_domains\""
+        ]
+      }
+    ]
+  }
+]

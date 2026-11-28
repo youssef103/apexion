@@ -1,0 +1,1088 @@
+[
+  {
+    "id": "table.admin_audit_events",
+    "label": "Create table \"admin_audit_events\"",
+    "summary": "Creates table \"admin_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "admin_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"admin_audit_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_audit_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"admin_audit_events\"",
+        "sql": "CREATE TABLE \"public\".\"admin_audit_events\" (\n  \"action\" text NOT NULL,\n  \"actor_label\" text NOT NULL,\n  \"actor_user_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"summary\" text NOT NULL,\n  \"target_id\" text NOT NULL,\n  \"target_type\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"admin_audit_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_audit_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.agencies",
+    "label": "Create table \"agencies\"",
+    "summary": "Creates table \"agencies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "agencies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"agencies\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agencies\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"agencies\"",
+        "sql": "CREATE TABLE \"public\".\"agencies\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"neon_auth_org_id\" text,\n  \"owner_user_id\" uuid NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"agencies\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agencies\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.agency_members",
+    "label": "Create table \"agency_members\"",
+    "summary": "Creates table \"agency_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"agency_members\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"agency_members\"",
+        "sql": "CREATE TABLE \"public\".\"agency_members\" (\n  \"agency_id\" uuid NOT NULL,\n  \"avatar_url\" text,\n  \"built_in_role\" text DEFAULT 'member' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"neon_auth_member_id\" text,\n  \"role_id\" uuid,\n  \"updated_at\" timestamptz NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"agency_members_built_in_role_check_84294ca1\" CHECK (\"built_in_role\" IN ('owner', 'admin', 'member'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"agency_members\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.custom_roles",
+    "label": "Create table \"custom_roles\"",
+    "summary": "Creates table \"custom_roles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "custom_roles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"custom_roles\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_roles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"custom_roles\"",
+        "sql": "CREATE TABLE \"public\".\"custom_roles\" (\n  \"agency_id\" uuid NOT NULL,\n  \"capabilities\" text[] DEFAULT '{}' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"custom_roles_capabilities_elem_not_null_7648f0ee\" CHECK (array_position(\"capabilities\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"custom_roles\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_roles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.platform_admins",
+    "label": "Create table \"platform_admins\"",
+    "summary": "Creates table \"platform_admins\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "platform_admins"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"platform_admins\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"platform_admins\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"platform_admins\"",
+        "sql": "CREATE TABLE \"public\".\"platform_admins\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"user_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"platform_admins\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"platform_admins\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.tenant_sessions",
+    "label": "Create table \"tenant_sessions\"",
+    "summary": "Creates table \"tenant_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "tenant_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"tenant_sessions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_sessions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"tenant_sessions\"",
+        "sql": "CREATE TABLE \"public\".\"tenant_sessions\" (\n  \"agency_id\" uuid,\n  \"createdAt\" timestamptz DEFAULT (now()) NOT NULL,\n  \"ended_at\" timestamptz,\n  \"expires_at\" timestamptz,\n  \"kind\" text NOT NULL,\n  \"reason\" text,\n  \"token_hash\" text NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  \"workspace_id\" uuid,\n  PRIMARY KEY (\"token_hash\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"tenant_sessions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_sessions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.members.role_id",
+    "label": "Add column \"role_id\" to \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "role_id",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"role_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "members",
+          "role_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"role_id\"",
+        "sql": "ALTER TABLE \"public\".\"members\" ADD COLUMN \"role_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"role_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "members",
+          "role_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.agency_id",
+    "label": "Add column \"agency_id\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "agency_id",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"agency_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agency_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"agency_id\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"agency_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"agency_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agency_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.agencies_backfill",
+    "label": "Backfill agencies and agency owners from workspaces",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "agencies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "backfill can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "create one agency per workspace that has an owner",
+        "sql": "INSERT INTO \"public\".\"agencies\" (\"id\", \"name\", \"owner_user_id\", \"created_at\", \"updated_at\") SELECT gen_random_uuid(), \"w\".\"name\", \"m\".\"user_id\", now(), now() FROM \"public\".\"workspaces\" AS \"w\" INNER JOIN \"public\".\"members\" AS \"m\" ON \"m\".\"workspace_id\" = \"w\".\"id\" AND \"m\".\"role\" = 'owner' WHERE \"w\".\"agency_id\" IS NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"agencies\" AS \"a\" WHERE \"a\".\"owner_user_id\" = \"m\".\"user_id\")"
+      },
+      {
+        "description": "link each workspace to its owner's agency",
+        "sql": "UPDATE \"public\".\"workspaces\" AS \"w\" SET \"agency_id\" = \"a\".\"id\" FROM \"public\".\"members\" AS \"m\", \"public\".\"agencies\" AS \"a\" WHERE \"m\".\"workspace_id\" = \"w\".\"id\" AND \"m\".\"role\" = 'owner' AND \"a\".\"owner_user_id\" = \"m\".\"user_id\" AND \"w\".\"agency_id\" IS NULL"
+      },
+      {
+        "description": "create owner agency memberships",
+        "sql": "INSERT INTO \"public\".\"agency_members\" (\"id\", \"agency_id\", \"user_id\", \"built_in_role\", \"name\", \"avatar_url\", \"neon_auth_member_id\", \"created_at\", \"updated_at\") SELECT gen_random_uuid(), \"w\".\"agency_id\", \"m\".\"user_id\", 'owner', \"m\".\"name\", \"m\".\"avatar_url\", \"m\".\"neon_auth_member_id\", now(), now() FROM \"public\".\"workspaces\" AS \"w\" INNER JOIN \"public\".\"members\" AS \"m\" ON \"m\".\"workspace_id\" = \"w\".\"id\" AND \"m\".\"role\" = 'owner' WHERE \"w\".\"agency_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"agency_members\" AS \"am\" WHERE \"am\".\"agency_id\" = \"w\".\"agency_id\" AND \"am\".\"user_id\" = \"m\".\"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "every owned workspace is linked to an agency with an owner membership",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"workspaces\" AS \"w\" INNER JOIN \"public\".\"members\" AS \"m\" ON \"m\".\"workspace_id\" = \"w\".\"id\" AND \"m\".\"role\" = 'owner' WHERE \"w\".\"agency_id\" IS NULL OR NOT EXISTS (SELECT 1 FROM \"public\".\"agency_members\" AS \"am\" WHERE \"am\".\"agency_id\" = \"w\".\"agency_id\" AND \"am\".\"user_id\" = \"m\".\"user_id\" AND \"am\".\"built_in_role\" = 'owner')) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "unique.agencies.agencies_neon_auth_org_id_key",
+    "label": "Add unique constraint on \"agencies\" (neon_auth_org_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "agencies_neon_auth_org_id_key",
+        "table": "agencies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agencies_neon_auth_org_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agencies_neon_auth_org_id_key",
+          "public",
+          "\"public\".\"agencies\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"agencies_neon_auth_org_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"agencies\" ADD CONSTRAINT \"agencies_neon_auth_org_id_key\" UNIQUE (\"neon_auth_org_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agencies_neon_auth_org_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agencies_neon_auth_org_id_key",
+          "public",
+          "\"public\".\"agencies\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.agency_members.agency_members_neon_auth_member_id_key",
+    "label": "Add unique constraint on \"agency_members\" (neon_auth_member_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "agency_members_neon_auth_member_id_key",
+        "table": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agency_members_neon_auth_member_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_neon_auth_member_id_key",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"agency_members_neon_auth_member_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"agency_members\" ADD CONSTRAINT \"agency_members_neon_auth_member_id_key\" UNIQUE (\"neon_auth_member_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agency_members_neon_auth_member_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_neon_auth_member_id_key",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.agency_members.agency_members_agency_id_user_id_key",
+    "label": "Add unique constraint on \"agency_members\" (agency_id, user_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "agency_members_agency_id_user_id_key",
+        "table": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agency_members_agency_id_user_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_agency_id_user_id_key",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"agency_members_agency_id_user_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"agency_members\" ADD CONSTRAINT \"agency_members_agency_id_user_id_key\" UNIQUE (\"agency_id\", \"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agency_members_agency_id_user_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_agency_id_user_id_key",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.custom_roles.custom_roles_agency_id_name_key",
+    "label": "Add unique constraint on \"custom_roles\" (agency_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "custom_roles_agency_id_name_key",
+        "table": "custom_roles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"custom_roles_agency_id_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_roles_agency_id_name_key",
+          "public",
+          "\"public\".\"custom_roles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"custom_roles_agency_id_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"custom_roles\" ADD CONSTRAINT \"custom_roles_agency_id_name_key\" UNIQUE (\"agency_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"custom_roles_agency_id_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_roles_agency_id_name_key",
+          "public",
+          "\"public\".\"custom_roles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.admin_audit_events.admin_audit_events_actor_user_id_idx_c46ca325",
+    "label": "Create index \"admin_audit_events_actor_user_id_idx_c46ca325\" on \"admin_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "admin_audit_events_actor_user_id_idx_c46ca325",
+        "table": "admin_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"admin_audit_events_actor_user_id_idx_c46ca325\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_audit_events_actor_user_id_idx_c46ca325\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"admin_audit_events_actor_user_id_idx_c46ca325\"",
+        "sql": "CREATE INDEX \"admin_audit_events_actor_user_id_idx_c46ca325\" ON \"public\".\"admin_audit_events\" (\"actor_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"admin_audit_events_actor_user_id_idx_c46ca325\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_audit_events_actor_user_id_idx_c46ca325\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.admin_audit_events.admin_audit_events_created_at_idx_225d8c0f",
+    "label": "Create index \"admin_audit_events_created_at_idx_225d8c0f\" on \"admin_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "admin_audit_events_created_at_idx_225d8c0f",
+        "table": "admin_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"admin_audit_events_created_at_idx_225d8c0f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_audit_events_created_at_idx_225d8c0f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"admin_audit_events_created_at_idx_225d8c0f\"",
+        "sql": "CREATE INDEX \"admin_audit_events_created_at_idx_225d8c0f\" ON \"public\".\"admin_audit_events\" (\"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"admin_audit_events_created_at_idx_225d8c0f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"admin_audit_events_created_at_idx_225d8c0f\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agencies.agencies_owner_user_id_idx_89229f56",
+    "label": "Create index \"agencies_owner_user_id_idx_89229f56\" on \"agencies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agencies_owner_user_id_idx_89229f56",
+        "table": "agencies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agencies_owner_user_id_idx_89229f56\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agencies_owner_user_id_idx_89229f56\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agencies_owner_user_id_idx_89229f56\"",
+        "sql": "CREATE INDEX \"agencies_owner_user_id_idx_89229f56\" ON \"public\".\"agencies\" (\"owner_user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agencies_owner_user_id_idx_89229f56\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agencies_owner_user_id_idx_89229f56\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agency_members.agency_members_agency_id_idx_2d866cfd",
+    "label": "Create index \"agency_members_agency_id_idx_2d866cfd\" on \"agency_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agency_members_agency_id_idx_2d866cfd",
+        "table": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agency_members_agency_id_idx_2d866cfd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agency_members_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agency_members_agency_id_idx_2d866cfd\"",
+        "sql": "CREATE INDEX \"agency_members_agency_id_idx_2d866cfd\" ON \"public\".\"agency_members\" (\"agency_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agency_members_agency_id_idx_2d866cfd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agency_members_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.agency_members.agency_members_role_id_idx_d9467c50",
+    "label": "Create index \"agency_members_role_id_idx_d9467c50\" on \"agency_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agency_members_role_id_idx_d9467c50",
+        "table": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agency_members_role_id_idx_d9467c50\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agency_members_role_id_idx_d9467c50\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agency_members_role_id_idx_d9467c50\"",
+        "sql": "CREATE INDEX \"agency_members_role_id_idx_d9467c50\" ON \"public\".\"agency_members\" (\"role_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agency_members_role_id_idx_d9467c50\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agency_members_role_id_idx_d9467c50\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.custom_roles.custom_roles_agency_id_idx_2d866cfd",
+    "label": "Create index \"custom_roles_agency_id_idx_2d866cfd\" on \"custom_roles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "custom_roles_agency_id_idx_2d866cfd",
+        "table": "custom_roles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"custom_roles_agency_id_idx_2d866cfd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_roles_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"custom_roles_agency_id_idx_2d866cfd\"",
+        "sql": "CREATE INDEX \"custom_roles_agency_id_idx_2d866cfd\" ON \"public\".\"custom_roles\" (\"agency_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"custom_roles_agency_id_idx_2d866cfd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_roles_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.members.members_role_id_idx_d9467c50",
+    "label": "Create index \"members_role_id_idx_d9467c50\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "members_role_id_idx_d9467c50",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"members_role_id_idx_d9467c50\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_role_id_idx_d9467c50\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"members_role_id_idx_d9467c50\"",
+        "sql": "CREATE INDEX \"members_role_id_idx_d9467c50\" ON \"public\".\"members\" (\"role_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"members_role_id_idx_d9467c50\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"members_role_id_idx_d9467c50\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.tenant_sessions.tenant_sessions_user_id_idx_6c952402",
+    "label": "Create index \"tenant_sessions_user_id_idx_6c952402\" on \"tenant_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "tenant_sessions_user_id_idx_6c952402",
+        "table": "tenant_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"tenant_sessions_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_sessions_user_id_idx_6c952402\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"tenant_sessions_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"tenant_sessions_user_id_idx_6c952402\" ON \"public\".\"tenant_sessions\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"tenant_sessions_user_id_idx_6c952402\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"tenant_sessions_user_id_idx_6c952402\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workspaces.workspaces_agency_id_idx_2d866cfd",
+    "label": "Create index \"workspaces_agency_id_idx_2d866cfd\" on \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workspaces_agency_id_idx_2d866cfd",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workspaces_agency_id_idx_2d866cfd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspaces_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workspaces_agency_id_idx_2d866cfd\"",
+        "sql": "CREATE INDEX \"workspaces_agency_id_idx_2d866cfd\" ON \"public\".\"workspaces\" (\"agency_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workspaces_agency_id_idx_2d866cfd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspaces_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.agency_members.agency_members_agency_id_fkey",
+    "label": "Add foreign key \"agency_members_agency_id_fkey\" on \"agency_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "agency_members_agency_id_fkey",
+        "table": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"agency_members_agency_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_agency_id_fkey",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"agency_members_agency_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"agency_members\"\nADD CONSTRAINT \"agency_members_agency_id_fkey\"\nFOREIGN KEY (\"agency_id\")\nREFERENCES \"public\".\"agencies\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"agency_members_agency_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_agency_id_fkey",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.agency_members.agency_members_role_id_fkey",
+    "label": "Add foreign key \"agency_members_role_id_fkey\" on \"agency_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "agency_members_role_id_fkey",
+        "table": "agency_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"agency_members_role_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_role_id_fkey",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"agency_members_role_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"agency_members\"\nADD CONSTRAINT \"agency_members_role_id_fkey\"\nFOREIGN KEY (\"role_id\")\nREFERENCES \"public\".\"custom_roles\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"agency_members_role_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agency_members_role_id_fkey",
+          "public",
+          "\"public\".\"agency_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.custom_roles.custom_roles_agency_id_fkey",
+    "label": "Add foreign key \"custom_roles_agency_id_fkey\" on \"custom_roles\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "custom_roles_agency_id_fkey",
+        "table": "custom_roles"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"custom_roles_agency_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_roles_agency_id_fkey",
+          "public",
+          "\"public\".\"custom_roles\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"custom_roles_agency_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"custom_roles\"\nADD CONSTRAINT \"custom_roles_agency_id_fkey\"\nFOREIGN KEY (\"agency_id\")\nREFERENCES \"public\".\"agencies\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"custom_roles_agency_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_roles_agency_id_fkey",
+          "public",
+          "\"public\".\"custom_roles\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.members.members_role_id_fkey",
+    "label": "Add foreign key \"members_role_id_fkey\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "members_role_id_fkey",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"members_role_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_role_id_fkey",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"members_role_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"members\"\nADD CONSTRAINT \"members_role_id_fkey\"\nFOREIGN KEY (\"role_id\")\nREFERENCES \"public\".\"custom_roles\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"members_role_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_role_id_fkey",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workspaces.workspaces_agency_id_fkey",
+    "label": "Add foreign key \"workspaces_agency_id_fkey\" on \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workspaces_agency_id_fkey",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workspaces_agency_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_agency_id_fkey",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workspaces_agency_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\"\nADD CONSTRAINT \"workspaces_agency_id_fkey\"\nFOREIGN KEY (\"agency_id\")\nREFERENCES \"public\".\"agencies\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workspaces_agency_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_agency_id_fkey",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ]
+  }
+]

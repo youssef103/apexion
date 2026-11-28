@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.workspaces.agent_auto",
+    "label": "Add column \"agent_auto\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "agent_auto",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"agent_auto\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agent_auto"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"agent_auto\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"agent_auto\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"agent_auto\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agent_auto"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.business_hours",
+    "label": "Add column \"business_hours\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "business_hours",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"business_hours\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "business_hours"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"business_hours\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"business_hours\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"business_hours\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "business_hours"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.owner_active_at",
+    "label": "Add column \"owner_active_at\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "owner_active_at",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"owner_active_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "owner_active_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"owner_active_at\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"owner_active_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"owner_active_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "owner_active_at"
+        ]
+      }
+    ]
+  }
+]

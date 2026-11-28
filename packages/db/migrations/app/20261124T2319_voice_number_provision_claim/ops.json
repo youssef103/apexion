@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.public.voice_phone_numbers.provision_key",
+    "label": "Add column \"provision_key\" to \"voice_phone_numbers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "provision_key",
+        "table": "voice_phone_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"provision_key\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_phone_numbers",
+          "provision_key"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"provision_key\"",
+        "sql": "ALTER TABLE \"public\".\"voice_phone_numbers\" ADD COLUMN \"provision_key\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"provision_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_phone_numbers",
+          "provision_key"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.voice_phone_numbers.voice_phone_numbers_provision_key_key",
+    "label": "Add unique constraint on \"voice_phone_numbers\" (provision_key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "voice_phone_numbers_provision_key_key",
+        "table": "voice_phone_numbers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"voice_phone_numbers_provision_key_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_phone_numbers_provision_key_key",
+          "public",
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"voice_phone_numbers_provision_key_key\"",
+        "sql": "ALTER TABLE \"public\".\"voice_phone_numbers\" ADD CONSTRAINT \"voice_phone_numbers_provision_key_key\" UNIQUE (\"provision_key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"voice_phone_numbers_provision_key_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_phone_numbers_provision_key_key",
+          "public",
+          "\"public\".\"voice_phone_numbers\""
+        ]
+      }
+    ]
+  }
+]

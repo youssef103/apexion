@@ -1,0 +1,125 @@
+[
+  {
+    "id": "table.agent_configs",
+    "label": "Create table \"agent_configs\"",
+    "summary": "Creates table \"agent_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"agent_configs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"agent_configs\"",
+        "sql": "CREATE TABLE \"public\".\"agent_configs\" (\n  \"base_url\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"encrypted_api_key\" text,\n  \"id\" uuid NOT NULL,\n  \"key_iv\" text,\n  \"key_tag\" text,\n  \"model\" text DEFAULT '' NOT NULL,\n  \"provider\" text DEFAULT 'neon' NOT NULL,\n  \"reasoning_effort\" text DEFAULT 'none' NOT NULL,\n  \"updated_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"agent_configs_provider_check_bd0f9e2d\" CHECK (\"provider\" IN ('neon', 'custom')),\n  CONSTRAINT \"agent_configs_reasoning_effort_check_a9a4ae67\" CHECK (\"reasoning_effort\" IN ('none', 'low', 'medium'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"agent_configs\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.agent_configs.agent_configs_workspace_id_key",
+    "label": "Add unique constraint on \"agent_configs\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "agent_configs_workspace_id_key",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"agent_configs_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_workspace_id_key",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"agent_configs_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\" ADD CONSTRAINT \"agent_configs_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"agent_configs_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_workspace_id_key",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.agent_configs.agent_configs_workspace_id_fkey",
+    "label": "Add foreign key \"agent_configs_workspace_id_fkey\" on \"agent_configs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "agent_configs_workspace_id_fkey",
+        "table": "agent_configs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"agent_configs_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_workspace_id_fkey",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"agent_configs_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"agent_configs\"\nADD CONSTRAINT \"agent_configs_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"agent_configs_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "agent_configs_workspace_id_fkey",
+          "public",
+          "\"public\".\"agent_configs\""
+        ]
+      }
+    ]
+  }
+]

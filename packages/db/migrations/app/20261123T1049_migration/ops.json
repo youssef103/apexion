@@ -1,0 +1,159 @@
+[
+  {
+    "id": "dropCheckConstraint.marketing_snippets.marketing_snippets_type_check_50680266",
+    "label": "Drop check constraint \"marketing_snippets_type_check_50680266\" on \"marketing_snippets\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "marketing_snippets_type_check_50680266",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketing_snippets_type_check_50680266\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_type_check_50680266",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"marketing_snippets_type_check_50680266\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippets\" DROP CONSTRAINT \"marketing_snippets_type_check_50680266\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"marketing_snippets_type_check_50680266\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_type_check_50680266",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_snippets.subject",
+    "label": "Add column \"subject\" to \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "subject",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"subject\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_snippets",
+          "subject"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"subject\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippets\" ADD COLUMN \"subject\" character varying(160)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"subject\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_snippets",
+          "subject"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.marketing_snippet_type_email",
+    "label": "Rename html snippets to email",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "backfill can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename 'html' snippet type to 'email'",
+        "sql": "UPDATE \"public\".\"marketing_snippets\" SET \"type\" = 'email' WHERE \"type\" = 'html'"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "no 'html' snippet types remain",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"marketing_snippets\" WHERE \"type\" = 'html') AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.marketing_snippets.marketing_snippets_type_check_c46dacdb",
+    "label": "Add check constraint \"marketing_snippets_type_check_c46dacdb\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "marketing_snippets_type_check_c46dacdb",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketing_snippets_type_check_c46dacdb\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_type_check_c46dacdb",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"marketing_snippets_type_check_c46dacdb\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippets\" ADD CONSTRAINT \"marketing_snippets_type_check_c46dacdb\" CHECK (\"type\" IN ('text', 'email'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"marketing_snippets_type_check_c46dacdb\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_type_check_c46dacdb",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+[
+  {
+    "id": "table.workspace_features",
+    "label": "Create table \"workspace_features\"",
+    "summary": "Creates table \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workspace_features\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_features\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workspace_features\"",
+        "sql": "CREATE TABLE \"public\".\"workspace_features\" (\n  \"agent\" bool DEFAULT true NOT NULL,\n  \"agent_handoff\" bool DEFAULT true NOT NULL,\n  \"appointments\" bool DEFAULT true NOT NULL,\n  \"companies\" bool DEFAULT true NOT NULL,\n  \"contacts\" bool DEFAULT true NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"inbox\" bool DEFAULT true NOT NULL,\n  \"knowledge\" bool DEFAULT true NOT NULL,\n  \"pipeline\" bool DEFAULT true NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workspace_features\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_features\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workspace_features.workspace_features_workspace_id_key",
+    "label": "Add unique constraint on \"workspace_features\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workspace_features_workspace_id_key",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspace_features_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_features_workspace_id_key",
+          "public",
+          "\"public\".\"workspace_features\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workspace_features_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD CONSTRAINT \"workspace_features_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspace_features_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_features_workspace_id_key",
+          "public",
+          "\"public\".\"workspace_features\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workspace_features.workspace_features_workspace_id_fkey",
+    "label": "Add foreign key \"workspace_features_workspace_id_fkey\" on \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workspace_features_workspace_id_fkey",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workspace_features_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_features_workspace_id_fkey",
+          "public",
+          "\"public\".\"workspace_features\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workspace_features_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\"\nADD CONSTRAINT \"workspace_features_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workspace_features_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_features_workspace_id_fkey",
+          "public",
+          "\"public\".\"workspace_features\""
+        ]
+      }
+    ]
+  }
+]

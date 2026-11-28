@@ -1,0 +1,1835 @@
+[
+  {
+    "id": "table.site_events",
+    "label": "Create table \"site_events\"",
+    "summary": "Creates table \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_events\"",
+        "sql": "CREATE TABLE \"public\".\"site_events\" (\n  \"browser\" character varying(80),\n  \"country\" character varying(80),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"device\" character varying(40),\n  \"id\" uuid NOT NULL,\n  \"ip_hash\" character varying(64),\n  \"kind\" text NOT NULL,\n  \"object_id\" uuid,\n  \"path\" character varying(500),\n  \"type\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"site_events_kind_check_8446dd95\" CHECK (\"kind\" IN ('funnels', 'websites', 'stores', 'webinars', 'analytics', 'blogs', 'wordpress', 'clientPortal', 'forms', 'surveys', 'quizzes', 'chatWidget', 'qrCodes')),\n  CONSTRAINT \"site_events_type_check_540e83ef\" CHECK (\"type\" IN ('page_view', 'opt_in', 'sale'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_folders",
+    "label": "Create table \"site_folders\"",
+    "summary": "Creates table \"site_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_folders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_folders\"",
+        "sql": "CREATE TABLE \"public\".\"site_folders\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_folders\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_objects",
+    "label": "Create table \"site_objects\"",
+    "summary": "Creates table \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_objects\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_objects\"",
+        "sql": "CREATE TABLE \"public\".\"site_objects\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"document\" jsonb NOT NULL,\n  \"folder_id\" uuid,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"name\" character varying(200) NOT NULL,\n  \"published_version\" int4,\n  \"revision\" int4 DEFAULT 0 NOT NULL,\n  \"slug\" character varying(120) NOT NULL,\n  \"status\" text DEFAULT 'draft' NOT NULL,\n  \"submit_token_hash\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"version\" int4 DEFAULT 1 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"site_objects_kind_check_8446dd95\" CHECK (\"kind\" IN ('funnels', 'websites', 'stores', 'webinars', 'analytics', 'blogs', 'wordpress', 'clientPortal', 'forms', 'surveys', 'quizzes', 'chatWidget', 'qrCodes')),\n  CONSTRAINT \"site_objects_status_check_e888e82e\" CHECK (\"status\" IN ('draft', 'published'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_objects\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_snapshots",
+    "label": "Create table \"site_snapshots\"",
+    "summary": "Creates table \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_snapshots\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_snapshots\"",
+        "sql": "CREATE TABLE \"public\".\"site_snapshots\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"html\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"object_id\" uuid NOT NULL,\n  \"path\" character varying(500) NOT NULL,\n  \"version\" int4 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_snapshots\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_submissions",
+    "label": "Create table \"site_submissions\"",
+    "summary": "Creates table \"site_submissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_submissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_submissions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_submissions\"",
+        "sql": "CREATE TABLE \"public\".\"site_submissions\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"data\" jsonb NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"object_id\" uuid NOT NULL,\n  \"result_label\" character varying(120),\n  \"score\" int4,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"site_submissions_kind_check_8446dd95\" CHECK (\"kind\" IN ('funnels', 'websites', 'stores', 'webinars', 'analytics', 'blogs', 'wordpress', 'clientPortal', 'forms', 'surveys', 'quizzes', 'chatWidget', 'qrCodes'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_submissions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.analytics",
+    "label": "Add column \"analytics\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "analytics",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"analytics\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "analytics"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"analytics\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"analytics\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"analytics\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "analytics"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.blogs",
+    "label": "Add column \"blogs\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "blogs",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"blogs\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "blogs"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"blogs\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"blogs\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"blogs\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "blogs"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.chat_widget",
+    "label": "Add column \"chat_widget\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "chat_widget",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"chat_widget\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "chat_widget"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"chat_widget\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"chat_widget\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"chat_widget\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "chat_widget"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.client_portal",
+    "label": "Add column \"client_portal\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "client_portal",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"client_portal\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "client_portal"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"client_portal\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"client_portal\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"client_portal\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "client_portal"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.forms",
+    "label": "Add column \"forms\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "forms",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"forms\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "forms"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"forms\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"forms\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"forms\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "forms"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.funnels",
+    "label": "Add column \"funnels\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "funnels",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"funnels\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "funnels"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"funnels\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"funnels\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"funnels\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "funnels"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.qr_codes",
+    "label": "Add column \"qr_codes\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "qr_codes",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"qr_codes\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "qr_codes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"qr_codes\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"qr_codes\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"qr_codes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "qr_codes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.quizzes",
+    "label": "Add column \"quizzes\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "quizzes",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"quizzes\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "quizzes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"quizzes\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"quizzes\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"quizzes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "quizzes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.stores",
+    "label": "Add column \"stores\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "stores",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"stores\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "stores"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"stores\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"stores\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"stores\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "stores"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.surveys",
+    "label": "Add column \"surveys\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "surveys",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"surveys\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "surveys"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"surveys\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"surveys\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"surveys\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "surveys"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.webinars",
+    "label": "Add column \"webinars\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "webinars",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"webinars\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "webinars"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"webinars\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"webinars\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"webinars\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "webinars"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.websites",
+    "label": "Add column \"websites\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "websites",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"websites\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "websites"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"websites\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"websites\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"websites\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "websites"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.wordpress",
+    "label": "Add column \"wordpress\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "wordpress",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"wordpress\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "wordpress"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"wordpress\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"wordpress\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"wordpress\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "wordpress"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_folders.site_folders_workspace_id_name_key",
+    "label": "Add unique constraint on \"site_folders\" (workspace_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_folders_workspace_id_name_key",
+        "table": "site_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_folders_workspace_id_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_folders_workspace_id_name_key",
+          "public",
+          "\"public\".\"site_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_folders_workspace_id_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_folders\" ADD CONSTRAINT \"site_folders_workspace_id_name_key\" UNIQUE (\"workspace_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_folders_workspace_id_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_folders_workspace_id_name_key",
+          "public",
+          "\"public\".\"site_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_objects.site_objects_workspace_id_kind_slug_key",
+    "label": "Add unique constraint on \"site_objects\" (workspace_id, kind, slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_objects_workspace_id_kind_slug_key",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_objects_workspace_id_kind_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_objects_workspace_id_kind_slug_key",
+          "public",
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_objects_workspace_id_kind_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_objects\" ADD CONSTRAINT \"site_objects_workspace_id_kind_slug_key\" UNIQUE (\"workspace_id\", \"kind\", \"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_objects_workspace_id_kind_slug_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_objects_workspace_id_kind_slug_key",
+          "public",
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_snapshots.site_snapshots_workspace_id_path_key",
+    "label": "Add unique constraint on \"site_snapshots\" (workspace_id, path)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_snapshots_workspace_id_path_key",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_snapshots_workspace_id_path_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_workspace_id_path_key",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_snapshots_workspace_id_path_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_snapshots\" ADD CONSTRAINT \"site_snapshots_workspace_id_path_key\" UNIQUE (\"workspace_id\", \"path\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_snapshots_workspace_id_path_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_workspace_id_path_key",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_snapshots.site_snapshots_object_id_version_path_key",
+    "label": "Add unique constraint on \"site_snapshots\" (object_id, version, path)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_snapshots_object_id_version_path_key",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_snapshots_object_id_version_path_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_object_id_version_path_key",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_snapshots_object_id_version_path_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_snapshots\" ADD CONSTRAINT \"site_snapshots_object_id_version_path_key\" UNIQUE (\"object_id\", \"version\", \"path\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_snapshots_object_id_version_path_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_object_id_version_path_key",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_events.site_events_object_id_idx_ec2dc84e",
+    "label": "Create index \"site_events_object_id_idx_ec2dc84e\" on \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_events_object_id_idx_ec2dc84e",
+        "table": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_events_object_id_idx_ec2dc84e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_events_object_id_idx_ec2dc84e\"",
+        "sql": "CREATE INDEX \"site_events_object_id_idx_ec2dc84e\" ON \"public\".\"site_events\" (\"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_events_object_id_idx_ec2dc84e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_events.site_events_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"site_events_workspace_id_created_at_idx_3f0db799\" on \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_events_workspace_id_created_at_idx_3f0db799",
+        "table": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_events_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_events_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"site_events_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"site_events\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_events_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_events.site_events_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_events_workspace_id_idx_90a9f461\" on \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_events_workspace_id_idx_90a9f461",
+        "table": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_events_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_events_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_events_workspace_id_idx_90a9f461\" ON \"public\".\"site_events\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_events_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_events.site_events_workspace_id_kind_type_created_at_idx_0a1e2d28",
+    "label": "Create index \"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\" on \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_events_workspace_id_kind_type_created_at_idx_0a1e2d28",
+        "table": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\"",
+        "sql": "CREATE INDEX \"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\" ON \"public\".\"site_events\" (\"workspace_id\", \"kind\", \"type\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_events_workspace_id_kind_type_created_at_idx_0a1e2d28\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_folders.site_folders_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_folders_workspace_id_idx_90a9f461\" on \"site_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_folders_workspace_id_idx_90a9f461",
+        "table": "site_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_folders_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_folders_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_folders_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_folders_workspace_id_idx_90a9f461\" ON \"public\".\"site_folders\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_folders_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_folders_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_objects.site_objects_folder_id_idx_61252c35",
+    "label": "Create index \"site_objects_folder_id_idx_61252c35\" on \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_objects_folder_id_idx_61252c35",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_objects_folder_id_idx_61252c35\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects_folder_id_idx_61252c35\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_objects_folder_id_idx_61252c35\"",
+        "sql": "CREATE INDEX \"site_objects_folder_id_idx_61252c35\" ON \"public\".\"site_objects\" (\"folder_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_objects_folder_id_idx_61252c35\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects_folder_id_idx_61252c35\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_objects.site_objects_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_objects_workspace_id_idx_90a9f461\" on \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_objects_workspace_id_idx_90a9f461",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_objects_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_objects_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_objects_workspace_id_idx_90a9f461\" ON \"public\".\"site_objects\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_objects_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_objects.site_objects_workspace_id_kind_created_at_idx_67c8a567",
+    "label": "Create index \"site_objects_workspace_id_kind_created_at_idx_67c8a567\" on \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_objects_workspace_id_kind_created_at_idx_67c8a567",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_objects_workspace_id_kind_created_at_idx_67c8a567\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects_workspace_id_kind_created_at_idx_67c8a567\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_objects_workspace_id_kind_created_at_idx_67c8a567\"",
+        "sql": "CREATE INDEX \"site_objects_workspace_id_kind_created_at_idx_67c8a567\" ON \"public\".\"site_objects\" (\"workspace_id\", \"kind\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_objects_workspace_id_kind_created_at_idx_67c8a567\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_objects_workspace_id_kind_created_at_idx_67c8a567\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_snapshots.site_snapshots_object_id_idx_ec2dc84e",
+    "label": "Create index \"site_snapshots_object_id_idx_ec2dc84e\" on \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_snapshots_object_id_idx_ec2dc84e",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_snapshots_object_id_idx_ec2dc84e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_snapshots_object_id_idx_ec2dc84e\"",
+        "sql": "CREATE INDEX \"site_snapshots_object_id_idx_ec2dc84e\" ON \"public\".\"site_snapshots\" (\"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_snapshots_object_id_idx_ec2dc84e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_snapshots.site_snapshots_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_snapshots_workspace_id_idx_90a9f461\" on \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_snapshots_workspace_id_idx_90a9f461",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_snapshots_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_snapshots_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_snapshots_workspace_id_idx_90a9f461\" ON \"public\".\"site_snapshots\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_snapshots_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_snapshots.site_snapshots_workspace_id_object_id_idx_c053d691",
+    "label": "Create index \"site_snapshots_workspace_id_object_id_idx_c053d691\" on \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_snapshots_workspace_id_object_id_idx_c053d691",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_snapshots_workspace_id_object_id_idx_c053d691\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_workspace_id_object_id_idx_c053d691\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_snapshots_workspace_id_object_id_idx_c053d691\"",
+        "sql": "CREATE INDEX \"site_snapshots_workspace_id_object_id_idx_c053d691\" ON \"public\".\"site_snapshots\" (\"workspace_id\", \"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_snapshots_workspace_id_object_id_idx_c053d691\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_workspace_id_object_id_idx_c053d691\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_submissions.site_submissions_object_id_idx_ec2dc84e",
+    "label": "Create index \"site_submissions_object_id_idx_ec2dc84e\" on \"site_submissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_submissions_object_id_idx_ec2dc84e",
+        "table": "site_submissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_submissions_object_id_idx_ec2dc84e\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_submissions_object_id_idx_ec2dc84e\"",
+        "sql": "CREATE INDEX \"site_submissions_object_id_idx_ec2dc84e\" ON \"public\".\"site_submissions\" (\"object_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_submissions_object_id_idx_ec2dc84e\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions_object_id_idx_ec2dc84e\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_submissions.site_submissions_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_submissions_workspace_id_idx_90a9f461\" on \"site_submissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_submissions_workspace_id_idx_90a9f461",
+        "table": "site_submissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_submissions_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_submissions_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_submissions_workspace_id_idx_90a9f461\" ON \"public\".\"site_submissions\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_submissions_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_submissions.site_submissions_workspace_id_object_id_created_at_idx_741f9945",
+    "label": "Create index \"site_submissions_workspace_id_object_id_created_at_idx_741f9945\" on \"site_submissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_submissions_workspace_id_object_id_created_at_idx_741f9945",
+        "table": "site_submissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_submissions_workspace_id_object_id_created_at_idx_741f9945\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions_workspace_id_object_id_created_at_idx_741f9945\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_submissions_workspace_id_object_id_created_at_idx_741f9945\"",
+        "sql": "CREATE INDEX \"site_submissions_workspace_id_object_id_created_at_idx_741f9945\" ON \"public\".\"site_submissions\" (\"workspace_id\", \"object_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_submissions_workspace_id_object_id_created_at_idx_741f9945\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_submissions_workspace_id_object_id_created_at_idx_741f9945\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_events.site_events_workspace_id_fkey",
+    "label": "Add foreign key \"site_events_workspace_id_fkey\" on \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_events_workspace_id_fkey",
+        "table": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_events_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_events_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_events\"\nADD CONSTRAINT \"site_events_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_events_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_events.site_events_object_id_fkey",
+    "label": "Add foreign key \"site_events_object_id_fkey\" on \"site_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_events_object_id_fkey",
+        "table": "site_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_events_object_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_events_object_id_fkey",
+          "public",
+          "\"public\".\"site_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_events_object_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_events\"\nADD CONSTRAINT \"site_events_object_id_fkey\"\nFOREIGN KEY (\"object_id\")\nREFERENCES \"public\".\"site_objects\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_events_object_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_events_object_id_fkey",
+          "public",
+          "\"public\".\"site_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_folders.site_folders_workspace_id_fkey",
+    "label": "Add foreign key \"site_folders_workspace_id_fkey\" on \"site_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_folders_workspace_id_fkey",
+        "table": "site_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_folders_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_folders_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_folders\"\nADD CONSTRAINT \"site_folders_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_folders_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_objects.site_objects_workspace_id_fkey",
+    "label": "Add foreign key \"site_objects_workspace_id_fkey\" on \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_objects_workspace_id_fkey",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_objects_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_objects_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_objects_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_objects\"\nADD CONSTRAINT \"site_objects_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_objects_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_objects_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_objects.site_objects_folder_id_fkey",
+    "label": "Add foreign key \"site_objects_folder_id_fkey\" on \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_objects_folder_id_fkey",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_objects_folder_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_objects_folder_id_fkey",
+          "public",
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_objects_folder_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_objects\"\nADD CONSTRAINT \"site_objects_folder_id_fkey\"\nFOREIGN KEY (\"folder_id\")\nREFERENCES \"public\".\"site_folders\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_objects_folder_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_objects_folder_id_fkey",
+          "public",
+          "\"public\".\"site_objects\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_snapshots.site_snapshots_workspace_id_fkey",
+    "label": "Add foreign key \"site_snapshots_workspace_id_fkey\" on \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_snapshots_workspace_id_fkey",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_snapshots_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_snapshots_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_snapshots\"\nADD CONSTRAINT \"site_snapshots_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_snapshots_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_snapshots.site_snapshots_object_id_fkey",
+    "label": "Add foreign key \"site_snapshots_object_id_fkey\" on \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_snapshots_object_id_fkey",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_snapshots_object_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_object_id_fkey",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_snapshots_object_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_snapshots\"\nADD CONSTRAINT \"site_snapshots_object_id_fkey\"\nFOREIGN KEY (\"object_id\")\nREFERENCES \"public\".\"site_objects\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_snapshots_object_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_object_id_fkey",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_submissions.site_submissions_workspace_id_fkey",
+    "label": "Add foreign key \"site_submissions_workspace_id_fkey\" on \"site_submissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_submissions_workspace_id_fkey",
+        "table": "site_submissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_submissions_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_submissions_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_submissions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_submissions_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_submissions\"\nADD CONSTRAINT \"site_submissions_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_submissions_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_submissions_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_submissions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_submissions.site_submissions_object_id_fkey",
+    "label": "Add foreign key \"site_submissions_object_id_fkey\" on \"site_submissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_submissions_object_id_fkey",
+        "table": "site_submissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_submissions_object_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_submissions_object_id_fkey",
+          "public",
+          "\"public\".\"site_submissions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_submissions_object_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_submissions\"\nADD CONSTRAINT \"site_submissions_object_id_fkey\"\nFOREIGN KEY (\"object_id\")\nREFERENCES \"public\".\"site_objects\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_submissions_object_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_submissions_object_id_fkey",
+          "public",
+          "\"public\".\"site_submissions\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,416 @@
+[
+  {
+    "id": "dropCheckConstraint.members.members_role_check_389fa750",
+    "label": "Drop check constraint \"members_role_check_389fa750\" on \"members\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "members_role_check_389fa750",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"members_role_check_389fa750\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_role_check_389fa750",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"members_role_check_389fa750\"",
+        "sql": "ALTER TABLE \"public\".\"members\" DROP CONSTRAINT \"members_role_check_389fa750\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"members_role_check_389fa750\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_role_check_389fa750",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.workspace_invitations",
+    "label": "Create table \"workspace_invitations\"",
+    "summary": "Creates table \"workspace_invitations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workspace_invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workspace_invitations\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_invitations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workspace_invitations\"",
+        "sql": "CREATE TABLE \"public\".\"workspace_invitations\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"neon_invitation_id\" text NOT NULL,\n  \"role\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"workspace_invitations_role_check_7f9f6ca4\" CHECK (\"role\" IN ('owner', 'admin', 'member'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workspace_invitations\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_invitations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.members.neon_auth_member_id",
+    "label": "Add column \"neon_auth_member_id\" to \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "neon_auth_member_id",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"neon_auth_member_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "members",
+          "neon_auth_member_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"neon_auth_member_id\"",
+        "sql": "ALTER TABLE \"public\".\"members\" ADD COLUMN \"neon_auth_member_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"neon_auth_member_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "members",
+          "neon_auth_member_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.neon_auth_org_id",
+    "label": "Add column \"neon_auth_org_id\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "neon_auth_org_id",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"neon_auth_org_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "neon_auth_org_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"neon_auth_org_id\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"neon_auth_org_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"neon_auth_org_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "neon_auth_org_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.members.members_role_check_7f9f6ca4",
+    "label": "Add check constraint \"members_role_check_7f9f6ca4\" on \"members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "members_role_check_7f9f6ca4",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"members_role_check_7f9f6ca4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_role_check_7f9f6ca4",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"members_role_check_7f9f6ca4\"",
+        "sql": "ALTER TABLE \"public\".\"members\" ADD CONSTRAINT \"members_role_check_7f9f6ca4\" CHECK (\"role\" IN ('owner', 'admin', 'member'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"members_role_check_7f9f6ca4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_role_check_7f9f6ca4",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.members.members_neon_auth_member_id_key",
+    "label": "Add unique constraint on \"members\" (neon_auth_member_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "members_neon_auth_member_id_key",
+        "table": "members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"members_neon_auth_member_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_neon_auth_member_id_key",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"members_neon_auth_member_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"members\" ADD CONSTRAINT \"members_neon_auth_member_id_key\" UNIQUE (\"neon_auth_member_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"members_neon_auth_member_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "members_neon_auth_member_id_key",
+          "public",
+          "\"public\".\"members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workspace_invitations.workspace_invitations_neon_invitation_id_key",
+    "label": "Add unique constraint on \"workspace_invitations\" (neon_invitation_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workspace_invitations_neon_invitation_id_key",
+        "table": "workspace_invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspace_invitations_neon_invitation_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_invitations_neon_invitation_id_key",
+          "public",
+          "\"public\".\"workspace_invitations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workspace_invitations_neon_invitation_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_invitations\" ADD CONSTRAINT \"workspace_invitations_neon_invitation_id_key\" UNIQUE (\"neon_invitation_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspace_invitations_neon_invitation_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_invitations_neon_invitation_id_key",
+          "public",
+          "\"public\".\"workspace_invitations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workspaces.workspaces_neon_auth_org_id_key",
+    "label": "Add unique constraint on \"workspaces\" (neon_auth_org_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workspaces_neon_auth_org_id_key",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspaces_neon_auth_org_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_neon_auth_org_id_key",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workspaces_neon_auth_org_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD CONSTRAINT \"workspaces_neon_auth_org_id_key\" UNIQUE (\"neon_auth_org_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspaces_neon_auth_org_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_neon_auth_org_id_key",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workspace_invitations.workspace_invitations_workspace_id_idx_90a9f461",
+    "label": "Create index \"workspace_invitations_workspace_id_idx_90a9f461\" on \"workspace_invitations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workspace_invitations_workspace_id_idx_90a9f461",
+        "table": "workspace_invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workspace_invitations_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_invitations_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workspace_invitations_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"workspace_invitations_workspace_id_idx_90a9f461\" ON \"public\".\"workspace_invitations\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workspace_invitations_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_invitations_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workspace_invitations.workspace_invitations_workspace_id_fkey",
+    "label": "Add foreign key \"workspace_invitations_workspace_id_fkey\" on \"workspace_invitations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workspace_invitations_workspace_id_fkey",
+        "table": "workspace_invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workspace_invitations_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_invitations_workspace_id_fkey",
+          "public",
+          "\"public\".\"workspace_invitations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workspace_invitations_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_invitations\"\nADD CONSTRAINT \"workspace_invitations_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workspace_invitations_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_invitations_workspace_id_fkey",
+          "public",
+          "\"public\".\"workspace_invitations\""
+        ]
+      }
+    ]
+  }
+]

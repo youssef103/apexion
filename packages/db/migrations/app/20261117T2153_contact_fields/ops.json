@@ -1,0 +1,704 @@
+[
+  {
+    "id": "table.crm_contact_emails",
+    "label": "Create table \"crm_contact_emails\"",
+    "summary": "Creates table \"crm_contact_emails\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_contact_emails"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_contact_emails\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_emails\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_contact_emails\"",
+        "sql": "CREATE TABLE \"public\".\"crm_contact_emails\" (\n  \"contact_id\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"value\" character varying(320) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_contact_emails\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_emails\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_contact_phones",
+    "label": "Create table \"crm_contact_phones\"",
+    "summary": "Creates table \"crm_contact_phones\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_contact_phones"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_contact_phones\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_phones\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_contact_phones\"",
+        "sql": "CREATE TABLE \"public\".\"crm_contact_phones\" (\n  \"contact_id\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"value\" character varying(40) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_contact_phones\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_phones\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.avatar_key",
+    "label": "Add column \"avatar_key\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "avatar_key",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"avatar_key\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "avatar_key"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"avatar_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"avatar_key\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"avatar_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "avatar_key"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.dnd",
+    "label": "Add column \"dnd\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "dnd",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"dnd\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"dnd\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"dnd\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"dnd\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.dnd_calls",
+    "label": "Add column \"dnd_calls\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "dnd_calls",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"dnd_calls\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_calls"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"dnd_calls\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"dnd_calls\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"dnd_calls\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_calls"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.dnd_email",
+    "label": "Add column \"dnd_email\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "dnd_email",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"dnd_email\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_email"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"dnd_email\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"dnd_email\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"dnd_email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_email"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.dnd_inbound",
+    "label": "Add column \"dnd_inbound\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "dnd_inbound",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"dnd_inbound\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_inbound"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"dnd_inbound\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"dnd_inbound\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"dnd_inbound\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_inbound"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.dnd_sms",
+    "label": "Add column \"dnd_sms\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "dnd_sms",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"dnd_sms\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_sms"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"dnd_sms\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"dnd_sms\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"dnd_sms\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "dnd_sms"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.time_zone",
+    "label": "Add column \"time_zone\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "time_zone",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"time_zone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "time_zone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"time_zone\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"time_zone\" character varying(64)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"time_zone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "time_zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.type",
+    "label": "Add column \"type\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "type",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"type\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "type"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"type\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"type\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "type"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.crm_contact_emails.crm_contact_emails_contact_id_position_key",
+    "label": "Add unique constraint on \"crm_contact_emails\" (contact_id, position)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_contact_emails_contact_id_position_key",
+        "table": "crm_contact_emails"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_contact_emails_contact_id_position_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_emails_contact_id_position_key",
+          "public",
+          "\"public\".\"crm_contact_emails\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_contact_emails_contact_id_position_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contact_emails\" ADD CONSTRAINT \"crm_contact_emails_contact_id_position_key\" UNIQUE (\"contact_id\", \"position\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_contact_emails_contact_id_position_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_emails_contact_id_position_key",
+          "public",
+          "\"public\".\"crm_contact_emails\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.crm_contact_phones.crm_contact_phones_contact_id_position_key",
+    "label": "Add unique constraint on \"crm_contact_phones\" (contact_id, position)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_contact_phones_contact_id_position_key",
+        "table": "crm_contact_phones"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_contact_phones_contact_id_position_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_phones_contact_id_position_key",
+          "public",
+          "\"public\".\"crm_contact_phones\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_contact_phones_contact_id_position_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contact_phones\" ADD CONSTRAINT \"crm_contact_phones_contact_id_position_key\" UNIQUE (\"contact_id\", \"position\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_contact_phones_contact_id_position_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_phones_contact_id_position_key",
+          "public",
+          "\"public\".\"crm_contact_phones\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.crm_contacts.crm_contacts_type_check_3615b892",
+    "label": "Add check constraint \"crm_contacts_type_check_3615b892\" on \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "crm_contacts_type_check_3615b892",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_contacts_type_check_3615b892\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contacts_type_check_3615b892",
+          "public",
+          "\"public\".\"crm_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"crm_contacts_type_check_3615b892\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD CONSTRAINT \"crm_contacts_type_check_3615b892\" CHECK (\"type\" IN ('lead', 'customer', 'prospect', 'partner', 'vendor'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_contacts_type_check_3615b892\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contacts_type_check_3615b892",
+          "public",
+          "\"public\".\"crm_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_contact_emails.crm_contact_emails_contact_id_idx_f6f6ad79",
+    "label": "Create index \"crm_contact_emails_contact_id_idx_f6f6ad79\" on \"crm_contact_emails\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_contact_emails_contact_id_idx_f6f6ad79",
+        "table": "crm_contact_emails"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_contact_emails_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_emails_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_contact_emails_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"crm_contact_emails_contact_id_idx_f6f6ad79\" ON \"public\".\"crm_contact_emails\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_contact_emails_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_emails_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_contact_phones.crm_contact_phones_contact_id_idx_f6f6ad79",
+    "label": "Create index \"crm_contact_phones_contact_id_idx_f6f6ad79\" on \"crm_contact_phones\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_contact_phones_contact_id_idx_f6f6ad79",
+        "table": "crm_contact_phones"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_contact_phones_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_phones_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_contact_phones_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"crm_contact_phones_contact_id_idx_f6f6ad79\" ON \"public\".\"crm_contact_phones\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_contact_phones_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_phones_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_contact_emails.crm_contact_emails_contact_id_fkey",
+    "label": "Add foreign key \"crm_contact_emails_contact_id_fkey\" on \"crm_contact_emails\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_contact_emails_contact_id_fkey",
+        "table": "crm_contact_emails"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_contact_emails_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_emails_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_emails\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_contact_emails_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contact_emails\"\nADD CONSTRAINT \"crm_contact_emails_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_contact_emails_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_emails_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_emails\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_contact_phones.crm_contact_phones_contact_id_fkey",
+    "label": "Add foreign key \"crm_contact_phones_contact_id_fkey\" on \"crm_contact_phones\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_contact_phones_contact_id_fkey",
+        "table": "crm_contact_phones"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_contact_phones_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_phones_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_phones\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_contact_phones_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contact_phones\"\nADD CONSTRAINT \"crm_contact_phones_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_contact_phones_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_phones_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_phones\""
+        ]
+      }
+    ]
+  }
+]

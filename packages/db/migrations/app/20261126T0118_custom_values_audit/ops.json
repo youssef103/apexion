@@ -1,0 +1,644 @@
+[
+  {
+    "id": "table.audit_log_events",
+    "label": "Create table \"audit_log_events\"",
+    "summary": "Creates table \"audit_log_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "audit_log_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"audit_log_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"audit_log_events\"",
+        "sql": "CREATE TABLE \"public\".\"audit_log_events\" (\n  \"action\" text NOT NULL,\n  \"actor_id\" uuid,\n  \"actor_name\" character varying(200),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"details\" text,\n  \"id\" uuid NOT NULL,\n  \"module\" text NOT NULL,\n  \"name\" character varying(200) NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"audit_log_events_action_check_f70d3cbd\" CHECK (\"action\" IN ('created', 'updated', 'deleted')),\n  CONSTRAINT \"audit_log_events_module_check_278ff8aa\" CHECK (\"module\" IN ('custom_values', 'settings'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"audit_log_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.custom_value_folders",
+    "label": "Create table \"custom_value_folders\"",
+    "summary": "Creates table \"custom_value_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "custom_value_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"custom_value_folders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_value_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"custom_value_folders\"",
+        "sql": "CREATE TABLE \"public\".\"custom_value_folders\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"custom_value_folders\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_value_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.custom_values",
+    "label": "Create table \"custom_values\"",
+    "summary": "Creates table \"custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"custom_values\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"custom_values\"",
+        "sql": "CREATE TABLE \"public\".\"custom_values\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"folder_id\" uuid,\n  \"id\" uuid NOT NULL,\n  \"key\" character varying(120) NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"value\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"custom_values\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.custom_value_folders.custom_value_folders_workspace_id_name_key",
+    "label": "Add unique constraint on \"custom_value_folders\" (workspace_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "custom_value_folders_workspace_id_name_key",
+        "table": "custom_value_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"custom_value_folders_workspace_id_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_value_folders_workspace_id_name_key",
+          "public",
+          "\"public\".\"custom_value_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"custom_value_folders_workspace_id_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"custom_value_folders\" ADD CONSTRAINT \"custom_value_folders_workspace_id_name_key\" UNIQUE (\"workspace_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"custom_value_folders_workspace_id_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_value_folders_workspace_id_name_key",
+          "public",
+          "\"public\".\"custom_value_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.custom_values.custom_values_workspace_id_key_key",
+    "label": "Add unique constraint on \"custom_values\" (workspace_id, key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "custom_values_workspace_id_key_key",
+        "table": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"custom_values_workspace_id_key_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_values_workspace_id_key_key",
+          "public",
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"custom_values_workspace_id_key_key\"",
+        "sql": "ALTER TABLE \"public\".\"custom_values\" ADD CONSTRAINT \"custom_values_workspace_id_key_key\" UNIQUE (\"workspace_id\", \"key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"custom_values_workspace_id_key_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_values_workspace_id_key_key",
+          "public",
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_log_events.audit_log_events_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"audit_log_events_workspace_id_created_at_idx_3f0db799\" on \"audit_log_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_log_events_workspace_id_created_at_idx_3f0db799",
+        "table": "audit_log_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_log_events_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_log_events_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"audit_log_events_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"audit_log_events\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_log_events_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_log_events.audit_log_events_workspace_id_idx_90a9f461",
+    "label": "Create index \"audit_log_events_workspace_id_idx_90a9f461\" on \"audit_log_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_log_events_workspace_id_idx_90a9f461",
+        "table": "audit_log_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_log_events_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_log_events_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"audit_log_events_workspace_id_idx_90a9f461\" ON \"public\".\"audit_log_events\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_log_events_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.audit_log_events.audit_log_events_workspace_id_module_action_idx_ac0ee16b",
+    "label": "Create index \"audit_log_events_workspace_id_module_action_idx_ac0ee16b\" on \"audit_log_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "audit_log_events_workspace_id_module_action_idx_ac0ee16b",
+        "table": "audit_log_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"audit_log_events_workspace_id_module_action_idx_ac0ee16b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events_workspace_id_module_action_idx_ac0ee16b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"audit_log_events_workspace_id_module_action_idx_ac0ee16b\"",
+        "sql": "CREATE INDEX \"audit_log_events_workspace_id_module_action_idx_ac0ee16b\" ON \"public\".\"audit_log_events\" (\"workspace_id\", \"module\", \"action\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"audit_log_events_workspace_id_module_action_idx_ac0ee16b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"audit_log_events_workspace_id_module_action_idx_ac0ee16b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.custom_value_folders.custom_value_folders_workspace_id_idx_90a9f461",
+    "label": "Create index \"custom_value_folders_workspace_id_idx_90a9f461\" on \"custom_value_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "custom_value_folders_workspace_id_idx_90a9f461",
+        "table": "custom_value_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"custom_value_folders_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_value_folders_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"custom_value_folders_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"custom_value_folders_workspace_id_idx_90a9f461\" ON \"public\".\"custom_value_folders\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"custom_value_folders_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_value_folders_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.custom_values.custom_values_folder_id_idx_61252c35",
+    "label": "Create index \"custom_values_folder_id_idx_61252c35\" on \"custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "custom_values_folder_id_idx_61252c35",
+        "table": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"custom_values_folder_id_idx_61252c35\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values_folder_id_idx_61252c35\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"custom_values_folder_id_idx_61252c35\"",
+        "sql": "CREATE INDEX \"custom_values_folder_id_idx_61252c35\" ON \"public\".\"custom_values\" (\"folder_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"custom_values_folder_id_idx_61252c35\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values_folder_id_idx_61252c35\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.custom_values.custom_values_workspace_id_folder_id_idx_dc78bb39",
+    "label": "Create index \"custom_values_workspace_id_folder_id_idx_dc78bb39\" on \"custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "custom_values_workspace_id_folder_id_idx_dc78bb39",
+        "table": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"custom_values_workspace_id_folder_id_idx_dc78bb39\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values_workspace_id_folder_id_idx_dc78bb39\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"custom_values_workspace_id_folder_id_idx_dc78bb39\"",
+        "sql": "CREATE INDEX \"custom_values_workspace_id_folder_id_idx_dc78bb39\" ON \"public\".\"custom_values\" (\"workspace_id\", \"folder_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"custom_values_workspace_id_folder_id_idx_dc78bb39\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values_workspace_id_folder_id_idx_dc78bb39\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.custom_values.custom_values_workspace_id_idx_90a9f461",
+    "label": "Create index \"custom_values_workspace_id_idx_90a9f461\" on \"custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "custom_values_workspace_id_idx_90a9f461",
+        "table": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"custom_values_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"custom_values_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"custom_values_workspace_id_idx_90a9f461\" ON \"public\".\"custom_values\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"custom_values_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"custom_values_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.audit_log_events.audit_log_events_workspace_id_fkey",
+    "label": "Add foreign key \"audit_log_events_workspace_id_fkey\" on \"audit_log_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "audit_log_events_workspace_id_fkey",
+        "table": "audit_log_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"audit_log_events_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_log_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"audit_log_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"audit_log_events_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"audit_log_events\"\nADD CONSTRAINT \"audit_log_events_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"audit_log_events_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_log_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"audit_log_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.custom_value_folders.custom_value_folders_workspace_id_fkey",
+    "label": "Add foreign key \"custom_value_folders_workspace_id_fkey\" on \"custom_value_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "custom_value_folders_workspace_id_fkey",
+        "table": "custom_value_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"custom_value_folders_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_value_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"custom_value_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"custom_value_folders_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"custom_value_folders\"\nADD CONSTRAINT \"custom_value_folders_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"custom_value_folders_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_value_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"custom_value_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.custom_values.custom_values_workspace_id_fkey",
+    "label": "Add foreign key \"custom_values_workspace_id_fkey\" on \"custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "custom_values_workspace_id_fkey",
+        "table": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"custom_values_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_values_workspace_id_fkey",
+          "public",
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"custom_values_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"custom_values\"\nADD CONSTRAINT \"custom_values_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"custom_values_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_values_workspace_id_fkey",
+          "public",
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.custom_values.custom_values_folder_id_fkey",
+    "label": "Add foreign key \"custom_values_folder_id_fkey\" on \"custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "custom_values_folder_id_fkey",
+        "table": "custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"custom_values_folder_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_values_folder_id_fkey",
+          "public",
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"custom_values_folder_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"custom_values\"\nADD CONSTRAINT \"custom_values_folder_id_fkey\"\nFOREIGN KEY (\"folder_id\")\nREFERENCES \"public\".\"custom_value_folders\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"custom_values_folder_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "custom_values_folder_id_fkey",
+          "public",
+          "\"public\".\"custom_values\""
+        ]
+      }
+    ]
+  }
+]

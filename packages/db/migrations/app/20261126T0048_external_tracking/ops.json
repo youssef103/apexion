@@ -1,0 +1,326 @@
+[
+  {
+    "id": "table.external_tracking_events",
+    "label": "Create table \"external_tracking_events\"",
+    "summary": "Creates table \"external_tracking_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "external_tracking_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"external_tracking_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"external_tracking_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"external_tracking_events\"",
+        "sql": "CREATE TABLE \"public\".\"external_tracking_events\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"path\" text,\n  \"referrer\" text,\n  \"token\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"external_tracking_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"external_tracking_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.workspace_tracking",
+    "label": "Create table \"workspace_tracking\"",
+    "summary": "Creates table \"workspace_tracking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workspace_tracking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workspace_tracking\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workspace_tracking\"",
+        "sql": "CREATE TABLE \"public\".\"workspace_tracking\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT false NOT NULL,\n  \"footer_code\" text,\n  \"header_code\" text,\n  \"id\" uuid NOT NULL,\n  \"token\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workspace_tracking\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workspace_tracking.workspace_tracking_workspace_id_key",
+    "label": "Add unique constraint on \"workspace_tracking\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workspace_tracking_workspace_id_key",
+        "table": "workspace_tracking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspace_tracking_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_tracking_workspace_id_key",
+          "public",
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workspace_tracking_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_tracking\" ADD CONSTRAINT \"workspace_tracking_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspace_tracking_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_tracking_workspace_id_key",
+          "public",
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workspace_tracking.workspace_tracking_token_key",
+    "label": "Add unique constraint on \"workspace_tracking\" (token)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workspace_tracking_token_key",
+        "table": "workspace_tracking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspace_tracking_token_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_tracking_token_key",
+          "public",
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workspace_tracking_token_key\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_tracking\" ADD CONSTRAINT \"workspace_tracking_token_key\" UNIQUE (\"token\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspace_tracking_token_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_tracking_token_key",
+          "public",
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.external_tracking_events.external_tracking_events_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"external_tracking_events_workspace_id_created_at_idx_3f0db799\" on \"external_tracking_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "external_tracking_events_workspace_id_created_at_idx_3f0db799",
+        "table": "external_tracking_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"external_tracking_events_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"external_tracking_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"external_tracking_events_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"external_tracking_events_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"external_tracking_events\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"external_tracking_events_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"external_tracking_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.external_tracking_events.external_tracking_events_workspace_id_idx_90a9f461",
+    "label": "Create index \"external_tracking_events_workspace_id_idx_90a9f461\" on \"external_tracking_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "external_tracking_events_workspace_id_idx_90a9f461",
+        "table": "external_tracking_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"external_tracking_events_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"external_tracking_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"external_tracking_events_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"external_tracking_events_workspace_id_idx_90a9f461\" ON \"public\".\"external_tracking_events\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"external_tracking_events_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"external_tracking_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.external_tracking_events.external_tracking_events_workspace_id_fkey",
+    "label": "Add foreign key \"external_tracking_events_workspace_id_fkey\" on \"external_tracking_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "external_tracking_events_workspace_id_fkey",
+        "table": "external_tracking_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"external_tracking_events_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "external_tracking_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"external_tracking_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"external_tracking_events_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"external_tracking_events\"\nADD CONSTRAINT \"external_tracking_events_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"external_tracking_events_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "external_tracking_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"external_tracking_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workspace_tracking.workspace_tracking_workspace_id_fkey",
+    "label": "Add foreign key \"workspace_tracking_workspace_id_fkey\" on \"workspace_tracking\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workspace_tracking_workspace_id_fkey",
+        "table": "workspace_tracking"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workspace_tracking_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_tracking_workspace_id_fkey",
+          "public",
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workspace_tracking_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_tracking\"\nADD CONSTRAINT \"workspace_tracking_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workspace_tracking_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_tracking_workspace_id_fkey",
+          "public",
+          "\"public\".\"workspace_tracking\""
+        ]
+      }
+    ]
+  }
+]

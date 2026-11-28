@@ -1,0 +1,686 @@
+[
+  {
+    "id": "table.media_files",
+    "label": "Create table \"media_files\"",
+    "summary": "Creates table \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"media_files\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"media_files\"",
+        "sql": "CREATE TABLE \"public\".\"media_files\" (\n  \"alt_text\" text DEFAULT '' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamptz,\n  \"description\" text DEFAULT '' NOT NULL,\n  \"folder_id\" uuid,\n  \"height\" int4,\n  \"id\" uuid NOT NULL,\n  \"mime\" character varying(150) NOT NULL,\n  \"name\" character varying(255) NOT NULL,\n  \"share_token_hash\" text,\n  \"size\" int4 NOT NULL,\n  \"storage_key\" text NOT NULL,\n  \"tags\" text[] DEFAULT '{}' NOT NULL,\n  \"trash_batch_id\" text,\n  \"updated_at\" timestamptz NOT NULL,\n  \"uploaded_by_name\" character varying(200) NOT NULL,\n  \"width\" int4,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"media_files_tags_elem_not_null_aecbe9e2\" CHECK (array_position(\"tags\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"media_files\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.media_folders",
+    "label": "Create table \"media_folders\"",
+    "summary": "Creates table \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"media_folders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"media_folders\"",
+        "sql": "CREATE TABLE \"public\".\"media_folders\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"deleted_at\" timestamptz,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(200) NOT NULL,\n  \"parent_id\" uuid,\n  \"trash_batch_id\" text,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"media_folders\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.media_storage",
+    "label": "Add column \"media_storage\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "media_storage",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"media_storage\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "media_storage"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"media_storage\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"media_storage\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"media_storage\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "media_storage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.media_files.media_files_share_token_hash_key",
+    "label": "Add unique constraint on \"media_files\" (share_token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "media_files_share_token_hash_key",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"media_files_share_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_files_share_token_hash_key",
+          "public",
+          "\"public\".\"media_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"media_files_share_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"media_files\" ADD CONSTRAINT \"media_files_share_token_hash_key\" UNIQUE (\"share_token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"media_files_share_token_hash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_files_share_token_hash_key",
+          "public",
+          "\"public\".\"media_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.media_folders.media_folders_workspace_id_parent_id_name_key",
+    "label": "Add unique constraint on \"media_folders\" (workspace_id, parent_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "media_folders_workspace_id_parent_id_name_key",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"media_folders_workspace_id_parent_id_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_folders_workspace_id_parent_id_name_key",
+          "public",
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"media_folders_workspace_id_parent_id_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"media_folders\" ADD CONSTRAINT \"media_folders_workspace_id_parent_id_name_key\" UNIQUE (\"workspace_id\", \"parent_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"media_folders_workspace_id_parent_id_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_folders_workspace_id_parent_id_name_key",
+          "public",
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_files.media_files_folder_id_idx_61252c35",
+    "label": "Create index \"media_files_folder_id_idx_61252c35\" on \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_files_folder_id_idx_61252c35",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_files_folder_id_idx_61252c35\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_folder_id_idx_61252c35\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_files_folder_id_idx_61252c35\"",
+        "sql": "CREATE INDEX \"media_files_folder_id_idx_61252c35\" ON \"public\".\"media_files\" (\"folder_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_files_folder_id_idx_61252c35\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_folder_id_idx_61252c35\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_files.media_files_workspace_id_deleted_at_idx_5999ffe6",
+    "label": "Create index \"media_files_workspace_id_deleted_at_idx_5999ffe6\" on \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_files_workspace_id_deleted_at_idx_5999ffe6",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_files_workspace_id_deleted_at_idx_5999ffe6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_workspace_id_deleted_at_idx_5999ffe6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_files_workspace_id_deleted_at_idx_5999ffe6\"",
+        "sql": "CREATE INDEX \"media_files_workspace_id_deleted_at_idx_5999ffe6\" ON \"public\".\"media_files\" (\"workspace_id\", \"deleted_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_files_workspace_id_deleted_at_idx_5999ffe6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_workspace_id_deleted_at_idx_5999ffe6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_files.media_files_workspace_id_folder_id_created_at_idx_e8a8db9b",
+    "label": "Create index \"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\" on \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_files_workspace_id_folder_id_created_at_idx_e8a8db9b",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\"",
+        "sql": "CREATE INDEX \"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\" ON \"public\".\"media_files\" (\"workspace_id\", \"folder_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_workspace_id_folder_id_created_at_idx_e8a8db9b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_files.media_files_workspace_id_idx_90a9f461",
+    "label": "Create index \"media_files_workspace_id_idx_90a9f461\" on \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_files_workspace_id_idx_90a9f461",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_files_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_files_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"media_files_workspace_id_idx_90a9f461\" ON \"public\".\"media_files\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_files_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_files_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_folders.media_folders_parent_id_idx_ab33b399",
+    "label": "Create index \"media_folders_parent_id_idx_ab33b399\" on \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_folders_parent_id_idx_ab33b399",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_folders_parent_id_idx_ab33b399\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_parent_id_idx_ab33b399\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_folders_parent_id_idx_ab33b399\"",
+        "sql": "CREATE INDEX \"media_folders_parent_id_idx_ab33b399\" ON \"public\".\"media_folders\" (\"parent_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_folders_parent_id_idx_ab33b399\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_parent_id_idx_ab33b399\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_folders.media_folders_workspace_id_deleted_at_idx_5999ffe6",
+    "label": "Create index \"media_folders_workspace_id_deleted_at_idx_5999ffe6\" on \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_folders_workspace_id_deleted_at_idx_5999ffe6",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_folders_workspace_id_deleted_at_idx_5999ffe6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_workspace_id_deleted_at_idx_5999ffe6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_folders_workspace_id_deleted_at_idx_5999ffe6\"",
+        "sql": "CREATE INDEX \"media_folders_workspace_id_deleted_at_idx_5999ffe6\" ON \"public\".\"media_folders\" (\"workspace_id\", \"deleted_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_folders_workspace_id_deleted_at_idx_5999ffe6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_workspace_id_deleted_at_idx_5999ffe6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_folders.media_folders_workspace_id_idx_90a9f461",
+    "label": "Create index \"media_folders_workspace_id_idx_90a9f461\" on \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_folders_workspace_id_idx_90a9f461",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_folders_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_folders_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"media_folders_workspace_id_idx_90a9f461\" ON \"public\".\"media_folders\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_folders_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.media_folders.media_folders_workspace_id_parent_id_idx_b98f6419",
+    "label": "Create index \"media_folders_workspace_id_parent_id_idx_b98f6419\" on \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "media_folders_workspace_id_parent_id_idx_b98f6419",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"media_folders_workspace_id_parent_id_idx_b98f6419\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_workspace_id_parent_id_idx_b98f6419\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"media_folders_workspace_id_parent_id_idx_b98f6419\"",
+        "sql": "CREATE INDEX \"media_folders_workspace_id_parent_id_idx_b98f6419\" ON \"public\".\"media_folders\" (\"workspace_id\", \"parent_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"media_folders_workspace_id_parent_id_idx_b98f6419\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_folders_workspace_id_parent_id_idx_b98f6419\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.media_files.media_files_workspace_id_fkey",
+    "label": "Add foreign key \"media_files_workspace_id_fkey\" on \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "media_files_workspace_id_fkey",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"media_files_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_files_workspace_id_fkey",
+          "public",
+          "\"public\".\"media_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"media_files_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"media_files\"\nADD CONSTRAINT \"media_files_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"media_files_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_files_workspace_id_fkey",
+          "public",
+          "\"public\".\"media_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.media_files.media_files_folder_id_fkey",
+    "label": "Add foreign key \"media_files_folder_id_fkey\" on \"media_files\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "media_files_folder_id_fkey",
+        "table": "media_files"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"media_files_folder_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_files_folder_id_fkey",
+          "public",
+          "\"public\".\"media_files\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"media_files_folder_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"media_files\"\nADD CONSTRAINT \"media_files_folder_id_fkey\"\nFOREIGN KEY (\"folder_id\")\nREFERENCES \"public\".\"media_folders\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"media_files_folder_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_files_folder_id_fkey",
+          "public",
+          "\"public\".\"media_files\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.media_folders.media_folders_workspace_id_fkey",
+    "label": "Add foreign key \"media_folders_workspace_id_fkey\" on \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "media_folders_workspace_id_fkey",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"media_folders_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"media_folders_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"media_folders\"\nADD CONSTRAINT \"media_folders_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"media_folders_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.media_folders.media_folders_parent_id_fkey",
+    "label": "Add foreign key \"media_folders_parent_id_fkey\" on \"media_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "media_folders_parent_id_fkey",
+        "table": "media_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"media_folders_parent_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_folders_parent_id_fkey",
+          "public",
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"media_folders_parent_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"media_folders\"\nADD CONSTRAINT \"media_folders_parent_id_fkey\"\nFOREIGN KEY (\"parent_id\")\nREFERENCES \"public\".\"media_folders\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"media_folders_parent_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_folders_parent_id_fkey",
+          "public",
+          "\"public\".\"media_folders\""
+        ]
+      }
+    ]
+  }
+]

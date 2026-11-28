@@ -1,0 +1,2772 @@
+// use prisma-8
+
+enum MemberRole {
+  @@type("pg/text@1")
+  Owner  = "owner"
+  Admin  = "admin"
+  Member = "member"
+}
+
+enum AgencyBuiltInRole {
+  @@type("pg/text@1")
+  Owner  = "owner"
+  Admin  = "admin"
+  Member = "member"
+}
+
+enum AgentProvider {
+  @@type("pg/text@1")
+  Neon   = "neon"
+  OpenAI = "openai"
+  Gemini = "gemini"
+  Custom = "custom"
+}
+
+enum AppointmentStatus {
+  @@type("pg/text@1")
+  // A saved reservation whose Calendar event isn't confirmed yet.
+  Pending   = "pending"
+  Confirmed = "confirmed"
+  Cancelled = "cancelled"
+}
+
+// The one lifecycle operation currently in flight on an appointment; guarded
+// completion writes must still match it, so a stale settle can never confirm
+// over a newer cancel or reschedule.
+enum AppointmentOperation {
+  @@type("pg/text@1")
+  Book       = "book"
+  Reschedule = "reschedule"
+  Cancel     = "cancel"
+}
+
+enum MeetingType {
+  @@type("pg/text@1")
+  Remote  = "remote"
+  InPlace = "in-place"
+}
+
+enum WidgetPosition {
+  @@type("pg/text@1")
+  BottomLeft  = "bottom-left"
+  BottomRight = "bottom-right"
+}
+
+model Workspace {
+  id             Uuid                  @id @default(uuid(7))
+  name           String
+  // Business profile settings.
+  legalBusinessName String?            @map("legal_business_name")
+  businessEmail     String?            @map("business_email")
+  businessPhone     String?            @map("business_phone")
+  website           String?
+  businessNiche     String?            @map("business_niche")
+  brandedDomain     String?            @map("branded_domain")
+  registrationNumber String?           @map("registration_number")
+  platformLanguage  String             @default("en-US") @map("platform_language")
+  logoUrl           String?            @map("logo_url")
+  currency          String             @default("USD")
+  timeZone          String             @default("UTC") @map("time_zone")
+  agencyId          Uuid?              @map("agency_id")
+  neonAuthOrgId     String?            @unique @map("neon_auth_org_id")
+  addressStreet     String?            @map("address_street")
+  addressCity       String?            @map("address_city")
+  addressState      String?            @map("address_state")
+  addressPostalCode String?            @map("address_postal_code")
+  addressCountry    String?            @map("address_country")
+  agentEnabled   Boolean               @default(true) @map("agent_enabled")
+  // Auto mode activates the agent during the business-hours schedule.
+  // `businessHours` is a validated JSON schedule; null means none.
+  agentAuto      Boolean               @default(false) @map("agent_auto")
+  businessHours  Jsonb?                @map("business_hours")
+  // Generated from the knowledge base; empty while it has no ready sources.
+  suggestedQuestions String[]          @default([]) @map("suggested_questions")
+  // Knowledge base intake settings; the largest accepted document (bytes) and
+  // the document types the workspace accepts.
+  knowledgeMaxFileBytes Int             @default(10485760) @map("knowledge_max_file_bytes")
+  knowledgeEnabledTypes String[]        @default([".pdf", ".docx", ".md", ".txt"]) @map("knowledge_enabled_types")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      temporal.updatedAt() @map("updated_at")
+
+  widgets       Widget[]
+  members       Member[]
+  agency        Agency? @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  workspaceInvitations WorkspaceInvitation[]
+  tracking      WorkspaceTracking?
+  trackingEvents ExternalTrackingEvent[]
+  visitors      Visitor[]
+  conversations Conversation[]
+  messages      Message[]
+  channelAccounts ChannelAccount[]
+  messageDeliveries MessageDelivery[]
+  sources       Source[]
+  knowledgeBases KnowledgeBase[]
+  knowledgeGaps KnowledgeGap[]
+  chunks        Chunk[]
+  agentTurns    AgentTurn[]
+  demoEvents    DemoEvent[]
+  agentConfig   AgentConfig?
+  agentProviders AgentProviderCatalog[]
+  appointmentTypes    AppointmentType[]
+  appointmentConfig   AppointmentConfig?
+  calendarConnection  CalendarConnection?
+  appointments        Appointment[]
+  crmCompanies     CrmCompany[]
+  crmContacts      CrmContact[]
+  crmPipelines     CrmPipeline[]
+  crmStages        CrmStage[]
+  crmOpportunities CrmOpportunity[]
+  crmOpportunityCustomValues CrmOpportunityCustomValue[]
+  crmOpportunitySmartLists CrmOpportunitySmartList[]
+  crmBulkJobs      CrmBulkJob[]
+  crmBulkJobResults CrmBulkJobResult[]
+  crmSettings      CrmSettings?
+  crmTags          CrmTag[]
+  crmCustomFields  CrmCustomField[]
+  crmTasks         CrmTask[]
+  crmNotes         CrmNote[]
+  crmAuditEvents   CrmAuditEvent[]
+  crmSmartLists    CrmSmartList[]
+  crmImportRuns    CrmImportRun[]
+  workspaceFeatures WorkspaceFeatures?
+  siteFolders      SiteFolder[]
+  siteObjects      SiteObject[]
+  siteSnapshots    SiteSnapshot[]
+  siteSubmissions  SiteSubmission[]
+  siteEvents       SiteEvent[]
+  siteDomains      SiteDomain[]
+  portalInvites    PortalInvite[]
+  portalSessions   PortalSession[]
+  portalFiles      PortalFile[]
+  workflowFolders      WorkflowFolder[]
+  workflows            Workflow[]
+  workflowSnapshots    WorkflowSnapshot[]
+  workflowEnrollments  WorkflowEnrollment[]
+  workflowRuns         WorkflowRun[]
+  workflowLogs         WorkflowLog[]
+  workflowJobs         WorkflowJob[]
+  workflowStepResults  WorkflowStepResult[]
+  workflowGlobalSettings WorkflowGlobalSettings?
+  workflowVersions     WorkflowVersion[]
+  mediaFolders         MediaFolder[]
+  mediaFiles           MediaFile[]
+  customValueFolders   CustomValueFolder[]
+  customValues         CustomValue[]
+  auditLogEvents       AuditLogEvent[]
+  privateIntegrations  PrivateIntegration[]
+  billingSubscriptions BillingSubscription[]
+  reports              Report[]
+  notifications        Notification[]
+  mcpTokens            McpToken[]
+
+  @@index([agencyId])
+  @@map("workspaces")
+}
+
+/// An independently embeddable chat widget. Its id is the public key used in
+/// the snippet; appearance, allowed domains and which knowledge sources the
+/// agent answers from are per widget. Agent settings stay on the workspace.
+model Widget {
+  id                Uuid           @id @default(uuid(7))
+  workspaceId       Uuid           @map("workspace_id")
+  name              String         @default("Default widget")
+  // Null means "{workspace name} Agent", so renaming the workspace carries over.
+  agentName         String?        @map("agent_name")
+  agentAvatarKey    String?        @map("agent_avatar_key")
+  color             String         @default("#2563eb")
+  position          WidgetPosition @default(BottomRight)
+  greeting          String?
+  allowedDomains    String[]       @default([]) @map("allowed_domains")
+  // Legacy per-source selection; migrated to knowledgeBaseIds on first read.
+  knowledgeSourceIds Uuid[]        @default([]) @map("knowledge_source_ids")
+  // Empty means every knowledge base in the workspace; otherwise only these.
+  knowledgeBaseIds Uuid[]          @default([]) @map("knowledge_base_ids")
+  // Optional lead card config; null means the feature is off.
+  leadCapture        Jsonb?        @map("lead_capture")
+  snippetInstalledAt DateTime?     @map("snippet_installed_at")
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         temporal.updatedAt() @map("updated_at")
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  visitors      Visitor[]
+  conversations Conversation[]
+
+  @@index([workspaceId])
+  @@map("widgets")
+}
+
+model Member {
+  id          Uuid                  @id @default(uuid(7))
+  workspaceId Uuid                  @map("workspace_id")
+  userId      Uuid                  @unique @map("user_id")
+  role        MemberRole
+  roleId      Uuid?                 @map("role_id")
+  neonAuthMemberId String?            @unique @map("neon_auth_member_id")
+  name        String
+  avatarUrl   String?               @map("avatar_url")
+  avatarKey   String?               @map("avatar_key")
+  createdAt   DateTime              @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  customRole CustomRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  messages  Message[]
+  crmContacts      CrmContact[]
+  crmOpportunities CrmOpportunity[]
+  crmOpportunityFollowers CrmOpportunityFollower[]
+  crmOpportunitySmartListShares CrmOpportunitySmartListShare[]
+  crmPipelinePermissions CrmPipelinePermission[]
+  crmBulkJobs      CrmBulkJob[]
+  crmTasks         CrmTask[]
+  crmAuditEvents   CrmAuditEvent[]
+  crmImportRuns    CrmImportRun[]
+  notifications    Notification[]
+
+  @@index([workspaceId])
+  @@map("members")
+}
+
+model WorkspaceTracking {
+  id          Uuid      @id @default(uuid(7))
+  workspaceId Uuid      @unique @map("workspace_id")
+  token       String    @unique
+  enabled     Boolean   @default(false)
+  headerCode  String?   @map("header_code")
+  footerCode  String?   @map("footer_code")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_tracking")
+}
+
+model ExternalTrackingEvent {
+  id        Uuid      @id @default(uuid(7))
+  workspaceId Uuid    @map("workspace_id")
+  token     String
+  path      String?
+  referrer  String?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("external_tracking_events")
+}
+
+model WorkspaceInvitation {
+  id             Uuid      @id @default(uuid(7))
+  workspaceId    Uuid      @map("workspace_id")
+  email          String
+  role           MemberRole
+  neonInvitationId String  @unique @map("neon_invitation_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@map("workspace_invitations")
+}
+
+enum ConversationState {
+  @@type("pg/text@1")
+  Ai      = "ai"
+  Waiting = "waiting"
+  Human   = "human"
+  Closed  = "closed"
+}
+
+enum HandoffReason {
+  @@type("pg/text@1")
+  LowConfidence       = "low_confidence"
+  NoRelevantKnowledge = "no_relevant_knowledge"
+  VisitorRequested    = "visitor_requested"
+  AgentOff            = "agent_off"
+}
+
+enum MessageAuthor {
+  @@type("pg/text@1")
+  Visitor = "visitor"
+  Agent   = "agent"
+  Member   = "member"
+  Internal = "internal"
+  System   = "system"
+}
+
+/// Where a visitor talked to the workspace. Widget visitors come from the
+/// embedded widget; the others come from a connected messaging channel.
+enum Channel {
+  @@type("pg/text@1")
+  Widget    = "widget"
+  Telegram  = "telegram"
+  WhatsApp  = "whatsapp"
+  Messenger = "messenger"
+  Sms       = "sms"
+  Email     = "email"
+}
+
+enum MessageDeliveryStatus {
+  @@type("pg/text@1")
+  Pending = "pending"
+  Sent    = "sent"
+  Failed  = "failed"
+}
+
+enum MessageClassification {
+  @@type("pg/text@1")
+  SupportQuestion = "support_question"
+  SmallTalk       = "small_talk"
+  OffTopic        = "off_topic"
+  HumanRequest    = "human_request"
+}
+
+model Visitor {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  // Null for visitors from connected channels, which aren't tied to a widget.
+  widgetId    Uuid?    @map("widget_id")
+  // SHA-256 of the secret carried in the visitor token; widget visitors only.
+  tokenHash   String?  @unique @map("token_hash")
+  channel     Channel  @default(Widget)
+  // The channel's stable id for this person (chat id, wa_id, PSID). Null on widget visitors.
+  externalId  String?  @map("external_id")
+  details     Jsonb
+  visitCount  Int      @default(1) @map("visit_count")
+  firstSeenAt DateTime @default(now()) @map("first_seen_at")
+  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  widget        Widget?        @relation(fields: [widgetId], references: [id], onDelete: SetNull)
+  conversations Conversation[]
+
+  @@unique([workspaceId, channel, externalId])
+  @@index([workspaceId])
+  @@map("visitors")
+}
+
+model Conversation {
+  id                   Uuid              @id @default(uuid(7))
+  workspaceId          Uuid              @map("workspace_id")
+  visitorId            Uuid              @map("visitor_id")
+  // Null for conversations from connected channels.
+  widgetId             Uuid?             @map("widget_id")
+  state                ConversationState
+  handoffReason        HandoffReason?    @map("handoff_reason")
+  lastMessageAt        DateTime          @default(now()) @map("last_message_at")
+  lastVisitorMessageAt DateTime?         @map("last_visitor_message_at")
+  ownerReadAt          DateTime?         @map("owner_read_at")
+  // Bumped with clock_timestamp() on every state change and message, so clients can drop stale copies.
+  updatedAt            DateTime          @default(now()) @map("updated_at")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  closedAt             DateTime?         @map("closed_at")
+  // Offline contact form: who to follow up with when nobody can answer live.
+  contactName          String?           @map("contact_name")
+  contactEmail         String?           @map("contact_email")
+  contactPhone         String?           @map("contact_phone")
+  /// Email support: subject and RFC Message-ID of the latest inbound email.
+  channelSubject       String?           @map("channel_subject")
+  channelMessageId     String?           @map("channel_message_id")
+  // A linked sales-side CRM contact. Separate from the offline contact form above.
+  crmContactId         Uuid?             @map("crm_contact_id")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  visitor   Visitor   @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  widget    Widget?   @relation(fields: [widgetId], references: [id], onDelete: SetNull)
+  crmContact CrmContact? @relation(fields: [crmContactId], references: [id], onDelete: SetNull)
+  messages  Message[]
+  appointments Appointment[]
+  crmOpportunities CrmOpportunity[]
+
+  @@index([workspaceId, lastMessageAt])
+  @@index([workspaceId, crmContactId])
+  @@index([visitorId], where: "(state <> 'closed')", unique: true, name: "conversations_one_open_per_visitor")
+  @@map("conversations")
+}
+
+model Message {
+  id             Uuid                   @id @default(uuid(7))
+  conversationId Uuid                   @map("conversation_id")
+  workspaceId    Uuid                   @map("workspace_id")
+  author         MessageAuthor
+  memberId       Uuid?                  @map("member_id")
+  body           String                 @default("")
+  // Internal comments are written by members and never sent to the visitor or a channel.
+  internal       Boolean                @default(false)
+  // Provider's message/update id, so a retried webhook never saves a duplicate.
+  externalId     String?                @map("external_id")
+  // Images and files sent with the message: [{ key, name, mime, size }].
+  attachments    Jsonb?
+  // System messages only: the greeting, handoff and state-change events.
+  event          Jsonb?
+  classification MessageClassification?
+  declined       Boolean                @default(false)
+  createdAt      DateTime               @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  member       Member?      @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  agentTurns   AgentTurn[]
+  delivery     MessageDelivery?
+
+  @@unique([workspaceId, externalId])
+  @@index([conversationId, createdAt])
+  @@index([workspaceId])
+  @@map("messages")
+}
+
+/// One connected channel account per workspace and channel. All credentials
+/// live in one encrypted blob; `identifier` is the public routing id.
+model ChannelAccount {
+  id                 Uuid     @id @default(uuid(7))
+  workspaceId        Uuid     @map("workspace_id")
+  channel            Channel
+  identifier         String
+  /// encryptSecret(JSON of bot token / app secret / verify token).
+  credentials        Jsonb
+  enabled            Boolean  @default(true)
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          temporal.updatedAt() @map("updated_at")
+
+  workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deliveries MessageDelivery[]
+
+  @@unique([workspaceId, channel])
+  // One Page or phone number belongs to exactly one workspace.
+  @@unique([channel, identifier])
+  @@index([channel, identifier])
+  @@map("channel_accounts")
+}
+
+/// Durable record of one outbound delivery. A failed send stays visible in the
+/// inbox; retries never create a second row or send a message twice.
+model MessageDelivery {
+  id              Uuid                 @id @default(uuid(7))
+  workspaceId     Uuid                 @map("workspace_id")
+  messageId       Uuid                 @unique @map("message_id")
+  channelAccountId Uuid                @map("channel_account_id")
+  status          MessageDeliveryStatus @default(Pending)
+  error           String?
+  attempts        Int                  @default(0)
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       temporal.updatedAt() @map("updated_at")
+
+  workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  message        Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  channelAccount ChannelAccount  @relation(fields: [channelAccountId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status])
+  @@map("message_deliveries")
+}
+
+enum SourceKind {
+  @@type("pg/text@1")
+  File     = "file"
+  Text     = "text"
+  Link     = "link"
+  Faq      = "faq"
+  RichText = "rich_text"
+  Table    = "table"
+  Crawl    = "crawl"
+}
+
+enum RefreshCadence {
+  @@type("pg/text@1")
+  Off     = "off"
+  Daily   = "daily"
+  Weekly  = "weekly"
+  Monthly = "monthly"
+}
+
+enum KnowledgeGapStatus {
+  @@type("pg/text@1")
+  NeedsAnswers = "needs_answers"
+  Answered     = "answered"
+  Archived     = "archived"
+}
+
+/// A named knowledge base inside a workspace. A widget answers from the KBs it
+/// selects; sources belong to exactly one KB. Existing workspaces get one
+/// lazily-created default KB on first read.
+model KnowledgeBase {
+  id                 Uuid        @id @default(uuid(7))
+  workspaceId        Uuid        @map("workspace_id")
+  name               String
+  description        String?
+  suggestedQuestions String[]    @default([]) @map("suggested_questions")
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sources   Source[]
+
+  @@index([workspaceId, createdAt])
+  @@map("knowledge_bases")
+}
+
+/// An unanswered question collected from an agent turn that handed off because
+/// the knowledge base could not answer it.
+model KnowledgeGap {
+  id          Uuid               @id @default(uuid(7))
+  workspaceId Uuid               @map("workspace_id")
+  question    String
+  status      KnowledgeGapStatus @default(NeedsAnswers)
+  occurrences Int                @default(1)
+  agentTurnId Uuid?              @map("agent_turn_id")
+  // The knowledge base whose coverage this gap concerns; null for a legacy
+  // gap recorded before widgets selected bases.
+  knowledgeBaseId Uuid?          @map("knowledge_base_id")
+  // Sources whose chunks were retrieved for this unanswered question, so the
+  // dashboard can flag exactly which files/FAQs/links have a coverage gap.
+  sourceIds   Uuid[]             @default([]) @map("source_ids")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, createdAt])
+  @@index([knowledgeBaseId, status])
+  @@map("knowledge_gaps")
+}
+
+enum SourceStatus {
+  @@type("pg/text@1")
+  Uploaded   = "uploaded"
+  Processing = "processing"
+  Ready      = "ready"
+  Failed     = "failed"
+}
+
+model Source {
+  id          Uuid         @id @default(uuid(7))
+  workspaceId Uuid         @map("workspace_id")
+  kind        SourceKind
+  // The file name for files, the title for text sources.
+  name        String
+  storageKey  String?      @map("storage_key")
+  text        String?
+  mimeType    String?      @map("mime_type")
+  // The web address of a link source; null for file and text sources.
+  url         String?
+  // Bytes for files, characters for text sources.
+  size        Int
+  status      SourceStatus
+  error       String?
+  // Every ingest run claims the next revision; only the latest claim may write its result.
+  revision    Int          @default(0)
+  // ETag of the stored file the current chunks were built from.
+  ingestedEtag String?     @map("ingested_etag")
+  chunkCount  Int          @default(0) @map("chunk_count")
+  // Null only for legacy rows before the lazy default KB is created.
+  knowledgeBaseId Uuid?    @map("knowledge_base_id")
+  refreshCadence RefreshCadence @default(Off) @map("refresh_cadence")
+  nextRefreshAt DateTime?       @map("next_refresh_at")
+  crawlRoot String?            @map("crawl_root")
+  question String?
+  answer   String?
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @default(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  knowledgeBase KnowledgeBase? @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
+  chunks    Chunk[]
+
+  @@index([workspaceId, createdAt])
+  @@index([knowledgeBaseId, createdAt])
+  @@index([refreshCadence, nextRefreshAt])
+  @@index([workspaceId, knowledgeBaseId, name], where: "(kind = 'file')", unique: true, name: "sources_one_file_per_name")
+  @@map("sources")
+}
+
+model Chunk {
+  id          Uuid                          @id @default(uuid(7))
+  workspaceId Uuid                          @map("workspace_id")
+  sourceId    Uuid                          @map("source_id")
+  position    Int
+  content     String
+  tokenCount  Int                           @map("token_count")
+  embedding   pgvector.Vector(length: 1024)
+  createdAt   DateTime                      @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  source    Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId])
+  @@index([sourceId, position])
+  @@map("chunks")
+}
+
+enum AgentTurnOutcome {
+  @@type("pg/text@1")
+  Answered  = "answered"
+  SmallTalk = "small_talk"
+  Declined  = "declined"
+  Handoff   = "handoff"
+  // A newer visitor message or a take-over made the result obsolete; nothing was saved.
+  Discarded = "discarded"
+  Failed    = "failed"
+}
+
+model DemoEvent {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  // One line of demo text a live query shows in the dashboard.
+  label       String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("demo_events")
+}
+
+model AgentConfig {
+  id              Uuid            @id @default(uuid(7))
+  workspaceId     Uuid            @unique @map("workspace_id")
+  provider        AgentProvider   @default(Neon)
+  baseUrl         String?         @map("base_url")
+  encryptedApiKey String?         @map("encrypted_api_key")
+  keyIv           String?         @map("key_iv")
+  keyTag          String?         @map("key_tag")
+  encryptedOpenAITokens String?    @map("encrypted_openai_tokens")
+  openAITokenIv   String?          @map("openai_token_iv")
+  openAITokenTag  String?          @map("openai_token_tag")
+  model           String          @default("")
+  reasoningEffort String          @default("none") @map("reasoning_effort")
+  enabled         Boolean         @default(false)
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @default(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("agent_configs")
+}
+
+// ---------------------------------------------------------------------------
+// Voice AI builder
+
+/// Workspace-wide Voice AI settings. The JSON columns hold validated UI
+/// configuration; the state machines inside them are validated at the boundary.
+model VoiceAiConfig {
+  id                        Uuid    @id @default(uuid(7))
+  workspaceId               Uuid    @unique @map("workspace_id")
+  agentName                 String  @map("agent_name")
+  // Catalog ids; the catalog is browser-safe static data, not a database table.
+  voiceProvider             String  @map("voice_provider")
+  voiceId                   String  @map("voice_id")
+  voiceModel                String  @map("voice_model")
+  model                     String
+  // Ordered language names; the first is the call's primary language.
+  languages                 String[] @default([])
+  timezone                  String
+  prompt                    String
+  welcomeMessage            String  @map("welcome_message")
+  whoSpeaksFirst            String  @map("who_speaks_first")
+  pauseBeforeSpeakingSeconds Int    @map("pause_before_speaking_seconds")
+  knowledgeBaseId           String? @map("knowledge_base_id")
+  actions                   Jsonb
+  postCall                  Jsonb   @map("post_call")
+  reporting                 Jsonb
+  outbound                  Jsonb
+  advanced                  Jsonb
+  createdAt                 DateTime @default(now()) @map("created_at")
+  updatedAt                 DateTime @default(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("voice_ai_configs")
+}
+
+/// A phone number the workspace owns for Voice AI calls. Provider is a string
+/// because v1 only supports Twilio; Zod validates it at the boundary.
+model VoicePhoneNumber {
+  id           Uuid     @id @default(uuid(7))
+  workspaceId  Uuid     @map("workspace_id")
+  provider     String
+  number       String
+  friendlyName String   @map("friendly_name")
+  active       Boolean  @default(true)
+  /// Set while a billable Twilio purchase is in flight, then cleared on settle.
+  provisionKey String?  @unique @map("provision_key")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, number])
+  // Routing is global by the caller's To number; one number belongs to one workspace.
+  @@unique([number])
+  @@index([workspaceId])
+  @@map("voice_phone_numbers")
+}
+
+/// One web or phone call handled by the workspace's Voice AI agent.
+model VoiceCall {
+  id              Uuid      @id @default(uuid(7))
+  workspaceId     Uuid      @map("workspace_id")
+  // Provider call id (Twilio CallSid); repeated webhooks update this row.
+  providerCallId  String    @map("provider_call_id")
+  /// Hash of the browser session token; the plaintext is returned only once.
+  tokenHash       String?   @map("token_hash")
+  // Set when the call also produced a conversation; no FK in v1.
+  conversationId  Uuid?     @map("conversation_id")
+  direction       String
+  mode            String
+  status          String
+  fromNumber      String    @map("from_number")
+  toNumber        String    @map("to_number")
+  primaryLanguage String    @map("primary_language")
+  voiceId         String    @map("voice_id")
+  model           String
+  startedAt       DateTime  @map("started_at")
+  endedAt         DateTime? @map("ended_at")
+  durationSeconds Int?      @map("duration_seconds")
+  recordingUrl    String?   @map("recording_url")
+  transcript      String[]  @default([])
+  /// Post-call summary generated from the transcript, when reporting is on.
+  summary         String?
+  /// Transcript translated by the post-call translation setting.
+  translatedTranscript String[] @default([]) @map("translated_transcript")
+  error           String?
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, providerCallId])
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, status])
+  @@index([workspaceId, direction])
+  @@index([conversationId])
+  @@map("voice_calls")
+}
+
+model AgentProviderCatalog {
+  id          Uuid         @id @default(uuid(7))
+  workspaceId Uuid         @map("workspace_id")
+  provider    AgentProvider
+  // Endpoint identity only; API credentials remain in the encrypted agent config.
+  baseUrl     String       @map("base_url")
+  refreshedAt DateTime     @default(now()) @map("refreshed_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @default(now()) @map("updated_at")
+
+  workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  models    AgentModelCatalog[]
+
+  @@unique([workspaceId, provider, baseUrl])
+  @@index([workspaceId, provider])
+  @@map("agent_providers")
+}
+
+model AgentModelCatalog {
+  id                Uuid                 @id @default(uuid(7))
+  providerId        Uuid                 @map("provider_id")
+  modelId           String               @map("model_id")
+  name              String
+  reasoningEfforts  String[]             @default([]) @map("reasoning_efforts")
+  inputCostPerToken Decimal?             @map("input_cost_per_token")
+  outputCostPerToken Decimal?            @map("output_cost_per_token")
+  pricingSource     String?              @map("pricing_source")
+  unavailableReason String?              @map("unavailable_reason")
+  createdAt         DateTime             @default(now()) @map("created_at")
+
+  provider AgentProviderCatalog @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, modelId])
+  @@index([providerId])
+  @@map("agent_models")
+}
+
+model AgentTurn {
+  id               Uuid                   @id @default(uuid(7))
+  workspaceId      Uuid                   @map("workspace_id")
+  conversationId   Uuid                   @map("conversation_id")
+  // The visitor message this turn responded to.
+  messageId        Uuid                   @map("message_id")
+  replyMessageId   Uuid?                  @map("reply_message_id")
+  classification   MessageClassification
+  outcome          AgentTurnOutcome
+  handoffReason    HandoffReason?         @map("handoff_reason")
+  chunkIds         Uuid[]                 @default([]) @map("chunk_ids")
+  // The sources the reply was answered from, so the inbox can show them after re-ingests.
+  sourceIds        Uuid[]                 @default([]) @map("source_ids")
+  scores           Float[]                @default([])
+  classifierModel  String                 @map("classifier_model")
+  model            String?
+  tokensIn         Int                    @default(0) @map("tokens_in")
+  tokensOut        Int                    @default(0) @map("tokens_out")
+  latencyMs        Int                    @map("latency_ms")
+  firstTokenMs     Int?                   @map("first_token_ms")
+  error            String?
+  createdAt        DateTime               @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([messageId])
+  @@map("agent_turns")
+}
+
+// ---------------------------------------------------------------------------
+// Appointment booking
+
+model AppointmentType {
+  id              Uuid      @id @default(uuid(7))
+  workspaceId     Uuid      @map("workspace_id")
+  title           String
+  durationMinutes Int       @map("duration_minutes")
+  // Whether the booking is a video call (Meet) or an in-person meeting.
+  meetingType     MeetingType @default(Remote) @map("meeting_type")
+  // Address for in-person meetings; ignored for remote ones.
+  location        String?   @map("location")
+  // Archived types stop being bookable; their rows stay so the dashboard
+  // keeps showing history and existing appointments keep their FK.
+  archivedAt      DateTime? @map("archived_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       temporal.updatedAt() @map("updated_at")
+
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  appointments Appointment[]
+
+  @@index([workspaceId, createdAt])
+  @@map("appointment_types")
+}
+
+model AppointmentConfig {
+  id          Uuid    @id @default(uuid(7))
+  workspaceId Uuid    @unique @map("workspace_id")
+  // The shared weekly schedule: `{ timezone, intervals }`, validated by
+  // `weeklyScheduleSchema` before it is stored.
+  schedule         Jsonb
+  horizonDays      Int     @default(30) @map("horizon_days")
+  minNoticeMinutes Int     @default(1440) @map("min_notice_minutes")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("appointment_configs")
+}
+
+model CalendarConnection {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @unique @map("workspace_id")
+  // Google's id and display summary of the connected calendar.
+  calendarId      String  @map("calendar_id")
+  calendarSummary String? @map("calendar_summary")
+  calendarTimezone String? @map("calendar_timezone")
+  // The OAuth refresh/access token bundle, encrypted by the web-layer crypto
+  // helper (the AGENT_CONFIG_SECRET mechanism). The web app reads this row.
+  encryptedTokens String  @map("encrypted_tokens")
+  tokenIv         String  @map("token_iv")
+  tokenTag        String  @map("token_tag")
+  tokenExpiresAt  DateTime? @map("token_expires_at")
+  connectedAt     DateTime @default(now()) @map("connected_at")
+  updatedAt       temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("calendar_connections")
+}
+
+model Appointment {
+  id             Uuid              @id @default(uuid(7))
+  workspaceId    Uuid              @map("workspace_id")
+  // The conversation the booking was made from, when there was one.
+  conversationId Uuid?             @map("conversation_id")
+  // The booked type. `null` only if the type row is ever hard-removed.
+  typeId         Uuid?             @map("type_id")
+  // Snapshots of the type at booking time; they survive type edits and removal.
+  typeTitle          String        @map("type_title")
+  typeDurationMinutes Int          @map("type_duration_minutes")
+  visitorName    String            @map("visitor_name")
+  visitorEmail   String            @map("visitor_email")
+  notes          String?           @map("notes")
+  meetingType    MeetingType       @default(Remote) @map("meeting_type")
+  location       String?           @map("location")
+  startAt        DateTime          @map("start_at")
+  endAt          DateTime          @map("end_at")
+  status         AppointmentStatus
+  googleEventId  String?           @map("google_event_id")
+  googleMeetLink String?           @map("google_meet_link")
+  // SHA-256 of the self-service token; the token itself is never stored.
+  selfServiceTokenHash String      @unique @map("self_service_token_hash")
+  // The in-flight lifecycle operation, or `null` when none is running.
+  pendingOperation     AppointmentOperation? @map("pending_operation")
+  // Snapshot an in-flight reschedule keeps so a failed remote move can
+  // revert; JSON `{ previousStartAt, previousEndAt, previousStatus }`.
+  pendingOperationData String?               @map("pending_operation_data")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      temporal.updatedAt() @map("updated_at")
+
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversation Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  type        AppointmentType?  @relation(fields: [typeId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, startAt])
+  @@index([conversationId])
+  @@map("appointments")
+}
+
+// ---------------------------------------------------------------------------
+// CRM pipeline
+
+enum CrmOpportunityStatus {
+  @@type("pg/text@1")
+  Open    = "open"
+  Won     = "won"
+  Lost    = "lost"
+  Abandon = "abandon"
+}
+
+enum CrmPipelineColorStyle {
+  @@type("pg/text@1")
+  None  = "none"
+  Dot   = "dot"
+  Tint  = "tint"
+}
+
+enum CrmOpportunitySmartListViewType {
+  @@type("pg/text@1")
+  List  = "list"
+  Board = "board"
+}
+
+enum CrmBulkJobStatus {
+  @@type("pg/text@1")
+  Queued    = "queued"
+  Running   = "running"
+  Completed = "completed"
+  Failed    = "failed"
+}
+
+enum CrmBulkJobAction {
+  @@type("pg/text@1")
+  UpdateStage  = "update_stage"
+  UpdateStatus = "update_status"
+  UpdateOwner  = "update_owner"
+  Delete       = "delete"
+  AddTag       = "add_tag"
+  RemoveTag    = "remove_tag"
+}
+
+enum CrmContactType {
+  @@type("pg/text@1")
+  Lead     = "lead"
+  Customer = "customer"
+  Prospect = "prospect"
+  Partner  = "partner"
+  Vendor   = "vendor"
+}
+
+model CrmCompany {
+  id         Uuid        @id @default(uuid(7))
+  workspaceId Uuid       @map("workspace_id")
+  name       VarChar(120)
+  website    VarChar(2048)?
+  notes      String?
+  domain     VarChar(255)?
+  phone      VarChar(40)?
+  email      VarChar(320)?
+  street     VarChar(200)?
+  city       VarChar(100)?
+  state      VarChar(100)?
+  postalCode VarChar(20)? @map("postal_code")
+  country    VarChar(100)?
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  temporal.updatedAt() @map("updated_at")
+
+  workspace     Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contacts      CrmContact[]
+  opportunities CrmOpportunity[]
+
+  @@index([workspaceId, createdAt])
+  @@map("crm_companies")
+}
+
+model CrmContact {
+  id          Uuid       @id @default(uuid(7))
+  workspaceId Uuid       @map("workspace_id")
+  companyId   Uuid?      @map("company_id")
+  ownerId     Uuid?      @map("owner_id")
+  name        VarChar(120)
+  jobTitle    VarChar(120)? @map("job_title")
+  // Set through the avatar upload flow, never through the contact form.
+  avatarKey   String?    @map("avatar_key")
+  type        CrmContactType?
+  timeZone    VarChar(64)? @map("time_zone")
+  dateOfBirth DateTime?  @map("date_of_birth")
+  source      VarChar(60)?
+  // Do-not-disturb switches are data-only in v1: they gate nothing yet.
+  dnd         Boolean    @default(false) @map("dnd")
+  dndEmail    Boolean    @default(false) @map("dnd_email")
+  dndSms      Boolean    @default(false) @map("dnd_sms")
+  dndCalls    Boolean    @default(false) @map("dnd_calls")
+  dndInbound  Boolean    @default(false) @map("dnd_inbound")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  company   CrmCompany?   @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  owner     Member?       @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  contactsOf CrmOpportunity[]
+  opportunityLinks CrmOpportunityContact[]
+  emails    CrmContactEmail[]
+  phones    CrmContactPhone[]
+  tags         CrmContactTag[]
+  customValues CrmCustomValue[]
+  taskContacts CrmTaskContact[]
+  noteContacts CrmNoteContact[]
+  conversations Conversation[]
+
+  @@index([workspaceId, companyId])
+  @@map("crm_contacts")
+}
+
+// Position-ordered contact emails; the first entry is the primary one.
+model CrmContactEmail {
+  id        Uuid       @id @default(uuid(7))
+  contactId Uuid       @map("contact_id")
+  value     VarChar(320)
+  position  Int
+  contact   CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, position])
+  @@index([contactId])
+  @@map("crm_contact_emails")
+}
+
+model CrmContactPhone {
+  id        Uuid       @id @default(uuid(7))
+  contactId Uuid       @map("contact_id")
+  value     VarChar(40)
+  position  Int
+  contact   CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([contactId, position])
+  @@index([contactId])
+  @@map("crm_contact_phones")
+}
+
+model CrmPipeline {
+  id                            Uuid                @id @default(uuid(7))
+  workspaceId                   Uuid                @map("workspace_id")
+  name                          VarChar(120)
+  position                      Int
+  useOpportunityLevelProbability Boolean             @default(false) @map("use_opportunity_level_probability")
+  displayColors                 CrmPipelineColorStyle @default(None) @map("display_colors")
+  createdAt                     DateTime            @default(now()) @map("created_at")
+  updatedAt                     temporal.updatedAt() @map("updated_at")
+
+  workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  stages      CrmStage[]
+  opportunities CrmOpportunity[]
+
+  @@unique([workspaceId, position])
+  @@index([workspaceId])
+  @@map("crm_pipelines")
+}
+
+model CrmStage {
+  id                    Uuid        @id @default(uuid(7))
+  workspaceId           Uuid        @map("workspace_id")
+  pipelineId            Uuid?       @map("pipeline_id")
+  name                  VarChar(60)
+  position              Int
+  probability           Int         @default(0)
+  showInFunnelChart     Boolean     @default(true) @map("show_in_funnel_chart")
+  showInStageDistribution Boolean   @default(true) @map("show_in_stage_distribution")
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             temporal.updatedAt() @map("updated_at")
+
+  workspace     Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pipeline      CrmPipeline? @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  opportunities CrmOpportunity[]
+
+  @@unique([pipelineId, position])
+  @@index([workspaceId])
+  @@index([pipelineId])
+  @@map("crm_stages")
+}
+
+model CrmOpportunity {
+  id                Uuid     @id @default(uuid(7))
+  workspaceId       Uuid     @map("workspace_id")
+  pipelineId        Uuid?    @map("pipeline_id")
+  companyId         Uuid     @map("company_id")
+  primaryContactId  Uuid?    @map("primary_contact_id")
+  ownerId           Uuid?    @map("owner_id")
+  stageId           Uuid     @map("stage_id")
+  status            CrmOpportunityStatus @default(Open)
+  title             VarChar(140)
+  amount            Numeric(12, 2)?
+  probability       Int?
+  primaryEmail      VarChar(320)?       @map("primary_email")
+  primaryPhone      VarChar(50)?       @map("primary_phone")
+  businessName      VarChar(160)?      @map("business_name")
+  expectedCloseDate DateString?         @map("expected_close_date")
+  source            VarChar(120)?
+  lostReason        VarChar(200)?       @map("lost_reason")
+  notes             String?
+  conversationId    Uuid?         @map("conversation_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         temporal.updatedAt() @map("updated_at")
+
+  workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pipeline       CrmPipeline?   @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
+  company        CrmCompany     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  primaryContact CrmContact?    @relation(fields: [primaryContactId], references: [id], onDelete: SetNull)
+  owner          Member?        @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  stage          CrmStage       @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  conversation   Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  tags           CrmOpportunityTag[]
+  contacts       CrmOpportunityContact[]
+  followers      CrmOpportunityFollower[]
+  customValues   CrmOpportunityCustomValue[]
+
+  @@index([workspaceId, status])
+  @@index([workspaceId, pipelineId])
+  @@index([workspaceId, stageId])
+  @@index([companyId])
+  @@map("crm_opportunities")
+}
+
+// Which workspace tags an opportunity carries.
+model CrmOpportunityTag {
+  opportunityId Uuid @map("opportunity_id")
+  tagId         Uuid @map("tag_id")
+
+  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  tag         CrmTag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([opportunityId, tagId])
+  @@index([opportunityId])
+  @@index([tagId])
+  @@map("crm_opportunity_tags")
+}
+
+// Additional contacts on an opportunity, ordered; the first is the primary.
+model CrmOpportunityContact {
+  opportunityId Uuid @map("opportunity_id")
+  contactId     Uuid @map("contact_id")
+  position      Int
+
+  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  contact     CrmContact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([opportunityId, contactId])
+  @@unique([opportunityId, position])
+  @@index([contactId])
+  @@map("crm_opportunity_contacts")
+}
+
+model CrmOpportunityFollower {
+  opportunityId Uuid @map("opportunity_id")
+  memberId      Uuid @map("member_id")
+
+  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  member      Member         @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([opportunityId, memberId])
+  @@index([memberId])
+  @@map("crm_opportunity_followers")
+}
+
+model CrmOpportunityCustomValue {
+  id            Uuid @id @default(uuid(7))
+  workspaceId   Uuid @map("workspace_id")
+  fieldId       Uuid @map("field_id")
+  opportunityId Uuid @map("opportunity_id")
+  value         VarChar(1000)?
+
+  workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  field       CrmCustomField  @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  opportunity CrmOpportunity  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, opportunityId])
+  @@index([opportunityId])
+  @@map("crm_opportunity_custom_values")
+}
+
+// A saved Opportunities view (list or board), mirroring GHL smart lists.
+model CrmOpportunitySmartList {
+  id               Uuid                        @id @default(uuid(7))
+  workspaceId      Uuid                        @map("workspace_id")
+  name             VarChar(80)
+  viewType         CrmOpportunitySmartListViewType @map("view_type")
+  filters          Jsonb
+  sort             Jsonb?
+  columns          String[]
+  pipelineIds      String[]                    @map("pipeline_ids")
+  isDefault        Boolean                     @default(false) @map("is_default")
+  sharedWithAll    Boolean                     @default(true) @map("shared_with_all")
+  position         Int
+  createdAt        DateTime                    @default(now()) @map("created_at")
+  updatedAt        temporal.updatedAt()        @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  shares    CrmOpportunitySmartListShare[]
+
+  @@unique([workspaceId, position])
+  @@index([workspaceId])
+  @@map("crm_opportunity_smart_lists")
+}
+
+model CrmOpportunitySmartListShare {
+  listId   Uuid @map("list_id")
+  memberId Uuid @map("member_id")
+  access   String
+
+  list   CrmOpportunitySmartList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  member Member                  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([listId, memberId])
+  @@index([memberId])
+  @@map("crm_opportunity_smart_list_shares")
+}
+
+// Pipeline-level member access. v1 workspaces have one owner; this stores the
+// view/edit/manage contract without adding team invites.
+model CrmPipelinePermission {
+  pipelineId Uuid   @map("pipeline_id")
+  memberId   Uuid   @map("member_id")
+  access     String
+
+  pipeline CrmPipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  member   Member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@id([pipelineId, memberId])
+  @@index([memberId])
+  @@map("crm_pipeline_permissions")
+}
+
+// A durable bulk operation. The Neon Function worker claims and advances it;
+// Postgres is the store and progress is published after each state change.
+model CrmBulkJob {
+  id          Uuid              @id @default(uuid(7))
+  workspaceId Uuid              @map("workspace_id")
+  action      CrmBulkJobAction
+  status      CrmBulkJobStatus  @default(Queued)
+  revision    Int               @default(0)
+  targetIds   String[]
+  payload     Jsonb?
+  total       Int               @default(0)
+  processed   Int               @default(0)
+  succeeded   Int               @default(0)
+  failed      Int               @default(0)
+  error       VarChar(500)?
+  actorId     Uuid?             @map("actor_id")
+  createdAt   DateTime          @default(now()) @map("created_at")
+  startedAt   DateTime?         @map("started_at")
+  completedAt DateTime?         @map("completed_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     Member?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  results   CrmBulkJobResult[]
+
+  @@index([workspaceId, createdAt])
+  @@index([status])
+  @@map("crm_bulk_jobs")
+}
+
+model CrmBulkJobResult {
+  id        Uuid        @id @default(uuid(7))
+  workspaceId Uuid      @map("workspace_id")
+  jobId     Uuid        @map("job_id")
+  targetId  Uuid        @map("target_id")
+  success   Boolean
+  message   VarChar(300)?
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  job       CrmBulkJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, targetId])
+  @@index([jobId])
+  @@map("crm_bulk_job_results")
+}
+
+model CrmSettings {
+  id          Uuid    @id @default(uuid(7))
+  workspaceId Uuid    @unique @map("workspace_id")
+  currency    VarChar(3) @default("USD")
+  riskHighSlips Int   @default(2) @map("risk_high_slips")
+  riskHighDays  Int   @default(14) @map("risk_high_days")
+  riskMediumSlips Int @default(1) @map("risk_medium_slips")
+  riskMediumDays  Int @default(7) @map("risk_medium_days")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("crm_settings")
+}
+
+enum CrmCustomFieldType {
+  @@type("pg/text@1")
+  Text   = "text"
+  Number = "number"
+  Date   = "date"
+  Select = "select"
+}
+
+model CrmTag {
+  id          Uuid        @id @default(uuid(7))
+  workspaceId Uuid        @map("workspace_id")
+  name        VarChar(60)
+  color       VarChar(20)?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contacts  CrmContactTag[]
+  opportunities CrmOpportunityTag[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@map("crm_tags")
+}
+
+// Which contact carries which tag; rows vanish with either side.
+model CrmContactTag {
+  contactId Uuid @map("contact_id")
+  tagId     Uuid @map("tag_id")
+
+  contact CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  tag     CrmTag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([contactId, tagId])
+  @@index([contactId])
+  @@index([tagId])
+  @@map("crm_contact_tags")
+}
+
+model CrmCustomField {
+  id          Uuid               @id @default(uuid(7))
+  workspaceId Uuid               @map("workspace_id")
+  name        VarChar(120)
+  // Server-owned kebab-case of the name; unique per workspace.
+  slug        VarChar(120)
+  type        CrmCustomFieldType
+  // Select fields only: a json array of option strings.
+  options     Jsonb?
+  // Archived fields keep their rows and values but leave the editable surface.
+  archivedAt  DateTime?          @map("archived_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  values    CrmCustomValue[]
+  opportunityValues CrmOpportunityCustomValue[]
+
+  @@unique([workspaceId, slug])
+  @@index([workspaceId])
+  @@map("crm_custom_fields")
+}
+
+model CrmCustomValue {
+  id        Uuid @id @default(uuid(7))
+  workspaceId Uuid @map("workspace_id")
+  fieldId   Uuid @map("field_id")
+  contactId Uuid @map("contact_id")
+  // Text payload; number and date fields serialize at the boundary.
+  value     VarChar(1000)?
+
+  field   CrmCustomField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  contact CrmContact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@unique([fieldId, contactId])
+  @@index([contactId])
+  @@map("crm_custom_values")
+}
+
+model CrmTask {
+  id          Uuid       @id @default(uuid(7))
+  workspaceId Uuid       @map("workspace_id")
+  title       VarChar(200)
+  description String?
+  dueAt       DateTime?  @map("due_at")
+  // Null while the task is open; completion is a timestamp, not a boolean.
+  doneAt      DateTime?  @map("done_at")
+  assigneeId  Uuid?      @map("assignee_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignee  Member?   @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  contacts  CrmTaskContact[]
+
+  @@index([workspaceId, dueAt])
+  @@map("crm_tasks")
+}
+
+// Which contact a task covers; rows vanish with either side.
+model CrmTaskContact {
+  taskId    Uuid @map("task_id")
+  contactId Uuid @map("contact_id")
+
+  task     CrmTask    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  contact  CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, contactId])
+  @@index([contactId])
+  @@index([taskId])
+  @@map("crm_task_contacts")
+}
+
+model CrmNote {
+  id          Uuid        @id @default(uuid(7))
+  workspaceId Uuid        @map("workspace_id")
+  title       VarChar(200)?
+  body        String?
+  // A preset color key interpreted by the UI.
+  color       VarChar(20)?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contacts  CrmNoteContact[]
+
+  @@index([workspaceId, createdAt])
+  @@map("crm_notes")
+}
+
+// Which contact a note is about; rows vanish with either side.
+model CrmNoteContact {
+  noteId    Uuid @map("note_id")
+  contactId Uuid @map("contact_id")
+
+  note    CrmNote    @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  contact CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, contactId])
+  @@index([contactId])
+  @@index([noteId])
+  @@map("crm_note_contacts")
+}
+
+enum CrmAuditEntityType {
+  @@type("pg/text@1")
+  Contact     = "contact"
+  Company     = "company"
+  Opportunity = "opportunity"
+  Task        = "task"
+  Note        = "note"
+}
+
+enum CrmAuditAction {
+  @@type("pg/text@1")
+  Created = "created"
+  Edited  = "edited"
+  Deleted = "deleted"
+  Merged  = "merged"
+}
+
+model CrmAuditEvent {
+  id          Uuid               @id @default(uuid(7))
+  workspaceId Uuid               @map("workspace_id")
+  entityType  CrmAuditEntityType @map("entity_type")
+  entityId    Uuid               @map("entity_id")
+  // Name/title snapshot, so history stays readable after a delete.
+  entityLabel VarChar(200)       @map("entity_label")
+  action      CrmAuditAction
+  // Short field-level change text.
+  summary     VarChar(500)?
+  actorId     Uuid?              @map("actor_id")
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  actor     Member?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, entityType, entityId], name: "crm_audit_events_entity_idx")
+  @@map("crm_audit_events")
+}
+
+model CrmSmartList {
+  id          Uuid  @id @default(uuid(7))
+  workspaceId Uuid  @map("workspace_id")
+  name        VarChar(80)
+  // The shared filter AST; validated at the boundary.
+  filters     Jsonb
+  // `{ field, direction }` or `null`; validated at the boundary.
+  sort        Jsonb?
+  // Ordered column ids: core ids and `custom:{fieldId}`.
+  columns     Jsonb
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, position])
+  @@index([workspaceId])
+  @@map("crm_smart_lists")
+}
+
+enum CrmImportObject {
+  @@type("pg/text@1")
+  Contact     = "contact"
+  Company     = "company"
+  Opportunity = "opportunity"
+}
+
+enum CrmImportMode {
+  @@type("pg/text@1")
+  Create       = "create"
+  CreateUpdate = "create_update"
+  Update       = "update"
+}
+
+enum CrmImportStatus {
+  @@type("pg/text@1")
+  Running             = "running"
+  Completed           = "completed"
+  CompletedWithErrors = "completed_with_errors"
+  Failed              = "failed"
+}
+
+model CrmImportRun {
+  id           Uuid            @id @default(uuid(7))
+  workspaceId  Uuid            @map("workspace_id")
+  object       CrmImportObject
+  mode         CrmImportMode
+  status       CrmImportStatus @default(Running)
+  fileName     VarChar(255)    @map("file_name")
+  totalRows    Int             @default(0) @map("total_rows")
+  createdCount Int             @default(0) @map("created_count")
+  updatedCount Int             @default(0) @map("updated_count")
+  skippedCount Int             @default(0) @map("skipped_count")
+  failedCount  Int             @default(0) @map("failed_count")
+  // At most 100 `{ row, message }` entries, capped client-side.
+  errors       Jsonb?
+  startedAt    DateTime        @default(now()) @map("started_at")
+  completedAt  DateTime?       @map("completed_at")
+  createdBy    Uuid?           @map("created_by")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdByMember Member? @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, startedAt])
+  @@map("crm_import_runs")
+}
+
+model WorkspaceFeatures {
+  id           Uuid    @id @default(uuid(7))
+  workspaceId  Uuid    @unique @map("workspace_id")
+  inbox        Boolean @default(true)
+  knowledge    Boolean @default(true)
+  pipeline     Boolean @default(true)
+  contacts     Boolean @default(true)
+  companies    Boolean @default(true)
+  appointments Boolean @default(true)
+  agent        Boolean @default(true)
+  agentHandoff Boolean @default(true) @map("agent_handoff")
+  funnels      Boolean @default(true)
+  websites     Boolean @default(true)
+  stores       Boolean @default(true)
+  webinars     Boolean @default(true)
+  analytics    Boolean @default(true)
+  blogs        Boolean @default(true)
+  wordpress    Boolean @default(true)
+  clientPortal Boolean @default(true) @map("client_portal")
+  forms        Boolean @default(true)
+  surveys      Boolean @default(true)
+  quizzes      Boolean @default(true)
+  chatWidget   Boolean @default(true) @map("chat_widget")
+  qrCodes      Boolean @default(true) @map("qr_codes")
+  workflows    Boolean @default(true)
+  mediaStorage Boolean @default(true) @map("media_storage")
+  socialPlanner  Boolean @default(true) @map("social_planner")
+  marketingEmails Boolean @default(true) @map("marketing_emails")
+  snippets       Boolean @default(true)
+  countdownTimers Boolean @default(true) @map("countdown_timers")
+  triggerLinks   Boolean @default(true) @map("trigger_links")
+  brandBoards    Boolean @default(true) @map("brand_boards")
+  adManager      Boolean @default(true) @map("ad_manager")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workspace_features")
+}
+
+// ---------------------------------------------------------------------------
+// Sites area
+
+enum SiteObjectStatus {
+  @@type("pg/text@1")
+  Draft     = "draft"
+  Published = "published"
+}
+
+enum SiteObjectKind {
+  @@type("pg/text@1")
+  Funnels      = "funnels"
+  Websites     = "websites"
+  Stores       = "stores"
+  Webinars     = "webinars"
+  Analytics    = "analytics"
+  Blogs        = "blogs"
+  Wordpress    = "wordpress"
+  ClientPortal = "clientPortal"
+  Forms        = "forms"
+  Surveys      = "surveys"
+  Quizzes      = "quizzes"
+  ChatWidget   = "chatWidget"
+  QrCodes      = "qrCodes"
+}
+
+enum SiteEventType {
+  @@type("pg/text@1")
+  PageView = "page_view"
+  OptIn    = "opt_in"
+  Sale     = "sale"
+}
+
+model SiteFolder {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  name        VarChar(120)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  objects   SiteObject[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@map("site_folders")
+}
+
+/// One versioned, Zod-validated JSONB document per Sites object. `revision`
+/// fences saves and publishes; `submitTokenHash` authorizes public submits
+/// without a visitor session.
+model SiteObject {
+  id               Uuid            @id @default(uuid(7))
+  workspaceId      Uuid            @map("workspace_id")
+  kind             SiteObjectKind
+  name             VarChar(200)
+  slug             VarChar(120)
+  folderId         Uuid?           @map("folder_id")
+  status           SiteObjectStatus @default(Draft)
+  document         Jsonb
+  version          Int             @default(1)
+  publishedVersion Int?            @map("published_version")
+  revision         Int             @default(0)
+  submitTokenHash  String          @map("submit_token_hash")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        temporal.updatedAt() @map("updated_at")
+
+  workspace    Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder       SiteFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  snapshots    SiteSnapshot[]
+  submissions  SiteSubmission[]
+  events       SiteEvent[]
+  domains      SiteDomain[]
+  portalInvites PortalInvite[]
+  portalFiles  PortalFile[]
+
+  @@unique([workspaceId, kind, slug])
+  @@index([workspaceId, kind, createdAt])
+  @@map("site_objects")
+}
+
+/// Immutable rendered output. Concurrent publishes cannot overwrite a newer
+/// state: the publish guard writes the object and the snapshot in one
+/// transaction and the path is unique per workspace.
+model SiteSnapshot {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  objectId    Uuid     @map("object_id")
+  version     Int
+  path        VarChar(500)
+  html        String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, path])
+  @@unique([objectId, version, path])
+  @@index([workspaceId, objectId])
+  @@map("site_snapshots")
+}
+
+/// A validated answer set from an unauthenticated visitor. All string values
+/// are sanitized to plain text before storage; no visitor HTML is kept.
+model SiteSubmission {
+  id          Uuid          @id @default(uuid(7))
+  workspaceId Uuid          @map("workspace_id")
+  objectId    Uuid          @map("object_id")
+  kind        SiteObjectKind
+  data        Jsonb
+  score       Int?
+  resultLabel VarChar(120)? @map("result_label")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, objectId, createdAt])
+  @@map("site_submissions")
+}
+
+/// Events behind the Tier C Analytics scaffold. No external tracking vendor.
+model SiteEvent {
+  id          Uuid          @id @default(uuid(7))
+  workspaceId Uuid          @map("workspace_id")
+  objectId    Uuid?         @map("object_id")
+  kind        SiteObjectKind
+  type        SiteEventType
+  path        VarChar(500)?
+  ipHash      VarChar(64)?  @map("ip_hash")
+  browser     VarChar(80)?
+  device      VarChar(40)?
+  country     VarChar(80)?
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  object    SiteObject? @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, kind, type, createdAt])
+  @@map("site_events")
+}
+
+/// A custom host attached to one published Sites object. Verification uses a
+/// TXT record; the random token is kept so re-checks remain possible.
+model SiteDomain {
+  id                Uuid      @id @default(uuid(7))
+  workspaceId       Uuid      @map("workspace_id")
+  objectId          Uuid      @map("object_id")
+  host              VarChar(253)
+  verificationToken String    @map("verification_token")
+  verifiedAt        DateTime? @map("verified_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@unique([host])
+  @@index([workspaceId])
+  @@map("site_domains")
+}
+
+/// An owner-issued Client Portal invite. Only the hash of the random link
+/// secret is stored; revoking clears it so every issued link stops working.
+model PortalInvite {
+  id          Uuid      @id @default(uuid(7))
+  workspaceId Uuid      @map("workspace_id")
+  objectId    Uuid      @map("object_id")
+  label       VarChar(120)
+  email       VarChar(320)
+  tokenHash   String    @unique @map("token_hash")
+  revokedAt   DateTime? @map("revoked_at")
+  lastUsedAt  DateTime? @map("last_used_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  object    SiteObject     @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  sessions  PortalSession[]
+
+  @@index([workspaceId, objectId])
+  @@map("portal_invites")
+}
+
+/// A client session issued by an invite link. Only the session secret hash is
+/// stored; the browser keeps the id and secret in an HttpOnly cookie.
+model PortalSession {
+  id          Uuid      @id @default(uuid(7))
+  workspaceId Uuid      @map("workspace_id")
+  inviteId    Uuid      @map("invite_id")
+  tokenHash   String    @unique @map("token_hash")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  expiresAt   DateTime? @map("expires_at")
+
+  workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  invite    PortalInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, inviteId])
+  @@map("portal_sessions")
+}
+
+/// A file shared with clients through the portal. Bytes live in the existing
+/// uploads bucket; this row holds the key and workspace-scoped metadata.
+model PortalFile {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  objectId    Uuid     @map("object_id")
+  name        VarChar(200)
+  storageKey  String   @map("storage_key")
+  mime        VarChar(100)
+  size        Int
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, objectId, createdAt])
+  @@map("portal_files")
+}
+
+// ---------------------------------------------------------------------------
+// Workflows area
+
+enum WorkflowDefaultBuilder {
+
+  @@type("pg/text@1")
+  Standard = "standard"
+  Advanced = "advanced"
+}
+
+model WorkflowGlobalSettings {
+  id              Uuid                 @id @default(uuid(7))
+  workspaceId     Uuid                 @unique @map("workspace_id")
+  defaultBuilder  WorkflowDefaultBuilder @default(Advanced) @map("default_builder")
+  whoCanSwitch    String               @default("admins") @map("who_can_switch")
+  emailNotification Boolean            @default(false) @map("email_notification")
+  autoSave        Boolean              @default(false) @map("auto_save")
+  pauseWorkflow   Boolean              @default(false) @map("pause_workflow")
+  pauseFrom       String?              @map("pause_from")
+  pauseTo         String?              @map("pause_to")
+  workflowAi      Boolean              @default(true) @map("workflow_ai")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("workflow_global_settings")
+}
+
+enum WorkflowStatus {
+
+  @@type("pg/text@1")
+  Draft     = "draft"
+  Published = "published"
+}
+
+enum WorkflowEnrollmentStatus {
+
+  @@type("pg/text@1")
+  Active    = "active"
+  Completed = "completed"
+  Stopped   = "stopped"
+}
+
+enum WorkflowRunStatus {
+
+  @@type("pg/text@1")
+  Running   = "running"
+  Waiting   = "waiting"
+  Completed = "completed"
+  Failed    = "failed"
+  Stopped    = "stopped"
+}
+
+enum WorkflowJobStatus {
+
+  @@type("pg/text@1")
+  Queued    = "queued"
+  Running   = "running"
+  Completed = "completed"
+  Failed    = "failed"
+}
+
+enum WorkflowJobKind {
+
+  @@type("pg/text@1")
+  Enroll  = "enroll"
+  Execute = "execute"
+  Wait    = "wait"
+}
+
+enum WorkflowLogStatus {
+
+  @@type("pg/text@1")
+  Ran     = "ran"
+  Skipped = "skipped"
+  Failed  = "failed"
+  Waiting = "waiting"
+}
+
+model WorkflowFolder {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  name        VarChar(120)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflows  Workflow[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@map("workflow_folders")
+}
+
+/// One versioned, Zod-validated JSONB graph per workflow. `revision` fences
+/// saves and publishes so a stale tab can never overwrite a newer edit.
+model Workflow {
+  id               Uuid            @id @default(uuid(7))
+  workspaceId      Uuid            @map("workspace_id")
+  name             VarChar(200)
+  folderId         Uuid?           @map("folder_id")
+  status           WorkflowStatus  @default(Draft)
+  document         Jsonb
+  version          Int             @default(1)
+  publishedVersion Int?            @map("published_version")
+  revision         Int             @default(0)
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        temporal.updatedAt() @map("updated_at")
+
+  workspace    Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder       WorkflowFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  snapshots    WorkflowSnapshot[]
+  versions     WorkflowVersion[]
+  enrollments  WorkflowEnrollment[]
+  runs         WorkflowRun[]
+  logs         WorkflowLog[]
+  jobs         WorkflowJob[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId, createdAt])
+  @@map("workflows")
+}
+
+/// Immutable copy of a published graph. Publishing creates a new snapshot;
+/// earlier ones stay readable and are never edited.
+/// Immutable version captured on every save and publish. Powers the builder's
+/// version-history panel and is never edited in place.
+model WorkflowVersion {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  workflowId  Uuid     @map("workflow_id")
+  number      Int
+  document    Jsonb
+  status      String   @default("draft")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, number])
+  @@index([workflowId, createdAt])
+  @@map("workflow_versions")
+}
+
+model WorkflowSnapshot {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  workflowId  Uuid     @map("workflow_id")
+  version     Int
+  document    Jsonb
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+
+  @@unique([workflowId, version])
+  @@index([workspaceId, workflowId])
+  @@map("workflow_snapshots")
+}
+
+model WorkflowEnrollment {
+  id          Uuid                   @id @default(uuid(7))
+  workspaceId Uuid                   @map("workspace_id")
+  workflowId  Uuid                   @map("workflow_id")
+  contactKey  VarChar(200)           @map("contact_key")
+  status      WorkflowEnrollmentStatus @default(Active)
+  startedAt   DateTime               @default(now()) @map("started_at")
+  finishedAt  DateTime?              @map("finished_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  runs      WorkflowRun[]
+
+  @@index([workflowId, startedAt])
+  @@map("workflow_enrollments")
+}
+
+model WorkflowRun {
+  id          Uuid             @id @default(uuid(7))
+  workspaceId Uuid             @map("workspace_id")
+  workflowId  Uuid             @map("workflow_id")
+  enrollmentId Uuid            @map("enrollment_id")
+  status      WorkflowRunStatus @default(Running)
+  currentStepId Uuid?          @map("current_step_id")
+  context     Jsonb
+  revision    Int              @default(0)
+  attempts    Int              @default(0)
+  startedAt   DateTime         @default(now()) @map("started_at")
+  finishedAt  DateTime?        @map("finished_at")
+
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow    Workflow           @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  enrollment  WorkflowEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  logs        WorkflowLog[]
+  jobs        WorkflowJob[]
+  stepResults WorkflowStepResult[]
+
+  @@index([workflowId, startedAt])
+  @@map("workflow_runs")
+}
+
+model WorkflowLog {
+  id          Uuid              @id @default(uuid(7))
+  workspaceId Uuid              @map("workspace_id")
+  workflowId  Uuid              @map("workflow_id")
+  runId       Uuid              @map("run_id")
+  stepId      Uuid?             @map("step_id")
+  stepName    VarChar(160)      @map("step_name")
+  status      WorkflowLogStatus
+  message     VarChar(500)
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  run       WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([workflowId, createdAt])
+  @@map("workflow_logs")
+}
+
+/// Durable queue. Postgres is the store; a Neon Function claims batches with
+/// a revision guard. `idempotencyKey` makes retries safe.
+model WorkflowJob {
+  id             Uuid             @id @default(uuid(7))
+  workspaceId    Uuid             @map("workspace_id")
+  workflowId     Uuid             @map("workflow_id")
+  enrollmentId   Uuid?            @map("enrollment_id")
+  runId          Uuid?            @map("run_id")
+  kind           WorkflowJobKind
+  payload        Jsonb
+  idempotencyKey String           @unique @map("idempotency_key")
+  status         WorkflowJobStatus @default(Queued)
+  attempts       Int              @default(0)
+  runAt          DateTime         @default(now()) @map("run_at")
+  revision       Int              @default(0)
+  error          String?
+  createdAt      DateTime         @default(now()) @map("created_at")
+  completedAt    DateTime?        @map("completed_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflow  Workflow    @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  run       WorkflowRun? @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, runAt])
+  @@map("workflow_jobs")
+}
+
+/// One recorded outcome per (run, step, idempotency key). A retried step with
+/// the same key reuses its result instead of repeating side effects.
+model WorkflowStepResult {
+  id             Uuid     @id @default(uuid(7))
+  workspaceId    Uuid     @map("workspace_id")
+  runId          Uuid     @map("run_id")
+  stepId         Uuid     @map("step_id")
+  idempotencyKey String   @map("idempotency_key")
+  output         Jsonb
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  run       WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@unique([runId, stepId, idempotencyKey])
+  @@index([workspaceId, runId])
+  @@map("workflow_step_results")
+}
+
+// ---------------------------------------------------------------------------
+// Media storage
+
+/// A nested folder in the workspace media library. Trashing a folder marks it
+/// and everything under it with one `trashBatchId`, so a restore only revives
+/// what that single action removed.
+model MediaFolder {
+  id           Uuid      @id @default(uuid(7))
+  workspaceId  Uuid      @map("workspace_id")
+  parentId     Uuid?     @map("parent_id")
+  name         VarChar(200)
+  trashBatchId String?   @map("trash_batch_id")
+  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  parent    MediaFolder?   @relation("MediaFolderTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  MediaFolder[]  @relation("MediaFolderTree")
+  files     MediaFile[]
+
+  @@unique([workspaceId, parentId, name])
+  @@index([workspaceId, parentId])
+  @@index([workspaceId, deletedAt])
+  @@map("media_folders")
+}
+
+/// One file in the workspace media library. Bytes live in the private uploads
+/// bucket; only the hash of a share token is stored, so nobody can read the
+/// raw token from the database.
+model MediaFile {
+  id             Uuid      @id @default(uuid(7))
+  workspaceId    Uuid      @map("workspace_id")
+  folderId       Uuid?     @map("folder_id")
+  name           VarChar(255)
+  storageKey     String    @map("storage_key")
+  mime           VarChar(150)
+  size           Int
+  width          Int?
+  height         Int?
+  tags           String[]  @default([])
+  description    String    @default("")
+  altText        String    @default("") @map("alt_text")
+  uploadedByName VarChar(200) @map("uploaded_by_name")
+  shareTokenHash String?   @unique @map("share_token_hash")
+  trashBatchId   String?   @map("trash_batch_id")
+  deletedAt      DateTime? @map("deleted_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder    MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, folderId, createdAt])
+  @@index([workspaceId, deletedAt])
+  @@map("media_files")
+}
+
+/// The workspace's Google Drive connection. Only an encrypted token bundle is
+/// stored; owner APIs expose connection metadata, never credential material.
+model MediaDriveConnection {
+  id              Uuid      @id @default(uuid(7))
+  workspaceId     Uuid      @unique @map("workspace_id")
+  encryptedTokens String    @map("encrypted_tokens")
+  tokenIv         String    @map("token_iv")
+  tokenTag        String    @map("token_tag")
+  scopes          String[]
+  accountEmail    String?   @map("account_email")
+  tokenExpiresAt  DateTime? @map("token_expires_at")
+  needsReconsent  Boolean   @default(false) @map("needs_reconsent")
+  connectedAt     DateTime  @default(now()) @map("connected_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("media_drive_connections")
+}
+
+// ---------------------------------------------------------------------------
+// Marketing area
+
+enum MarketingSnippetType {
+  @@type("pg/text@1")
+  Text  = "text"
+  Email = "email"
+}
+
+enum MarketingEmailKind {
+  @@type("pg/text@1")
+  Campaign  = "campaign"
+  Sequence  = "sequence"
+}
+
+enum MarketingEmailStatus {
+  @@type("pg/text@1")
+  Draft     = "draft"
+  Scheduled = "scheduled"
+  Sending   = "sending"
+  Sent      = "sent"
+  Failed    = "failed"
+}
+
+enum MarketingSocialPostStatus {
+  @@type("pg/text@1")
+  Draft     = "draft"
+  Scheduled = "scheduled"
+  Published = "published"
+  Failed    = "failed"
+}
+
+enum MarketingConnectionStatus {
+  @@type("pg/text@1")
+  Connected    = "connected"
+  Disconnected = "disconnected"
+  Error        = "error"
+}
+
+enum MarketingAdCampaignStatus {
+  @@type("pg/text@1")
+  Draft   = "draft"
+  Active  = "active"
+  Paused  = "paused"
+  Removed = "removed"
+}
+
+/// A folder for organising message snippets.
+model MarketingSnippetFolder {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  name        VarChar(120)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  snippets  MarketingSnippet[]
+
+  @@unique([workspaceId, name], map: "mkt_u_01")
+  @@index([workspaceId], map: "mkt_i_02")
+  @@map("marketing_snippet_folders")
+}
+
+/// Reusable text inserted into messages by the owner.
+model MarketingSnippet {
+  id          Uuid                @id @default(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  folderId    Uuid?               @map("folder_id")
+  name        VarChar(120)
+  subject     VarChar(160)?
+  body        String
+  type        MarketingSnippetType @default(Text)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder    MarketingSnippetFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, updatedAt], map: "mkt_i_03")
+  @@index([workspaceId, folderId], map: "mkt_i_04")
+  @@map("marketing_snippets")
+}
+
+/// A tracked link used in conversations and workflows.
+model MarketingTriggerLink {
+  id          Uuid                @id @default(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  name        VarChar(120)
+  url         String
+  clicks      Int                 @default(0)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, updatedAt], map: "mkt_i_05")
+  @@map("marketing_trigger_links")
+}
+
+/// A saved countdown timer with a chosen presentation template.
+model MarketingCountdownTimer {
+  id          Uuid                @id @default(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  name        VarChar(120)
+  template    VarChar(60)
+  endsAt      DateTime            @map("ends_at")
+  settings    Jsonb
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, updatedAt], map: "mkt_i_06")
+  @@map("marketing_countdown_timers")
+}
+
+/// A saved brand board: colours, typography and optional logo.
+model MarketingBrandBoard {
+  id          Uuid                @id @default(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  name        VarChar(120)
+  tokens      Jsonb
+  sourceUrl   String?             @map("source_url")
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, updatedAt], map: "mkt_i_07")
+  @@map("marketing_brand_boards")
+}
+
+/// A reusable email template.
+model MarketingEmailTemplate {
+  id          Uuid                @id @default(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  name        VarChar(120)
+  subject     String
+  html        String
+  text        String?
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, updatedAt], map: "mkt_i_08")
+  @@map("marketing_email_templates")
+}
+
+/// A marketing email campaign or sequence. Provider state is mirrored locally.
+model MarketingEmailCampaign {
+  id                 Uuid                  @id @default(uuid(7))
+  workspaceId        Uuid                  @map("workspace_id")
+  name               VarChar(160)
+  subject            String
+  html               String
+  text               String?
+  previewText        String?               @map("preview_text")
+  senderName         String?               @map("sender_name")
+  senderEmail        String?               @map("sender_email")
+  kind               MarketingEmailKind    @default(Campaign)
+  status             MarketingEmailStatus  @default(Draft)
+  provider           VarChar(40)?
+  providerCampaignId String?               @map("provider_campaign_id")
+  scheduledAt        DateTime?             @map("scheduled_at")
+  sentAt             DateTime?             @map("sent_at")
+  stats              Jsonb?
+  lastError          String?               @map("last_error")
+  createdAt          DateTime              @default(now()) @map("created_at")
+  updatedAt          temporal.updatedAt()  @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, updatedAt], map: "mkt_i_09")
+  @@map("marketing_email_campaigns")
+}
+
+/// A connected account on a social publishing platform.
+model MarketingSocialAccount {
+  id          Uuid                     @id @default(uuid(7))
+  workspaceId Uuid                     @map("workspace_id")
+  platform    VarChar(40)
+  externalId  String                   @map("external_id")
+  name        VarChar(160)
+  status      MarketingConnectionStatus @default(Connected)
+  capabilities Jsonb
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt()     @map("updated_at")
+
+  workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  posts     MarketingSocialPost[]
+
+  @@unique([workspaceId, platform, externalId], map: "mkt_u_10")
+  @@index([workspaceId, platform], map: "mkt_i_11")
+  @@map("marketing_social_accounts")
+}
+
+/// A social post, scheduled locally or published through a connector.
+model MarketingSocialPost {
+  id          Uuid                    @id @default(uuid(7))
+  workspaceId Uuid                    @map("workspace_id")
+  accountId   Uuid                    @map("account_id")
+  content     String
+  mediaUrls   Jsonb                   @map("media_urls")
+  status      MarketingSocialPostStatus @default(Draft)
+  scheduledAt DateTime?               @map("scheduled_at")
+  publishedAt DateTime?               @map("published_at")
+  providerPostId String?              @map("provider_post_id")
+  lastError   String?                 @map("last_error")
+  createdAt   DateTime                @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt()    @map("updated_at")
+
+  workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account   MarketingSocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, scheduledAt], map: "mkt_i_12")
+  @@index([workspaceId, accountId], map: "mkt_i_13")
+  @@map("marketing_social_posts")
+}
+
+/// A connected ad platform account.
+model MarketingAdAccount {
+  id          Uuid                     @id @default(uuid(7))
+  workspaceId Uuid                     @map("workspace_id")
+  platform    VarChar(40)
+  externalId  String                   @map("external_id")
+  name        VarChar(160)
+  status      MarketingConnectionStatus @default(Connected)
+  createdAt   DateTime                 @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt()     @map("updated_at")
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaigns MarketingAdCampaign[]
+
+  @@unique([workspaceId, platform, externalId], map: "mkt_u_14")
+  @@index([workspaceId, platform], map: "mkt_i_15")
+  @@map("marketing_ad_accounts")
+}
+
+/// An ad campaign, with locally mirrored provider stats.
+model MarketingAdCampaign {
+  id          Uuid                    @id @default(uuid(7))
+  workspaceId Uuid                    @map("workspace_id")
+  accountId   Uuid                    @map("account_id")
+  name        VarChar(160)
+  objective   VarChar(60)
+  status      MarketingAdCampaignStatus @default(Draft)
+  budget      Float?
+  currency    VarChar(8)
+  providerCampaignId String?          @map("provider_campaign_id")
+  stats       Jsonb?
+  lastError   String?                 @map("last_error")
+  createdAt   DateTime                @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt()    @map("updated_at")
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account   MarketingAdAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status, updatedAt], map: "mkt_i_16")
+  @@index([workspaceId, accountId], map: "mkt_i_17")
+  @@map("marketing_ad_campaigns")
+}
+
+/// Encrypted credentials for one provider. Secrets are never exposed by APIs.
+model MarketingConnectorCredential {
+  id              Uuid     @id @default(uuid(7))
+  workspaceId     Uuid     @map("workspace_id")
+  provider        VarChar(40)
+  kind            VarChar(20)
+  encryptedTokens String   @map("encrypted_tokens")
+  tokenIv         String   @map("token_iv")
+  tokenTag        String   @map("token_tag")
+  accountLabel    String?  @map("account_label")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, provider, kind], map: "mkt_u_18")
+  @@index([workspaceId], map: "mkt_i_19")
+  @@map("marketing_connector_credentials")
+}
+
+/// Per-workspace settings for the Marketing area. One row is created lazily.
+model MarketingSettings {
+  id           Uuid    @id @default(uuid(7))
+  workspaceId  Uuid    @unique @map("workspace_id")
+  adsActivated Boolean @default(false) @map("ads_activated")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("marketing_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Settings: custom values and the workspace audit log
+
+/// A folder that groups a workspace's custom values. Deleting one leaves its
+/// values in place, without a folder.
+model CustomValueFolder {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  name        VarChar(120)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  values    CustomValue[]
+
+  @@unique([workspaceId, name])
+  @@index([workspaceId])
+  @@map("custom_value_folders")
+}
+
+/// A workspace-global named value, addressed by a stable key. Values are the
+/// reusable merge fields owners can reference across their workspace.
+model CustomValue {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  folderId    Uuid?    @map("folder_id")
+  name        VarChar(120)
+  key         VarChar(120)
+  value       String
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder    CustomValueFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+
+  @@unique([workspaceId, key])
+  @@index([workspaceId, folderId])
+  @@map("custom_values")
+}
+
+/// A workspace's saved report from Reporting > Reports. The JSON columns hold
+/// Zod-validated config; workspace scoping lives in the data-access layer.
+model Report {
+  id             Uuid      @id @default(uuid(7))
+  workspaceId    Uuid      @map("workspace_id")
+  name           VarChar(200)
+  dateRange      Jsonb     @map("date_range")
+  pageProperties Jsonb     @map("page_properties")
+  pages          Jsonb
+  schedule       Jsonb
+  permissions    Jsonb
+  summary        String?
+  createdBy      Uuid      @map("created_by")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("reports")
+}
+
+enum AuditLogModule {
+  @@type("pg/text@1")
+  CustomValues = "custom_values"
+  Settings     = "settings"
+}
+
+enum AuditLogAction {
+  @@type("pg/text@1")
+  Created = "created"
+  Updated = "updated"
+  Deleted = "deleted"
+}
+
+/// An append-only workspace-wide audit event. No update or delete path exists
+/// in the app; actor details are snapshots so history stays readable.
+model AuditLogEvent {
+  id          Uuid           @id @default(uuid(7))
+  workspaceId Uuid           @map("workspace_id")
+  name        VarChar(200)
+  module      AuditLogModule
+  action      AuditLogAction
+  actorId     Uuid?          @map("actor_id")
+  actorName   VarChar(200)?  @map("actor_name")
+  details     String?
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@index([workspaceId, module, action])
+  @@map("audit_log_events")
+}
+
+// ---------------------------------------------------------------------------
+// Private integrations and billing
+
+/// A workspace-owned API integration created by its owner. Only a SHA-256 hash
+/// of the bearer token is stored; the plaintext is returned once on creation.
+model PrivateIntegration {
+  id            Uuid         @id @default(uuid(7))
+  workspaceId   Uuid         @map("workspace_id")
+  name          VarChar(120)
+  description   VarChar(500)?
+  scopes        String[]     @default([])
+  expiresAt     DateTime?    @map("expires_at")
+  tokenHash     String       @unique @map("token_hash")
+  tokenPreview  String?      @map("token_preview")
+  /// Snapshot of the member who created it, so the row stays readable.
+  createdByName VarChar(200) @map("created_by_name")
+  lastUsedAt    DateTime?    @map("last_used_at")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("private_integrations")
+}
+
+/// A Stripe subscription mirrored from webhooks. An agency may own one plan for
+/// the whole business, and each location may own its own plan. Stripe is the
+/// source of truth; this row only drives what the billing page can show.
+model BillingSubscription {
+  id                   Uuid      @id @default(uuid(7))
+  /// `agency` for the agency-wide plan, `workspace` for a location's own plan.
+  ownerType            String    @default("workspace") @map("owner_type")
+  agencyId             Uuid?     @map("agency_id")
+  workspaceId          Uuid?     @map("workspace_id")
+  stripeCustomerId     String?   @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?   @unique @map("stripe_subscription_id")
+  /// One of the statuses in `billingStatusSchema`; `inactive` until subscribed.
+  status               String    @default("inactive")
+  priceId              String?   @map("price_id")
+  currentPeriodEnd     DateTime? @map("current_period_end")
+  cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            temporal.updatedAt() @map("updated_at")
+
+  agency    Agency?    @relation(fields: [agencyId], references: [id], onDelete: SetNull)
+  workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerType, agencyId])
+  @@unique([ownerType, workspaceId])
+  @@map("billing_subscriptions")
+}
+
+/// Stripe webhooks are at-least-once. The event id is the dedupe key; this row
+/// holds no tenant data, so it is global rather than workspace-scoped.
+model StripeWebhookEvent {
+  id          String   @id
+  type        String
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@index([processedAt])
+  @@map("stripe_webhook_events")
+}
+
+/// An agency groups workspaces under one owner. Custom roles are Postgres-owned
+/// because Neon Auth cannot carry custom claims.
+model Agency {
+  id             Uuid                  @id @default(uuid(7))
+  name           String
+  ownerUserId    Uuid                  @map("owner_user_id")
+  neonAuthOrgId  String?               @unique @map("neon_auth_org_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      temporal.updatedAt() @map("updated_at")
+
+  workspaces           Workspace[]
+  members              AgencyMember[]
+  roles                CustomRole[]
+  billingSubscriptions BillingSubscription[]
+
+  @@index([ownerUserId])
+  @@map("agencies")
+}
+
+/// A person's membership in an agency, independent of any single workspace.
+model AgencyMember {
+  id               Uuid               @id @default(uuid(7))
+  agencyId         Uuid               @map("agency_id")
+  userId           Uuid               @map("user_id")
+  builtInRole      AgencyBuiltInRole  @default(Member) @map("built_in_role")
+  roleId           Uuid?              @map("role_id")
+  neonAuthMemberId String?            @unique @map("neon_auth_member_id")
+  name             String
+  avatarUrl        String?            @map("avatar_url")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        temporal.updatedAt() @map("updated_at")
+
+  agency Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  role   CustomRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+
+  @@unique([agencyId, userId])
+  @@index([agencyId])
+  @@map("agency_members")
+}
+
+/// A named bundle of capabilities an agency can grant to its members.
+model CustomRole {
+  id           Uuid                  @id @default(uuid(7))
+  agencyId     Uuid                  @map("agency_id")
+  name         String
+  capabilities String[]              @default([])
+  createdAt    DateTime              @default(now()) @map("created_at")
+  updatedAt    temporal.updatedAt() @map("updated_at")
+
+  agency           Agency         @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  members          AgencyMember[]
+  workspaceMembers Member[]
+
+  @@unique([agencyId, name])
+  @@index([agencyId])
+  @@map("custom_roles")
+}
+
+/// Platform superadmins, keyed directly by Neon Auth user id.
+model PlatformAdmin {
+  userId    Uuid     @id @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("platform_admins")
+}
+
+/// Append-only trail of actions taken by agency owners and platform admins.
+model AdminAuditEvent {
+  id          Uuid     @id @default(uuid(7))
+  actorUserId Uuid     @map("actor_user_id")
+  actorLabel  String   @map("actor_label")
+  action      String
+  targetType  String   @map("target_type")
+  targetId    String   @map("target_id")
+  summary     String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([actorUserId])
+  @@index([createdAt])
+  @@map("admin_audit_events")
+}
+
+/// Impersonation-style access grant. Only the token's hash is ever stored.
+model TenantSession {
+  tokenHash  String    @id @map("token_hash")
+  userId     Uuid      @map("user_id")
+  kind       String
+  workspaceId Uuid?    @map("workspace_id")
+  agencyId   Uuid?     @map("agency_id")
+  reason     String?
+  expiresAt  DateTime? @map("expires_at")
+  createdAt  DateTime  @default(now())
+  endedAt    DateTime? @map("ended_at")
+
+  @@index([userId])
+  @@map("tenant_sessions")
+}
+
+// ---------------------------------------------------------------------------
+// In-app notifications
+
+enum NotificationType {
+  @@type("pg/text@1")
+  Handoff             = "handoff"
+  VisitorMessage      = "visitor_message"
+  AppointmentCreated  = "appointment_created"
+  AppointmentCancelled = "appointment_cancelled"
+  SourceFailed        = "source_failed"
+  ConversationClosed  = "conversation_closed"
+}
+
+enum NotificationEntityType {
+  @@type("pg/text@1")
+  Conversation = "conversation"
+  Appointment  = "appointment"
+  Source       = "source"
+}
+
+/// One row per eligible member per event. Title and body are translation keys;
+/// params carry the interpolation values so the UI can translate them later.
+/// Append-only in v1: read state is a column, never a deletion.
+model Notification {
+  id                Uuid                 @id @default(uuid(7))
+  workspaceId       Uuid                 @map("workspace_id")
+  recipientMemberId Uuid                 @map("recipient_member_id")
+  type              NotificationType
+  titleKey          String               @map("title_key")
+  bodyKey           String               @map("body_key")
+  params            Jsonb
+  entityType        NotificationEntityType @map("entity_type")
+  entityId          Uuid                 @map("entity_id")
+  readAt            DateTime?            @map("read_at")
+  createdAt         DateTime             @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  recipient Member    @relation(fields: [recipientMemberId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, recipientMemberId, createdAt], name: "notifications_member_created")
+  @@index([workspaceId, recipientMemberId, readAt], name: "notifications_member_read")
+  @@map("notifications")
+}
+
+// ---------------------------------------------------------------------------
+// MCP service tokens
+
+/// A workspace-scoped bearer token for the MCP server. Only the SHA-256 hash is
+/// stored; the signed plaintext is returned once at creation and never persisted.
+model McpToken {
+  id          Uuid      @id @default(uuid(7))
+  workspaceId Uuid      @map("workspace_id")
+  name        VarChar(120)
+  scopes      String[]  @default([])
+  tokenHash   String    @unique @map("token_hash")
+  lastUsedAt  DateTime? @map("last_used_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt])
+  @@map("mcp_tokens")
+}

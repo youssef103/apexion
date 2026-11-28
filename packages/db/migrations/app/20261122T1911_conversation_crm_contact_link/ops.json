@@ -1,0 +1,164 @@
+[
+  {
+    "id": "column.public.conversations.crm_contact_id",
+    "label": "Add column \"crm_contact_id\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "crm_contact_id",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"crm_contact_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "crm_contact_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"crm_contact_id\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"crm_contact_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"crm_contact_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "crm_contact_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.conversations.conversations_crm_contact_id_idx_e2f3f8ed",
+    "label": "Create index \"conversations_crm_contact_id_idx_e2f3f8ed\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_crm_contact_id_idx_e2f3f8ed",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_crm_contact_id_idx_e2f3f8ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_crm_contact_id_idx_e2f3f8ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"conversations_crm_contact_id_idx_e2f3f8ed\"",
+        "sql": "CREATE INDEX \"conversations_crm_contact_id_idx_e2f3f8ed\" ON \"public\".\"conversations\" (\"crm_contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_crm_contact_id_idx_e2f3f8ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_crm_contact_id_idx_e2f3f8ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.conversations.conversations_workspace_id_crm_contact_id_idx_1eb21057",
+    "label": "Create index \"conversations_workspace_id_crm_contact_id_idx_1eb21057\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_workspace_id_crm_contact_id_idx_1eb21057",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_workspace_id_crm_contact_id_idx_1eb21057\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_workspace_id_crm_contact_id_idx_1eb21057\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"conversations_workspace_id_crm_contact_id_idx_1eb21057\"",
+        "sql": "CREATE INDEX \"conversations_workspace_id_crm_contact_id_idx_1eb21057\" ON \"public\".\"conversations\" (\"workspace_id\", \"crm_contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_workspace_id_crm_contact_id_idx_1eb21057\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_workspace_id_crm_contact_id_idx_1eb21057\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.conversations.conversations_crm_contact_id_fkey",
+    "label": "Add foreign key \"conversations_crm_contact_id_fkey\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "conversations_crm_contact_id_fkey",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"conversations_crm_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_crm_contact_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"conversations_crm_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\"\nADD CONSTRAINT \"conversations_crm_contact_id_fkey\"\nFOREIGN KEY (\"crm_contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"conversations_crm_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_crm_contact_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ]
+      }
+    ]
+  }
+]

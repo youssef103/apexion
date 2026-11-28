@@ -1,0 +1,785 @@
+[
+  {
+    "id": "table.widgets",
+    "label": "Create table \"widgets\"",
+    "summary": "Creates table \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"widgets\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"widgets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"widgets\"",
+        "sql": "CREATE TABLE \"public\".\"widgets\" (\n  \"agent_avatar_key\" text,\n  \"agent_name\" text,\n  \"allowed_domains\" text[] DEFAULT '{}' NOT NULL,\n  \"color\" text DEFAULT '#2563eb' NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"greeting\" text,\n  \"id\" uuid NOT NULL,\n  \"name\" text DEFAULT 'Default widget' NOT NULL,\n  \"position\" text DEFAULT 'bottom-right' NOT NULL,\n  \"snippet_installed_at\" timestamptz,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"widgets_allowed_domains_elem_not_null_50f9fffb\" CHECK (array_position(\"allowed_domains\", NULL) IS NULL),\n  CONSTRAINT \"widgets_position_check_dbe7ba49\" CHECK (\"position\" IN ('bottom-left', 'bottom-right'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"widgets\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"widgets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.widget_id",
+    "label": "Add column \"widget_id\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "widget_id",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"widget_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "widget_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"widget_id\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"widget_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"widget_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "widget_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.visitors.widget_id",
+    "label": "Add column \"widget_id\" to \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "widget_id",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"widget_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "widget_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"widget_id\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ADD COLUMN \"widget_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"widget_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "widget_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.widgets_backfill",
+    "label": "Backfill widgets from workspace settings",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "backfill can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "create one widget per workspace",
+        "sql": "INSERT INTO \"public\".\"widgets\" (\"id\", \"workspace_id\", \"name\", \"agent_name\", \"agent_avatar_key\", \"color\", \"position\", \"greeting\", \"allowed_domains\", \"snippet_installed_at\", \"created_at\", \"updated_at\") SELECT gen_random_uuid(), \"w\".\"id\", 'Default widget', \"w\".\"agent_name\", \"w\".\"agent_avatar_key\", \"w\".\"color\", \"w\".\"position\", \"w\".\"greeting\", \"w\".\"allowed_domains\", \"w\".\"snippet_installed_at\", now(), now() FROM \"public\".\"workspaces\" AS \"w\""
+      },
+      {
+        "description": "attach widget visitors to their workspace widget",
+        "sql": "UPDATE \"public\".\"visitors\" AS \"v\" SET \"widget_id\" = \"w\".\"id\" FROM \"public\".\"widgets\" AS \"w\" WHERE \"w\".\"workspace_id\" = \"v\".\"workspace_id\" AND \"v\".\"channel\" = 'widget'"
+      },
+      {
+        "description": "attach widget conversations to their visitor widget",
+        "sql": "UPDATE \"public\".\"conversations\" AS \"c\" SET \"widget_id\" = \"v\".\"widget_id\" FROM \"public\".\"visitors\" AS \"v\" WHERE \"v\".\"id\" = \"c\".\"visitor_id\" AND \"v\".\"widget_id\" IS NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "every workspace has a widget",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"workspaces\" AS \"w\" WHERE NOT EXISTS (SELECT 1 FROM \"public\".\"widgets\" AS \"wi\" WHERE \"wi\".\"workspace_id\" = \"w\".\"id\")) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.workspaces.workspaces_allowed_domains_elem_not_null_50f9fffb",
+    "label": "Drop check constraint \"workspaces_allowed_domains_elem_not_null_50f9fffb\" on \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "workspaces_allowed_domains_elem_not_null_50f9fffb",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspaces_allowed_domains_elem_not_null_50f9fffb\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_allowed_domains_elem_not_null_50f9fffb",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"workspaces_allowed_domains_elem_not_null_50f9fffb\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP CONSTRAINT \"workspaces_allowed_domains_elem_not_null_50f9fffb\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspaces_allowed_domains_elem_not_null_50f9fffb\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_allowed_domains_elem_not_null_50f9fffb",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.workspaces.workspaces_position_check_dbe7ba49",
+    "label": "Drop check constraint \"workspaces_position_check_dbe7ba49\" on \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "workspaces_position_check_dbe7ba49",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspaces_position_check_dbe7ba49\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_position_check_dbe7ba49",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"workspaces_position_check_dbe7ba49\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP CONSTRAINT \"workspaces_position_check_dbe7ba49\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspaces_position_check_dbe7ba49\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspaces_position_check_dbe7ba49",
+          "public",
+          "\"public\".\"workspaces\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.agent_avatar_key",
+    "label": "Drop column \"agent_avatar_key\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "agent_avatar_key",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"agent_avatar_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agent_avatar_key"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"agent_avatar_key\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"agent_avatar_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"agent_avatar_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agent_avatar_key"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.agent_name",
+    "label": "Drop column \"agent_name\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "agent_name",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"agent_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agent_name"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"agent_name\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"agent_name\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"agent_name\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "agent_name"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.allowed_domains",
+    "label": "Drop column \"allowed_domains\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "allowed_domains",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"allowed_domains\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "allowed_domains"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"allowed_domains\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"allowed_domains\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"allowed_domains\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "allowed_domains"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.color",
+    "label": "Drop column \"color\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "color",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"color\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "color"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"color\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"color\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"color\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "color"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.greeting",
+    "label": "Drop column \"greeting\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "greeting",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"greeting\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "greeting"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"greeting\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"greeting\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"greeting\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "greeting"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.position",
+    "label": "Drop column \"position\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "position",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"position\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "position"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"position\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"position\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"position\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "position"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.workspaces.snippet_installed_at",
+    "label": "Drop column \"snippet_installed_at\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "snippet_installed_at",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"snippet_installed_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "snippet_installed_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"snippet_installed_at\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"snippet_installed_at\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"snippet_installed_at\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "snippet_installed_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.conversations.conversations_widget_id_idx_0308a584",
+    "label": "Create index \"conversations_widget_id_idx_0308a584\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_widget_id_idx_0308a584",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_widget_id_idx_0308a584\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_widget_id_idx_0308a584\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"conversations_widget_id_idx_0308a584\"",
+        "sql": "CREATE INDEX \"conversations_widget_id_idx_0308a584\" ON \"public\".\"conversations\" (\"widget_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_widget_id_idx_0308a584\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_widget_id_idx_0308a584\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.visitors.visitors_widget_id_idx_0308a584",
+    "label": "Create index \"visitors_widget_id_idx_0308a584\" on \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "visitors_widget_id_idx_0308a584",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"visitors_widget_id_idx_0308a584\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"visitors_widget_id_idx_0308a584\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"visitors_widget_id_idx_0308a584\"",
+        "sql": "CREATE INDEX \"visitors_widget_id_idx_0308a584\" ON \"public\".\"visitors\" (\"widget_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"visitors_widget_id_idx_0308a584\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"visitors_widget_id_idx_0308a584\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.widgets.widgets_workspace_id_idx_90a9f461",
+    "label": "Create index \"widgets_workspace_id_idx_90a9f461\" on \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "widgets_workspace_id_idx_90a9f461",
+        "table": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"widgets_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"widgets_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"widgets_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"widgets_workspace_id_idx_90a9f461\" ON \"public\".\"widgets\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"widgets_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"widgets_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.widgets.widgets_workspace_id_fkey",
+    "label": "Add foreign key \"widgets_workspace_id_fkey\" on \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "widgets_workspace_id_fkey",
+        "table": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"widgets_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "widgets_workspace_id_fkey",
+          "public",
+          "\"public\".\"widgets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"widgets_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"widgets\"\nADD CONSTRAINT \"widgets_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"widgets_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "widgets_workspace_id_fkey",
+          "public",
+          "\"public\".\"widgets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.conversations.conversations_widget_id_fkey",
+    "label": "Add foreign key \"conversations_widget_id_fkey\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "conversations_widget_id_fkey",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"conversations_widget_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_widget_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"conversations_widget_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\"\nADD CONSTRAINT \"conversations_widget_id_fkey\"\nFOREIGN KEY (\"widget_id\")\nREFERENCES \"public\".\"widgets\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"conversations_widget_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_widget_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.visitors.visitors_widget_id_fkey",
+    "label": "Add foreign key \"visitors_widget_id_fkey\" on \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "visitors_widget_id_fkey",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"visitors_widget_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_widget_id_fkey",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"visitors_widget_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\"\nADD CONSTRAINT \"visitors_widget_id_fkey\"\nFOREIGN KEY (\"widget_id\")\nREFERENCES \"public\".\"widgets\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"visitors_widget_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_widget_id_fkey",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ]
+  }
+]

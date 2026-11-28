@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.voice_calls.token_hash",
+    "label": "Add column \"token_hash\" to \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_hash",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_hash\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_calls",
+          "token_hash"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"token_hash\"",
+        "sql": "ALTER TABLE \"public\".\"voice_calls\" ADD COLUMN \"token_hash\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_hash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_calls",
+          "token_hash"
+        ]
+      }
+    ]
+  }
+]

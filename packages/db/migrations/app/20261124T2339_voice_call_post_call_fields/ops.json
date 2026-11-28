@@ -1,0 +1,128 @@
+[
+  {
+    "id": "column.public.voice_calls.summary",
+    "label": "Add column \"summary\" to \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "summary",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"summary\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_calls",
+          "summary"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"summary\"",
+        "sql": "ALTER TABLE \"public\".\"voice_calls\" ADD COLUMN \"summary\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"summary\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_calls",
+          "summary"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.voice_calls.translated_transcript",
+    "label": "Add column \"translated_transcript\" to \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "translated_transcript",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"translated_transcript\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_calls",
+          "translated_transcript"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"translated_transcript\"",
+        "sql": "ALTER TABLE \"public\".\"voice_calls\" ADD COLUMN \"translated_transcript\" text[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"translated_transcript\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "voice_calls",
+          "translated_transcript"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.voice_calls.voice_calls_translated_transcript_elem_not_null_66a66bdd",
+    "label": "Add check constraint \"voice_calls_translated_transcript_elem_not_null_66a66bdd\" on \"voice_calls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "voice_calls_translated_transcript_elem_not_null_66a66bdd",
+        "table": "voice_calls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"voice_calls_translated_transcript_elem_not_null_66a66bdd\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_calls_translated_transcript_elem_not_null_66a66bdd",
+          "public",
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"voice_calls_translated_transcript_elem_not_null_66a66bdd\"",
+        "sql": "ALTER TABLE \"public\".\"voice_calls\" ADD CONSTRAINT \"voice_calls_translated_transcript_elem_not_null_66a66bdd\" CHECK (array_position(\"translated_transcript\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"voice_calls_translated_transcript_elem_not_null_66a66bdd\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "voice_calls_translated_transcript_elem_not_null_66a66bdd",
+          "public",
+          "\"public\".\"voice_calls\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "column.public.workspaces.branded_domain",
+    "label": "Add column \"branded_domain\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "branded_domain",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"branded_domain\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "branded_domain"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"branded_domain\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"branded_domain\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"branded_domain\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "branded_domain"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.logo_url",
+    "label": "Add column \"logo_url\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "logo_url",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"logo_url\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "logo_url"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"logo_url\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"logo_url\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"logo_url\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "logo_url"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.platform_language",
+    "label": "Add column \"platform_language\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "platform_language",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"platform_language\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "platform_language"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"platform_language\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"platform_language\" text DEFAULT 'en-US' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"platform_language\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "platform_language"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspaces.registration_number",
+    "label": "Add column \"registration_number\" to \"workspaces\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "registration_number",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"registration_number\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "registration_number"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"registration_number\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" ADD COLUMN \"registration_number\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"registration_number\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "registration_number"
+        ]
+      }
+    ]
+  }
+]

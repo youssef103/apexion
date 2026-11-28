@@ -1,0 +1,284 @@
+[
+  {
+    "id": "table.workflow_versions",
+    "label": "Create table \"workflow_versions\"",
+    "summary": "Creates table \"workflow_versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"workflow_versions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"workflow_versions\"",
+        "sql": "CREATE TABLE \"public\".\"workflow_versions\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"document\" jsonb NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"number\" int4 NOT NULL,\n  \"status\" text DEFAULT 'draft' NOT NULL,\n  \"workflow_id\" uuid NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"workflow_versions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.workflow_versions.workflow_versions_workflow_id_number_key",
+    "label": "Add unique constraint on \"workflow_versions\" (workflow_id, number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "workflow_versions_workflow_id_number_key",
+        "table": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workflow_versions_workflow_id_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_versions_workflow_id_number_key",
+          "public",
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"workflow_versions_workflow_id_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_versions\" ADD CONSTRAINT \"workflow_versions_workflow_id_number_key\" UNIQUE (\"workflow_id\", \"number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workflow_versions_workflow_id_number_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_versions_workflow_id_number_key",
+          "public",
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workflow_versions.workflow_versions_workflow_id_created_at_idx_0c6207bd",
+    "label": "Create index \"workflow_versions_workflow_id_created_at_idx_0c6207bd\" on \"workflow_versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workflow_versions_workflow_id_created_at_idx_0c6207bd",
+        "table": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workflow_versions_workflow_id_created_at_idx_0c6207bd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions_workflow_id_created_at_idx_0c6207bd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workflow_versions_workflow_id_created_at_idx_0c6207bd\"",
+        "sql": "CREATE INDEX \"workflow_versions_workflow_id_created_at_idx_0c6207bd\" ON \"public\".\"workflow_versions\" (\"workflow_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workflow_versions_workflow_id_created_at_idx_0c6207bd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions_workflow_id_created_at_idx_0c6207bd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workflow_versions.workflow_versions_workflow_id_idx_b4eb7c18",
+    "label": "Create index \"workflow_versions_workflow_id_idx_b4eb7c18\" on \"workflow_versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workflow_versions_workflow_id_idx_b4eb7c18",
+        "table": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workflow_versions_workflow_id_idx_b4eb7c18\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions_workflow_id_idx_b4eb7c18\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workflow_versions_workflow_id_idx_b4eb7c18\"",
+        "sql": "CREATE INDEX \"workflow_versions_workflow_id_idx_b4eb7c18\" ON \"public\".\"workflow_versions\" (\"workflow_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workflow_versions_workflow_id_idx_b4eb7c18\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions_workflow_id_idx_b4eb7c18\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workflow_versions.workflow_versions_workspace_id_idx_90a9f461",
+    "label": "Create index \"workflow_versions_workspace_id_idx_90a9f461\" on \"workflow_versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workflow_versions_workspace_id_idx_90a9f461",
+        "table": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workflow_versions_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workflow_versions_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"workflow_versions_workspace_id_idx_90a9f461\" ON \"public\".\"workflow_versions\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workflow_versions_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflow_versions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workflow_versions.workflow_versions_workspace_id_fkey",
+    "label": "Add foreign key \"workflow_versions_workspace_id_fkey\" on \"workflow_versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workflow_versions_workspace_id_fkey",
+        "table": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workflow_versions_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_versions_workspace_id_fkey",
+          "public",
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workflow_versions_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_versions\"\nADD CONSTRAINT \"workflow_versions_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workflow_versions_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_versions_workspace_id_fkey",
+          "public",
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workflow_versions.workflow_versions_workflow_id_fkey",
+    "label": "Add foreign key \"workflow_versions_workflow_id_fkey\" on \"workflow_versions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workflow_versions_workflow_id_fkey",
+        "table": "workflow_versions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workflow_versions_workflow_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_versions_workflow_id_fkey",
+          "public",
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workflow_versions_workflow_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_versions\"\nADD CONSTRAINT \"workflow_versions_workflow_id_fkey\"\nFOREIGN KEY (\"workflow_id\")\nREFERENCES \"public\".\"workflows\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workflow_versions_workflow_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workflow_versions_workflow_id_fkey",
+          "public",
+          "\"public\".\"workflow_versions\""
+        ]
+      }
+    ]
+  }
+]

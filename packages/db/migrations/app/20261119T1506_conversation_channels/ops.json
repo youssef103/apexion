@@ -1,0 +1,906 @@
+[
+  {
+    "id": "table.channel_accounts",
+    "label": "Create table \"channel_accounts\"",
+    "summary": "Creates table \"channel_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"channel_accounts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"channel_accounts\"",
+        "sql": "CREATE TABLE \"public\".\"channel_accounts\" (\n  \"channel\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"credentials\" jsonb NOT NULL,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"identifier\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"channel_accounts_channel_check_0d153f9e\" CHECK (\"channel\" IN ('widget', 'telegram', 'whatsapp', 'messenger'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"channel_accounts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.message_deliveries",
+    "label": "Create table \"message_deliveries\"",
+    "summary": "Creates table \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"message_deliveries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"message_deliveries\"",
+        "sql": "CREATE TABLE \"public\".\"message_deliveries\" (\n  \"attempts\" int4 DEFAULT 0 NOT NULL,\n  \"channel_account_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"error\" text,\n  \"id\" uuid NOT NULL,\n  \"message_id\" uuid NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"message_deliveries_status_check_a1bd2f80\" CHECK (\"status\" IN ('pending', 'sent', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"message_deliveries\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.attachments",
+    "label": "Add column \"attachments\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attachments",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attachments\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "attachments"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attachments\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"attachments\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attachments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "attachments"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.external_id",
+    "label": "Add column \"external_id\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "external_id",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"external_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "external_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"external_id\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"external_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"external_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "external_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.visitors.channel",
+    "label": "Add column \"channel\" to \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channel",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channel\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "channel"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channel\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ADD COLUMN \"channel\" text DEFAULT 'widget' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channel\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "channel"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.visitors.external_id",
+    "label": "Add column \"external_id\" to \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "external_id",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"external_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "external_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"external_id\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ADD COLUMN \"external_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"external_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "external_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.visitors.token_hash",
+    "label": "Drop NOT NULL on \"visitors\".\"token_hash\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_hash",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_hash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "token_hash"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"token_hash\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ALTER COLUMN \"token_hash\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_hash\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "visitors",
+          "token_hash",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.channel_accounts.channel_accounts_workspace_id_channel_key",
+    "label": "Add unique constraint on \"channel_accounts\" (workspace_id, channel)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "channel_accounts_workspace_id_channel_key",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_accounts_workspace_id_channel_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_workspace_id_channel_key",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"channel_accounts_workspace_id_channel_key\"",
+        "sql": "ALTER TABLE \"public\".\"channel_accounts\" ADD CONSTRAINT \"channel_accounts_workspace_id_channel_key\" UNIQUE (\"workspace_id\", \"channel\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"channel_accounts_workspace_id_channel_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_workspace_id_channel_key",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.channel_accounts.channel_accounts_channel_identifier_key",
+    "label": "Add unique constraint on \"channel_accounts\" (channel, identifier)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "channel_accounts_channel_identifier_key",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_accounts_channel_identifier_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_channel_identifier_key",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"channel_accounts_channel_identifier_key\"",
+        "sql": "ALTER TABLE \"public\".\"channel_accounts\" ADD CONSTRAINT \"channel_accounts_channel_identifier_key\" UNIQUE (\"channel\", \"identifier\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"channel_accounts_channel_identifier_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_channel_identifier_key",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.message_deliveries.message_deliveries_message_id_key",
+    "label": "Add unique constraint on \"message_deliveries\" (message_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "message_deliveries_message_id_key",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"message_deliveries_message_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_message_id_key",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"message_deliveries_message_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\" ADD CONSTRAINT \"message_deliveries_message_id_key\" UNIQUE (\"message_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"message_deliveries_message_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_message_id_key",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.messages.messages_workspace_id_external_id_key",
+    "label": "Add unique constraint on \"messages\" (workspace_id, external_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "messages_workspace_id_external_id_key",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"messages_workspace_id_external_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "messages_workspace_id_external_id_key",
+          "public",
+          "\"public\".\"messages\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"messages_workspace_id_external_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD CONSTRAINT \"messages_workspace_id_external_id_key\" UNIQUE (\"workspace_id\", \"external_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"messages_workspace_id_external_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "messages_workspace_id_external_id_key",
+          "public",
+          "\"public\".\"messages\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.visitors.visitors_channel_check_0d153f9e",
+    "label": "Add check constraint \"visitors_channel_check_0d153f9e\" on \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "visitors_channel_check_0d153f9e",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"visitors_channel_check_0d153f9e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_channel_check_0d153f9e",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"visitors_channel_check_0d153f9e\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ADD CONSTRAINT \"visitors_channel_check_0d153f9e\" CHECK (\"channel\" IN ('widget', 'telegram', 'whatsapp', 'messenger'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"visitors_channel_check_0d153f9e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_channel_check_0d153f9e",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.visitors.visitors_workspace_id_channel_external_id_key",
+    "label": "Add unique constraint on \"visitors\" (workspace_id, channel, external_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "visitors_workspace_id_channel_external_id_key",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"visitors_workspace_id_channel_external_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_workspace_id_channel_external_id_key",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"visitors_workspace_id_channel_external_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ADD CONSTRAINT \"visitors_workspace_id_channel_external_id_key\" UNIQUE (\"workspace_id\", \"channel\", \"external_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"visitors_workspace_id_channel_external_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_workspace_id_channel_external_id_key",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.channel_accounts.channel_accounts_channel_identifier_idx_7010dbf7",
+    "label": "Create index \"channel_accounts_channel_identifier_idx_7010dbf7\" on \"channel_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "channel_accounts_channel_identifier_idx_7010dbf7",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"channel_accounts_channel_identifier_idx_7010dbf7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts_channel_identifier_idx_7010dbf7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"channel_accounts_channel_identifier_idx_7010dbf7\"",
+        "sql": "CREATE INDEX \"channel_accounts_channel_identifier_idx_7010dbf7\" ON \"public\".\"channel_accounts\" (\"channel\", \"identifier\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"channel_accounts_channel_identifier_idx_7010dbf7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts_channel_identifier_idx_7010dbf7\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.channel_accounts.channel_accounts_workspace_id_idx_90a9f461",
+    "label": "Create index \"channel_accounts_workspace_id_idx_90a9f461\" on \"channel_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "channel_accounts_workspace_id_idx_90a9f461",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"channel_accounts_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"channel_accounts_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"channel_accounts_workspace_id_idx_90a9f461\" ON \"public\".\"channel_accounts\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"channel_accounts_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.message_deliveries.message_deliveries_channel_account_id_idx_d25c286b",
+    "label": "Create index \"message_deliveries_channel_account_id_idx_d25c286b\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "message_deliveries_channel_account_id_idx_d25c286b",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"message_deliveries_channel_account_id_idx_d25c286b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_channel_account_id_idx_d25c286b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"message_deliveries_channel_account_id_idx_d25c286b\"",
+        "sql": "CREATE INDEX \"message_deliveries_channel_account_id_idx_d25c286b\" ON \"public\".\"message_deliveries\" (\"channel_account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"message_deliveries_channel_account_id_idx_d25c286b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_channel_account_id_idx_d25c286b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.message_deliveries.message_deliveries_workspace_id_idx_90a9f461",
+    "label": "Create index \"message_deliveries_workspace_id_idx_90a9f461\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "message_deliveries_workspace_id_idx_90a9f461",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"message_deliveries_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"message_deliveries_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"message_deliveries_workspace_id_idx_90a9f461\" ON \"public\".\"message_deliveries\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"message_deliveries_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.message_deliveries.message_deliveries_workspace_id_status_idx_1151e294",
+    "label": "Create index \"message_deliveries_workspace_id_status_idx_1151e294\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "message_deliveries_workspace_id_status_idx_1151e294",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"message_deliveries_workspace_id_status_idx_1151e294\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_workspace_id_status_idx_1151e294\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"message_deliveries_workspace_id_status_idx_1151e294\"",
+        "sql": "CREATE INDEX \"message_deliveries_workspace_id_status_idx_1151e294\" ON \"public\".\"message_deliveries\" (\"workspace_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"message_deliveries_workspace_id_status_idx_1151e294\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_workspace_id_status_idx_1151e294\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.channel_accounts.channel_accounts_workspace_id_fkey",
+    "label": "Add foreign key \"channel_accounts_workspace_id_fkey\" on \"channel_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "channel_accounts_workspace_id_fkey",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"channel_accounts_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_workspace_id_fkey",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"channel_accounts_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"channel_accounts\"\nADD CONSTRAINT \"channel_accounts_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"channel_accounts_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_workspace_id_fkey",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.message_deliveries.message_deliveries_workspace_id_fkey",
+    "label": "Add foreign key \"message_deliveries_workspace_id_fkey\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "message_deliveries_workspace_id_fkey",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"message_deliveries_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_workspace_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"message_deliveries_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\"\nADD CONSTRAINT \"message_deliveries_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"message_deliveries_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_workspace_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.message_deliveries.message_deliveries_message_id_fkey",
+    "label": "Add foreign key \"message_deliveries_message_id_fkey\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "message_deliveries_message_id_fkey",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"message_deliveries_message_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_message_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"message_deliveries_message_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\"\nADD CONSTRAINT \"message_deliveries_message_id_fkey\"\nFOREIGN KEY (\"message_id\")\nREFERENCES \"public\".\"messages\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"message_deliveries_message_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_message_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.message_deliveries.message_deliveries_channel_account_id_fkey",
+    "label": "Add foreign key \"message_deliveries_channel_account_id_fkey\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "message_deliveries_channel_account_id_fkey",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"message_deliveries_channel_account_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_channel_account_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"message_deliveries_channel_account_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\"\nADD CONSTRAINT \"message_deliveries_channel_account_id_fkey\"\nFOREIGN KEY (\"channel_account_id\")\nREFERENCES \"public\".\"channel_accounts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"message_deliveries_channel_account_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_channel_account_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ]
+      }
+    ]
+  }
+]

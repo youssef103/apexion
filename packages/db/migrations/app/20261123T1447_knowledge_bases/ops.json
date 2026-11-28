@@ -1,0 +1,941 @@
+[
+  {
+    "id": "dropCheckConstraint.sources.sources_kind_check_292c8c8f",
+    "label": "Drop check constraint \"sources_kind_check_292c8c8f\" on \"sources\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "sources_kind_check_292c8c8f",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sources_kind_check_292c8c8f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_292c8c8f",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"sources_kind_check_292c8c8f\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" DROP CONSTRAINT \"sources_kind_check_292c8c8f\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"sources_kind_check_292c8c8f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_292c8c8f",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.knowledge_bases",
+    "label": "Create table \"knowledge_bases\"",
+    "summary": "Creates table \"knowledge_bases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "knowledge_bases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"knowledge_bases\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_bases\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"knowledge_bases\"",
+        "sql": "CREATE TABLE \"public\".\"knowledge_bases\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"suggested_questions\" text[] DEFAULT '{}' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"knowledge_bases_suggested_questions_elem_not_null_4bc52d93\" CHECK (array_position(\"suggested_questions\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"knowledge_bases\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_bases\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.knowledge_gaps",
+    "label": "Create table \"knowledge_gaps\"",
+    "summary": "Creates table \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"knowledge_gaps\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"knowledge_gaps\"",
+        "sql": "CREATE TABLE \"public\".\"knowledge_gaps\" (\n  \"agent_turn_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"occurrences\" int4 DEFAULT 1 NOT NULL,\n  \"question\" text NOT NULL,\n  \"status\" text DEFAULT 'needs_answers' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"knowledge_gaps_status_check_9b004b8d\" CHECK (\"status\" IN ('needs_answers', 'answered', 'archived'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"knowledge_gaps\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.answer",
+    "label": "Add column \"answer\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "answer",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"answer\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "answer"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"answer\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"answer\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"answer\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "answer"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.crawl_root",
+    "label": "Add column \"crawl_root\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "crawl_root",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"crawl_root\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "crawl_root"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"crawl_root\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"crawl_root\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"crawl_root\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "crawl_root"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.knowledge_base_id",
+    "label": "Add column \"knowledge_base_id\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "knowledge_base_id",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"knowledge_base_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "knowledge_base_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"knowledge_base_id\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"knowledge_base_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"knowledge_base_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "knowledge_base_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.next_refresh_at",
+    "label": "Add column \"next_refresh_at\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "next_refresh_at",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"next_refresh_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "next_refresh_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"next_refresh_at\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"next_refresh_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"next_refresh_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "next_refresh_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.question",
+    "label": "Add column \"question\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "question",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"question\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "question"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"question\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"question\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"question\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "question"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.sources.refresh_cadence",
+    "label": "Add column \"refresh_cadence\" to \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "refresh_cadence",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"refresh_cadence\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "refresh_cadence"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"refresh_cadence\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD COLUMN \"refresh_cadence\" text DEFAULT 'off' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"refresh_cadence\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "sources",
+          "refresh_cadence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.widgets.knowledge_base_ids",
+    "label": "Add column \"knowledge_base_ids\" to \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "knowledge_base_ids",
+        "table": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"knowledge_base_ids\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "widgets",
+          "knowledge_base_ids"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"knowledge_base_ids\"",
+        "sql": "ALTER TABLE \"public\".\"widgets\" ADD COLUMN \"knowledge_base_ids\" uuid[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"knowledge_base_ids\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "widgets",
+          "knowledge_base_ids"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.sources.sources_kind_check_7b9ebf1f",
+    "label": "Add check constraint \"sources_kind_check_7b9ebf1f\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "sources_kind_check_7b9ebf1f",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sources_kind_check_7b9ebf1f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_7b9ebf1f",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"sources_kind_check_7b9ebf1f\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD CONSTRAINT \"sources_kind_check_7b9ebf1f\" CHECK (\"kind\" IN ('file', 'text', 'link', 'faq', 'rich_text', 'table', 'crawl'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"sources_kind_check_7b9ebf1f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_kind_check_7b9ebf1f",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.sources.sources_refresh_cadence_check_bdf52fe5",
+    "label": "Add check constraint \"sources_refresh_cadence_check_bdf52fe5\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "sources_refresh_cadence_check_bdf52fe5",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"sources_refresh_cadence_check_bdf52fe5\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_refresh_cadence_check_bdf52fe5",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"sources_refresh_cadence_check_bdf52fe5\"",
+        "sql": "ALTER TABLE \"public\".\"sources\" ADD CONSTRAINT \"sources_refresh_cadence_check_bdf52fe5\" CHECK (\"refresh_cadence\" IN ('off', 'daily', 'weekly', 'monthly'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"sources_refresh_cadence_check_bdf52fe5\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_refresh_cadence_check_bdf52fe5",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.widgets.widgets_knowledge_base_ids_elem_not_null_5ab31051",
+    "label": "Add check constraint \"widgets_knowledge_base_ids_elem_not_null_5ab31051\" on \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "widgets_knowledge_base_ids_elem_not_null_5ab31051",
+        "table": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"widgets_knowledge_base_ids_elem_not_null_5ab31051\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "widgets_knowledge_base_ids_elem_not_null_5ab31051",
+          "public",
+          "\"public\".\"widgets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"widgets_knowledge_base_ids_elem_not_null_5ab31051\"",
+        "sql": "ALTER TABLE \"public\".\"widgets\" ADD CONSTRAINT \"widgets_knowledge_base_ids_elem_not_null_5ab31051\" CHECK (array_position(\"knowledge_base_ids\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"widgets_knowledge_base_ids_elem_not_null_5ab31051\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "widgets_knowledge_base_ids_elem_not_null_5ab31051",
+          "public",
+          "\"public\".\"widgets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.knowledge_bases.knowledge_bases_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"knowledge_bases_workspace_id_created_at_idx_3f0db799\" on \"knowledge_bases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "knowledge_bases_workspace_id_created_at_idx_3f0db799",
+        "table": "knowledge_bases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"knowledge_bases_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_bases_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"knowledge_bases_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"knowledge_bases_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"knowledge_bases\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"knowledge_bases_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_bases_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.knowledge_bases.knowledge_bases_workspace_id_idx_90a9f461",
+    "label": "Create index \"knowledge_bases_workspace_id_idx_90a9f461\" on \"knowledge_bases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "knowledge_bases_workspace_id_idx_90a9f461",
+        "table": "knowledge_bases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"knowledge_bases_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_bases_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"knowledge_bases_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"knowledge_bases_workspace_id_idx_90a9f461\" ON \"public\".\"knowledge_bases\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"knowledge_bases_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_bases_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.knowledge_gaps.knowledge_gaps_workspace_id_idx_90a9f461",
+    "label": "Create index \"knowledge_gaps_workspace_id_idx_90a9f461\" on \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "knowledge_gaps_workspace_id_idx_90a9f461",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"knowledge_gaps_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"knowledge_gaps_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"knowledge_gaps_workspace_id_idx_90a9f461\" ON \"public\".\"knowledge_gaps\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"knowledge_gaps_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.knowledge_gaps.knowledge_gaps_workspace_id_status_created_at_idx_2539eff4",
+    "label": "Create index \"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\" on \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "knowledge_gaps_workspace_id_status_created_at_idx_2539eff4",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\"",
+        "sql": "CREATE INDEX \"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\" ON \"public\".\"knowledge_gaps\" (\"workspace_id\", \"status\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"knowledge_gaps_workspace_id_status_created_at_idx_2539eff4\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sources.sources_knowledge_base_id_created_at_idx_c69c46d6",
+    "label": "Create index \"sources_knowledge_base_id_created_at_idx_c69c46d6\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sources_knowledge_base_id_created_at_idx_c69c46d6",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sources_knowledge_base_id_created_at_idx_c69c46d6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_knowledge_base_id_created_at_idx_c69c46d6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sources_knowledge_base_id_created_at_idx_c69c46d6\"",
+        "sql": "CREATE INDEX \"sources_knowledge_base_id_created_at_idx_c69c46d6\" ON \"public\".\"sources\" (\"knowledge_base_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sources_knowledge_base_id_created_at_idx_c69c46d6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_knowledge_base_id_created_at_idx_c69c46d6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sources.sources_knowledge_base_id_idx_4ea7439c",
+    "label": "Create index \"sources_knowledge_base_id_idx_4ea7439c\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sources_knowledge_base_id_idx_4ea7439c",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sources_knowledge_base_id_idx_4ea7439c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_knowledge_base_id_idx_4ea7439c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sources_knowledge_base_id_idx_4ea7439c\"",
+        "sql": "CREATE INDEX \"sources_knowledge_base_id_idx_4ea7439c\" ON \"public\".\"sources\" (\"knowledge_base_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sources_knowledge_base_id_idx_4ea7439c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_knowledge_base_id_idx_4ea7439c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.sources.sources_refresh_cadence_next_refresh_at_idx_fedea68f",
+    "label": "Create index \"sources_refresh_cadence_next_refresh_at_idx_fedea68f\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "sources_refresh_cadence_next_refresh_at_idx_fedea68f",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"sources_refresh_cadence_next_refresh_at_idx_fedea68f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_refresh_cadence_next_refresh_at_idx_fedea68f\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"sources_refresh_cadence_next_refresh_at_idx_fedea68f\"",
+        "sql": "CREATE INDEX \"sources_refresh_cadence_next_refresh_at_idx_fedea68f\" ON \"public\".\"sources\" (\"refresh_cadence\", \"next_refresh_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"sources_refresh_cadence_next_refresh_at_idx_fedea68f\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"sources_refresh_cadence_next_refresh_at_idx_fedea68f\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.knowledge_bases.knowledge_bases_workspace_id_fkey",
+    "label": "Add foreign key \"knowledge_bases_workspace_id_fkey\" on \"knowledge_bases\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "knowledge_bases_workspace_id_fkey",
+        "table": "knowledge_bases"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"knowledge_bases_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "knowledge_bases_workspace_id_fkey",
+          "public",
+          "\"public\".\"knowledge_bases\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"knowledge_bases_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"knowledge_bases\"\nADD CONSTRAINT \"knowledge_bases_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"knowledge_bases_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "knowledge_bases_workspace_id_fkey",
+          "public",
+          "\"public\".\"knowledge_bases\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.knowledge_gaps.knowledge_gaps_workspace_id_fkey",
+    "label": "Add foreign key \"knowledge_gaps_workspace_id_fkey\" on \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "knowledge_gaps_workspace_id_fkey",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"knowledge_gaps_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "knowledge_gaps_workspace_id_fkey",
+          "public",
+          "\"public\".\"knowledge_gaps\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"knowledge_gaps_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"knowledge_gaps\"\nADD CONSTRAINT \"knowledge_gaps_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"knowledge_gaps_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "knowledge_gaps_workspace_id_fkey",
+          "public",
+          "\"public\".\"knowledge_gaps\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.sources.sources_knowledge_base_id_fkey",
+    "label": "Add foreign key \"sources_knowledge_base_id_fkey\" on \"sources\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "sources_knowledge_base_id_fkey",
+        "table": "sources"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"sources_knowledge_base_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_knowledge_base_id_fkey",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"sources_knowledge_base_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"sources\"\nADD CONSTRAINT \"sources_knowledge_base_id_fkey\"\nFOREIGN KEY (\"knowledge_base_id\")\nREFERENCES \"public\".\"knowledge_bases\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"sources_knowledge_base_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "sources_knowledge_base_id_fkey",
+          "public",
+          "\"public\".\"sources\""
+        ]
+      }
+    ]
+  }
+]

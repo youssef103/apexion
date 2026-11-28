@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.public.knowledge_gaps.source_ids",
+    "label": "Add column \"source_ids\" to \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "source_ids",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"source_ids\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "knowledge_gaps",
+          "source_ids"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"source_ids\"",
+        "sql": "ALTER TABLE \"public\".\"knowledge_gaps\" ADD COLUMN \"source_ids\" uuid[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"source_ids\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "knowledge_gaps",
+          "source_ids"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.knowledge_gaps.knowledge_gaps_source_ids_elem_not_null_d911fb98",
+    "label": "Add check constraint \"knowledge_gaps_source_ids_elem_not_null_d911fb98\" on \"knowledge_gaps\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "knowledge_gaps_source_ids_elem_not_null_d911fb98",
+        "table": "knowledge_gaps"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"knowledge_gaps_source_ids_elem_not_null_d911fb98\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "knowledge_gaps_source_ids_elem_not_null_d911fb98",
+          "public",
+          "\"public\".\"knowledge_gaps\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"knowledge_gaps_source_ids_elem_not_null_d911fb98\"",
+        "sql": "ALTER TABLE \"public\".\"knowledge_gaps\" ADD CONSTRAINT \"knowledge_gaps_source_ids_elem_not_null_d911fb98\" CHECK (array_position(\"source_ids\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"knowledge_gaps_source_ids_elem_not_null_d911fb98\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "knowledge_gaps_source_ids_elem_not_null_d911fb98",
+          "public",
+          "\"public\".\"knowledge_gaps\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,83 @@
+[
+  {
+    "id": "dropConstraint.site_snapshots.site_snapshots_workspace_id_path_key",
+    "label": "Drop constraint \"site_snapshots_workspace_id_path_key\" on \"site_snapshots\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_snapshots_workspace_id_path_key",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_snapshots_workspace_id_path_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_workspace_id_path_key",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"site_snapshots_workspace_id_path_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_snapshots\" DROP CONSTRAINT \"site_snapshots_workspace_id_path_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_snapshots_workspace_id_path_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_snapshots_workspace_id_path_key",
+          "public",
+          "\"public\".\"site_snapshots\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_snapshots.site_snapshots_workspace_id_path_idx_807a486d",
+    "label": "Create index \"site_snapshots_workspace_id_path_idx_807a486d\" on \"site_snapshots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_snapshots_workspace_id_path_idx_807a486d",
+        "table": "site_snapshots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_snapshots_workspace_id_path_idx_807a486d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_workspace_id_path_idx_807a486d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_snapshots_workspace_id_path_idx_807a486d\"",
+        "sql": "CREATE INDEX \"site_snapshots_workspace_id_path_idx_807a486d\" ON \"public\".\"site_snapshots\" (\"workspace_id\", \"path\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_snapshots_workspace_id_path_idx_807a486d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_snapshots_workspace_id_path_idx_807a486d\""
+        ]
+      }
+    ]
+  }
+]

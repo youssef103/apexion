@@ -1,0 +1,254 @@
+[
+  {
+    "id": "dropCheckConstraint.channel_accounts.channel_accounts_channel_check_0d153f9e",
+    "label": "Drop check constraint \"channel_accounts_channel_check_0d153f9e\" on \"channel_accounts\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "channel_accounts_channel_check_0d153f9e",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_accounts_channel_check_0d153f9e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_channel_check_0d153f9e",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"channel_accounts_channel_check_0d153f9e\"",
+        "sql": "ALTER TABLE \"public\".\"channel_accounts\" DROP CONSTRAINT \"channel_accounts_channel_check_0d153f9e\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"channel_accounts_channel_check_0d153f9e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_channel_check_0d153f9e",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.visitors.visitors_channel_check_0d153f9e",
+    "label": "Drop check constraint \"visitors_channel_check_0d153f9e\" on \"visitors\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "visitors_channel_check_0d153f9e",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"visitors_channel_check_0d153f9e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_channel_check_0d153f9e",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"visitors_channel_check_0d153f9e\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" DROP CONSTRAINT \"visitors_channel_check_0d153f9e\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"visitors_channel_check_0d153f9e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_channel_check_0d153f9e",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.channel_message_id",
+    "label": "Add column \"channel_message_id\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channel_message_id",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channel_message_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "channel_message_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channel_message_id\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"channel_message_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channel_message_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "channel_message_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.channel_subject",
+    "label": "Add column \"channel_subject\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channel_subject",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channel_subject\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "channel_subject"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channel_subject\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"channel_subject\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channel_subject\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "channel_subject"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.channel_accounts.channel_accounts_channel_check_1116003f",
+    "label": "Add check constraint \"channel_accounts_channel_check_1116003f\" on \"channel_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "channel_accounts_channel_check_1116003f",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_accounts_channel_check_1116003f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_channel_check_1116003f",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"channel_accounts_channel_check_1116003f\"",
+        "sql": "ALTER TABLE \"public\".\"channel_accounts\" ADD CONSTRAINT \"channel_accounts_channel_check_1116003f\" CHECK (\"channel\" IN ('widget', 'telegram', 'whatsapp', 'messenger', 'sms', 'email'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"channel_accounts_channel_check_1116003f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_accounts_channel_check_1116003f",
+          "public",
+          "\"public\".\"channel_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.visitors.visitors_channel_check_1116003f",
+    "label": "Add check constraint \"visitors_channel_check_1116003f\" on \"visitors\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "visitors_channel_check_1116003f",
+        "table": "visitors"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"visitors_channel_check_1116003f\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_channel_check_1116003f",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"visitors_channel_check_1116003f\"",
+        "sql": "ALTER TABLE \"public\".\"visitors\" ADD CONSTRAINT \"visitors_channel_check_1116003f\" CHECK (\"channel\" IN ('widget', 'telegram', 'whatsapp', 'messenger', 'sms', 'email'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"visitors_channel_check_1116003f\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "visitors_channel_check_1116003f",
+          "public",
+          "\"public\".\"visitors\""
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,125 @@
+[
+  {
+    "id": "table.media_drive_connections",
+    "label": "Create table \"media_drive_connections\"",
+    "summary": "Creates table \"media_drive_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "media_drive_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"media_drive_connections\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_drive_connections\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"media_drive_connections\"",
+        "sql": "CREATE TABLE \"public\".\"media_drive_connections\" (\n  \"account_email\" text,\n  \"connected_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"encrypted_tokens\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"needs_reconsent\" bool DEFAULT false NOT NULL,\n  \"scopes\" text[] NOT NULL,\n  \"token_expires_at\" timestamptz,\n  \"token_iv\" text NOT NULL,\n  \"token_tag\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"media_drive_connections_scopes_elem_not_null_de6fcc8e\" CHECK (array_position(\"scopes\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"media_drive_connections\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"media_drive_connections\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.media_drive_connections.media_drive_connections_workspace_id_key",
+    "label": "Add unique constraint on \"media_drive_connections\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "media_drive_connections_workspace_id_key",
+        "table": "media_drive_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"media_drive_connections_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_drive_connections_workspace_id_key",
+          "public",
+          "\"public\".\"media_drive_connections\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"media_drive_connections_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"media_drive_connections\" ADD CONSTRAINT \"media_drive_connections_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"media_drive_connections_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_drive_connections_workspace_id_key",
+          "public",
+          "\"public\".\"media_drive_connections\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.media_drive_connections.media_drive_connections_workspace_id_fkey",
+    "label": "Add foreign key \"media_drive_connections_workspace_id_fkey\" on \"media_drive_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "media_drive_connections_workspace_id_fkey",
+        "table": "media_drive_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"media_drive_connections_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_drive_connections_workspace_id_fkey",
+          "public",
+          "\"public\".\"media_drive_connections\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"media_drive_connections_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"media_drive_connections\"\nADD CONSTRAINT \"media_drive_connections_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"media_drive_connections_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "media_drive_connections_workspace_id_fkey",
+          "public",
+          "\"public\".\"media_drive_connections\""
+        ]
+      }
+    ]
+  }
+]

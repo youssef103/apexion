@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dropColumn.workspaces.owner_active_at",
+    "label": "Drop column \"owner_active_at\" from \"workspaces\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "owner_active_at",
+        "table": "workspaces"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"owner_active_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "owner_active_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"owner_active_at\"",
+        "sql": "ALTER TABLE \"public\".\"workspaces\" DROP COLUMN \"owner_active_at\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"owner_active_at\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspaces",
+          "owner_active_at"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.public.widgets.knowledge_source_ids",
+    "label": "Add column \"knowledge_source_ids\" to \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "knowledge_source_ids",
+        "table": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"knowledge_source_ids\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "widgets",
+          "knowledge_source_ids"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"knowledge_source_ids\"",
+        "sql": "ALTER TABLE \"public\".\"widgets\" ADD COLUMN \"knowledge_source_ids\" uuid[] DEFAULT '{}' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"knowledge_source_ids\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "widgets",
+          "knowledge_source_ids"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.widgets.widgets_knowledge_source_ids_elem_not_null_3a1bc054",
+    "label": "Add check constraint \"widgets_knowledge_source_ids_elem_not_null_3a1bc054\" on \"widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "widgets_knowledge_source_ids_elem_not_null_3a1bc054",
+        "table": "widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"widgets_knowledge_source_ids_elem_not_null_3a1bc054\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "widgets_knowledge_source_ids_elem_not_null_3a1bc054",
+          "public",
+          "\"public\".\"widgets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"widgets_knowledge_source_ids_elem_not_null_3a1bc054\"",
+        "sql": "ALTER TABLE \"public\".\"widgets\" ADD CONSTRAINT \"widgets_knowledge_source_ids_elem_not_null_3a1bc054\" CHECK (array_position(\"knowledge_source_ids\", NULL) IS NULL)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"widgets_knowledge_source_ids_elem_not_null_3a1bc054\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "widgets_knowledge_source_ids_elem_not_null_3a1bc054",
+          "public",
+          "\"public\".\"widgets\""
+        ]
+      }
+    ]
+  }
+]

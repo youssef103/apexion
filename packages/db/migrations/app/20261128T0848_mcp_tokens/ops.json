@@ -1,0 +1,203 @@
+[
+  {
+    "id": "table.mcp_tokens",
+    "label": "Create table \"mcp_tokens\"",
+    "summary": "Creates table \"mcp_tokens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "mcp_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"mcp_tokens\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mcp_tokens\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"mcp_tokens\"",
+        "sql": "CREATE TABLE \"public\".\"mcp_tokens\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_used_at\" timestamptz,\n  \"name\" character varying(120) NOT NULL,\n  \"revoked_at\" timestamptz,\n  \"scopes\" text[] DEFAULT '{}' NOT NULL,\n  \"token_hash\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"mcp_tokens_scopes_elem_not_null_de6fcc8e\" CHECK (array_position(\"scopes\", NULL) IS NULL)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"mcp_tokens\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mcp_tokens\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.mcp_tokens.mcp_tokens_token_hash_key",
+    "label": "Add unique constraint on \"mcp_tokens\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mcp_tokens_token_hash_key",
+        "table": "mcp_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mcp_tokens_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mcp_tokens_token_hash_key",
+          "public",
+          "\"public\".\"mcp_tokens\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mcp_tokens_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"mcp_tokens\" ADD CONSTRAINT \"mcp_tokens_token_hash_key\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mcp_tokens_token_hash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mcp_tokens_token_hash_key",
+          "public",
+          "\"public\".\"mcp_tokens\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mcp_tokens.mcp_tokens_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"mcp_tokens_workspace_id_created_at_idx_3f0db799\" on \"mcp_tokens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mcp_tokens_workspace_id_created_at_idx_3f0db799",
+        "table": "mcp_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mcp_tokens_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mcp_tokens_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mcp_tokens_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"mcp_tokens_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"mcp_tokens\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mcp_tokens_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mcp_tokens_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mcp_tokens.mcp_tokens_workspace_id_idx_90a9f461",
+    "label": "Create index \"mcp_tokens_workspace_id_idx_90a9f461\" on \"mcp_tokens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mcp_tokens_workspace_id_idx_90a9f461",
+        "table": "mcp_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mcp_tokens_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mcp_tokens_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mcp_tokens_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"mcp_tokens_workspace_id_idx_90a9f461\" ON \"public\".\"mcp_tokens\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mcp_tokens_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mcp_tokens_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.mcp_tokens.mcp_tokens_workspace_id_fkey",
+    "label": "Add foreign key \"mcp_tokens_workspace_id_fkey\" on \"mcp_tokens\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "mcp_tokens_workspace_id_fkey",
+        "table": "mcp_tokens"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"mcp_tokens_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mcp_tokens_workspace_id_fkey",
+          "public",
+          "\"public\".\"mcp_tokens\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"mcp_tokens_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"mcp_tokens\"\nADD CONSTRAINT \"mcp_tokens_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"mcp_tokens_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mcp_tokens_workspace_id_fkey",
+          "public",
+          "\"public\".\"mcp_tokens\""
+        ]
+      }
+    ]
+  }
+]

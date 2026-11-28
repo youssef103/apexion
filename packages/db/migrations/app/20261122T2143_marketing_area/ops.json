@@ -1,0 +1,2777 @@
+[
+  {
+    "id": "table.marketing_ad_accounts",
+    "label": "Create table \"marketing_ad_accounts\"",
+    "summary": "Creates table \"marketing_ad_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_ad_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_ad_accounts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_ad_accounts\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_ad_accounts\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"external_id\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(160) NOT NULL,\n  \"platform\" character varying(40) NOT NULL,\n  \"status\" text DEFAULT 'connected' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_ad_accounts_status_check_f57d64b3\" CHECK (\"status\" IN ('connected', 'disconnected', 'error'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_ad_accounts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_ad_campaigns",
+    "label": "Create table \"marketing_ad_campaigns\"",
+    "summary": "Creates table \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_ad_campaigns\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_campaigns\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_ad_campaigns\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_ad_campaigns\" (\n  \"account_id\" uuid NOT NULL,\n  \"budget\" float8,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currency\" character varying(8) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_error\" text,\n  \"name\" character varying(160) NOT NULL,\n  \"objective\" character varying(60) NOT NULL,\n  \"provider_campaign_id\" text,\n  \"stats\" jsonb,\n  \"status\" text DEFAULT 'draft' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_ad_campaigns_status_check_17af2f7b\" CHECK (\"status\" IN ('draft', 'active', 'paused', 'removed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_ad_campaigns\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_campaigns\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_brand_boards",
+    "label": "Create table \"marketing_brand_boards\"",
+    "summary": "Creates table \"marketing_brand_boards\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_brand_boards\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_brand_boards\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_brand_boards\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_brand_boards\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"source_url\" text,\n  \"tokens\" jsonb NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_brand_boards\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_brand_boards\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_connector_credentials",
+    "label": "Create table \"marketing_connector_credentials\"",
+    "summary": "Creates table \"marketing_connector_credentials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_connector_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_connector_credentials\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_connector_credentials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_connector_credentials\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_connector_credentials\" (\n  \"account_label\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"encrypted_tokens\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" character varying(20) NOT NULL,\n  \"provider\" character varying(40) NOT NULL,\n  \"token_iv\" text NOT NULL,\n  \"token_tag\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_connector_credentials\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_connector_credentials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_countdown_timers",
+    "label": "Create table \"marketing_countdown_timers\"",
+    "summary": "Creates table \"marketing_countdown_timers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_countdown_timers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_countdown_timers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_countdown_timers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_countdown_timers\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_countdown_timers\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"ends_at\" timestamptz NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"settings\" jsonb NOT NULL,\n  \"template\" character varying(60) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_countdown_timers\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_countdown_timers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_email_campaigns",
+    "label": "Create table \"marketing_email_campaigns\"",
+    "summary": "Creates table \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_email_campaigns\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_campaigns\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_email_campaigns\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_email_campaigns\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"html\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" text DEFAULT 'campaign' NOT NULL,\n  \"last_error\" text,\n  \"name\" character varying(160) NOT NULL,\n  \"preview_text\" text,\n  \"provider\" character varying(40),\n  \"provider_campaign_id\" text,\n  \"scheduled_at\" timestamptz,\n  \"sender_email\" text,\n  \"sender_name\" text,\n  \"sent_at\" timestamptz,\n  \"stats\" jsonb,\n  \"status\" text DEFAULT 'draft' NOT NULL,\n  \"subject\" text NOT NULL,\n  \"text\" text,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_email_campaigns_kind_check_48709130\" CHECK (\"kind\" IN ('campaign', 'sequence')),\n  CONSTRAINT \"marketing_email_campaigns_status_check_91d43a3d\" CHECK (\"status\" IN ('draft', 'scheduled', 'sending', 'sent', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_email_campaigns\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_campaigns\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_email_templates",
+    "label": "Create table \"marketing_email_templates\"",
+    "summary": "Creates table \"marketing_email_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_email_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_email_templates\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_templates\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_email_templates\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_email_templates\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"html\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"subject\" text NOT NULL,\n  \"text\" text,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_email_templates\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_templates\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_settings",
+    "label": "Create table \"marketing_settings\"",
+    "summary": "Creates table \"marketing_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_settings\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_settings\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_settings\" (\n  \"ads_activated\" bool DEFAULT false NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_settings\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_snippet_folders",
+    "label": "Create table \"marketing_snippet_folders\"",
+    "summary": "Creates table \"marketing_snippet_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_snippet_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_snippet_folders\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippet_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_snippet_folders\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_snippet_folders\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_snippet_folders\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippet_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_snippets",
+    "label": "Create table \"marketing_snippets\"",
+    "summary": "Creates table \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_snippets\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_snippets\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_snippets\" (\n  \"body\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"folder_id\" uuid,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"type\" text DEFAULT 'text' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_snippets_type_check_50680266\" CHECK (\"type\" IN ('text', 'html'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_snippets\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_accounts",
+    "label": "Create table \"marketing_social_accounts\"",
+    "summary": "Creates table \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_accounts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_accounts\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_accounts\" (\n  \"capabilities\" jsonb NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"external_id\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(160) NOT NULL,\n  \"platform\" character varying(40) NOT NULL,\n  \"status\" text DEFAULT 'connected' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_social_accounts_status_check_f57d64b3\" CHECK (\"status\" IN ('connected', 'disconnected', 'error'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_accounts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_posts",
+    "label": "Create table \"marketing_social_posts\"",
+    "summary": "Creates table \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_posts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_posts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_posts\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_posts\" (\n  \"account_id\" uuid NOT NULL,\n  \"content\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_error\" text,\n  \"media_urls\" jsonb NOT NULL,\n  \"provider_post_id\" text,\n  \"published_at\" timestamptz,\n  \"scheduled_at\" timestamptz,\n  \"status\" text DEFAULT 'draft' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_social_posts_status_check_78abcead\" CHECK (\"status\" IN ('draft', 'scheduled', 'published', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_posts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_posts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_trigger_links",
+    "label": "Create table \"marketing_trigger_links\"",
+    "summary": "Creates table \"marketing_trigger_links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_trigger_links\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_trigger_links\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_trigger_links\" (\n  \"clicks\" int4 DEFAULT 0 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"url\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_trigger_links\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_links\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.ad_manager",
+    "label": "Add column \"ad_manager\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "ad_manager",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"ad_manager\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "ad_manager"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"ad_manager\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"ad_manager\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"ad_manager\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "ad_manager"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.brand_boards",
+    "label": "Add column \"brand_boards\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "brand_boards",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"brand_boards\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "brand_boards"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"brand_boards\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"brand_boards\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"brand_boards\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "brand_boards"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.countdown_timers",
+    "label": "Add column \"countdown_timers\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "countdown_timers",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"countdown_timers\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "countdown_timers"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"countdown_timers\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"countdown_timers\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"countdown_timers\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "countdown_timers"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.marketing_emails",
+    "label": "Add column \"marketing_emails\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "marketing_emails",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"marketing_emails\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "marketing_emails"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"marketing_emails\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"marketing_emails\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"marketing_emails\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "marketing_emails"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.snippets",
+    "label": "Add column \"snippets\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "snippets",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"snippets\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "snippets"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"snippets\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"snippets\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"snippets\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "snippets"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.social_planner",
+    "label": "Add column \"social_planner\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "social_planner",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"social_planner\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "social_planner"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"social_planner\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"social_planner\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"social_planner\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "social_planner"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.trigger_links",
+    "label": "Add column \"trigger_links\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "trigger_links",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"trigger_links\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "trigger_links"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"trigger_links\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"trigger_links\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"trigger_links\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "trigger_links"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_ad_accounts.mkt_u_14",
+    "label": "Add unique constraint on \"marketing_ad_accounts\" (workspace_id, platform, external_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_14",
+        "table": "marketing_ad_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_14\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_14",
+          "public",
+          "\"public\".\"marketing_ad_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_14\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_accounts\" ADD CONSTRAINT \"mkt_u_14\" UNIQUE (\"workspace_id\", \"platform\", \"external_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mkt_u_14\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_14",
+          "public",
+          "\"public\".\"marketing_ad_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_connector_credentials.mkt_u_18",
+    "label": "Add unique constraint on \"marketing_connector_credentials\" (workspace_id, provider, kind)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_18",
+        "table": "marketing_connector_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_18\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_18",
+          "public",
+          "\"public\".\"marketing_connector_credentials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_18\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_connector_credentials\" ADD CONSTRAINT \"mkt_u_18\" UNIQUE (\"workspace_id\", \"provider\", \"kind\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mkt_u_18\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_18",
+          "public",
+          "\"public\".\"marketing_connector_credentials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_settings.marketing_settings_workspace_id_key",
+    "label": "Add unique constraint on \"marketing_settings\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "marketing_settings_workspace_id_key",
+        "table": "marketing_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketing_settings_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_settings_workspace_id_key",
+          "public",
+          "\"public\".\"marketing_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"marketing_settings_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_settings\" ADD CONSTRAINT \"marketing_settings_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"marketing_settings_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_settings_workspace_id_key",
+          "public",
+          "\"public\".\"marketing_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_snippet_folders.mkt_u_01",
+    "label": "Add unique constraint on \"marketing_snippet_folders\" (workspace_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_01",
+        "table": "marketing_snippet_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_01\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_01",
+          "public",
+          "\"public\".\"marketing_snippet_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_01\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippet_folders\" ADD CONSTRAINT \"mkt_u_01\" UNIQUE (\"workspace_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mkt_u_01\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_01",
+          "public",
+          "\"public\".\"marketing_snippet_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_social_accounts.mkt_u_10",
+    "label": "Add unique constraint on \"marketing_social_accounts\" (workspace_id, platform, external_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_10",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_10\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_10",
+          "public",
+          "\"public\".\"marketing_social_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_10\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\" ADD CONSTRAINT \"mkt_u_10\" UNIQUE (\"workspace_id\", \"platform\", \"external_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mkt_u_10\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_10",
+          "public",
+          "\"public\".\"marketing_social_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_accounts.marketing_ad_accounts_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_ad_accounts_workspace_id_idx_90a9f461\" on \"marketing_ad_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_ad_accounts_workspace_id_idx_90a9f461",
+        "table": "marketing_ad_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_ad_accounts_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_accounts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_ad_accounts_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_ad_accounts_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_ad_accounts\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_ad_accounts_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_accounts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_accounts.mkt_i_15",
+    "label": "Create index \"mkt_i_15\" on \"marketing_ad_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_15",
+        "table": "marketing_ad_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_15\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_15\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_15\"",
+        "sql": "CREATE INDEX \"mkt_i_15\" ON \"public\".\"marketing_ad_accounts\" (\"workspace_id\", \"platform\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_15\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_15\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_campaigns.marketing_ad_campaigns_account_id_idx_3b48271c",
+    "label": "Create index \"marketing_ad_campaigns_account_id_idx_3b48271c\" on \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_ad_campaigns_account_id_idx_3b48271c",
+        "table": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_ad_campaigns_account_id_idx_3b48271c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_campaigns_account_id_idx_3b48271c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_ad_campaigns_account_id_idx_3b48271c\"",
+        "sql": "CREATE INDEX \"marketing_ad_campaigns_account_id_idx_3b48271c\" ON \"public\".\"marketing_ad_campaigns\" (\"account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_ad_campaigns_account_id_idx_3b48271c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_campaigns_account_id_idx_3b48271c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_campaigns.marketing_ad_campaigns_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_ad_campaigns_workspace_id_idx_90a9f461\" on \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_ad_campaigns_workspace_id_idx_90a9f461",
+        "table": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_ad_campaigns_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_campaigns_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_ad_campaigns_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_ad_campaigns_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_ad_campaigns\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_ad_campaigns_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_campaigns_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_campaigns.mkt_i_16",
+    "label": "Create index \"mkt_i_16\" on \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_16",
+        "table": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_16\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_16\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_16\"",
+        "sql": "CREATE INDEX \"mkt_i_16\" ON \"public\".\"marketing_ad_campaigns\" (\"workspace_id\", \"status\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_16\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_16\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_campaigns.mkt_i_17",
+    "label": "Create index \"mkt_i_17\" on \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_17",
+        "table": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_17\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_17\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_17\"",
+        "sql": "CREATE INDEX \"mkt_i_17\" ON \"public\".\"marketing_ad_campaigns\" (\"workspace_id\", \"account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_17\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_17\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_brand_boards.marketing_brand_boards_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_brand_boards_workspace_id_idx_90a9f461\" on \"marketing_brand_boards\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_brand_boards_workspace_id_idx_90a9f461",
+        "table": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_brand_boards_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_brand_boards_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_brand_boards_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_brand_boards_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_brand_boards\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_brand_boards_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_brand_boards_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_brand_boards.mkt_i_07",
+    "label": "Create index \"mkt_i_07\" on \"marketing_brand_boards\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_07",
+        "table": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_07\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_07\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_07\"",
+        "sql": "CREATE INDEX \"mkt_i_07\" ON \"public\".\"marketing_brand_boards\" (\"workspace_id\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_07\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_07\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_connector_credentials.mkt_i_19",
+    "label": "Create index \"mkt_i_19\" on \"marketing_connector_credentials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_19",
+        "table": "marketing_connector_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_19\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_19\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_19\"",
+        "sql": "CREATE INDEX \"mkt_i_19\" ON \"public\".\"marketing_connector_credentials\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_19\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_19\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_countdown_timers.marketing_countdown_timers_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_countdown_timers_workspace_id_idx_90a9f461\" on \"marketing_countdown_timers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_countdown_timers_workspace_id_idx_90a9f461",
+        "table": "marketing_countdown_timers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_countdown_timers_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_countdown_timers_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_countdown_timers_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_countdown_timers_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_countdown_timers\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_countdown_timers_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_countdown_timers_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_countdown_timers.mkt_i_06",
+    "label": "Create index \"mkt_i_06\" on \"marketing_countdown_timers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_06",
+        "table": "marketing_countdown_timers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_06\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_06\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_06\"",
+        "sql": "CREATE INDEX \"mkt_i_06\" ON \"public\".\"marketing_countdown_timers\" (\"workspace_id\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_06\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_06\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_campaigns.marketing_email_campaigns_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_email_campaigns_workspace_id_idx_90a9f461\" on \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_email_campaigns_workspace_id_idx_90a9f461",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_email_campaigns_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_campaigns_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_email_campaigns_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_email_campaigns_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_email_campaigns\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_email_campaigns_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_campaigns_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_campaigns.mkt_i_09",
+    "label": "Create index \"mkt_i_09\" on \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_09",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_09\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_09\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_09\"",
+        "sql": "CREATE INDEX \"mkt_i_09\" ON \"public\".\"marketing_email_campaigns\" (\"workspace_id\", \"status\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_09\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_09\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_templates.marketing_email_templates_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_email_templates_workspace_id_idx_90a9f461\" on \"marketing_email_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_email_templates_workspace_id_idx_90a9f461",
+        "table": "marketing_email_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_email_templates_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_templates_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_email_templates_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_email_templates_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_email_templates\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_email_templates_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_templates_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_templates.mkt_i_08",
+    "label": "Create index \"mkt_i_08\" on \"marketing_email_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_08",
+        "table": "marketing_email_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_08\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_08\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_08\"",
+        "sql": "CREATE INDEX \"mkt_i_08\" ON \"public\".\"marketing_email_templates\" (\"workspace_id\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_08\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_08\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_snippet_folders.mkt_i_02",
+    "label": "Create index \"mkt_i_02\" on \"marketing_snippet_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_02",
+        "table": "marketing_snippet_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_02\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_02\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_02\"",
+        "sql": "CREATE INDEX \"mkt_i_02\" ON \"public\".\"marketing_snippet_folders\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_02\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_02\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_snippets.marketing_snippets_folder_id_idx_61252c35",
+    "label": "Create index \"marketing_snippets_folder_id_idx_61252c35\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_snippets_folder_id_idx_61252c35",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_snippets_folder_id_idx_61252c35\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippets_folder_id_idx_61252c35\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_snippets_folder_id_idx_61252c35\"",
+        "sql": "CREATE INDEX \"marketing_snippets_folder_id_idx_61252c35\" ON \"public\".\"marketing_snippets\" (\"folder_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_snippets_folder_id_idx_61252c35\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippets_folder_id_idx_61252c35\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_snippets.marketing_snippets_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_snippets_workspace_id_idx_90a9f461\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_snippets_workspace_id_idx_90a9f461",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_snippets_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippets_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_snippets_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_snippets_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_snippets\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_snippets_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_snippets_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_snippets.mkt_i_03",
+    "label": "Create index \"mkt_i_03\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_03",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_03\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_03\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_03\"",
+        "sql": "CREATE INDEX \"mkt_i_03\" ON \"public\".\"marketing_snippets\" (\"workspace_id\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_03\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_03\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_snippets.mkt_i_04",
+    "label": "Create index \"mkt_i_04\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_04",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_04\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_04\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_04\"",
+        "sql": "CREATE INDEX \"mkt_i_04\" ON \"public\".\"marketing_snippets\" (\"workspace_id\", \"folder_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_04\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_04\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_accounts.marketing_social_accounts_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_accounts_workspace_id_idx_90a9f461\" on \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_accounts_workspace_id_idx_90a9f461",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_accounts_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_accounts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_accounts_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_accounts_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_accounts\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_accounts_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_accounts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_accounts.mkt_i_11",
+    "label": "Create index \"mkt_i_11\" on \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_11",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_11\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_11\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_11\"",
+        "sql": "CREATE INDEX \"mkt_i_11\" ON \"public\".\"marketing_social_accounts\" (\"workspace_id\", \"platform\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_11\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_11\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_posts.marketing_social_posts_account_id_idx_3b48271c",
+    "label": "Create index \"marketing_social_posts_account_id_idx_3b48271c\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_posts_account_id_idx_3b48271c",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_posts_account_id_idx_3b48271c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_posts_account_id_idx_3b48271c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_posts_account_id_idx_3b48271c\"",
+        "sql": "CREATE INDEX \"marketing_social_posts_account_id_idx_3b48271c\" ON \"public\".\"marketing_social_posts\" (\"account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_posts_account_id_idx_3b48271c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_posts_account_id_idx_3b48271c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_posts.marketing_social_posts_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_posts_workspace_id_idx_90a9f461\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_posts_workspace_id_idx_90a9f461",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_posts_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_posts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_posts_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_posts_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_posts\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_posts_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_posts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_posts.mkt_i_12",
+    "label": "Create index \"mkt_i_12\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_12",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_12\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_12\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_12\"",
+        "sql": "CREATE INDEX \"mkt_i_12\" ON \"public\".\"marketing_social_posts\" (\"workspace_id\", \"status\", \"scheduled_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_12\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_12\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_posts.mkt_i_13",
+    "label": "Create index \"mkt_i_13\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_13",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_13\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_13\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_13\"",
+        "sql": "CREATE INDEX \"mkt_i_13\" ON \"public\".\"marketing_social_posts\" (\"workspace_id\", \"account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_13\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_13\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_trigger_links.marketing_trigger_links_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_trigger_links_workspace_id_idx_90a9f461\" on \"marketing_trigger_links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_trigger_links_workspace_id_idx_90a9f461",
+        "table": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_trigger_links_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_links_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_trigger_links_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_trigger_links_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_trigger_links\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_trigger_links_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_links_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_trigger_links.mkt_i_05",
+    "label": "Create index \"mkt_i_05\" on \"marketing_trigger_links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_05",
+        "table": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_05\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_05\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_05\"",
+        "sql": "CREATE INDEX \"mkt_i_05\" ON \"public\".\"marketing_trigger_links\" (\"workspace_id\", \"updated_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_05\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_05\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_ad_accounts.marketing_ad_accounts_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_ad_accounts_workspace_id_fkey\" on \"marketing_ad_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_ad_accounts_workspace_id_fkey",
+        "table": "marketing_ad_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_ad_accounts_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_accounts_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_ad_accounts_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_accounts\"\nADD CONSTRAINT \"marketing_ad_accounts_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_ad_accounts_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_accounts_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_ad_campaigns.marketing_ad_campaigns_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_ad_campaigns_workspace_id_fkey\" on \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_ad_campaigns_workspace_id_fkey",
+        "table": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_ad_campaigns_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_campaigns_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_campaigns\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_ad_campaigns_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_campaigns\"\nADD CONSTRAINT \"marketing_ad_campaigns_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_ad_campaigns_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_campaigns_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_campaigns\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_ad_campaigns.marketing_ad_campaigns_account_id_fkey",
+    "label": "Add foreign key \"marketing_ad_campaigns_account_id_fkey\" on \"marketing_ad_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_ad_campaigns_account_id_fkey",
+        "table": "marketing_ad_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_ad_campaigns_account_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_campaigns_account_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_campaigns\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_ad_campaigns_account_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_campaigns\"\nADD CONSTRAINT \"marketing_ad_campaigns_account_id_fkey\"\nFOREIGN KEY (\"account_id\")\nREFERENCES \"public\".\"marketing_ad_accounts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_ad_campaigns_account_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_campaigns_account_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_campaigns\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_brand_boards.marketing_brand_boards_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_brand_boards_workspace_id_fkey\" on \"marketing_brand_boards\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_brand_boards_workspace_id_fkey",
+        "table": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_brand_boards_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_brand_boards_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_brand_boards\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_brand_boards_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_brand_boards\"\nADD CONSTRAINT \"marketing_brand_boards_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_brand_boards_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_brand_boards_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_brand_boards\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_connector_credentials.marketing_connector_credentials_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_connector_credentials_workspace_id_fkey\" on \"marketing_connector_credentials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_connector_credentials_workspace_id_fkey",
+        "table": "marketing_connector_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_connector_credentials_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_connector_credentials_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_connector_credentials\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_connector_credentials_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_connector_credentials\"\nADD CONSTRAINT \"marketing_connector_credentials_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_connector_credentials_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_connector_credentials_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_connector_credentials\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_countdown_timers.marketing_countdown_timers_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_countdown_timers_workspace_id_fkey\" on \"marketing_countdown_timers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_countdown_timers_workspace_id_fkey",
+        "table": "marketing_countdown_timers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_countdown_timers_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_countdown_timers_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_countdown_timers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_countdown_timers_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_countdown_timers\"\nADD CONSTRAINT \"marketing_countdown_timers_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_countdown_timers_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_countdown_timers_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_countdown_timers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_campaigns.marketing_email_campaigns_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_email_campaigns_workspace_id_fkey\" on \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_campaigns_workspace_id_fkey",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_campaigns_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_campaigns_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_campaigns\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_campaigns_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaigns\"\nADD CONSTRAINT \"marketing_email_campaigns_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_campaigns_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_campaigns_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_campaigns\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_templates.marketing_email_templates_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_email_templates_workspace_id_fkey\" on \"marketing_email_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_templates_workspace_id_fkey",
+        "table": "marketing_email_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_templates_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_templates_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_templates\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_templates_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_templates\"\nADD CONSTRAINT \"marketing_email_templates_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_templates_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_templates_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_templates\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_settings.marketing_settings_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_settings_workspace_id_fkey\" on \"marketing_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_settings_workspace_id_fkey",
+        "table": "marketing_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_settings_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_settings_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_settings\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_settings_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_settings\"\nADD CONSTRAINT \"marketing_settings_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_settings_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_settings_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_settings\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_snippet_folders.marketing_snippet_folders_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_snippet_folders_workspace_id_fkey\" on \"marketing_snippet_folders\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_snippet_folders_workspace_id_fkey",
+        "table": "marketing_snippet_folders"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_snippet_folders_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippet_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_snippet_folders\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_snippet_folders_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippet_folders\"\nADD CONSTRAINT \"marketing_snippet_folders_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_snippet_folders_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippet_folders_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_snippet_folders\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_snippets.marketing_snippets_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_snippets_workspace_id_fkey\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_snippets_workspace_id_fkey",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_snippets_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_snippets_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippets\"\nADD CONSTRAINT \"marketing_snippets_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_snippets_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_snippets.marketing_snippets_folder_id_fkey",
+    "label": "Add foreign key \"marketing_snippets_folder_id_fkey\" on \"marketing_snippets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_snippets_folder_id_fkey",
+        "table": "marketing_snippets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_snippets_folder_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_folder_id_fkey",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_snippets_folder_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_snippets\"\nADD CONSTRAINT \"marketing_snippets_folder_id_fkey\"\nFOREIGN KEY (\"folder_id\")\nREFERENCES \"public\".\"marketing_snippet_folders\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_snippets_folder_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_snippets_folder_id_fkey",
+          "public",
+          "\"public\".\"marketing_snippets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_accounts.marketing_social_accounts_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_accounts_workspace_id_fkey\" on \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_accounts_workspace_id_fkey",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_accounts_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_accounts_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_accounts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_accounts_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\"\nADD CONSTRAINT \"marketing_social_accounts_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_accounts_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_accounts_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_accounts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_posts.marketing_social_posts_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_posts_workspace_id_fkey\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_posts_workspace_id_fkey",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_posts_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_posts_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\"\nADD CONSTRAINT \"marketing_social_posts_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_posts_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_posts.marketing_social_posts_account_id_fkey",
+    "label": "Add foreign key \"marketing_social_posts_account_id_fkey\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_posts_account_id_fkey",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_posts_account_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_account_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_posts_account_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\"\nADD CONSTRAINT \"marketing_social_posts_account_id_fkey\"\nFOREIGN KEY (\"account_id\")\nREFERENCES \"public\".\"marketing_social_accounts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_posts_account_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_account_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_trigger_links.marketing_trigger_links_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_trigger_links_workspace_id_fkey\" on \"marketing_trigger_links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_trigger_links_workspace_id_fkey",
+        "table": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_trigger_links_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_trigger_links_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_trigger_links\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_trigger_links_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_trigger_links\"\nADD CONSTRAINT \"marketing_trigger_links_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_trigger_links_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_trigger_links_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_trigger_links\""
+        ]
+      }
+    ]
+  }
+]

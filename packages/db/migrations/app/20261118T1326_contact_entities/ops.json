@@ -1,0 +1,2672 @@
+[
+  {
+    "id": "table.crm_audit_events",
+    "label": "Create table \"crm_audit_events\"",
+    "summary": "Creates table \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_audit_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_audit_events\"",
+        "sql": "CREATE TABLE \"public\".\"crm_audit_events\" (\n  \"action\" text NOT NULL,\n  \"actor_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"entity_id\" uuid NOT NULL,\n  \"entity_label\" character varying(200) NOT NULL,\n  \"entity_type\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"summary\" character varying(500),\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"crm_audit_events_action_check_fe4e7e7c\" CHECK (\"action\" IN ('created', 'edited', 'deleted', 'merged')),\n  CONSTRAINT \"crm_audit_events_entity_type_check_a8cc3616\" CHECK (\"entity_type\" IN ('contact', 'company', 'opportunity', 'task', 'note'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_audit_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_contact_tags",
+    "label": "Create table \"crm_contact_tags\"",
+    "summary": "Creates table \"crm_contact_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_contact_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_contact_tags\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_contact_tags\"",
+        "sql": "CREATE TABLE \"public\".\"crm_contact_tags\" (\n  \"contact_id\" uuid NOT NULL,\n  \"tag_id\" uuid NOT NULL,\n  PRIMARY KEY (\"contact_id\", \"tag_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_contact_tags\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_custom_fields",
+    "label": "Create table \"crm_custom_fields\"",
+    "summary": "Creates table \"crm_custom_fields\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_custom_fields"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_custom_fields\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_fields\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_custom_fields\"",
+        "sql": "CREATE TABLE \"public\".\"crm_custom_fields\" (\n  \"archived_at\" timestamptz,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"options\" jsonb,\n  \"slug\" character varying(120) NOT NULL,\n  \"type\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"crm_custom_fields_type_check_808cde99\" CHECK (\"type\" IN ('text', 'number', 'date', 'select'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_custom_fields\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_fields\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_custom_values",
+    "label": "Create table \"crm_custom_values\"",
+    "summary": "Creates table \"crm_custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_custom_values\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_custom_values\"",
+        "sql": "CREATE TABLE \"public\".\"crm_custom_values\" (\n  \"contact_id\" uuid NOT NULL,\n  \"field_id\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"value\" character varying(1000),\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_custom_values\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_import_runs",
+    "label": "Create table \"crm_import_runs\"",
+    "summary": "Creates table \"crm_import_runs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_import_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_import_runs\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_import_runs\"",
+        "sql": "CREATE TABLE \"public\".\"crm_import_runs\" (\n  \"completed_at\" timestamptz,\n  \"created_by\" uuid,\n  \"created_count\" int4 DEFAULT 0 NOT NULL,\n  \"errors\" jsonb,\n  \"failed_count\" int4 DEFAULT 0 NOT NULL,\n  \"file_name\" character varying(255) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"mode\" text NOT NULL,\n  \"object\" text NOT NULL,\n  \"skipped_count\" int4 DEFAULT 0 NOT NULL,\n  \"started_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"status\" text DEFAULT 'running' NOT NULL,\n  \"total_rows\" int4 DEFAULT 0 NOT NULL,\n  \"updated_count\" int4 DEFAULT 0 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"crm_import_runs_mode_check_4214467c\" CHECK (\"mode\" IN ('create', 'create_update', 'update')),\n  CONSTRAINT \"crm_import_runs_object_check_c0f504e9\" CHECK (\"object\" IN ('contact', 'company', 'opportunity')),\n  CONSTRAINT \"crm_import_runs_status_check_d4f74d81\" CHECK (\"status\" IN ('running', 'completed', 'completed_with_errors', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_import_runs\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_note_contacts",
+    "label": "Create table \"crm_note_contacts\"",
+    "summary": "Creates table \"crm_note_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_note_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_note_contacts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_note_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_note_contacts\"",
+        "sql": "CREATE TABLE \"public\".\"crm_note_contacts\" (\n  \"contact_id\" uuid NOT NULL,\n  \"note_id\" uuid NOT NULL,\n  PRIMARY KEY (\"note_id\", \"contact_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_note_contacts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_note_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_notes",
+    "label": "Create table \"crm_notes\"",
+    "summary": "Creates table \"crm_notes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_notes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_notes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_notes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_notes\"",
+        "sql": "CREATE TABLE \"public\".\"crm_notes\" (\n  \"body\" text,\n  \"color\" character varying(20),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"title\" character varying(200),\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_notes\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_notes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_smart_lists",
+    "label": "Create table \"crm_smart_lists\"",
+    "summary": "Creates table \"crm_smart_lists\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_smart_lists"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_smart_lists\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_smart_lists\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_smart_lists\"",
+        "sql": "CREATE TABLE \"public\".\"crm_smart_lists\" (\n  \"columns\" jsonb NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"filters\" jsonb NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(80) NOT NULL,\n  \"position\" int4 NOT NULL,\n  \"sort\" jsonb,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_smart_lists\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_smart_lists\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_tags",
+    "label": "Create table \"crm_tags\"",
+    "summary": "Creates table \"crm_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_tags\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_tags\"",
+        "sql": "CREATE TABLE \"public\".\"crm_tags\" (\n  \"color\" character varying(20),\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(60) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_tags\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_task_contacts",
+    "label": "Create table \"crm_task_contacts\"",
+    "summary": "Creates table \"crm_task_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_task_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_task_contacts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_task_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_task_contacts\"",
+        "sql": "CREATE TABLE \"public\".\"crm_task_contacts\" (\n  \"contact_id\" uuid NOT NULL,\n  \"task_id\" uuid NOT NULL,\n  PRIMARY KEY (\"task_id\", \"contact_id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_task_contacts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_task_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.crm_tasks",
+    "label": "Create table \"crm_tasks\"",
+    "summary": "Creates table \"crm_tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "crm_tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"crm_tasks\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"crm_tasks\"",
+        "sql": "CREATE TABLE \"public\".\"crm_tasks\" (\n  \"assignee_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"description\" text,\n  \"done_at\" timestamptz,\n  \"due_at\" timestamptz,\n  \"id\" uuid NOT NULL,\n  \"title\" character varying(200) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"crm_tasks\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.city",
+    "label": "Add column \"city\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "city",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"city\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "city"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"city\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"city\" character varying(100)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"city\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "city"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.country",
+    "label": "Add column \"country\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "country",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"country\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "country"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"country\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"country\" character varying(100)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"country\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "country"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.domain",
+    "label": "Add column \"domain\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "domain",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"domain\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "domain"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"domain\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"domain\" character varying(255)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"domain\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "domain"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.email",
+    "label": "Add column \"email\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "email"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"email\" character varying(320)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "email"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.phone",
+    "label": "Add column \"phone\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "phone",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"phone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "phone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"phone\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"phone\" character varying(40)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "phone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.postal_code",
+    "label": "Add column \"postal_code\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "postal_code",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"postal_code\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "postal_code"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"postal_code\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"postal_code\" character varying(20)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"postal_code\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "postal_code"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.state",
+    "label": "Add column \"state\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "state",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"state\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "state"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"state\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"state\" character varying(100)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"state\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "state"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_companies.street",
+    "label": "Add column \"street\" to \"crm_companies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "street",
+        "table": "crm_companies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"street\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "street"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"street\"",
+        "sql": "ALTER TABLE \"public\".\"crm_companies\" ADD COLUMN \"street\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"street\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_companies",
+          "street"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.date_of_birth",
+    "label": "Add column \"date_of_birth\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "date_of_birth",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"date_of_birth\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "date_of_birth"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"date_of_birth\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"date_of_birth\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"date_of_birth\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "date_of_birth"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.source",
+    "label": "Add column \"source\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "source",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"source\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "source"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"source\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"source\" character varying(60)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"source\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "source"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.crm_custom_fields.crm_custom_fields_workspace_id_slug_key",
+    "label": "Add unique constraint on \"crm_custom_fields\" (workspace_id, slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_custom_fields_workspace_id_slug_key",
+        "table": "crm_custom_fields"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_custom_fields_workspace_id_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_fields_workspace_id_slug_key",
+          "public",
+          "\"public\".\"crm_custom_fields\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_custom_fields_workspace_id_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_custom_fields\" ADD CONSTRAINT \"crm_custom_fields_workspace_id_slug_key\" UNIQUE (\"workspace_id\", \"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_custom_fields_workspace_id_slug_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_fields_workspace_id_slug_key",
+          "public",
+          "\"public\".\"crm_custom_fields\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.crm_custom_values.crm_custom_values_field_id_contact_id_key",
+    "label": "Add unique constraint on \"crm_custom_values\" (field_id, contact_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_custom_values_field_id_contact_id_key",
+        "table": "crm_custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_custom_values_field_id_contact_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_values_field_id_contact_id_key",
+          "public",
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_custom_values_field_id_contact_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_custom_values\" ADD CONSTRAINT \"crm_custom_values_field_id_contact_id_key\" UNIQUE (\"field_id\", \"contact_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_custom_values_field_id_contact_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_values_field_id_contact_id_key",
+          "public",
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.crm_smart_lists.crm_smart_lists_workspace_id_position_key",
+    "label": "Add unique constraint on \"crm_smart_lists\" (workspace_id, position)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_smart_lists_workspace_id_position_key",
+        "table": "crm_smart_lists"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_smart_lists_workspace_id_position_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_smart_lists_workspace_id_position_key",
+          "public",
+          "\"public\".\"crm_smart_lists\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_smart_lists_workspace_id_position_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_smart_lists\" ADD CONSTRAINT \"crm_smart_lists_workspace_id_position_key\" UNIQUE (\"workspace_id\", \"position\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_smart_lists_workspace_id_position_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_smart_lists_workspace_id_position_key",
+          "public",
+          "\"public\".\"crm_smart_lists\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.crm_tags.crm_tags_workspace_id_name_key",
+    "label": "Add unique constraint on \"crm_tags\" (workspace_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "crm_tags_workspace_id_name_key",
+        "table": "crm_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_tags_workspace_id_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tags_workspace_id_name_key",
+          "public",
+          "\"public\".\"crm_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"crm_tags_workspace_id_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"crm_tags\" ADD CONSTRAINT \"crm_tags_workspace_id_name_key\" UNIQUE (\"workspace_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_tags_workspace_id_name_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tags_workspace_id_name_key",
+          "public",
+          "\"public\".\"crm_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_audit_events.crm_audit_events_actor_id_idx_69a2164d",
+    "label": "Create index \"crm_audit_events_actor_id_idx_69a2164d\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_audit_events_actor_id_idx_69a2164d",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_audit_events_actor_id_idx_69a2164d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_actor_id_idx_69a2164d\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_audit_events_actor_id_idx_69a2164d\"",
+        "sql": "CREATE INDEX \"crm_audit_events_actor_id_idx_69a2164d\" ON \"public\".\"crm_audit_events\" (\"actor_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_audit_events_actor_id_idx_69a2164d\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_actor_id_idx_69a2164d\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_audit_events.crm_audit_events_entity_idx_4b5108b7",
+    "label": "Create index \"crm_audit_events_entity_idx_4b5108b7\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_audit_events_entity_idx_4b5108b7",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_audit_events_entity_idx_4b5108b7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_entity_idx_4b5108b7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_audit_events_entity_idx_4b5108b7\"",
+        "sql": "CREATE INDEX \"crm_audit_events_entity_idx_4b5108b7\" ON \"public\".\"crm_audit_events\" (\"workspace_id\", \"entity_type\", \"entity_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_audit_events_entity_idx_4b5108b7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_entity_idx_4b5108b7\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_audit_events.crm_audit_events_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"crm_audit_events_workspace_id_created_at_idx_3f0db799\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_audit_events_workspace_id_created_at_idx_3f0db799",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_audit_events_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_audit_events_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"crm_audit_events_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"crm_audit_events\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_audit_events_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_audit_events.crm_audit_events_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_audit_events_workspace_id_idx_90a9f461\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_audit_events_workspace_id_idx_90a9f461",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_audit_events_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_audit_events_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_audit_events_workspace_id_idx_90a9f461\" ON \"public\".\"crm_audit_events\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_audit_events_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_audit_events_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_contact_tags.crm_contact_tags_contact_id_idx_f6f6ad79",
+    "label": "Create index \"crm_contact_tags_contact_id_idx_f6f6ad79\" on \"crm_contact_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_contact_tags_contact_id_idx_f6f6ad79",
+        "table": "crm_contact_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_contact_tags_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_tags_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_contact_tags_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"crm_contact_tags_contact_id_idx_f6f6ad79\" ON \"public\".\"crm_contact_tags\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_contact_tags_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_tags_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_contact_tags.crm_contact_tags_tag_id_idx_94b47830",
+    "label": "Create index \"crm_contact_tags_tag_id_idx_94b47830\" on \"crm_contact_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_contact_tags_tag_id_idx_94b47830",
+        "table": "crm_contact_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_contact_tags_tag_id_idx_94b47830\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_tags_tag_id_idx_94b47830\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_contact_tags_tag_id_idx_94b47830\"",
+        "sql": "CREATE INDEX \"crm_contact_tags_tag_id_idx_94b47830\" ON \"public\".\"crm_contact_tags\" (\"tag_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_contact_tags_tag_id_idx_94b47830\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_contact_tags_tag_id_idx_94b47830\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_custom_fields.crm_custom_fields_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_custom_fields_workspace_id_idx_90a9f461\" on \"crm_custom_fields\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_custom_fields_workspace_id_idx_90a9f461",
+        "table": "crm_custom_fields"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_custom_fields_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_fields_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_custom_fields_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_custom_fields_workspace_id_idx_90a9f461\" ON \"public\".\"crm_custom_fields\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_custom_fields_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_fields_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_custom_values.crm_custom_values_contact_id_idx_f6f6ad79",
+    "label": "Create index \"crm_custom_values_contact_id_idx_f6f6ad79\" on \"crm_custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_custom_values_contact_id_idx_f6f6ad79",
+        "table": "crm_custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_custom_values_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_values_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_custom_values_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"crm_custom_values_contact_id_idx_f6f6ad79\" ON \"public\".\"crm_custom_values\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_custom_values_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_values_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_custom_values.crm_custom_values_field_id_idx_a58bbd5b",
+    "label": "Create index \"crm_custom_values_field_id_idx_a58bbd5b\" on \"crm_custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_custom_values_field_id_idx_a58bbd5b",
+        "table": "crm_custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_custom_values_field_id_idx_a58bbd5b\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_values_field_id_idx_a58bbd5b\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_custom_values_field_id_idx_a58bbd5b\"",
+        "sql": "CREATE INDEX \"crm_custom_values_field_id_idx_a58bbd5b\" ON \"public\".\"crm_custom_values\" (\"field_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_custom_values_field_id_idx_a58bbd5b\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_custom_values_field_id_idx_a58bbd5b\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_import_runs.crm_import_runs_created_by_idx_e13bb8bf",
+    "label": "Create index \"crm_import_runs_created_by_idx_e13bb8bf\" on \"crm_import_runs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_import_runs_created_by_idx_e13bb8bf",
+        "table": "crm_import_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_import_runs_created_by_idx_e13bb8bf\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs_created_by_idx_e13bb8bf\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_import_runs_created_by_idx_e13bb8bf\"",
+        "sql": "CREATE INDEX \"crm_import_runs_created_by_idx_e13bb8bf\" ON \"public\".\"crm_import_runs\" (\"created_by\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_import_runs_created_by_idx_e13bb8bf\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs_created_by_idx_e13bb8bf\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_import_runs.crm_import_runs_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_import_runs_workspace_id_idx_90a9f461\" on \"crm_import_runs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_import_runs_workspace_id_idx_90a9f461",
+        "table": "crm_import_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_import_runs_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_import_runs_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_import_runs_workspace_id_idx_90a9f461\" ON \"public\".\"crm_import_runs\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_import_runs_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_import_runs.crm_import_runs_workspace_id_started_at_idx_89bb2f73",
+    "label": "Create index \"crm_import_runs_workspace_id_started_at_idx_89bb2f73\" on \"crm_import_runs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_import_runs_workspace_id_started_at_idx_89bb2f73",
+        "table": "crm_import_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_import_runs_workspace_id_started_at_idx_89bb2f73\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs_workspace_id_started_at_idx_89bb2f73\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_import_runs_workspace_id_started_at_idx_89bb2f73\"",
+        "sql": "CREATE INDEX \"crm_import_runs_workspace_id_started_at_idx_89bb2f73\" ON \"public\".\"crm_import_runs\" (\"workspace_id\", \"started_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_import_runs_workspace_id_started_at_idx_89bb2f73\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_import_runs_workspace_id_started_at_idx_89bb2f73\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_note_contacts.crm_note_contacts_contact_id_idx_f6f6ad79",
+    "label": "Create index \"crm_note_contacts_contact_id_idx_f6f6ad79\" on \"crm_note_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_note_contacts_contact_id_idx_f6f6ad79",
+        "table": "crm_note_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_note_contacts_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_note_contacts_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_note_contacts_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"crm_note_contacts_contact_id_idx_f6f6ad79\" ON \"public\".\"crm_note_contacts\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_note_contacts_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_note_contacts_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_note_contacts.crm_note_contacts_note_id_idx_5bf540c5",
+    "label": "Create index \"crm_note_contacts_note_id_idx_5bf540c5\" on \"crm_note_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_note_contacts_note_id_idx_5bf540c5",
+        "table": "crm_note_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_note_contacts_note_id_idx_5bf540c5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_note_contacts_note_id_idx_5bf540c5\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_note_contacts_note_id_idx_5bf540c5\"",
+        "sql": "CREATE INDEX \"crm_note_contacts_note_id_idx_5bf540c5\" ON \"public\".\"crm_note_contacts\" (\"note_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_note_contacts_note_id_idx_5bf540c5\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_note_contacts_note_id_idx_5bf540c5\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_notes.crm_notes_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"crm_notes_workspace_id_created_at_idx_3f0db799\" on \"crm_notes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_notes_workspace_id_created_at_idx_3f0db799",
+        "table": "crm_notes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_notes_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_notes_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_notes_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"crm_notes_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"crm_notes\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_notes_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_notes_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_notes.crm_notes_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_notes_workspace_id_idx_90a9f461\" on \"crm_notes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_notes_workspace_id_idx_90a9f461",
+        "table": "crm_notes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_notes_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_notes_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_notes_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_notes_workspace_id_idx_90a9f461\" ON \"public\".\"crm_notes\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_notes_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_notes_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_smart_lists.crm_smart_lists_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_smart_lists_workspace_id_idx_90a9f461\" on \"crm_smart_lists\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_smart_lists_workspace_id_idx_90a9f461",
+        "table": "crm_smart_lists"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_smart_lists_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_smart_lists_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_smart_lists_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_smart_lists_workspace_id_idx_90a9f461\" ON \"public\".\"crm_smart_lists\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_smart_lists_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_smart_lists_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_tags.crm_tags_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_tags_workspace_id_idx_90a9f461\" on \"crm_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_tags_workspace_id_idx_90a9f461",
+        "table": "crm_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_tags_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tags_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_tags_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_tags_workspace_id_idx_90a9f461\" ON \"public\".\"crm_tags\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_tags_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tags_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_task_contacts.crm_task_contacts_contact_id_idx_f6f6ad79",
+    "label": "Create index \"crm_task_contacts_contact_id_idx_f6f6ad79\" on \"crm_task_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_task_contacts_contact_id_idx_f6f6ad79",
+        "table": "crm_task_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_task_contacts_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_task_contacts_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_task_contacts_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"crm_task_contacts_contact_id_idx_f6f6ad79\" ON \"public\".\"crm_task_contacts\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_task_contacts_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_task_contacts_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_task_contacts.crm_task_contacts_task_id_idx_5d5ac774",
+    "label": "Create index \"crm_task_contacts_task_id_idx_5d5ac774\" on \"crm_task_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_task_contacts_task_id_idx_5d5ac774",
+        "table": "crm_task_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_task_contacts_task_id_idx_5d5ac774\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_task_contacts_task_id_idx_5d5ac774\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_task_contacts_task_id_idx_5d5ac774\"",
+        "sql": "CREATE INDEX \"crm_task_contacts_task_id_idx_5d5ac774\" ON \"public\".\"crm_task_contacts\" (\"task_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_task_contacts_task_id_idx_5d5ac774\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_task_contacts_task_id_idx_5d5ac774\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_tasks.crm_tasks_assignee_id_idx_d45afe9c",
+    "label": "Create index \"crm_tasks_assignee_id_idx_d45afe9c\" on \"crm_tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_tasks_assignee_id_idx_d45afe9c",
+        "table": "crm_tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_tasks_assignee_id_idx_d45afe9c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks_assignee_id_idx_d45afe9c\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_tasks_assignee_id_idx_d45afe9c\"",
+        "sql": "CREATE INDEX \"crm_tasks_assignee_id_idx_d45afe9c\" ON \"public\".\"crm_tasks\" (\"assignee_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_tasks_assignee_id_idx_d45afe9c\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks_assignee_id_idx_d45afe9c\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_tasks.crm_tasks_workspace_id_due_at_idx_00695056",
+    "label": "Create index \"crm_tasks_workspace_id_due_at_idx_00695056\" on \"crm_tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_tasks_workspace_id_due_at_idx_00695056",
+        "table": "crm_tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_tasks_workspace_id_due_at_idx_00695056\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks_workspace_id_due_at_idx_00695056\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_tasks_workspace_id_due_at_idx_00695056\"",
+        "sql": "CREATE INDEX \"crm_tasks_workspace_id_due_at_idx_00695056\" ON \"public\".\"crm_tasks\" (\"workspace_id\", \"due_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_tasks_workspace_id_due_at_idx_00695056\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks_workspace_id_due_at_idx_00695056\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.crm_tasks.crm_tasks_workspace_id_idx_90a9f461",
+    "label": "Create index \"crm_tasks_workspace_id_idx_90a9f461\" on \"crm_tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "crm_tasks_workspace_id_idx_90a9f461",
+        "table": "crm_tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"crm_tasks_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"crm_tasks_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"crm_tasks_workspace_id_idx_90a9f461\" ON \"public\".\"crm_tasks\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"crm_tasks_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"crm_tasks_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_audit_events.crm_audit_events_workspace_id_fkey",
+    "label": "Add foreign key \"crm_audit_events_workspace_id_fkey\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_audit_events_workspace_id_fkey",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_audit_events_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_audit_events_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_audit_events\"\nADD CONSTRAINT \"crm_audit_events_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_audit_events_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_audit_events.crm_audit_events_actor_id_fkey",
+    "label": "Add foreign key \"crm_audit_events_actor_id_fkey\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_audit_events_actor_id_fkey",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_audit_events_actor_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_actor_id_fkey",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_audit_events_actor_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_audit_events\"\nADD CONSTRAINT \"crm_audit_events_actor_id_fkey\"\nFOREIGN KEY (\"actor_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_audit_events_actor_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_actor_id_fkey",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_contact_tags.crm_contact_tags_contact_id_fkey",
+    "label": "Add foreign key \"crm_contact_tags_contact_id_fkey\" on \"crm_contact_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_contact_tags_contact_id_fkey",
+        "table": "crm_contact_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_contact_tags_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_tags_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_contact_tags_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contact_tags\"\nADD CONSTRAINT \"crm_contact_tags_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_contact_tags_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_tags_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_contact_tags.crm_contact_tags_tag_id_fkey",
+    "label": "Add foreign key \"crm_contact_tags_tag_id_fkey\" on \"crm_contact_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_contact_tags_tag_id_fkey",
+        "table": "crm_contact_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_contact_tags_tag_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_tags_tag_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_contact_tags_tag_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contact_tags\"\nADD CONSTRAINT \"crm_contact_tags_tag_id_fkey\"\nFOREIGN KEY (\"tag_id\")\nREFERENCES \"public\".\"crm_tags\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_contact_tags_tag_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_contact_tags_tag_id_fkey",
+          "public",
+          "\"public\".\"crm_contact_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_custom_fields.crm_custom_fields_workspace_id_fkey",
+    "label": "Add foreign key \"crm_custom_fields_workspace_id_fkey\" on \"crm_custom_fields\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_custom_fields_workspace_id_fkey",
+        "table": "crm_custom_fields"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_custom_fields_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_fields_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_custom_fields\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_custom_fields_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_custom_fields\"\nADD CONSTRAINT \"crm_custom_fields_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_custom_fields_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_fields_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_custom_fields\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_custom_values.crm_custom_values_field_id_fkey",
+    "label": "Add foreign key \"crm_custom_values_field_id_fkey\" on \"crm_custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_custom_values_field_id_fkey",
+        "table": "crm_custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_custom_values_field_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_values_field_id_fkey",
+          "public",
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_custom_values_field_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_custom_values\"\nADD CONSTRAINT \"crm_custom_values_field_id_fkey\"\nFOREIGN KEY (\"field_id\")\nREFERENCES \"public\".\"crm_custom_fields\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_custom_values_field_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_values_field_id_fkey",
+          "public",
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_custom_values.crm_custom_values_contact_id_fkey",
+    "label": "Add foreign key \"crm_custom_values_contact_id_fkey\" on \"crm_custom_values\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_custom_values_contact_id_fkey",
+        "table": "crm_custom_values"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_custom_values_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_values_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_custom_values_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_custom_values\"\nADD CONSTRAINT \"crm_custom_values_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_custom_values_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_custom_values_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_custom_values\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_import_runs.crm_import_runs_workspace_id_fkey",
+    "label": "Add foreign key \"crm_import_runs_workspace_id_fkey\" on \"crm_import_runs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_import_runs_workspace_id_fkey",
+        "table": "crm_import_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_import_runs_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_import_runs_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_import_runs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_import_runs_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_import_runs\"\nADD CONSTRAINT \"crm_import_runs_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_import_runs_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_import_runs_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_import_runs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_import_runs.crm_import_runs_created_by_fkey",
+    "label": "Add foreign key \"crm_import_runs_created_by_fkey\" on \"crm_import_runs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_import_runs_created_by_fkey",
+        "table": "crm_import_runs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_import_runs_created_by_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_import_runs_created_by_fkey",
+          "public",
+          "\"public\".\"crm_import_runs\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_import_runs_created_by_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_import_runs\"\nADD CONSTRAINT \"crm_import_runs_created_by_fkey\"\nFOREIGN KEY (\"created_by\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_import_runs_created_by_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_import_runs_created_by_fkey",
+          "public",
+          "\"public\".\"crm_import_runs\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_note_contacts.crm_note_contacts_note_id_fkey",
+    "label": "Add foreign key \"crm_note_contacts_note_id_fkey\" on \"crm_note_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_note_contacts_note_id_fkey",
+        "table": "crm_note_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_note_contacts_note_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_note_contacts_note_id_fkey",
+          "public",
+          "\"public\".\"crm_note_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_note_contacts_note_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_note_contacts\"\nADD CONSTRAINT \"crm_note_contacts_note_id_fkey\"\nFOREIGN KEY (\"note_id\")\nREFERENCES \"public\".\"crm_notes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_note_contacts_note_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_note_contacts_note_id_fkey",
+          "public",
+          "\"public\".\"crm_note_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_note_contacts.crm_note_contacts_contact_id_fkey",
+    "label": "Add foreign key \"crm_note_contacts_contact_id_fkey\" on \"crm_note_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_note_contacts_contact_id_fkey",
+        "table": "crm_note_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_note_contacts_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_note_contacts_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_note_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_note_contacts_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_note_contacts\"\nADD CONSTRAINT \"crm_note_contacts_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_note_contacts_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_note_contacts_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_note_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_notes.crm_notes_workspace_id_fkey",
+    "label": "Add foreign key \"crm_notes_workspace_id_fkey\" on \"crm_notes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_notes_workspace_id_fkey",
+        "table": "crm_notes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_notes_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_notes_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_notes\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_notes_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_notes\"\nADD CONSTRAINT \"crm_notes_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_notes_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_notes_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_notes\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_smart_lists.crm_smart_lists_workspace_id_fkey",
+    "label": "Add foreign key \"crm_smart_lists_workspace_id_fkey\" on \"crm_smart_lists\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_smart_lists_workspace_id_fkey",
+        "table": "crm_smart_lists"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_smart_lists_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_smart_lists_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_smart_lists\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_smart_lists_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_smart_lists\"\nADD CONSTRAINT \"crm_smart_lists_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_smart_lists_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_smart_lists_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_smart_lists\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_tags.crm_tags_workspace_id_fkey",
+    "label": "Add foreign key \"crm_tags_workspace_id_fkey\" on \"crm_tags\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_tags_workspace_id_fkey",
+        "table": "crm_tags"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_tags_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tags_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_tags\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_tags_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_tags\"\nADD CONSTRAINT \"crm_tags_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_tags_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tags_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_tags\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_task_contacts.crm_task_contacts_task_id_fkey",
+    "label": "Add foreign key \"crm_task_contacts_task_id_fkey\" on \"crm_task_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_task_contacts_task_id_fkey",
+        "table": "crm_task_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_task_contacts_task_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_task_contacts_task_id_fkey",
+          "public",
+          "\"public\".\"crm_task_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_task_contacts_task_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_task_contacts\"\nADD CONSTRAINT \"crm_task_contacts_task_id_fkey\"\nFOREIGN KEY (\"task_id\")\nREFERENCES \"public\".\"crm_tasks\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_task_contacts_task_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_task_contacts_task_id_fkey",
+          "public",
+          "\"public\".\"crm_task_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_task_contacts.crm_task_contacts_contact_id_fkey",
+    "label": "Add foreign key \"crm_task_contacts_contact_id_fkey\" on \"crm_task_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_task_contacts_contact_id_fkey",
+        "table": "crm_task_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_task_contacts_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_task_contacts_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_task_contacts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_task_contacts_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_task_contacts\"\nADD CONSTRAINT \"crm_task_contacts_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_task_contacts_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_task_contacts_contact_id_fkey",
+          "public",
+          "\"public\".\"crm_task_contacts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_tasks.crm_tasks_workspace_id_fkey",
+    "label": "Add foreign key \"crm_tasks_workspace_id_fkey\" on \"crm_tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_tasks_workspace_id_fkey",
+        "table": "crm_tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_tasks_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tasks_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_tasks_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_tasks\"\nADD CONSTRAINT \"crm_tasks_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_tasks_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tasks_workspace_id_fkey",
+          "public",
+          "\"public\".\"crm_tasks\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_tasks.crm_tasks_assignee_id_fkey",
+    "label": "Add foreign key \"crm_tasks_assignee_id_fkey\" on \"crm_tasks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_tasks_assignee_id_fkey",
+        "table": "crm_tasks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_tasks_assignee_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tasks_assignee_id_fkey",
+          "public",
+          "\"public\".\"crm_tasks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_tasks_assignee_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_tasks\"\nADD CONSTRAINT \"crm_tasks_assignee_id_fkey\"\nFOREIGN KEY (\"assignee_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_tasks_assignee_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_tasks_assignee_id_fkey",
+          "public",
+          "\"public\".\"crm_tasks\""
+        ]
+      }
+    ]
+  }
+]

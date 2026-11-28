@@ -1,0 +1,406 @@
+[
+  {
+    "id": "dropConstraint.billing_subscriptions.billing_subscriptions_workspace_id_key",
+    "label": "Drop constraint \"billing_subscriptions_workspace_id_key\" on \"billing_subscriptions\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "billing_subscriptions_workspace_id_key",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"billing_subscriptions_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_workspace_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"billing_subscriptions_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" DROP CONSTRAINT \"billing_subscriptions_workspace_id_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"billing_subscriptions_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_workspace_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.billing_subscriptions.agency_id",
+    "label": "Add column \"agency_id\" to \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "agency_id",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"agency_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "billing_subscriptions",
+          "agency_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"agency_id\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD COLUMN \"agency_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"agency_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "billing_subscriptions",
+          "agency_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.billing_subscriptions.owner_type",
+    "label": "Add column \"owner_type\" to \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "owner_type",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"owner_type\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "billing_subscriptions",
+          "owner_type"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"owner_type\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD COLUMN \"owner_type\" text DEFAULT 'workspace' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"owner_type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "billing_subscriptions",
+          "owner_type"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.billing_owner_type_backfill",
+    "label": "Mark existing subscriptions as workspace-owned",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "backfill can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "mark existing subscriptions as workspace-owned",
+        "sql": "UPDATE \"public\".\"billing_subscriptions\" SET \"owner_type\" = 'workspace' WHERE \"owner_type\" IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "every existing subscription has an owner type",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"billing_subscriptions\" WHERE \"owner_type\" IS NULL OR \"owner_type\" NOT IN ('agency', 'workspace')) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.billing_subscriptions.workspace_id",
+    "label": "Drop NOT NULL on \"billing_subscriptions\".\"workspace_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "workspace_id",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"workspace_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "billing_subscriptions",
+          "workspace_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"workspace_id\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ALTER COLUMN \"workspace_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"workspace_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "billing_subscriptions",
+          "workspace_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.billing_subscriptions.billing_subscriptions_owner_type_agency_id_key",
+    "label": "Add unique constraint on \"billing_subscriptions\" (owner_type, agency_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "billing_subscriptions_owner_type_agency_id_key",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"billing_subscriptions_owner_type_agency_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_owner_type_agency_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"billing_subscriptions_owner_type_agency_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD CONSTRAINT \"billing_subscriptions_owner_type_agency_id_key\" UNIQUE (\"owner_type\", \"agency_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"billing_subscriptions_owner_type_agency_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_owner_type_agency_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.billing_subscriptions.billing_subscriptions_owner_type_workspace_id_key",
+    "label": "Add unique constraint on \"billing_subscriptions\" (owner_type, workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "billing_subscriptions_owner_type_workspace_id_key",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"billing_subscriptions_owner_type_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_owner_type_workspace_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"billing_subscriptions_owner_type_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD CONSTRAINT \"billing_subscriptions_owner_type_workspace_id_key\" UNIQUE (\"owner_type\", \"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"billing_subscriptions_owner_type_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_owner_type_workspace_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.billing_subscriptions.billing_subscriptions_agency_id_idx_2d866cfd",
+    "label": "Create index \"billing_subscriptions_agency_id_idx_2d866cfd\" on \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "billing_subscriptions_agency_id_idx_2d866cfd",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"billing_subscriptions_agency_id_idx_2d866cfd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"billing_subscriptions_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"billing_subscriptions_agency_id_idx_2d866cfd\"",
+        "sql": "CREATE INDEX \"billing_subscriptions_agency_id_idx_2d866cfd\" ON \"public\".\"billing_subscriptions\" (\"agency_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"billing_subscriptions_agency_id_idx_2d866cfd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"billing_subscriptions_agency_id_idx_2d866cfd\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.billing_subscriptions.billing_subscriptions_workspace_id_idx_90a9f461",
+    "label": "Create index \"billing_subscriptions_workspace_id_idx_90a9f461\" on \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "billing_subscriptions_workspace_id_idx_90a9f461",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"billing_subscriptions_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"billing_subscriptions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"billing_subscriptions_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"billing_subscriptions_workspace_id_idx_90a9f461\" ON \"public\".\"billing_subscriptions\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"billing_subscriptions_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"billing_subscriptions_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.billing_subscriptions.billing_subscriptions_agency_id_fkey",
+    "label": "Add foreign key \"billing_subscriptions_agency_id_fkey\" on \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "billing_subscriptions_agency_id_fkey",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"billing_subscriptions_agency_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_agency_id_fkey",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"billing_subscriptions_agency_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\"\nADD CONSTRAINT \"billing_subscriptions_agency_id_fkey\"\nFOREIGN KEY (\"agency_id\")\nREFERENCES \"public\".\"agencies\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"billing_subscriptions_agency_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_agency_id_fkey",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  }
+]

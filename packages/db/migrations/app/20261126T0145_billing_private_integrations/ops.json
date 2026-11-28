@@ -1,0 +1,488 @@
+[
+  {
+    "id": "table.billing_subscriptions",
+    "label": "Create table \"billing_subscriptions\"",
+    "summary": "Creates table \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"billing_subscriptions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"billing_subscriptions\"",
+        "sql": "CREATE TABLE \"public\".\"billing_subscriptions\" (\n  \"cancel_at_period_end\" bool DEFAULT false NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"current_period_end\" timestamptz,\n  \"id\" uuid NOT NULL,\n  \"price_id\" text,\n  \"status\" text DEFAULT 'inactive' NOT NULL,\n  \"stripe_customer_id\" text,\n  \"stripe_subscription_id\" text,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"billing_subscriptions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.private_integrations",
+    "label": "Create table \"private_integrations\"",
+    "summary": "Creates table \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"private_integrations\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"private_integrations\"",
+        "sql": "CREATE TABLE \"public\".\"private_integrations\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"created_by_name\" character varying(200) NOT NULL,\n  \"description\" character varying(500),\n  \"id\" uuid NOT NULL,\n  \"last_used_at\" timestamptz,\n  \"name\" character varying(120) NOT NULL,\n  \"token_hash\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"private_integrations\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.stripe_webhook_events",
+    "label": "Create table \"stripe_webhook_events\"",
+    "summary": "Creates table \"stripe_webhook_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "stripe_webhook_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"stripe_webhook_events\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stripe_webhook_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"stripe_webhook_events\"",
+        "sql": "CREATE TABLE \"public\".\"stripe_webhook_events\" (\n  \"id\" text NOT NULL,\n  \"processed_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"type\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"stripe_webhook_events\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stripe_webhook_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.billing_subscriptions.billing_subscriptions_workspace_id_key",
+    "label": "Add unique constraint on \"billing_subscriptions\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "billing_subscriptions_workspace_id_key",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"billing_subscriptions_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_workspace_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"billing_subscriptions_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD CONSTRAINT \"billing_subscriptions_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"billing_subscriptions_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_workspace_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.billing_subscriptions.billing_subscriptions_stripe_customer_id_key",
+    "label": "Add unique constraint on \"billing_subscriptions\" (stripe_customer_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "billing_subscriptions_stripe_customer_id_key",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"billing_subscriptions_stripe_customer_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_stripe_customer_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"billing_subscriptions_stripe_customer_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD CONSTRAINT \"billing_subscriptions_stripe_customer_id_key\" UNIQUE (\"stripe_customer_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"billing_subscriptions_stripe_customer_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_stripe_customer_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.billing_subscriptions.billing_subscriptions_stripe_subscription_id_key",
+    "label": "Add unique constraint on \"billing_subscriptions\" (stripe_subscription_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "billing_subscriptions_stripe_subscription_id_key",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"billing_subscriptions_stripe_subscription_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_stripe_subscription_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"billing_subscriptions_stripe_subscription_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\" ADD CONSTRAINT \"billing_subscriptions_stripe_subscription_id_key\" UNIQUE (\"stripe_subscription_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"billing_subscriptions_stripe_subscription_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_stripe_subscription_id_key",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.private_integrations.private_integrations_token_hash_key",
+    "label": "Add unique constraint on \"private_integrations\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "private_integrations_token_hash_key",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"private_integrations_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "private_integrations_token_hash_key",
+          "public",
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"private_integrations_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"private_integrations\" ADD CONSTRAINT \"private_integrations_token_hash_key\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"private_integrations_token_hash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "private_integrations_token_hash_key",
+          "public",
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.private_integrations.private_integrations_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"private_integrations_workspace_id_created_at_idx_3f0db799\" on \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "private_integrations_workspace_id_created_at_idx_3f0db799",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"private_integrations_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"private_integrations_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"private_integrations_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"private_integrations_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"private_integrations\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"private_integrations_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"private_integrations_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.private_integrations.private_integrations_workspace_id_idx_90a9f461",
+    "label": "Create index \"private_integrations_workspace_id_idx_90a9f461\" on \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "private_integrations_workspace_id_idx_90a9f461",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"private_integrations_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"private_integrations_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"private_integrations_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"private_integrations_workspace_id_idx_90a9f461\" ON \"public\".\"private_integrations\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"private_integrations_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"private_integrations_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.stripe_webhook_events.stripe_webhook_events_processed_at_idx_34cde4f8",
+    "label": "Create index \"stripe_webhook_events_processed_at_idx_34cde4f8\" on \"stripe_webhook_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "stripe_webhook_events_processed_at_idx_34cde4f8",
+        "table": "stripe_webhook_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"stripe_webhook_events_processed_at_idx_34cde4f8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stripe_webhook_events_processed_at_idx_34cde4f8\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"stripe_webhook_events_processed_at_idx_34cde4f8\"",
+        "sql": "CREATE INDEX \"stripe_webhook_events_processed_at_idx_34cde4f8\" ON \"public\".\"stripe_webhook_events\" (\"processed_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"stripe_webhook_events_processed_at_idx_34cde4f8\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"stripe_webhook_events_processed_at_idx_34cde4f8\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.billing_subscriptions.billing_subscriptions_workspace_id_fkey",
+    "label": "Add foreign key \"billing_subscriptions_workspace_id_fkey\" on \"billing_subscriptions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "billing_subscriptions_workspace_id_fkey",
+        "table": "billing_subscriptions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"billing_subscriptions_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_workspace_id_fkey",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"billing_subscriptions_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"billing_subscriptions\"\nADD CONSTRAINT \"billing_subscriptions_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"billing_subscriptions_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "billing_subscriptions_workspace_id_fkey",
+          "public",
+          "\"public\".\"billing_subscriptions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.private_integrations.private_integrations_workspace_id_fkey",
+    "label": "Add foreign key \"private_integrations_workspace_id_fkey\" on \"private_integrations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "private_integrations_workspace_id_fkey",
+        "table": "private_integrations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"private_integrations_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "private_integrations_workspace_id_fkey",
+          "public",
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"private_integrations_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"private_integrations\"\nADD CONSTRAINT \"private_integrations_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"private_integrations_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "private_integrations_workspace_id_fkey",
+          "public",
+          "\"public\".\"private_integrations\""
+        ]
+      }
+    ]
+  }
+]
