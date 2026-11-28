@@ -1,0 +1,53 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# builds
+.next/
+out/
+build/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# env files
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+
+# platforms
+.vercel
+.wrangler/
+
+# misc
+.DS_Store
+*.pem
+coverage/
+.playwright-mcp/
+npm-debug.log*
+.pnpm-debug.log*
+
+# built embed script
+apps/web/public/embed.js
+.neon
+
+# Neon CLI installed skills (generated, not source)
+.claude/skills/
+skills-lock.json
+.opencode/
+docs/ghl-blueprint
+graphify-out
+.agents
+
+# local tool caches and runtime state (generated, not source)
+.codegraph/
+.gitnexus/
+.fallow/
+.impeccable/
+.superpowers/
+
+# emitted by `prisma contract emit` on install/typecheck (source is contract.prisma)
+packages/db/src/prisma/contract.d.ts
+packages/db/src/prisma/contract.json

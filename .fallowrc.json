@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+  "dynamicallyLoaded": [
+    "neon.ts",
+    "packages/db/migrations/app/**/migration.ts",
+    "packages/db/migrations/snapshots/**/contract.d.ts"
+  ],
+  "entry": ["packages/db/scripts/smoke-crm.ts"],
+  "ignoreBinaries": ["neon"],
+  "ignoreDependencies": ["@neon/config"],
+  "rules": {
+    "duplicate-exports": "off"
+  },
+  "health": {
+    "maxCrap": 0,
+    "ignore": ["packages/db/src/errors.ts"]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "name": "systemcraft",
+  "private": true,
+  "packageManager": "pnpm@10.34.3",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @systemcraft/web dev",
+    "build": "pnpm --filter @systemcraft/web build",
+    "functions:plan:dev": "neon config plan --project-id falling-hat-36908577 --branch br-aged-sun-bgpr4ghd --env apps/web/.env.local",
+    "functions:deploy:dev": "neon deploy --project-id falling-hat-36908577 --branch br-aged-sun-bgpr4ghd --env apps/web/.env.local --no-env-pull",
+    "realtime:deploy:dev": "pnpm --filter @systemcraft/realtime deploy:dev",
+    "widget-test": "pnpm --filter @systemcraft/web widget-test",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "i18n:check": "pnpm --filter @systemcraft/web i18n:check",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:sites": "node --experimental-strip-types --test packages/shared/src/sites.test.ts"
+  },
+  "devDependencies": {
+    "@neon/config": "1.14.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.3.6",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.9.9",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,14 @@
+pnpm-lock.yaml
+node_modules/
+.next/
+dist/
+apps/web/components/ui/
+packages/design-system/src/components/ui/
+packages/db/src/prisma/contract.json
+packages/db/src/prisma/contract.d.ts
+packages/db/migrations/
+.claude/
+.gitnexus/
+.impeccable/questions/
+.wrangler/
+apps/realtime/worker-configuration.d.ts
