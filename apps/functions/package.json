@@ -1,0 +1,31 @@
+{
+  "name": "@systemcraft/functions",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --experimental-test-module-mocks --test src/fetch-url.test.ts src/html-text.test.ts src/parse.test.ts src/docx.test.ts src/storage.test.ts src/workflow-actions.test.ts src/workflows.test.ts src/knowledge-extra.test.ts src/crawl.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "3.0.123",
+    "@aws-sdk/client-s3": "3.1143.0",
+    "@neon/ai-sdk-provider": "0.10.0",
+    "@neon/functions": "0.11.0",
+    "@systemcraft/db": "workspace:*",
+    "@systemcraft/shared": "workspace:*",
+    "ai": "7.0.126",
+    "jose": "6.2.12",
+    "jszip": "3.10.2",
+    "mammoth": "1.13.0",
+    "parse5": "7.3.0",
+    "temporal-polyfill": "1.0.5",
+    "unpdf": "1.8.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.4",
+    "typescript": "^5.9.3"
+  }
+}
