@@ -1,0 +1,27 @@
+{
+  "name": "@systemcraft/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./realtime": "./src/realtime.ts",
+    "./schemas/source": "./src/schemas/source.ts",
+    "./schemas/appointments": "./src/schemas/appointments.ts",
+    "./schemas/crm": "./src/schemas/crm.ts",
+    "./schemas/media": "./src/schemas/media.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "node --test src/schemas/lead-capture.test.ts src/schemas/knowledge-settings.test.ts src/knowledge-conflicts.test.ts src/schemas/source.test.ts src/schemas/appointments.test.ts src/schemas/crm.test.ts src/schemas/crm-entities.test.ts src/schemas/crm-opportunities.test.ts src/schemas/features.test.ts src/schemas/media.test.ts src/schemas/marketing.test.ts src/schemas/capabilities.test.ts src/schemas/notification.test.ts src/schemas/mcp.test.ts src/workflows.test.ts src/workflow-conditions.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@orpc/contract": "2.0.0-beta.40",
+    "@orpc/openapi": "2.0.0-beta.40",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.4"
+  }
+}
