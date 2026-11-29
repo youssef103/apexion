@@ -39,6 +39,7 @@ import {
   MoreHorizontalIcon,
   MousePointer2Icon,
   PlusIcon,
+  RotateCcwIcon,
   TagIcon,
   Trash2Icon,
   WorkflowIcon,
@@ -75,6 +76,10 @@ type CanvasNodeData = {
   runStatus?: StepRunStatus;
   runError?: string;
   isActiveStep?: boolean;
+  isRunning?: boolean;
+  isRetrying?: boolean;
+  isRetryableFailure?: boolean;
+  onRetry?: (id: string) => Promise<void>;
 };
 
 export type StepRunStatus = "ran" | "skipped" | "failed" | "waiting";
@@ -289,6 +294,7 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
   const status = data.runStatus;
   const isActiveStep = Boolean(data.isActiveStep);
   const isFailed = status === "failed";
+  const [retryError, setRetryError] = useState(false);
   const statusLabel = status ? t(`runStatus.${status}`) : null;
   const isDone = status === "ran" || status === "skipped";
   const shape = data.workflowNode.shape ?? "rounded";
@@ -388,24 +394,60 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
         </span>
       ) : null}
       {stepBadge ? (
-        <span
-          role="img"
-          aria-label={t(`stepBadge.${stepBadge}`)}
-          className={cn(
-            "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full border bg-background shadow-sm",
-            stepBadge === "done" && "border-emerald-500 text-emerald-600",
-            stepBadge === "failed" && "border-destructive text-destructive",
-            stepBadge === "running" && "border-primary text-primary",
-          )}
-        >
-          {stepBadge === "done" ? <CheckIcon className="size-3" /> : null}
-          {stepBadge === "failed" ? (
-            <AlertTriangleIcon className="size-3" />
-          ) : null}
-          {stepBadge === "running" ? (
-            <Loader2Icon className="size-3 motion-safe:animate-spin" />
-          ) : null}
-        </span>
+        <>
+          <span className="absolute -top-2 -right-2 flex items-center gap-1">
+            {isFailed && data.isRetryableFailure && data.onRetry ? (
+              <button
+                type="button"
+                aria-label={t("runFailure.retry")}
+                title={t("runFailure.retry")}
+                disabled={data.isRunning || data.isRetrying}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  if (data.isRunning || data.isRetrying) return;
+                  setRetryError(false);
+                  data.onFocus?.(data.workflowNode.id);
+                  void data
+                    .onRetry?.(data.workflowNode.id)
+                    .catch(() => setRetryError(true));
+                }}
+                className="nodrag nopan flex size-5 items-center justify-center rounded-full border border-destructive/50 bg-background text-destructive shadow-sm transition-colors hover:border-destructive disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {data.isRetrying ? (
+                  <Loader2Icon className="size-3 motion-safe:animate-spin" />
+                ) : (
+                  <RotateCcwIcon className="size-3" />
+                )}
+              </button>
+            ) : null}
+            <span
+              role="img"
+              aria-label={t(`stepBadge.${stepBadge}`)}
+              className={cn(
+                "flex size-5 items-center justify-center rounded-full border bg-background shadow-sm",
+                stepBadge === "done" && "border-emerald-500 text-emerald-600",
+                stepBadge === "failed" && "border-destructive text-destructive",
+                stepBadge === "running" && "border-primary text-primary",
+              )}
+            >
+              {stepBadge === "done" ? <CheckIcon className="size-3" /> : null}
+              {stepBadge === "failed" ? (
+                <AlertTriangleIcon className="size-3" />
+              ) : null}
+              {stepBadge === "running" ? (
+                <Loader2Icon className="size-3 motion-safe:animate-spin" />
+              ) : null}
+            </span>
+            {retryError ? (
+              <span
+                role="status"
+                className="absolute top-full right-0 z-10 mt-1 rounded-md border bg-background px-2 py-1 text-[10px] whitespace-nowrap text-destructive shadow-sm"
+              >
+                {t("runFailure.retryFailed")}
+              </span>
+            ) : null}
+          </span>
+        </>
       ) : null}
       {collaborators.length > 0 ? (
         <span className="absolute -top-8 left-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-medium text-white">
@@ -619,7 +661,11 @@ function toFlowNodes(
   runStatusByStep: Record<string, StepRunStatus> = {},
   runErrorByStep: Record<string, string> = {},
   activeStepId: string | null = null,
+  retryableStepId: string | null = null,
   onFocus: (id: string) => void = () => undefined,
+  isRunning = false,
+  isRetrying = false,
+  onRetry?: (id: string) => Promise<void>,
 ): Node<CanvasNodeData, "step">[] {
   return nodes.map((node) => ({
     id: node.id,
@@ -639,6 +685,10 @@ function toFlowNodes(
       runStatus: runStatusByStep[node.id],
       runError: runErrorByStep[node.id],
       isActiveStep: node.id === activeStepId,
+      isRetryableFailure: node.id === retryableStepId,
+      isRunning,
+      isRetrying,
+      onRetry,
     },
   }));
 }
@@ -760,6 +810,10 @@ export type CanvasProps = {
   runStatusByStep?: Record<string, StepRunStatus>;
   runErrorByStep?: Record<string, string>;
   activeStepId?: string | null;
+  retryableStepId?: string | null;
+  isRunRunning?: boolean;
+  isRetrying?: boolean;
+  onRetryStep?: (id: string) => Promise<void>;
   groups?: WorkflowGroup[];
   onAddGroup?: (center: { x: number; y: number }) => void;
   onUpdateGroup?: (id: string, patch: Partial<WorkflowGroup>) => void;
@@ -794,6 +848,10 @@ function CanvasInner({
   runStatusByStep = {},
   runErrorByStep = {},
   activeStepId = null,
+  retryableStepId = null,
+  isRunRunning = false,
+  isRetrying = false,
+  onRetryStep,
   groups = [],
   onAddGroup,
   onUpdateGroup,
@@ -839,7 +897,11 @@ function CanvasInner({
         runStatusByStep,
         runErrorByStep,
         activeStepId,
+        retryableStepId,
         onFocusStep,
+        isRunRunning,
+        isRetrying,
+        onRetryStep,
       ),
     [
       nodes,
@@ -852,7 +914,11 @@ function CanvasInner({
       runStatusByStep,
       runErrorByStep,
       activeStepId,
+      retryableStepId,
       onFocusStep,
+      isRunRunning,
+      isRetrying,
+      onRetryStep,
     ],
   );
   const groupFlowNodes = useMemo(

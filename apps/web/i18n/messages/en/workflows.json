@@ -152,6 +152,29 @@
       "standard": "Standard builder",
       "advanced": "Advanced builder"
     },
+    "builder": {
+      "unsavedNavigation": "You have unsaved workflow changes. Leave this page and discard them?",
+      "saveState": {
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "failed": "Save failed",
+        "unsaved": "Unsaved changes"
+      },
+      "preflight": {
+        "title": "Publish checks",
+        "summary": "{errors, plural, =0 {No publish blockers} one {# publish blocker} other {# publish blockers}} · {warnings, plural, =0 {no warnings} one {# warning} other {# warnings}}",
+        "issue": {
+          "graphInvalid": "Fix this workflow structure before publishing",
+          "missingActionInput": "Required action input is empty; this step may do nothing",
+          "invalidActionInput": "This action input may prevent the step from running",
+          "invalidCondition": "Condition settings need review",
+          "incompleteCondition": "Complete the condition before publishing",
+          "missingBranchPath": "Connect this condition path",
+          "unreachableStep": "This step cannot be reached from a trigger"
+        }
+      }
+    },
     "runStatus": {
       "ran": "Ran",
       "skipped": "Skipped",
@@ -170,6 +193,7 @@
       "retrying": "Retrying…",
       "retried": "The run is queued again from the failed step.",
       "dismiss": "Dismiss",
+      "editStep": "Edit step",
       "retryFailed": "The run could not be retried. It may already be running."
     },
     "canvas": {
@@ -190,7 +214,9 @@
       "groupEditHint": "Double-click to rename",
       "toolsDock": "Canvas tools, drag to move",
       "minimapDock": "Minimap, drag to move",
-      "nodeColor": "Color"
+      "nodeColor": "Color",
+      "executionTimeout": "Execution timeout (seconds)",
+      "executionTimeoutHint": "Leave blank for the {defaultSeconds}-second default. Choose 1–{maximumSeconds} seconds."
     },
     "stepBadge": {
       "done": "Completed",
@@ -213,7 +239,10 @@
       "chatTitle": "Chat",
       "session": "Run",
       "noMessages": "No messages in this run yet.",
-      "chatHint": "This chat is the run's recorded step messages. Use Test workflow to simulate a new run."
+      "chatHint": "This chat is the run's recorded step messages. Use Test workflow to simulate a new run.",
+      "durationMilliseconds": "{value} ms",
+      "durationSeconds": "{value} sec",
+      "attempt": "Attempt {count}"
     },
     "shapes": {
       "rounded": "Rounded",

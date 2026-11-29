@@ -1,0 +1,86 @@
+[
+  {
+    "id": "column.public.workflow_logs.attempt",
+    "label": "Add column \"attempt\" to \"workflow_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attempt",
+        "table": "workflow_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attempt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_logs",
+          "attempt"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attempt\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_logs\" ADD COLUMN \"attempt\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attempt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_logs",
+          "attempt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workflow_logs.duration_ms",
+    "label": "Add column \"duration_ms\" to \"workflow_logs\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "duration_ms",
+        "table": "workflow_logs"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"duration_ms\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_logs",
+          "duration_ms"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"duration_ms\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_logs\" ADD COLUMN \"duration_ms\" int4"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"duration_ms\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_logs",
+          "duration_ms"
+        ]
+      }
+    ]
+  }
+]

@@ -501,6 +501,7 @@ export const router = base.router({
       aiDraft: workflows.aiDraft,
       test: workflows.test,
       enrollments: workflows.enrollments,
+      runStatus: workflows.runStatus,
       logs: workflows.logs,
       runFailure: workflows.runFailure,
       retryRun: workflows.retryRun,

@@ -40,6 +40,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
   WORKFLOW_ACTIONS_CATALOG,
+  WORKFLOW_STEP_TIMEOUT,
   WORKFLOW_APPS,
   WORKFLOW_TRIGGERS,
   fieldSpecsForKind,
@@ -450,6 +451,7 @@ type ConfigPanelProps = {
   onConfigChange: (patch: Record<string, unknown>) => void;
   onNameChange: (name: string) => void;
   onColorChange?: (color?: string) => void;
+  onTimeoutChange: (timeoutMs: number | undefined) => void;
   onSave: () => void;
   onClose: () => void;
 };
@@ -459,6 +461,8 @@ function ConfigShell({
   description,
   color,
   onColorChange,
+  timeoutMs,
+  onTimeoutChange,
   onSave,
   onClose,
   children,
@@ -467,6 +471,8 @@ function ConfigShell({
   description: string;
   color?: string;
   onColorChange?: (color?: string) => void;
+  timeoutMs?: number;
+  onTimeoutChange?: (timeoutMs: number | undefined) => void;
   onSave: () => void;
   onClose: () => void;
   children: React.ReactNode;
@@ -542,6 +548,41 @@ function ConfigShell({
                 className="flex-1 font-mono text-xs"
               />
             </div>
+          </Field>
+        ) : null}
+        {onTimeoutChange ? (
+          <Field>
+            <FieldLabel>{t("executionTimeout")}</FieldLabel>
+            <Input
+              type="number"
+              min={WORKFLOW_STEP_TIMEOUT.minimumMs / 1000}
+              max={WORKFLOW_STEP_TIMEOUT.maximumMs / 1000}
+              step={1}
+              value={timeoutMs === undefined ? "" : String(timeoutMs / 1000)}
+              placeholder={String(WORKFLOW_STEP_TIMEOUT.defaultMs / 1000)}
+              aria-label={t("executionTimeout")}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === "") {
+                  onTimeoutChange(undefined);
+                  return;
+                }
+                const seconds = Number(value);
+                if (
+                  Number.isInteger(seconds) &&
+                  seconds >= WORKFLOW_STEP_TIMEOUT.minimumMs / 1000 &&
+                  seconds <= WORKFLOW_STEP_TIMEOUT.maximumMs / 1000
+                ) {
+                  onTimeoutChange(seconds * 1000);
+                }
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t("executionTimeoutHint", {
+                defaultSeconds: String(WORKFLOW_STEP_TIMEOUT.defaultMs / 1000),
+                maximumSeconds: String(WORKFLOW_STEP_TIMEOUT.maximumMs / 1000),
+              })}
+            </p>
           </Field>
         ) : null}
         {children}
@@ -919,10 +960,15 @@ export function NodeConfigPanel({
   onConfigChange,
   onNameChange,
   onColorChange,
+  onTimeoutChange,
   onSave,
   onClose,
 }: ConfigPanelProps) {
   const colorProps = { color: node.color, onColorChange };
+  const timeoutProps =
+    node.type === "action"
+      ? { timeoutMs: node.timeoutMs, onTimeoutChange }
+      : {};
   const config = node.config;
   const set = (key: string, value: unknown) => onConfigChange({ [key]: value });
 
@@ -930,6 +976,7 @@ export function NodeConfigPanel({
     return (
       <ConfigShell
         {...colorProps}
+        {...timeoutProps}
         title="Contact tag"
         description="Runs when the specified tag is applied or cleared."
         onSave={onSave}
@@ -997,6 +1044,7 @@ export function NodeConfigPanel({
     return (
       <ConfigShell
         {...colorProps}
+        {...timeoutProps}
         title="Wait"
         description="Holds a contact for a specific time, until a condition exists, or until the contact replies."
         onSave={onSave}
@@ -1059,6 +1107,7 @@ export function NodeConfigPanel({
     return (
       <ConfigShell
         {...colorProps}
+        {...timeoutProps}
         title="If/else"
         description="Splits the workflow based on the conditions you set."
         onSave={onSave}
@@ -1073,6 +1122,7 @@ export function NodeConfigPanel({
     return (
       <ConfigShell
         {...colorProps}
+        {...timeoutProps}
         title={
           node.kind === "contactAddTag"
             ? "Add contact tag"
@@ -1104,6 +1154,7 @@ export function NodeConfigPanel({
     return (
       <ConfigShell
         {...colorProps}
+        {...timeoutProps}
         title="Inbound webhook"
         description="Runs when a signed webhook calls this workflow's URL."
         onSave={onSave}
@@ -1129,6 +1180,7 @@ export function NodeConfigPanel({
   return (
     <ConfigShell
       {...colorProps}
+      {...timeoutProps}
       title={node.name}
       description={node.kind}
       onSave={onSave}

@@ -51,12 +51,14 @@ import {
   SparklesIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   WORKFLOW_ACTIONS_CATALOG,
   WORKFLOW_TRIGGERS,
   defaultConfigForKind,
   defaultConditionConfig,
+  workflowPreflightIssues,
   type WorkflowDocument,
   type WorkflowArrowStyle,
   type WorkflowGroup,
@@ -75,6 +77,7 @@ import { localizedHref } from "@/i18n/links";
 import { AddMenu, AddPanel, NodeConfigPanel } from "./builder-panels";
 import { StandardBuilder } from "./standard-builder";
 import { useWorkflowStepStatus } from "./use-workflow-step-status";
+import { shouldGuardWorkflowNavigation } from "./workflow-navigation-guard";
 import { RailPanel, type RailPanelId } from "./rail-panels";
 import { RecentChangesPanel } from "./recent-changes";
 import { RunLogPanel } from "./run-log-panel";
@@ -157,13 +160,44 @@ function defaultConfig(kind: string): Record<string, unknown> {
 
 export function WorkflowBuilder({ id }: { id: string }) {
   const locale = useLocale();
+  const t = useTranslations("workflows");
   const queryClient = useQueryClient();
   const query = orpc.workflows.get.queryOptions({ input: { id } });
   const { data: detail } = useSuspenseQuery(query);
   const { data: globalWorkflowSettings } = useSuspenseQuery(
     orpc.workflows.globalSettingsGet.queryOptions(),
   );
-  const stepStatus = useWorkflowStepStatus(id);
+  const [tab, setTab] = useState("builder");
+  const [logOpen, setLogOpen] = useState(false);
+  const stepStatus = useWorkflowStepStatus(id, logOpen && tab === "builder");
+  const retryRun = useMutation({
+    mutationFn: (runId: string) => client.workflows.retryRun({ runId }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: orpc.workflows.logs.key(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: orpc.workflows.enrollments.key(),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: orpc.workflows.runStatus.key(),
+      });
+    },
+  });
+  const onRetryRun = useCallback(
+    async (runId: string) => {
+      await retryRun.mutateAsync(runId);
+    },
+    [retryRun.mutateAsync],
+  );
+  const onRetryFailedStep = useCallback(
+    async (stepId: string) => {
+      const failure = stepStatus.latestFailure;
+      if (!failure || failure.stepId !== stepId) return;
+      await onRetryRun(failure.runId);
+    },
+    [onRetryRun, stepStatus.latestFailure],
+  );
 
   const [document, setDocument] = useState<WorkflowDocument>(detail.document);
   const [revision, setRevision] = useState(detail.revision);
@@ -173,7 +207,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
     "idle",
   );
-  const [tab, setTab] = useState("builder");
   const [panel, setPanel] = useState<PanelMode | null>(null);
   const [configNodeId, setConfigNodeId] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -191,7 +224,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
   const [railPanel, setRailPanel] = useState<RailPanelId | null>(null);
   const [stickyVisible, setStickyVisible] = useState(false);
   const [logFocusStepId, setLogFocusStepId] = useState<string | null>(null);
-  const [logOpen, setLogOpen] = useState(false);
   const [nodeClipboard, setNodeClipboard] = useState<WorkflowNode[]>([]);
   const [mainMenuOpen, setMainMenuOpen] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -207,6 +239,14 @@ export function WorkflowBuilder({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [recentOpen, setRecentOpen] = useState(false);
   const history = useHistory({ document, name });
+  const preflightIssues = useMemo(
+    () => workflowPreflightIssues(document),
+    [document],
+  );
+  const publishErrors = useMemo(
+    () => preflightIssues.filter((issue) => issue.severity === "error"),
+    [preflightIssues],
+  );
   const documentRef = useRef(document);
   const nameRef = useRef(name);
   const conflictRef = useRef(false);
@@ -364,6 +404,38 @@ export function WorkflowBuilder({ id }: { id: string }) {
     }, 1200);
     return () => window.clearTimeout(timer);
   }, [document, dirty, panel, configNodeId, save]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [dirty]);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>("a[href]");
+      if (!link) return;
+      shouldGuardWorkflowNavigation({
+        event,
+        anchor: {
+          href: link.href,
+          target: link.target,
+          download: link.hasAttribute("download"),
+        },
+        currentHref: window.location.href,
+        dirty,
+        message: t("builder.unsavedNavigation"),
+        confirm: (message) => window.confirm(message),
+      });
+    };
+    window.document.addEventListener("click", onClick, true);
+    return () => window.document.removeEventListener("click", onClick, true);
+  }, [dirty, t]);
 
   const publish = useMutation({
     mutationFn: async () => {
@@ -974,17 +1046,23 @@ export function WorkflowBuilder({ id }: { id: string }) {
         <Button
           size="sm"
           disabled={!dirty || status === "saving"}
+          aria-live="polite"
           onClick={() => void save()}
         >
           {status === "saving" ? (
-            "Saving…"
+            t("builder.saveState.saving")
           ) : status === "saved" ? (
             <>
-              <CheckIcon className="size-4" /> Saved
+              <CheckIcon className="size-4" /> {t("builder.saveState.saved")}
             </>
+          ) : status === "error" ? (
+            t("builder.saveState.failed")
           ) : (
             <>
-              <SaveIcon className="size-4" /> Save
+              <SaveIcon className="size-4" />
+              {dirty
+                ? t("builder.saveState.unsaved")
+                : t("builder.saveState.save")}
             </>
           )}
         </Button>
@@ -992,7 +1070,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
           <Button
             variant="outline"
             size="sm"
-            disabled={publish.isPending}
+            disabled={publish.isPending || publishErrors.length > 0}
             onClick={() => {
               if (dirty) {
                 void save().then((ok) => {
@@ -1007,6 +1085,47 @@ export function WorkflowBuilder({ id }: { id: string }) {
           </Button>
         ) : null}
       </div>
+
+      {preflightIssues.length > 0 ? (
+        <section
+          aria-label={t("builder.preflight.title")}
+          className="max-h-36 shrink-0 overflow-y-auto border-b bg-muted/30 px-4 py-2"
+        >
+          <p className="mb-1 text-sm font-medium">
+            {t("builder.preflight.summary", {
+              errors: publishErrors.length,
+              warnings: preflightIssues.length - publishErrors.length,
+            })}
+          </p>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {preflightIssues.map((issue, index) => {
+              const label = [issue.nodeName, issue.field]
+                .filter(Boolean)
+                .join(" · ");
+              const message = t(`builder.preflight.issue.${issue.code}`);
+              return (
+                <li key={`${issue.code}-${issue.nodeId ?? "graph"}-${index}`}>
+                  {issue.nodeId ? (
+                    <button
+                      type="button"
+                      className="underline-offset-2 hover:text-foreground hover:underline"
+                      onClick={() => {
+                        setPanel(null);
+                        setConfigNodeId(issue.nodeId);
+                      }}
+                    >
+                      {label ? `${label}: ` : ""}
+                      {message}
+                    </button>
+                  ) : (
+                    <span>{message}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="flex shrink-0 border-b bg-background px-4">
         <Tabs value={tab} onValueChange={setTab}>
@@ -1189,6 +1308,10 @@ export function WorkflowBuilder({ id }: { id: string }) {
                     runStatusByStep={stepStatus.statusByStep}
                     runErrorByStep={stepStatus.errorByStep}
                     activeStepId={stepStatus.activeStepId}
+                    retryableStepId={stepStatus.latestFailure?.stepId}
+                    isRunRunning={stepStatus.isRunning}
+                    isRetrying={retryRun.isPending}
+                    onRetryStep={onRetryFailedStep}
                     groups={document.groups ?? []}
                     onAddGroup={onAddGroup}
                     onUpdateGroup={onUpdateGroup}
@@ -1298,8 +1421,11 @@ export function WorkflowBuilder({ id }: { id: string }) {
                     runId={stepStatus.latestRunId}
                     entries={stepStatus.latestRunLogs}
                     isRunning={stepStatus.isRunning}
+                    isRetrying={retryRun.isPending}
                     focusedStepId={logFocusStepId}
                     onFocusStep={setLogFocusStepId}
+                    onOpenStep={onOpenNode}
+                    onRetry={onRetryRun}
                     open={logOpen}
                     onOpenChange={setLogOpen}
                   />
@@ -1372,6 +1498,9 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 }
                 onColorChange={(color) =>
                   updateNode(selectedNode.id, { color })
+                }
+                onTimeoutChange={(timeoutMs) =>
+                  updateNode(selectedNode.id, { timeoutMs })
                 }
                 onSave={() => setConfigNodeId(null)}
                 onClose={() => setConfigNodeId(null)}

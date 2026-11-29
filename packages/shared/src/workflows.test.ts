@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import * as workflowSchemas from "./schemas/workflows.ts";
 import {
   advance,
   initialContext,
@@ -19,12 +20,17 @@ import {
 } from "./workflow-fields.ts";
 import {
   emptyWorkflowDocument,
+  executionLogSchema,
+  WORKFLOW_LOG_DURATION_MAX_MS,
   validateWorkflowGraph,
   workflowDocumentSchema,
   WORKFLOW_ACTIONS_CATALOG,
   WORKFLOW_TRIGGERS,
+  workflowPreflightIssues,
+  listExecutionLogsSchema,
   publishWorkflowSchema,
   updateWorkflowSchema,
+  workflowNodeSchema,
 } from "./schemas/workflows.ts";
 import type { WorkflowDocument, WorkflowNode } from "./schemas/workflows.ts";
 
@@ -53,6 +59,186 @@ function graph(...nodes: WorkflowNode[]): WorkflowDocument {
   }));
   return { ...emptyWorkflowDocument(), nodes, edges };
 }
+
+test("execution log metadata stays optional for legacy entries", () => {
+  const legacy = {
+    id: randomUUID(),
+    workflowId: randomUUID(),
+    runId: randomUUID(),
+    stepId: randomUUID(),
+    stepName: "Add tag",
+    status: "ran",
+    message: "Step applied",
+    createdAt: new Date().toISOString(),
+  };
+
+  assert.equal(executionLogSchema.parse(legacy).durationMs, undefined);
+  assert.deepEqual(
+    executionLogSchema.parse({ ...legacy, durationMs: 125, attempt: 2 }),
+    { ...legacy, durationMs: 125, attempt: 2 },
+  );
+  assert.deepEqual(
+    executionLogSchema.parse({ ...legacy, durationMs: null, attempt: null }),
+    { ...legacy, durationMs: null, attempt: null },
+  );
+  assert.equal(
+    executionLogSchema.safeParse({
+      ...legacy,
+      durationMs: WORKFLOW_LOG_DURATION_MAX_MS + 1,
+    }).success,
+    false,
+  );
+});
+
+test("workflow run status response is bounded to logs and node summaries", () => {
+  const statusSchema = Reflect.get(
+    workflowSchemas,
+    "workflowRunStatusResultSchema",
+  ) as
+    | {
+        safeParse: (value: unknown) => { success: boolean; data?: unknown };
+      }
+    | undefined;
+  assert.ok(statusSchema);
+
+  const log = {
+    id: randomUUID(),
+    workflowId: randomUUID(),
+    runId: randomUUID(),
+    stepId: randomUUID(),
+    stepName: "Add tag",
+    status: "ran",
+    message: "Step applied",
+    createdAt: new Date().toISOString(),
+    durationMs: null,
+    attempt: null,
+  };
+  const result = {
+    runId: log.runId,
+    isRunning: true,
+    latestLogs: [log],
+    steps: [log],
+  };
+
+  assert.equal(statusSchema.safeParse(result).success, true);
+  assert.equal(
+    statusSchema.safeParse({
+      ...result,
+      steps: Array.from({ length: 301 }, () => log),
+    }).success,
+    false,
+  );
+  assert.equal(
+    statusSchema.safeParse({
+      ...result,
+      latestLogs: Array.from({ length: 101 }, () => log),
+    }).success,
+    false,
+  );
+});
+
+test("preflight warns about no-op configuration and unreachable steps", () => {
+  const trigger = node("contactCreated", "trigger");
+  const create = node("contactCreate", "action");
+  const detached = node("contactAddTask", "action");
+  const document = graph(trigger, create, detached);
+  document.edges = document.edges.slice(0, 1);
+
+  const issues = workflowPreflightIssues(document);
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "missingActionInput" &&
+        issue.nodeId === create.id &&
+        issue.field === "Contact name" &&
+        issue.severity === "warning",
+    ),
+  );
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "missingActionInput" &&
+        issue.nodeId === detached.id &&
+        issue.field === "Title",
+    ),
+  );
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "unreachableStep" && issue.nodeId === detached.id,
+    ),
+  );
+  assert.equal(
+    issues.some((issue) => issue.severity === "error"),
+    false,
+  );
+});
+
+test("preflight blocks invalid graph edges", () => {
+  const trigger = node("contactCreated", "trigger");
+  const action = node("contactCreate", "action", { name: "Visitor" });
+  const document = graph(trigger, action);
+  document.edges[0]!.target = randomUUID();
+
+  assert.ok(
+    workflowPreflightIssues(document).some(
+      (issue) => issue.code === "graphInvalid" && issue.severity === "error",
+    ),
+  );
+});
+
+test("preflight warns when a webhook URL cannot be executed", () => {
+  const trigger = node("contactCreated", "trigger");
+  const webhook = node("webhook", "action", {
+    url: "not a URL",
+    method: "POST",
+  });
+  const issues = workflowPreflightIssues(graph(trigger, webhook));
+
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "invalidActionInput" && issue.nodeId === webhook.id,
+    ),
+  );
+});
+
+test("preflight warns when an ifElse branch is incomplete", () => {
+  const trigger = node("contactCreated", "trigger");
+  const condition = node("ifElse", "action", {
+    actionName: "Condition",
+    recipe: "Build your own",
+    branches: [
+      {
+        id: "branch-1",
+        name: "VIP",
+        segments: [
+          { field: "tags", operator: "Includes", value: [], join: "AND" },
+        ],
+      },
+    ],
+    noneBranch: { name: "None branch", condition: "When no condition is met" },
+  });
+  const document = graph(trigger, condition);
+
+  const issues = workflowPreflightIssues(document);
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "incompleteCondition" && issue.nodeId === condition.id,
+    ),
+  );
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "missingBranchPath" && issue.nodeId === condition.id,
+    ),
+  );
+  assert.equal(
+    issues.some((issue) => issue.severity === "error"),
+    false,
+  );
+});
 
 test("an empty document validates and is allowed as a draft", () => {
   const document = emptyWorkflowDocument();
@@ -448,6 +634,39 @@ test("workflow update fence rejects stale revisions and accepts fresh ones", asy
     expectedVersion: 1,
   });
   assert.equal(publish.success, true);
+});
+
+test("execution log queries can be scoped to one run", () => {
+  const parsed = listExecutionLogsSchema.safeParse({
+    workflowId: randomUUID(),
+    runId: randomUUID(),
+    page: 1,
+    pageSize: 100,
+  });
+  assert.equal(parsed.success, true);
+});
+
+test("action timeouts are optional, bounded, and not valid on triggers", () => {
+  const action = node("contactAddTag", "action", { tags: ["vip"] });
+  assert.equal(
+    workflowNodeSchema.safeParse({ ...action, timeoutMs: 45_000 }).success,
+    true,
+  );
+  assert.equal(
+    workflowNodeSchema.safeParse({ ...action, timeoutMs: 60_000 }).success,
+    true,
+  );
+  assert.equal(
+    workflowNodeSchema.safeParse({ ...action, timeoutMs: 60_001 }).success,
+    false,
+  );
+  assert.equal(
+    workflowNodeSchema.safeParse({
+      ...node("contactCreated", "trigger"),
+      timeoutMs: 30_000,
+    }).success,
+    false,
+  );
 });
 
 test("sticky note position survives a document round-trip after dragging", () => {

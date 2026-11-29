@@ -26,6 +26,8 @@ import {
   workflowIdSchema,
   workflowSnapshotSchema,
   workflowVersionSchema,
+  workflowRunStatusInputSchema,
+  workflowRunStatusResultSchema,
 } from "../schemas/workflows";
 
 const tag = "Workflows";
@@ -357,6 +359,18 @@ export const workflowsContract = {
       )
       .input(z.object({ runId: z.string().uuid() }))
       .output(z.object({ ok: z.boolean() })),
+    runStatus: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "GET",
+          path: "/workflows/{id}/run-status",
+          summary: "Get bounded live run status",
+          tags: [tag],
+        }),
+      )
+      .input(workflowRunStatusInputSchema)
+      .output(workflowRunStatusResultSchema),
     enrollments: oc
       .errors(workflowOwnerErrors)
       .meta(

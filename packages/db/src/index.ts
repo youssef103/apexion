@@ -584,6 +584,7 @@ export {
   type WorkflowGlobalSettingsUpdate,
   listEnrollments,
   listLogs,
+  getWorkflowRunStatus,
   listSnapshots,
   listWorkflowVersions,
   recordWorkflowVersion,
@@ -606,6 +607,7 @@ export {
   type WorkflowRunRecord,
   type WorkflowSummaryWithCounts,
   type WorkflowSnapshotRecord,
+  countWorkflowLogs,
 } from "./workflows";
 export {
   createSiteDomain,

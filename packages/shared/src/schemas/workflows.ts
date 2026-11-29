@@ -1,5 +1,11 @@
 import * as z from "zod";
-import { configSchemaForKind } from "../workflow-fields.ts";
+import { configSchemaForKind, fieldSpecsForKind } from "../workflow-fields.ts";
+import {
+  conditionConfigSchema,
+  fieldByValue,
+  operatorsForFieldKind,
+  type ConditionSegment,
+} from "../workflow-conditions.ts";
 import { emailSchema } from "./auth.ts";
 import { CONTACT_NAME_MAX_LENGTH } from "./conversation.ts";
 
@@ -124,6 +130,14 @@ export const WORKFLOW_NODE_SHAPES = [
 ] as const;
 export type WorkflowNodeShape = (typeof WORKFLOW_NODE_SHAPES)[number];
 
+export const WORKFLOW_STEP_TIMEOUT = {
+  defaultMs: 45_000,
+  minimumMs: 1_000,
+  maximumMs: 60_000,
+} as const;
+
+export const WORKFLOW_LOG_DURATION_MAX_MS = 900_000;
+
 export const workflowNodeSchema = z
   .object({
     id: z.string().uuid(),
@@ -137,6 +151,13 @@ export const workflowNodeSchema = z
     config: z.record(z.string(), z.unknown()).default({}),
     /** Canvas shape of the step; absent means `rounded`. */
     shape: z.enum(WORKFLOW_NODE_SHAPES).optional(),
+    /** Action execution timeout in milliseconds; absent keeps the 45-second default. */
+    timeoutMs: z
+      .number()
+      .int()
+      .min(WORKFLOW_STEP_TIMEOUT.minimumMs)
+      .max(WORKFLOW_STEP_TIMEOUT.maximumMs)
+      .optional(),
     /** Optional step accent color as a 6-digit hex value. */
     color: z
       .string()
@@ -145,6 +166,13 @@ export const workflowNodeSchema = z
   })
   .strict()
   .superRefine((node, ctx) => {
+    if (node.type === "trigger" && node.timeoutMs !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["timeoutMs"],
+        message: "Trigger nodes cannot set an execution timeout.",
+      });
+    }
     const result = configSchemaForKind(node.kind).safeParse(node.config);
     if (!result.success) {
       ctx.addIssue({
@@ -1845,6 +1873,14 @@ export const executionLogSchema = z
     status: z.enum(["ran", "skipped", "failed", "waiting"]),
     message: z.string(),
     createdAt: z.string(),
+    durationMs: z
+      .number()
+      .int()
+      .min(0)
+      .max(WORKFLOW_LOG_DURATION_MAX_MS)
+      .nullable()
+      .optional(),
+    attempt: z.number().int().min(1).nullable().optional(),
   })
   .strict();
 export type ExecutionLog = z.infer<typeof executionLogSchema>;
@@ -1852,6 +1888,7 @@ export type ExecutionLog = z.infer<typeof executionLogSchema>;
 export const listExecutionLogsSchema = z
   .object({
     workflowId: z.string().uuid(),
+    runId: z.string().uuid().optional(),
     page: z.number().int().min(1).max(10_000).default(1),
     pageSize: z.number().int().min(5).max(100).default(30),
   })
@@ -1865,6 +1902,26 @@ export const listExecutionLogsResultSchema = z
     pageSize: z.number().int(),
   })
   .strict();
+
+export const workflowRunStatusInputSchema = z
+  .object({ workflowId: z.string().uuid() })
+  .strict();
+
+export const workflowStepRunSnapshotSchema = executionLogSchema.extend({
+  stepId: z.string().uuid(),
+});
+
+export const workflowRunStatusResultSchema = z
+  .object({
+    runId: z.string().uuid().nullable(),
+    isRunning: z.boolean(),
+    latestLogs: z.array(executionLogSchema).max(100),
+    steps: z.array(workflowStepRunSnapshotSchema).max(300),
+  })
+  .strict();
+export type WorkflowRunStatusResult = z.infer<
+  typeof workflowRunStatusResultSchema
+>;
 
 // ---------------------------------------------------------------------------
 // Pure graph helpers (tested with node:test, no extra dependency)
@@ -1914,6 +1971,208 @@ export function validateWorkflowGraph(document: WorkflowDocument): string[] {
     }
   }
   return errors;
+}
+
+export type WorkflowPreflightIssue = {
+  code:
+    | "graphInvalid"
+    | "missingActionInput"
+    | "invalidActionInput"
+    | "invalidCondition"
+    | "incompleteCondition"
+    | "missingBranchPath"
+    | "unreachableStep";
+  severity: "error" | "warning";
+  nodeId: string | null;
+  nodeName: string | null;
+  field: string | null;
+};
+
+// These fields are checked because their worker cases explicitly no-op when
+// blank; the result is a publish warning, never a document-schema rejection.
+const WORKFLOW_PREFLIGHT_INPUTS: Partial<
+  Record<WorkflowNodeKind, readonly string[]>
+> = {
+  contactAddTag: ["tags"],
+  contactRemoveTag: ["tags"],
+  contactCreate: ["name"],
+  contactFind: ["value"],
+  contactUpdateField: ["field"],
+  updateCustomValue: ["field"],
+  contactAddTask: ["title"],
+  opportunityCreate: ["title"],
+  opportunityUpdate: ["field"],
+  opportunityStatus: ["status"],
+  webhook: ["url"],
+  customWebhook: ["url"],
+  customCode: ["code"],
+  appointmentUpdateStatus: ["status"],
+};
+
+function isEmptyWorkflowInput(value: unknown): boolean {
+  if (value === undefined || value === null) return true;
+  if (typeof value === "string") return value.trim() === "";
+  if (Array.isArray(value)) {
+    return (
+      value.length === 0 ||
+      value.every((item) => typeof item === "string" && item.trim() === "")
+    );
+  }
+  return false;
+}
+
+function isConfiguredConditionSegment(segment: ConditionSegment): boolean {
+  const field = fieldByValue(segment.field);
+  if (!field) return false;
+  if (
+    !operatorsForFieldKind(field.kind).some(
+      (operator) => operator.toLowerCase() === segment.operator.toLowerCase(),
+    )
+  ) {
+    return false;
+  }
+  if (segment.operator === "Is empty" || segment.operator === "Is not empty") {
+    return true;
+  }
+  const values = Array.isArray(segment.value) ? segment.value : [segment.value];
+  return values.some((value) => value.trim() !== "");
+}
+
+function isValidWorkflowWebhookUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      url.username === "" &&
+      url.password === ""
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function workflowPreflightIssues(
+  document: WorkflowDocument,
+): WorkflowPreflightIssue[] {
+  const issues: WorkflowPreflightIssue[] = [];
+  const nodeById = new Map(document.nodes.map((node) => [node.id, node]));
+  for (const message of validateWorkflowGraph(document)) {
+    const node = document.nodes.find((candidate) =>
+      message.includes(candidate.id),
+    );
+    issues.push({
+      code: "graphInvalid",
+      severity: "error",
+      nodeId: node?.id ?? null,
+      nodeName: node?.name ?? null,
+      field: null,
+    });
+  }
+
+  for (const node of document.nodes) {
+    for (const field of WORKFLOW_PREFLIGHT_INPUTS[node.kind] ?? []) {
+      const value = node.config[field];
+      if (isEmptyWorkflowInput(value)) {
+        const spec = fieldSpecsForKind(node.kind).find(
+          (candidate) => candidate.key === field,
+        );
+        issues.push({
+          code: "missingActionInput",
+          severity: "warning",
+          nodeId: node.id,
+          nodeName: node.name,
+          field: spec?.label ?? field,
+        });
+      } else if (
+        field === "url" &&
+        (node.kind === "webhook" || node.kind === "customWebhook") &&
+        typeof value === "string" &&
+        !isValidWorkflowWebhookUrl(value)
+      ) {
+        issues.push({
+          code: "invalidActionInput",
+          severity: "warning",
+          nodeId: node.id,
+          nodeName: node.name,
+          field:
+            fieldSpecsForKind(node.kind).find(
+              (candidate) => candidate.key === field,
+            )?.label ?? field,
+        });
+      }
+    }
+
+    if (node.kind !== "ifElse") continue;
+    const condition = conditionConfigSchema.safeParse(node.config);
+    if (!condition.success) {
+      issues.push({
+        code: "invalidCondition",
+        severity: "warning",
+        nodeId: node.id,
+        nodeName: node.name,
+        field: null,
+      });
+    } else if (
+      condition.data.branches.some(
+        (branch) =>
+          branch.segments.length === 0 ||
+          branch.segments.some(
+            (segment) => !isConfiguredConditionSegment(segment),
+          ),
+      )
+    ) {
+      issues.push({
+        code: "incompleteCondition",
+        severity: "warning",
+        nodeId: node.id,
+        nodeName: node.name,
+        field: null,
+      });
+    }
+
+    for (const handle of ["branch", "none"] as const) {
+      if (
+        !document.edges.some(
+          (edge) => edge.source === node.id && edge.sourceHandle === handle,
+        )
+      ) {
+        issues.push({
+          code: "missingBranchPath",
+          severity: "warning",
+          nodeId: node.id,
+          nodeName: node.name,
+          field: handle,
+        });
+      }
+    }
+  }
+
+  const roots = document.nodes.filter((node) => node.type === "trigger");
+  if (roots.length > 0) {
+    const reachable = new Set(roots.map((node) => node.id));
+    const queue = [...reachable];
+    while (queue.length > 0) {
+      const source = queue.shift()!;
+      for (const edge of document.edges) {
+        if (edge.source !== source || reachable.has(edge.target)) continue;
+        if (!nodeById.has(edge.target)) continue;
+        reachable.add(edge.target);
+        queue.push(edge.target);
+      }
+    }
+    for (const node of document.nodes) {
+      if (reachable.has(node.id)) continue;
+      issues.push({
+        code: "unreachableStep",
+        severity: "warning",
+        nodeId: node.id,
+        nodeName: node.name,
+        field: null,
+      });
+    }
+  }
+
+  return issues;
 }
 
 export function isTriggerKind(kind: WorkflowNodeKind): boolean {

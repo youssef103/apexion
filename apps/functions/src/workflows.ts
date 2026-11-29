@@ -6,6 +6,8 @@ import {
   triggerNodeFor,
   visitCount,
   waitDurationMs,
+  WORKFLOW_LOG_DURATION_MAX_MS,
+  WORKFLOW_STEP_TIMEOUT,
   type WorkflowDocument,
   type WorkflowExecutionContext,
 } from "@systemcraft/shared";
@@ -34,7 +36,6 @@ import { errorMessage } from "./log.ts";
 import {
   errorDetails,
   PermanentStepError,
-  STEP_TIMEOUT_MS,
   withTimeout,
 } from "./step-errors.ts";
 
@@ -49,7 +50,12 @@ type EnrollPayload = {
   data: Record<string, unknown>;
 };
 
-type StepPayload = { runId: string; nodeId: string; visit?: number };
+type StepPayload = {
+  runId: string;
+  nodeId: string;
+  stepName: string;
+  visit?: number;
+};
 type RunContext = WorkflowExecutionContext & { publishedVersion?: number };
 
 function json(input: string | unknown): Record<string, unknown> {
@@ -110,9 +116,10 @@ async function failRunForJob(
     workflowId: run.workflowId,
     runId: run.id,
     stepId: payload.nodeId ?? null,
-    stepName: "Step",
+    stepName: payload.stepName ?? "Step",
     status: "failed",
     message: message.slice(0, 500),
+    attempt: Math.max(1, job.attempts),
   });
   if (run.enrollmentId) {
     await setEnrollmentStatus(job.workspaceId, run.enrollmentId, "stopped");
@@ -210,6 +217,7 @@ async function processEnroll(job: WorkflowJobRecord): Promise<void> {
     workflow.id,
     run.id,
     next.node.id,
+    next.node.name,
     undefined,
     visitCount(next.context, next.node.id),
   );
@@ -220,11 +228,12 @@ async function enqueueStep(
   workflowId: string,
   runId: string,
   nodeId: string,
+  stepName: string,
   waitUntil?: Temporal.Instant,
   visit = 0,
 ): Promise<void> {
   await enqueueWorkflowJob(
-    stepJob(workspaceId, workflowId, runId, nodeId, waitUntil, visit),
+    stepJob(workspaceId, workflowId, runId, nodeId, stepName, waitUntil, visit),
   );
 }
 
@@ -233,6 +242,7 @@ function stepJob(
   workflowId: string,
   runId: string,
   nodeId: string,
+  stepName: string,
   waitUntil: Temporal.Instant | undefined,
   visit: number,
 ): WorkflowJobInsert {
@@ -242,7 +252,7 @@ function stepJob(
     enrollmentId: null,
     runId,
     kind: waitUntil ? "wait" : "execute",
-    payload: { runId, nodeId, visit } satisfies StepPayload,
+    payload: { runId, nodeId, stepName, visit } satisfies StepPayload,
     idempotencyKey: `${runId}:${nodeId}:${waitUntil ? "wait" : "execute"}:${visit}`,
     ...(waitUntil ? { runAt: waitUntil } : {}),
   };
@@ -281,6 +291,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
         status: "failed",
         message:
           "The pending step is missing from the published workflow version.",
+        attempt: Math.max(1, job.attempts),
       });
       if (run.enrollmentId)
         await setEnrollmentStatus(job.workspaceId, run.enrollmentId, "stopped");
@@ -298,6 +309,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
   let detail = "Step applied";
   let status: "ran" | "skipped" = "ran";
   let nextContext = context;
+  let durationMs: number | undefined;
 
   if (previous !== null) {
     status = "skipped";
@@ -305,6 +317,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
     nextContext =
       (json(previous)["context"] as WorkflowExecutionContext) ?? context;
   } else {
+    const actionStartedAt = performance.now();
     const outcome = await withTimeout(
       applyWorkflowAction(
         job.workspaceId,
@@ -313,8 +326,12 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
         run.id,
         idempotencyKey,
       ),
-      STEP_TIMEOUT_MS,
+      node.timeoutMs ?? WORKFLOW_STEP_TIMEOUT.defaultMs,
       `Step "${node.name}"`,
+    );
+    durationMs = Math.min(
+      WORKFLOW_LOG_DURATION_MAX_MS,
+      Math.max(0, Math.round(performance.now() - actionStartedAt)),
     );
     detail = outcome.detail;
     nextContext = outcome.context;
@@ -335,6 +352,8 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
     stepName: node.name,
     status,
     message: detail,
+    ...(durationMs !== undefined ? { durationMs } : {}),
+    attempt: Math.max(1, job.attempts),
   });
 
   const next = advance(document, node, nextContext);
@@ -353,6 +372,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
         workflow.id,
         run.id,
         node.id,
+        node.name,
         Temporal.Now.instant().add({ milliseconds: wait }),
         visit,
       )
@@ -362,6 +382,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
           workflow.id,
           run.id,
           next.node.id,
+          next.node.name,
           undefined,
           visitCount(next.context, next.node.id),
         )
@@ -391,6 +412,8 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
       stepName: node.name,
       status: "failed",
       message: next.error.slice(0, 500),
+      ...(durationMs !== undefined ? { durationMs } : {}),
+      attempt: Math.max(1, job.attempts),
     });
     return;
   }
@@ -404,6 +427,8 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
       stepName: node.name,
       status: "waiting",
       message: `Waiting ${String(node.config["timePeriod"])} ${String(node.config["unit"])}`,
+      ...(durationMs !== undefined ? { durationMs } : {}),
+      attempt: Math.max(1, job.attempts),
     });
   }
 }

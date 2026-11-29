@@ -10,8 +10,6 @@ export class PermanentStepError extends Error {
   }
 }
 
-export const STEP_TIMEOUT_MS = 45_000;
-
 /** Message and stack, as stored on the failed job for the run's error panel. */
 export function errorDetails(error: unknown): string {
   if (error instanceof Error) {

@@ -1,11 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangleIcon, RotateCcwIcon } from "lucide-react";
 import { Button } from "@systemcraft/design-system/ui/button";
-import { client, orpc } from "@/lib/orpc/client";
+import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,41 +14,51 @@ import { cn } from "@/lib/utils";
  */
 export function RunFailureCard({
   runId,
+  stepId,
+  failureLogId,
   stepName,
   message,
+  isRunning,
+  isRetrying,
+  onRetry,
+  onOpenStep,
 }: {
   runId: string;
+  stepId: string;
+  failureLogId: string;
   stepName: string;
   message: string;
+  isRunning: boolean;
+  isRetrying: boolean;
+  onRetry: (runId: string) => Promise<void>;
+  onOpenStep: (stepId: string) => void;
 }) {
   const t = useTranslations("workflows.runFailure");
   const queryClient = useQueryClient();
-  const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
+  const [dismissedFailureLogId, setDismissedFailureLogId] = useState<
+    string | null
+  >(null);
   const [showStack, setShowStack] = useState(false);
   const [retryError, setRetryError] = useState<string | null>(null);
+  const previousFailureLogId = useRef(failureLogId);
 
-  const failure = useQuery(
-    orpc.workflows.runFailure.queryOptions({
-      input: { runId },
-      enabled: showStack,
-    }),
+  const failureOptions = useMemo(
+    () => orpc.workflows.runFailure.queryOptions({ input: { runId } }),
+    [runId],
   );
-
-  const retry = useMutation({
-    mutationFn: () => client.workflows.retryRun({ runId }),
-    onMutate: () => setRetryError(null),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: orpc.workflows.logs.key(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: orpc.workflows.enrollments.key(),
-      });
-    },
-    onError: () => setRetryError(t("retryFailed")),
+  const failure = useQuery({
+    ...failureOptions,
+    enabled: showStack,
   });
 
-  if (dismissedRunId === runId) return null;
+  useEffect(() => {
+    if (previousFailureLogId.current === failureLogId) return;
+    previousFailureLogId.current = failureLogId;
+    setRetryError(null);
+    void queryClient.invalidateQueries({ queryKey: failureOptions.queryKey });
+  }, [failureLogId, failureOptions.queryKey, queryClient]);
+
+  if (dismissedFailureLogId === failureLogId) return null;
 
   const stack = failure.data
     ? failure.data.message.split("\n").slice(1).join("\n").trim()
@@ -107,13 +117,19 @@ export function RunFailureCard({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => onOpenStep(stepId)}>
+          {t("editStep")}
+        </Button>
         <Button
           size="sm"
-          onClick={() => retry.mutate()}
-          disabled={retry.isPending}
+          onClick={() => {
+            setRetryError(null);
+            void onRetry(runId).catch(() => setRetryError(t("retryFailed")));
+          }}
+          disabled={isRunning || isRetrying}
         >
           <RotateCcwIcon className="size-3.5" aria-hidden="true" />
-          {retry.isPending ? t("retrying") : t("retry")}
+          {isRunning || isRetrying ? t("retrying") : t("retry")}
         </Button>
         <Button
           size="sm"
@@ -126,7 +142,7 @@ export function RunFailureCard({
         <Button
           size="sm"
           variant="ghost"
-          onClick={() => setDismissedRunId(runId)}
+          onClick={() => setDismissedFailureLogId(failureLogId)}
         >
           {t("dismiss")}
         </Button>

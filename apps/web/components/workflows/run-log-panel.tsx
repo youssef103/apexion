@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
 import {
   AlertTriangleIcon,
@@ -25,6 +25,9 @@ export function RunLogPanel({
   isRunning,
   focusedStepId,
   onFocusStep,
+  onOpenStep,
+  onRetry,
+  isRetrying,
   open,
   onOpenChange,
 }: {
@@ -33,10 +36,38 @@ export function RunLogPanel({
   isRunning: boolean;
   focusedStepId: string | null;
   onFocusStep: (stepId: string) => void;
+  onOpenStep: (stepId: string) => void;
+  onRetry: (runId: string) => Promise<void>;
+  isRetrying: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const locale = useLocale();
   const t = useTranslations("workflows.runLog");
+  const metadata = (entry: RunLogEntry) =>
+    [
+      entry.durationMs === null || entry.durationMs === undefined
+        ? null
+        : t(
+            entry.durationMs < 1_000
+              ? "durationMilliseconds"
+              : "durationSeconds",
+            {
+              value: new Intl.NumberFormat(locale, {
+                maximumFractionDigits: 1,
+              }).format(
+                entry.durationMs < 1_000
+                  ? entry.durationMs
+                  : entry.durationMs / 1_000,
+              ),
+            },
+          ),
+      entry.attempt === null || entry.attempt === undefined
+        ? null
+        : t("attempt", { count: entry.attempt }),
+    ]
+      .filter((item): item is string => item !== null)
+      .join(" · ");
 
   // One row per step, keeping the step's latest entry (a retried step shows its newest outcome).
   const rows = useMemo(() => {
@@ -162,8 +193,15 @@ export function RunLogPanel({
                   )}
                 >
                   <StepStatusIcon status={entry.status} />
-                  <span className="min-w-0 flex-1 truncate font-medium">
-                    {entry.stepName}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {entry.stepName}
+                    </span>
+                    {metadata(entry) ? (
+                      <span className="block truncate text-[10px] text-muted-foreground tabular-nums">
+                        {metadata(entry)}
+                      </span>
+                    ) : null}
                   </span>
                   <time
                     dateTime={entry.createdAt}
@@ -187,11 +225,25 @@ export function RunLogPanel({
                   {t(`status.${selected.status}`)}
                 </span>
               </div>
-              {selected.status === "failed" && runId ? (
+              {metadata(selected) ? (
+                <p className="text-xs text-muted-foreground tabular-nums">
+                  {metadata(selected)}
+                </p>
+              ) : null}
+              {selected.status === "failed" && runId && selected.stepId ? (
                 <RunFailureCard
                   runId={runId}
+                  stepId={selected.stepId}
+                  failureLogId={selected.id}
                   stepName={selected.stepName}
                   message={selected.message}
+                  isRunning={isRunning}
+                  isRetrying={isRetrying}
+                  onRetry={onRetry}
+                  onOpenStep={(stepId) => {
+                    onOpenChange(false);
+                    onOpenStep(stepId);
+                  }}
                 />
               ) : (
                 <p className="text-muted-foreground">{selected.message}</p>

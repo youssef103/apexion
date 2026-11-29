@@ -1,9 +1,9 @@
 import type { JsonValue } from "@prisma/orm-postgres/target/codec-types";
 import { and } from "@prisma/orm-postgres/orm-client";
 import { Temporal } from "temporal-polyfill";
-import { getDb, type Tx } from "./client";
-import { asVarchar } from "./varchar";
-import { isUniqueViolation } from "./errors";
+import { getDb, type Tx } from "./client.ts";
+import { asVarchar } from "./varchar.ts";
+import { isUniqueViolation } from "./errors.ts";
 
 // ---------------------------------------------------------------------------
 // Records
@@ -62,6 +62,15 @@ export type WorkflowLogRecord = {
   status: "ran" | "skipped" | "failed" | "waiting";
   message: string;
   createdAt: string;
+  durationMs: number | null;
+  attempt: number | null;
+};
+
+export type WorkflowRunStatusRecord = {
+  runId: string | null;
+  isRunning: boolean;
+  latestLogs: WorkflowLogRecord[];
+  steps: Array<Omit<WorkflowLogRecord, "stepId"> & { stepId: string }>;
 };
 
 export type WorkflowJobRecord = {
@@ -866,6 +875,8 @@ export type WorkflowLogInsert = {
   stepName: string;
   status: "ran" | "skipped" | "failed" | "waiting";
   message: string;
+  durationMs?: number;
+  attempt?: number;
 };
 
 export async function createLog(input: WorkflowLogInsert): Promise<void> {
@@ -879,6 +890,10 @@ export async function createLog(input: WorkflowLogInsert): Promise<void> {
       stepName: asVarchar<160>(input.stepName),
       status: input.status,
       message: asVarchar<500>(input.message.slice(0, 500)),
+      ...(input.durationMs !== undefined
+        ? { durationMs: input.durationMs }
+        : {}),
+      ...(input.attempt !== undefined ? { attempt: input.attempt } : {}),
     });
 }
 
@@ -887,9 +902,29 @@ export async function listLogs(
   workflowId: string,
   page: number,
   pageSize: number,
+  runId?: string,
 ): Promise<{ items: WorkflowLogRecord[]; total: number }> {
-  const rows = await getDb()
-    .orm.public.WorkflowLog.select(
+  const db = getDb();
+  const offset = (page - 1) * pageSize;
+  const runIdFilter = runId ?? "";
+  const snapshot = db.raw
+    .sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`
+    .affectedCount()
+    .build();
+  const count = db.raw.sql`
+    SELECT count(*) AS total FROM workflow_logs
+    WHERE workspace_id = ${workspaceId}::uuid
+      AND workflow_id = ${workflowId}::uuid
+      AND (NULLIF(${runIdFilter}, '')::uuid IS NULL
+        OR run_id = NULLIF(${runIdFilter}, '')::uuid)`
+    .returnsRow({ total: "pg/int8number@1" })
+    .build();
+  const result = await db.transaction(async (tx) => {
+    await tx.execute(snapshot);
+    const [{ total } = { total: 0 }] = await tx.query(count);
+    if (offset >= total) return { rows: [], total };
+
+    const rows = await tx.orm.public.WorkflowLog.select(
       "id",
       "workspaceId",
       "workflowId",
@@ -899,17 +934,156 @@ export async function listLogs(
       "status",
       "message",
       "createdAt",
+      "durationMs",
+      "attempt",
     )
-    .where({ workspaceId, workflowId })
-    .orderBy((l) => l.createdAt.desc())
-    .all();
+      .where({ workspaceId, workflowId, ...(runId ? { runId } : {}) })
+      .orderBy([(log) => log.createdAt.desc(), (log) => log.id.desc()])
+      .limit(pageSize)
+      .offset(offset)
+      .all();
+
+    return { rows, total };
+  });
+
   return {
-    items: rows.slice((page - 1) * pageSize, page * pageSize).map((row) => ({
+    items: result.rows.map((row) => ({
       ...row,
       createdAt: row.createdAt.toString(),
     })),
-    total: rows.length,
+    total: result.total,
   };
+}
+
+export async function getWorkflowRunStatus(
+  workspaceId: string,
+  workflowId: string,
+): Promise<WorkflowRunStatusRecord> {
+  const db = getDb();
+  const runQuery = db.raw.sql`
+    SELECT
+      COALESCE(
+        (
+          SELECT id FROM workflow_enrollments
+          WHERE workspace_id = ${workspaceId}::uuid
+            AND workflow_id = ${workflowId}::uuid
+            AND status = 'active'
+          ORDER BY started_at DESC, id DESC
+          LIMIT 1
+        ),
+        (
+          SELECT id FROM workflow_runs
+          WHERE workspace_id = ${workspaceId}::uuid
+            AND workflow_id = ${workflowId}::uuid
+          ORDER BY started_at DESC, id DESC
+          LIMIT 1
+        )
+      ) AS "runId",
+      EXISTS (
+        SELECT 1 FROM workflow_enrollments
+        WHERE workspace_id = ${workspaceId}::uuid
+          AND workflow_id = ${workflowId}::uuid
+          AND status = 'active'
+      )::text AS "isRunning"`
+    .returnsRow({
+      runId: { codecId: "pg/uuid@1", nullable: true },
+      isRunning: "pg/text@1",
+    })
+    .build();
+  const [runStatus] = await db.runtime().query(runQuery);
+  const runId = runStatus?.runId ?? null;
+  const isRunning = runStatus?.isRunning === "true";
+  if (!runId) {
+    return { runId, isRunning, latestLogs: [], steps: [] };
+  }
+  const fields = [
+    "id",
+    "workspaceId",
+    "workflowId",
+    "runId",
+    "stepId",
+    "stepName",
+    "status",
+    "message",
+    "createdAt",
+    "durationMs",
+    "attempt",
+  ] as const;
+  const latestLogs = await db.orm.public.WorkflowLog.select(...fields)
+    .where({ workspaceId, workflowId, runId })
+    .orderBy([(log) => log.createdAt.desc(), (log) => log.id.desc()])
+    .limit(100)
+    .all();
+  const stepStatusQuery = db.raw.sql`
+    SELECT DISTINCT ON (step_id)
+      id,
+      workspace_id AS "workspaceId",
+      workflow_id AS "workflowId",
+      run_id AS "runId",
+      step_id AS "stepId",
+      step_name::text AS "stepName",
+      status::text AS status,
+      message::text AS message,
+      created_at::text AS "createdAt",
+      duration_ms AS "durationMs",
+      attempt
+    FROM workflow_logs
+    WHERE workspace_id = ${workspaceId}::uuid
+      AND workflow_id = ${workflowId}::uuid
+      AND run_id = ${runId}::uuid
+      AND step_id IS NOT NULL
+    ORDER BY step_id, created_at DESC, id DESC
+    LIMIT 300`
+    .returnsRow({
+      id: "pg/uuid@1",
+      workspaceId: "pg/uuid@1",
+      workflowId: "pg/uuid@1",
+      runId: "pg/uuid@1",
+      stepId: "pg/uuid@1",
+      stepName: "pg/text@1",
+      status: "pg/text@1",
+      message: "pg/text@1",
+      createdAt: "pg/text@1",
+      durationMs: { codecId: "pg/int4@1", nullable: true },
+      attempt: { codecId: "pg/int4@1", nullable: true },
+    })
+    .build();
+  const stepRows = await db.runtime().query(stepStatusQuery);
+
+  return {
+    runId,
+    isRunning,
+    latestLogs: latestLogs.map((log) => ({
+      ...log,
+      createdAt: log.createdAt.toString(),
+    })),
+    steps: stepRows.map((step) => ({
+      ...step,
+      status: step.status as WorkflowLogRecord["status"],
+    })),
+  };
+}
+
+export async function countWorkflowLogs(
+  workspaceId: string,
+  workflowIds: readonly string[],
+): Promise<{ total: number; failed: number }> {
+  if (workflowIds.length === 0) return { total: 0, failed: 0 };
+
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT count(*) AS total,
+           count(*) FILTER (WHERE status = 'failed') AS failed
+    FROM workflow_logs
+    WHERE workspace_id = ${workspaceId}::uuid
+      AND workflow_id = ANY(string_to_array(${workflowIds.join(",")}, ',')::uuid[])`
+    .returnsRow({
+      total: "pg/int8number@1",
+      failed: "pg/int8number@1",
+    })
+    .build();
+  const [counts = { total: 0, failed: 0 }] = await db.runtime().query(query);
+  return counts;
 }
 
 // ---------------------------------------------------------------------------

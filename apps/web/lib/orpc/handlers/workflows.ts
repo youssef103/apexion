@@ -8,9 +8,11 @@ import {
   deleteWorkflowFolder,
   getWorkflow,
   getWorkflowGlobalSettings,
+  getWorkflowRunStatus,
   updateWorkflowGlobalSettings,
   listEnrollments,
   listLogs,
+  countWorkflowLogs,
   listWorkflowFolders,
   listWorkflows,
   listSnapshots,
@@ -205,13 +207,10 @@ export const overview = ownerProcedure.workflows.overview.handler(
         ),
       )
     ).flatMap((result) => result.items);
-    const logs = (
-      await Promise.all(
-        workflows.items.map((workflow) =>
-          listLogs(context.workspaceId, workflow.id, 1, 10_000),
-        ),
-      )
-    ).flatMap((result) => result.items);
+    const logCounts = await countWorkflowLogs(
+      context.workspaceId,
+      workflows.items.map((workflow) => workflow.id),
+    );
 
     const now = Date.now();
     const weekly = Array.from({ length: 7 }, (_, index) => {
@@ -236,7 +235,7 @@ export const overview = ownerProcedure.workflows.overview.handler(
       ).length,
       totalEnrollments: enrollments.length,
       weeklyEnrollments: weekly,
-      errorCount: logs.filter((item) => item.status === "failed").length,
+      errorCount: logCounts.failed,
       attemptedEnrollments: enrollments.length,
       matchedEnrollments: enrollments.filter(
         (item) => item.status !== "stopped",
@@ -713,6 +712,38 @@ export const enrollments = ownerProcedure.workflows.enrollments.handler(
   },
 );
 
+export const runStatus = ownerProcedure.workflows.runStatus.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    await loadOwned(context.workspaceId, input.workflowId);
+    const result = await getWorkflowRunStatus(
+      context.workspaceId,
+      input.workflowId,
+    );
+    const toLog = (item: (typeof result.latestLogs)[number]) => ({
+      id: item.id,
+      workflowId: item.workflowId,
+      runId: item.runId,
+      stepId: item.stepId,
+      stepName: item.stepName,
+      status: item.status,
+      message: item.message,
+      createdAt: item.createdAt,
+      durationMs: item.durationMs,
+      attempt: item.attempt,
+    });
+    return {
+      runId: result.runId,
+      isRunning: result.isRunning,
+      latestLogs: result.latestLogs.map(toLog),
+      steps: result.steps.map((item) => ({
+        ...toLog(item),
+        stepId: item.stepId,
+      })),
+    };
+  },
+);
+
 export const runFailure = ownerProcedure.workflows.runFailure.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
@@ -746,6 +777,7 @@ export const logs = ownerProcedure.workflows.logs.handler(
       input.workflowId,
       input.page,
       input.pageSize,
+      input.runId,
     );
     return {
       items: result.items.map((item) => ({
@@ -757,6 +789,8 @@ export const logs = ownerProcedure.workflows.logs.handler(
         status: item.status,
         message: item.message,
         createdAt: item.createdAt,
+        durationMs: item.durationMs,
+        attempt: item.attempt,
       })),
       total: result.total,
       page: input.page,

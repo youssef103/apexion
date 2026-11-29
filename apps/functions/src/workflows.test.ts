@@ -10,13 +10,18 @@ import {
   waitDurationMs,
   WORKFLOW_MAX_LOOP_VISITS,
 } from "../../../packages/shared/src/workflow-executor.ts";
-import { emptyWorkflowDocument } from "../../../packages/shared/src/schemas/workflows.ts";
+import {
+  emptyWorkflowDocument,
+  WORKFLOW_LOG_DURATION_MAX_MS,
+  WORKFLOW_STEP_TIMEOUT,
+} from "../../../packages/shared/src/schemas/workflows.ts";
 import type { WorkflowNode } from "../../../packages/shared/src/schemas/workflows.ts";
 
 type Job = {
   id: string;
   workspaceId: string;
   workflowId: string;
+  runId?: string;
   kind: "enroll" | "execute" | "wait";
   payload: unknown;
   idempotencyKey: string;
@@ -36,8 +41,16 @@ const state: {
   jobs: Job[];
   runs: Map<string, Run>;
   stepResults: Map<string, unknown>;
-  logs: { status: string; message: string }[];
+  logs: {
+    status: string;
+    message: string;
+    stepName?: string;
+    durationMs?: number;
+    attempt?: number;
+  }[];
   applied: string[];
+  timeouts: number[];
+  failAction: boolean;
   interruptFinish: boolean;
 } = {
   jobs: [],
@@ -45,6 +58,8 @@ const state: {
   stepResults: new Map(),
   logs: [],
   applied: [],
+  timeouts: [],
+  failAction: false,
   interruptFinish: false,
 };
 
@@ -101,7 +116,7 @@ const db: Record<string, unknown> = {
     return next ? [next] : [];
   },
   completeWorkflowJob: async () => {},
-  failWorkflowJob: async () => {},
+  failWorkflowJob: async () => state.failAction,
   createEnrollment: async () => ({ id: randomUUID() }),
   createRun: async (input: {
     id?: string;
@@ -215,14 +230,27 @@ const db: Record<string, unknown> = {
     );
   },
   setEnrollmentStatus: async () => {},
-  createLog: async (input: { status: string; message: string }) => {
-    state.logs.push({ status: input.status, message: input.message });
+  createLog: async (input: {
+    status: string;
+    message: string;
+    stepName?: string;
+    durationMs?: number;
+    attempt?: number;
+  }) => {
+    state.logs.push({
+      status: input.status,
+      message: input.message,
+      stepName: input.stepName,
+      durationMs: input.durationMs,
+      attempt: input.attempt,
+    });
   },
 };
 
 let currentDocument = document([]);
 let latestPublishedVersion = 1;
 const snapshots = new Map([[latestPublishedVersion, currentDocument]]);
+class TestPermanentStepError extends Error {}
 
 mock.module("@systemcraft/shared", {
   namedExports: {
@@ -232,6 +260,8 @@ mock.module("@systemcraft/shared", {
     triggerNodeFor,
     visitCount,
     waitDurationMs,
+    WORKFLOW_LOG_DURATION_MAX_MS,
+    WORKFLOW_STEP_TIMEOUT,
   },
 });
 mock.module("@systemcraft/db", { namedExports: db });
@@ -248,6 +278,7 @@ mock.module("./workflow-actions.ts", {
       _runId: string,
       idempotencyKey: string,
     ) => {
+      if (state.failAction) throw new TestPermanentStepError("Action failed");
       state.applied.push(`${node.id}:${idempotencyKey}`);
       return {
         detail: "ran",
@@ -266,6 +297,17 @@ mock.module("./workflow-actions.ts", {
 mock.module("./log.ts", {
   namedExports: { errorMessage: (error: unknown) => String(error) },
 });
+mock.module("./step-errors.ts", {
+  namedExports: {
+    errorDetails: (error: unknown) =>
+      error instanceof Error ? (error.stack ?? error.message) : String(error),
+    PermanentStepError: TestPermanentStepError,
+    withTimeout: async (work: Promise<unknown>, timeoutMs: number) => {
+      state.timeouts.push(timeoutMs);
+      return await work;
+    },
+  },
+});
 
 const { processWorkflowJobs } = await import("./workflows.ts");
 
@@ -275,6 +317,8 @@ function reset(nodes: WorkflowNode[]) {
   state.stepResults.clear();
   state.logs = [];
   state.applied = [];
+  state.timeouts = [];
+  state.failAction = false;
   state.interruptFinish = false;
   currentDocument = document(nodes);
   latestPublishedVersion = 1;
@@ -287,6 +331,63 @@ async function drain(limit = 20) {
     await processWorkflowJobs();
   }
 }
+
+test("action steps use the configured timeout or the default", async () => {
+  const runStep = async (step: WorkflowNode) => {
+    reset([step]);
+    const runId = randomUUID();
+    state.runs.set(runId, {
+      id: runId,
+      status: "running",
+      context: {
+        ...initialContext("contactCreated", {}),
+        publishedVersion: latestPublishedVersion,
+      },
+      revision: 1,
+      enrollmentId: randomUUID(),
+    });
+    state.jobs.push(job({ attempts: 2, payload: { runId, nodeId: step.id } }));
+    await processWorkflowJobs();
+  };
+
+  await runStep(stepNode("contactAddTag"));
+  assert.deepEqual(state.timeouts, [45_000]);
+  assert.equal(state.logs.at(-1)?.attempt, 2);
+  assert.ok(Number.isInteger(state.logs.at(-1)?.durationMs));
+  assert.ok((state.logs.at(-1)?.durationMs ?? -1) >= 0);
+
+  await runStep({ ...stepNode("contactAddTag"), timeoutMs: 12_000 });
+  assert.deepEqual(state.timeouts, [12_000]);
+});
+
+test("a failed action log uses the actual step name", async () => {
+  const step = { ...stepNode("contactAddTag"), name: "Add billing tag" };
+  reset([step]);
+  state.failAction = true;
+  const runId = randomUUID();
+  state.runs.set(runId, {
+    id: runId,
+    status: "running",
+    context: {
+      ...initialContext("contactCreated", {}),
+      publishedVersion: latestPublishedVersion,
+    },
+    revision: 1,
+    enrollmentId: randomUUID(),
+  });
+  state.jobs.push(
+    job({
+      runId,
+      attempts: 5,
+      payload: { runId, nodeId: step.id, stepName: step.name },
+    }),
+  );
+
+  await processWorkflowJobs();
+
+  assert.equal(state.logs.at(-1)?.stepName, step.name);
+  assert.equal(state.logs.at(-1)?.attempt, 5);
+});
 
 test("a queued run executes the version matched at dispatch, not later edits or publications", async () => {
   const trigger = stepNode("contactCreated");

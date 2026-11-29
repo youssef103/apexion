@@ -2023,6 +2023,8 @@ model WorkflowLog {
   status      WorkflowLogStatus
   message     VarChar(500)
   createdAt   DateTime          @default(now()) @map("created_at")
+  durationMs  Int?              @map("duration_ms")
+  attempt     Int?
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
