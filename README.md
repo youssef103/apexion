@@ -4,6 +4,8 @@ An Intercom-style customer support app with an AI agent that knows its limits.
 
 A business pastes one snippet into its website and gets a chat widget. Visitors talk to an AI agent that answers **only** from the business's own knowledge base. When the agent isn't sure, or the visitor asks for a person, the conversation goes to the owner in a real-time dashboard.
 
+![The systemcraft inbox, showing how the agent answered a question from the knowledge base](docs/images/inbox-light.png)
+
 systemcraft is built for a YouTube video. It's a fully working product, not a demo with fake data, but it doesn't have billing, team features, or enterprise hardening.
 
 ## Sponsored by Neon
@@ -18,7 +20,7 @@ Building along with the video? Start here:
 
 - [The idea](docs/IDEA.md): what we're building and what we're not
 - [The prompts](docs/PROMPTS.md): every prompt used to build it, grouped by phase
-- [Architecture](#how-its-built): the system and its three core flows
+- [Architecture diagrams](#how-its-built): the system and its three core flows
 - [Skills](#skills): the agent skills to install first
 
 ## What it does
@@ -46,7 +48,11 @@ Building along with the video? Start here:
 
 ## How it's built
 
-A few things changed while building:
+![systemcraft architecture: the widget, dashboard, Next.js server, PartyKit, and Neon services](docs/images/architecture.png)
+
+![Flow A: owner uploads knowledge. Flow B: visitor asks a question. Flow C: handoff to a human.](docs/images/flows.png)
+
+These diagrams show the original plan from the video. A few things changed while building:
 
 - Embeddings use Qwen3 through the Neon AI Gateway, not OpenAI.
 - v1 has one owner per workspace, with no team features.

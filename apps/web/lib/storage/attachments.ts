@@ -1,9 +1,14 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { AttachmentMime } from "@systemcraft/shared";
 import { storageClient } from "./s3";
+
+export {
+  attachmentKey,
+  findForeignAttachmentKey,
+  isAttachmentKey,
+} from "./attachment-keys";
 
 const UPLOAD_TTL_SECONDS = 300;
 const DOWNLOAD_TTL_SECONDS = 3600;
@@ -14,15 +19,6 @@ const DOWNLOAD_TTL_SECONDS = 3600;
  */
 function attachmentsBucket(): string {
   return process.env["STORAGE_ATTACHMENTS_BUCKET"] ?? "attachments";
-}
-
-export function attachmentKey(workspaceId: string, name: string): string {
-  const clean = name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-60);
-  return `workspaces/${workspaceId}/attachments/${randomUUID()}-${clean}`;
-}
-
-export function isAttachmentKey(workspaceId: string, key: string): boolean {
-  return key.startsWith(`workspaces/${workspaceId}/attachments/`);
 }
 
 /** The browser PUTs the file with exactly these signed headers. */

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Streamdown } from "streamdown";
+import { SafeStreamdown } from "@/components/chat/safe-streamdown";
 import {
   Button,
   Empty,
@@ -203,13 +203,13 @@ function LinkedThread({ detail }: { detail: ConversationDetail }) {
 
 function MessageMarkdown({ body }: { body: string }) {
   return (
-    <Streamdown
+    <SafeStreamdown
       mode="static"
       controls={false}
       className="space-y-2 wrap-anywhere [&_ol]:space-y-0.5 [&_ul]:space-y-0.5"
     >
       {body}
-    </Streamdown>
+    </SafeStreamdown>
   );
 }
 

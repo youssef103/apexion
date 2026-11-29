@@ -24,12 +24,19 @@ import {
   recordStepResult,
   setEnrollmentStatus,
   updateRun,
+  WORKFLOW_JOB_MAX_ATTEMPTS,
   type WorkflowJobRecord,
   type WorkflowJobInsert,
   type WorkflowRunCreate,
 } from "@systemcraft/db";
 import { applyWorkflowAction, resolveContactKey } from "./workflow-actions.ts";
 import { errorMessage } from "./log.ts";
+import {
+  errorDetails,
+  PermanentStepError,
+  STEP_TIMEOUT_MS,
+  withTimeout,
+} from "./step-errors.ts";
 
 const BATCH = 10;
 
@@ -64,19 +71,52 @@ export async function processWorkflowJobs(): Promise<{
       await completeWorkflowJob(job.workspaceId, job.id, job.revision);
       done += 1;
     } catch (error) {
+      const permanent = error instanceof PermanentStepError;
       const retryAt = Temporal.Instant.fromEpochMilliseconds(
         Date.now() + backoffMs(job.attempts),
       );
-      await failWorkflowJob(
+      const failed = await failWorkflowJob(
         job.workspaceId,
         job.id,
         job.revision,
-        errorMessage(error),
+        errorDetails(error),
         retryAt,
+        permanent,
       );
+      if (failed && (permanent || job.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS)) {
+        await failRunForJob(job, errorMessage(error));
+      }
     }
   }
   return { claimed: jobs.length, done };
+}
+
+/** A job that can't retry any more ends its run; the stack stays on the job. */
+async function failRunForJob(
+  job: WorkflowJobRecord,
+  message: string,
+): Promise<void> {
+  if (!job.runId) return;
+  const run = await getRun(job.workspaceId, job.runId);
+  if (!run || run.status === "completed" || run.status === "failed") return;
+  const payload = json(job.payload) as Partial<StepPayload>;
+  const failed = await updateRun(job.workspaceId, run.id, run.revision, {
+    status: "failed",
+    finished: true,
+  });
+  if (!failed) return;
+  await createLog({
+    workspaceId: job.workspaceId,
+    workflowId: run.workflowId,
+    runId: run.id,
+    stepId: payload.nodeId ?? null,
+    stepName: "Step",
+    status: "failed",
+    message: message.slice(0, 500),
+  });
+  if (run.enrollmentId) {
+    await setEnrollmentStatus(job.workspaceId, run.enrollmentId, "stopped");
+  }
 }
 
 function backoffMs(attempts: number): number {
@@ -265,12 +305,16 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
     nextContext =
       (json(previous)["context"] as WorkflowExecutionContext) ?? context;
   } else {
-    const outcome = await applyWorkflowAction(
-      job.workspaceId,
-      node,
-      context,
-      run.id,
-      idempotencyKey,
+    const outcome = await withTimeout(
+      applyWorkflowAction(
+        job.workspaceId,
+        node,
+        context,
+        run.id,
+        idempotencyKey,
+      ),
+      STEP_TIMEOUT_MS,
+      `Step "${node.name}"`,
     );
     detail = outcome.detail;
     nextContext = outcome.context;

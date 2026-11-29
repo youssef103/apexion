@@ -189,7 +189,6 @@ export {
 export {
   acceptWorkspaceInvitation,
   createWorkspaceInvitation,
-  deleteWorkspaceInvitation,
   findInvitationByNeonId,
   listWorkspaceInvitations,
   listWorkspaceMembers,
@@ -568,6 +567,10 @@ export {
   deleteWorkflowFolder,
   enqueueWorkflowJob,
   failWorkflowJob,
+  getWorkflowRunFailure,
+  retryFailedWorkflowRun,
+  WORKFLOW_JOB_MAX_ATTEMPTS,
+  type WorkflowRunFailure,
   finishWorkflowStep,
   findPublishedWorkflowsByTrigger,
   getPublishedWorkflow,

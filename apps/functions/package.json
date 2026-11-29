@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "lint": "eslint .",
-    "test": "node --experimental-test-module-mocks --test src/fetch-url.test.ts src/html-text.test.ts src/parse.test.ts src/docx.test.ts src/storage.test.ts src/workflow-actions.test.ts src/workflows.test.ts src/knowledge-extra.test.ts src/crawl.test.ts",
+    "test": "node --experimental-test-module-mocks --test src/fetch-url.test.ts src/html-text.test.ts src/parse.test.ts src/docx.test.ts src/storage.test.ts src/workflow-actions.test.ts src/workflows.test.ts src/step-errors.test.ts src/knowledge-extra.test.ts src/crawl.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -22,7 +22,7 @@
     "parse5": "7.3.0",
     "temporal-polyfill": "1.0.5",
     "unpdf": "1.8.1",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "24.12.4",

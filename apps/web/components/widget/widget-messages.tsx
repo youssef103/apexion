@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
-import { Streamdown } from "streamdown";
+import { SafeStreamdown } from "@/components/chat/safe-streamdown";
 import type { WidgetMessage } from "./types";
 import { WidgetAttachments } from "./widget-attachments";
 import { WidgetAvatar } from "./widget-avatar";
@@ -45,14 +45,14 @@ function MessageMarkdown({
   streaming?: boolean;
 }) {
   return (
-    <Streamdown
+    <SafeStreamdown
       mode={streaming ? "streaming" : "static"}
       isAnimating={streaming}
       controls={false}
       className="space-y-2 [&_ol]:space-y-0.5 [&_ul]:space-y-0.5"
     >
       {body}
-    </Streamdown>
+    </SafeStreamdown>
   );
 }
 

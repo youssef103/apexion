@@ -116,6 +116,14 @@ export const workflowNodeTypeSchema = z.enum(["trigger", "action"]);
 export type WorkflowNodeType = z.infer<typeof workflowNodeTypeSchema>;
 
 // A single graph node. `config` is validated again by the per-kind editor.
+export const WORKFLOW_NODE_SHAPES = [
+  "rounded",
+  "pill",
+  "circle",
+  "diamond",
+] as const;
+export type WorkflowNodeShape = (typeof WORKFLOW_NODE_SHAPES)[number];
+
 export const workflowNodeSchema = z
   .object({
     id: z.string().uuid(),
@@ -127,6 +135,8 @@ export const workflowNodeSchema = z
       .strict()
       .default({ x: 0, y: 0 }),
     config: z.record(z.string(), z.unknown()).default({}),
+    /** Canvas shape of the step; absent means `rounded`. */
+    shape: z.enum(WORKFLOW_NODE_SHAPES).optional(),
   })
   .strict()
   .superRefine((node, ctx) => {
@@ -153,6 +163,14 @@ export const workflowEdgeSchema = z
     label: z.string().max(60).default(""),
   })
   .strict();
+/** How every arrow on the canvas is drawn; `auto` keeps each handle's default. */
+export const WORKFLOW_ARROW_STYLES = [
+  "auto",
+  "curved",
+  "straight",
+  "step",
+] as const;
+export type WorkflowArrowStyle = (typeof WORKFLOW_ARROW_STYLES)[number];
 export type WorkflowEdge = z.infer<typeof workflowEdgeSchema>;
 
 // Global workflow settings, mirrored from the GHL Settings tab.
@@ -194,6 +212,25 @@ export const stickyNoteSchema = z
   })
   .strict();
 
+/** A labeled, highlighted area on the canvas. Positions are flow coordinates. */
+export const workflowGroupSchema = z
+  .object({
+    id: z.string().min(1).max(80),
+    label: z.string().max(80),
+    color: z.string().max(30),
+    position: z
+      .object({ x: z.number().finite(), y: z.number().finite() })
+      .strict(),
+    size: z
+      .object({
+        width: z.number().finite().min(120).max(4000),
+        height: z.number().finite().min(80).max(4000),
+      })
+      .strict(),
+  })
+  .strict();
+export type WorkflowGroup = z.infer<typeof workflowGroupSchema>;
+
 export const workflowNotesSchema = z
   .object({
     workflowNote: z.string().max(5000).default(""),
@@ -212,6 +249,8 @@ export const workflowDocumentSchema = z
     settings: workflowSettingsSchema,
     notes: workflowNotesSchema,
     stickyNotes: z.array(stickyNoteSchema).max(100).default([]),
+    groups: z.array(workflowGroupSchema).max(50).default([]),
+    arrowStyle: z.enum(WORKFLOW_ARROW_STYLES).default("auto"),
   })
   .strict();
 export type WorkflowDocument = z.infer<typeof workflowDocumentSchema>;
@@ -225,6 +264,8 @@ export function emptyWorkflowDocument(): WorkflowDocument {
     settings: workflowSettingsSchema.parse({}),
     notes: workflowNotesSchema.parse({}),
     stickyNotes: [],
+    groups: [],
+    arrowStyle: "auto",
   };
 }
 

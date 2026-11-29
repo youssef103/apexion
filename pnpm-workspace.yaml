@@ -2,6 +2,64 @@ packages:
   - "apps/*"
   - "packages/*"
 
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+allowBuilds:
+  "@parcel/watcher": true
+  "@swc/core": true
+  core-js: false
+  esbuild: true
+  unrs-resolver: false
+  workerd: true
+  sharp: false
+
+permissions:
+  prisma:
+    skills: false
+  "@prisma/orm-postgres":
+    skills: false
+
+minimumReleaseAgeExclude:
+  - "@img/sharp-darwin-arm64@0.35.6"
+  - "@img/sharp-darwin-x64@0.35.6"
+  - "@img/sharp-freebsd-wasm32@0.35.6"
+  - "@img/sharp-libvips-darwin-arm64@1.3.5"
+  - "@img/sharp-libvips-darwin-x64@1.3.5"
+  - "@img/sharp-libvips-linux-arm64@1.3.5"
+  - "@img/sharp-libvips-linux-arm@1.3.5"
+  - "@img/sharp-libvips-linux-ppc64@1.3.5"
+  - "@img/sharp-libvips-linux-riscv64@1.3.5"
+  - "@img/sharp-libvips-linux-s390x@1.3.5"
+  - "@img/sharp-libvips-linux-x64@1.3.5"
+  - "@img/sharp-libvips-linuxmusl-arm64@1.3.5"
+  - "@img/sharp-libvips-linuxmusl-x64@1.3.5"
+  - "@img/sharp-linux-arm64@0.35.6"
+  - "@img/sharp-linux-arm@0.35.6"
+  - "@img/sharp-linux-ppc64@0.35.6"
+  - "@img/sharp-linux-riscv64@0.35.6"
+  - "@img/sharp-linux-s390x@0.35.6"
+  - "@img/sharp-linux-x64@0.35.6"
+  - "@img/sharp-linuxmusl-arm64@0.35.6"
+  - "@img/sharp-linuxmusl-x64@0.35.6"
+  - "@img/sharp-wasm32@0.35.6"
+  - "@img/sharp-webcontainers-wasm32@0.35.6"
+  - "@img/sharp-win32-arm64@0.35.6"
+  - "@img/sharp-win32-ia32@0.35.6"
+  - "@img/sharp-win32-x64@0.35.6"
+  - sharp@0.35.6
+
+overrides:
+  better-auth: "1.7.7"
+  "valibot@<=1.4.1": "1.4.2"
+  "source-map-js@<1.2.2": "1.2.2"
+  "hono@<4.13.16": "4.13.16"
+  "vite@>=8.3.0 <=8.3.2": "8.3.3"
+  "@vitest/mocker@<5.0.3": "5.0.3"
+  "ip-address@<=10.7.3": "10.7.4"
+  "zod@<4.6.6": "4.6.7"
+  "body-parser@>=2.0.0 <2.4.0": "2.4.0"
+  "undici@<6.29.1": "6.29.1"
+  "undici@>=7.0.0 <7.30.1": "7.30.1"
+  "fast-uri@<3.1.9": "3.1.9"
+  "systeminformation@<5.33.16": "5.33.16"
+  "@hono/node-server@<2.1.6": "2.1.6"
+  "qs@>=6.7.0 <=6.16.0": "6.16.1"
+  "minimatch@<11.0.1": "11.0.1"

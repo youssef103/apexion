@@ -3,6 +3,7 @@ import {
   fieldSpecsForKind,
   type WorkflowFieldSpec,
 } from "./workflow-fields.generated.ts";
+import { CUSTOM_CODE_MAX_SOURCE } from "./custom-code.ts";
 
 export type { WorkflowFieldSpec } from "./workflow-fields.generated.ts";
 export {
@@ -58,6 +59,10 @@ export function configSchemaForKind(kind: string): z.ZodObject<ConfigShape> {
   const shape: ConfigShape = {};
   for (const spec of fieldSpecsForKind(kind)) {
     shape[spec.key] = fieldSchema(spec);
+  }
+  // The custom code evaluator's source limit applies in the editor too.
+  if (kind === "customCode") {
+    shape["code"] = z.string().max(CUSTOM_CODE_MAX_SOURCE).optional();
   }
   const schema = z.object(shape).passthrough();
   schemaCache.set(kind, schema);

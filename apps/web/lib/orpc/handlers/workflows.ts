@@ -17,6 +17,8 @@ import {
   listWorkflowVersions,
   recordWorkflowVersion,
   publishWorkflow,
+  retryFailedWorkflowRun,
+  getWorkflowRunFailure,
   updateWorkflow,
 } from "@systemcraft/db";
 import {
@@ -41,6 +43,8 @@ import { z } from "zod";
 import { languageModel, reasoningOptions } from "@/lib/agent/models";
 import { publishWorkspaceEvent } from "@/lib/realtime/publish";
 import { transitionWorkflowAppointment } from "@/lib/booking/service";
+import { requestWorkflow } from "@/lib/functions/client";
+import { after } from "next/server";
 import { base, ownerProcedure } from "../procedures";
 import { assertFeature } from "../feature-guard";
 
@@ -706,6 +710,30 @@ export const enrollments = ownerProcedure.workflows.enrollments.handler(
       page: input.page,
       pageSize: input.pageSize,
     };
+  },
+);
+
+export const runFailure = ownerProcedure.workflows.runFailure.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    return getWorkflowRunFailure(context.workspaceId, input.runId);
+  },
+);
+
+export const retryRun = ownerProcedure.workflows.retryRun.handler(
+  async ({ context, input, errors }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    const requeued = await retryFailedWorkflowRun(
+      context.workspaceId,
+      input.runId,
+    );
+    if (!requeued) {
+      throw errors.NOT_FOUND({
+        message: "This run isn't failed, so it can't be retried.",
+      });
+    }
+    after(requestWorkflow(context.workspaceId));
+    return { ok: true };
   },
 );
 

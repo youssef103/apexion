@@ -13,36 +13,27 @@ import {
   updateWorkspaceMemberRole,
 } from "@systemcraft/db";
 import { ForbiddenError, WorkspaceRequiredError } from "@systemcraft/shared";
-import { auth } from "@/lib/auth/server";
+import {
+  acceptInvitation as acceptNeonInvitation,
+  createOrganization,
+  inviteMember as inviteNeonMember,
+  listOrganizationMembers,
+  removeMember as removeNeonMember,
+  updateMemberRole as updateNeonMemberRole,
+} from "@/lib/auth/organization";
 import { managerProcedure, verifiedProcedure } from "../procedures";
-
-type NeonResult<T> = { data: T; error?: unknown } | T;
-
-function unwrap<T>(result: NeonResult<T>): T {
-  if (result && typeof result === "object" && "data" in result) {
-    const wrapped = result as { data: T; error?: unknown };
-    if (wrapped.error) {
-      throw new ForbiddenError();
-    }
-    return wrapped.data;
-  }
-  return result;
-}
 
 async function requireOrg(workspaceId: string): Promise<string> {
   const workspace = await getWorkspace(workspaceId);
   if (!workspace) throw new WorkspaceRequiredError();
   if (workspace.neonAuthOrgId) return workspace.neonAuthOrgId;
-  const created = unwrap(
-    await auth.organization.create({
-      name: workspace.name,
-      slug: `workspace-${workspace.id}`,
-      metadata: { workspaceId: workspace.id },
-    }),
-  ) as { id?: string };
-  if (!created.id) throw new Error("The organization wasn't created.");
-  await setWorkspaceOrgId(workspace.id, created.id);
-  return created.id;
+  const orgId = await createOrganization({
+    name: workspace.name,
+    slug: `workspace-${workspace.id}`,
+    workspaceId: workspace.id,
+  });
+  await setWorkspaceOrgId(workspace.id, orgId);
+  return orgId;
 }
 
 function toMember(member: {
@@ -81,15 +72,11 @@ export const list = managerProcedure.users.list.handler(async ({ context }) => {
 export const invite = managerProcedure.users.invite.handler(
   async ({ context, input }) => {
     const organizationId = await requireOrg(context.workspaceId);
-    const created = unwrap(
-      await auth.organization.inviteMember({
-        organizationId,
-        email: input.email,
-        role: input.role,
-      }),
-    ) as { id?: string; invitationId?: string };
-    const neonInvitationId = created.id ?? created.invitationId;
-    if (!neonInvitationId) throw new Error("The invitation wasn't created.");
+    const neonInvitationId = await inviteNeonMember({
+      organizationId,
+      email: input.email,
+      role: input.role,
+    });
     const invitation = await createWorkspaceInvitation({
       workspaceId: context.workspaceId,
       email: input.email,
@@ -119,13 +106,11 @@ export const updateRole = managerProcedure.users.updateRole.handler(
       throw new ForbiddenError();
     }
     const organizationId = await requireOrg(context.workspaceId);
-    unwrap(
-      await auth.organization.updateMemberRole({
-        organizationId,
-        memberId: target.neonAuthMemberId,
-        role: input.role,
-      }),
-    );
+    await updateNeonMemberRole({
+      organizationId,
+      memberId: target.neonAuthMemberId,
+      role: input.role,
+    });
     const updated = await updateWorkspaceMemberRole(
       context.workspaceId,
       input.memberId,
@@ -150,12 +135,10 @@ export const remove = managerProcedure.users.remove.handler(
       throw new ForbiddenError();
     }
     const organizationId = await requireOrg(context.workspaceId);
-    unwrap(
-      await auth.organization.removeMember({
-        organizationId,
-        memberIdOrEmail: target.neonAuthMemberId,
-      }),
-    );
+    await removeNeonMember({
+      organizationId,
+      memberIdOrEmail: target.neonAuthMemberId,
+    });
     const removed = await removeWorkspaceMember(
       context.workspaceId,
       input.memberId,
@@ -181,25 +164,14 @@ export const acceptInvitation =
       if (existing && existing.workspace.id !== invitation.workspaceId) {
         throw new ForbiddenError();
       }
-      unwrap(
-        await auth.organization.acceptInvitation({
-          invitationId: input.invitationId,
-        }),
+      await acceptNeonInvitation(input.invitationId);
+      const orgMembers = await listOrganizationMembers(
+        await requireOrg(invitation.workspaceId),
       );
-      const membersResult = unwrap(
-        await auth.organization.listMembers({
-          query: { organizationId: await requireOrg(invitation.workspaceId) },
-        }),
-      ) as unknown as {
-        members?: Array<{ id?: string; userId?: string }>;
-      };
-      const orgMembers = Array.isArray(membersResult)
-        ? membersResult
-        : (membersResult.members ?? []);
       const neonMember = orgMembers.find(
         (member) => member.userId === context.user.id,
       );
-      if (!neonMember?.id) throw new ForbiddenError();
+      if (!neonMember) throw new ForbiddenError();
       const member = await acceptWorkspaceInvitation({
         workspaceId: invitation.workspaceId,
         userId: context.user.id,

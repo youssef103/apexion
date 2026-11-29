@@ -7,7 +7,6 @@ import {
 } from "./schemas/conversation.ts";
 import { sourceSchema } from "./schemas/source.ts";
 import { crmBulkJobSchema } from "./schemas/crm-opportunities.ts";
-import { notificationSchema } from "./schemas/notification.ts";
 import {
   workflowStatusSchema,
   workflowSummarySchema,

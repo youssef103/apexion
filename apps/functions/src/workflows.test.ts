@@ -95,6 +95,7 @@ function document(nodes: WorkflowNode[]) {
 }
 
 const db: Record<string, unknown> = {
+  WORKFLOW_JOB_MAX_ATTEMPTS: 5,
   claimWorkflowJobs: async () => {
     const next = state.jobs.shift();
     return next ? [next] : [];

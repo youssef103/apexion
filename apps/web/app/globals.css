@@ -34,3 +34,19 @@
   --sidebar: oklch(0.157 0 0);
   --sidebar-accent: oklch(0.262 0 0);
 }
+
+/* Workflow edges animate while their target step is running; respect reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__edge.animated path {
+    animation: none;
+  }
+}
+
+/* Workflow groups draw their own tinted area; drop React Flow's default node frame. */
+.react-flow__node-group {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  width: auto;
+}

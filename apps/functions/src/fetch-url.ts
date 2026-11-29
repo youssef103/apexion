@@ -98,7 +98,7 @@ export type FetchUrlResponse = {
 export type FetchUrlRequest = {
   destroy(error?: Error): unknown;
   on(event: "error", listener: (error: Error) => void): unknown;
-  end?(): unknown;
+  end?(chunk?: string): unknown;
 };
 
 export type FetchUrlAddress = { address: string; family: 4 | 6 };
@@ -118,7 +118,7 @@ export type FetchUrlDeps = {
       hostname: string;
       port?: string;
       path: string;
-      method: "GET";
+      method: "GET" | "POST";
       headers: Record<string, string>;
       lookup: (
         hostname: string,
@@ -183,6 +183,10 @@ export type FetchUrlOptions = {
   maxBytes: number;
   timeoutMs?: number;
   maxRedirects?: number;
+  /** POST is for outbound webhooks; it never follows redirects. */
+  method?: "GET" | "POST";
+  body?: string;
+  headers?: Record<string, string>;
 };
 
 /**
@@ -483,6 +487,12 @@ function readBody(
   });
 }
 
+type HopInit = {
+  method: "GET" | "POST";
+  body?: string;
+  headers: Record<string, string>;
+};
+
 type Hop = {
   status: number;
   contentType: string | null;
@@ -497,18 +507,20 @@ async function requestHop(
   address: FetchUrlAddress,
   timeoutMs: number,
   maxBytes: number,
+  init: HopInit,
   deps: FetchUrlDeps,
 ): Promise<Hop> {
   const options = {
     hostname: url.hostname,
     ...(url.port ? { port: url.port } : {}),
     path: `${url.pathname}${url.search}`,
-    method: "GET" as const,
+    method: init.method,
     headers: {
       Accept:
         "text/html, application/pdf, text/markdown, text/plain, application/vnd.openxmlformats-officedocument.wordprocessingml.document, */*;q=0.5",
       "Accept-Encoding": "gzip, deflate, br",
       "User-Agent": "systemcraft-knowledge-ingest/1.0",
+      ...init.headers,
     },
     lookup: (
       _hostname: string,
@@ -571,7 +583,7 @@ async function requestHop(
     request.on("error", () =>
       fail(new FetchUrlError("network", NETWORK_MESSAGE)),
     );
-    request?.end?.();
+    request?.end?.(init.body);
   });
 }
 
@@ -649,7 +661,8 @@ export async function fetchUrl(
   deps: FetchUrlDeps = defaultDeps,
 ): Promise<FetchedUrl> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const maxRedirects = options.maxRedirects ?? MAX_REDIRECTS;
+  const maxRedirects =
+    options.maxRedirects ?? (options.method === "POST" ? 0 : MAX_REDIRECTS);
   const deadline = Date.now() + timeoutMs;
   let current = parseAndValidate(urlString);
   let redirects = 0;
@@ -668,6 +681,11 @@ export async function fetchUrl(
       address,
       remainingBudget(deadline),
       options.maxBytes,
+      {
+        method: options.method ?? "GET",
+        ...(options.body !== undefined ? { body: options.body } : {}),
+        headers: options.headers ?? {},
+      },
       deps,
     );
     if (REDIRECT_STATUSES.has(hop.status)) {

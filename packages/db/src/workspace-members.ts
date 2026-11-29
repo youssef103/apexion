@@ -76,13 +76,6 @@ export async function findInvitationByNeonId(
     .first();
 }
 
-export async function deleteWorkspaceInvitation(id: string): Promise<void> {
-  await getDb()
-    .orm.public.WorkspaceInvitation.select("id")
-    .where({ id })
-    .delete();
-}
-
 export async function acceptWorkspaceInvitation(input: {
   workspaceId: string;
   userId: string;

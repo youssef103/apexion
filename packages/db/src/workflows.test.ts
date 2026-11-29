@@ -23,10 +23,12 @@ test("abandoned workflow jobs are selected by an expiring claim", () => {
     new URL("./workflows.ts", import.meta.url),
     "utf8",
   );
-  const claim = source.slice(
-    source.indexOf("export async function claimWorkflowJobs"),
-    source.indexOf("export async function completeWorkflowJob"),
-  );
+  const claim = source
+    .slice(
+      source.indexOf("export async function claimWorkflowJobs"),
+      source.indexOf("export async function completeWorkflowJob"),
+    )
+    .replace(/\s+/g, " ");
   assert.match(claim, /status\.in\(\["queued", "running"\]\)/);
   assert.match(claim, /runAt\.lte\(now\)/);
   assert.match(claim, /runAt: leaseUntil/);

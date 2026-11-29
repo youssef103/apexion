@@ -10,9 +10,11 @@ import {
   Handle,
   MarkerType,
   MiniMap,
+  NodeResizer,
   Position,
   ReactFlow,
   ReactFlowProvider,
+  getBezierPath,
   getSmoothStepPath,
   getStraightPath,
   useReactFlow,
@@ -26,8 +28,12 @@ import {
   type OnNodesChange,
 } from "@xyflow/react";
 import {
+  AlertTriangleIcon,
+  CheckIcon,
   ClockIcon,
+  FrameIcon,
   GitBranchIcon,
+  Loader2Icon,
   Maximize2Icon,
   MinusIcon,
   MoreHorizontalIcon,
@@ -38,20 +44,29 @@ import {
   WorkflowIcon,
   ZapIcon,
 } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@systemcraft/design-system/components";
-import type { WorkflowEdge, WorkflowNode } from "@systemcraft/shared";
+import type {
+  WorkflowEdge,
+  WorkflowArrowStyle,
+  WorkflowGroup,
+  WorkflowNode,
+  WorkflowNodeShape,
+} from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
+import { CanvasDock } from "./canvas-dock";
 import { StickyNoteCard, StickyPalette } from "./sticky-notes";
 
 type CanvasNodeData = {
   workflowNode: WorkflowNode;
   onOpen: (id: string) => void;
+  onFocus?: (id: string) => void;
   onInsert: (id: string) => void;
   onDelete: (id: string) => void;
   onMenuAction: (action: NodeMenuAction, id: string) => void;
@@ -65,6 +80,7 @@ type CanvasNodeData = {
 export type StepRunStatus = "ran" | "skipped" | "failed" | "waiting";
 
 export type NodeMenuAction =
+  | `shape:${WorkflowNodeShape}`
   | "open"
   | "notes"
   | "selectBranch"
@@ -105,6 +121,41 @@ const NODE_MENU_ITEMS: {
 
 type EdgeActionData = {
   onDelete: (id: string) => void;
+  path?: WorkflowArrowStyle;
+  /** How the run went along this edge: its source failed, or it was executed. */
+  tone?: "success" | "error";
+};
+
+/** Semantic colors for run state; the design tokens have no success color. */
+const SUCCESS_COLOR = "oklch(0.696 0.17 162.48)";
+const ERROR_COLOR = "var(--destructive)";
+
+const WORKFLOW_NODE_SHAPE_OPTIONS: readonly WorkflowNodeShape[] = [
+  "rounded",
+  "pill",
+  "circle",
+  "diamond",
+];
+
+const WORKFLOW_ARROW_STYLE_OPTIONS: readonly WorkflowArrowStyle[] = [
+  "auto",
+  "curved",
+  "straight",
+  "step",
+];
+
+const GROUP_COLORS = [
+  "oklch(0.769 0.188 70.08)",
+  "oklch(0.685 0.169 237.323)",
+  "oklch(0.696 0.17 162.48)",
+  "oklch(0.577 0.245 27.325)",
+  "oklch(0.627 0.265 303.9)",
+] as const;
+
+export type GroupNodeData = {
+  group: WorkflowGroup;
+  onUpdate: (id: string, patch: Partial<WorkflowGroup>) => void;
+  onDelete: (id: string) => void;
 };
 
 function nodeIcon(kind: string) {
@@ -115,15 +166,139 @@ function nodeIcon(kind: string) {
   return <ZapIcon className="size-4" />;
 }
 
+function GroupNode({
+  id,
+  data,
+  selected,
+}: NodeProps<Node<GroupNodeData, "group">>) {
+  const t = useTranslations("workflows.canvas");
+  const { group } = data;
+  const color = group.color || GROUP_COLORS[0];
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(group.label);
+
+  const startEditing = () => {
+    setDraft(group.label);
+    setEditing(true);
+  };
+  const finishEditing = (save: boolean) => {
+    setEditing(false);
+    if (save && draft !== group.label) {
+      data.onUpdate(group.id, { label: draft.trim().slice(0, 80) });
+    }
+  };
+
+  const nextColor = () => {
+    const index = GROUP_COLORS.indexOf(color as (typeof GROUP_COLORS)[number]);
+    const next = GROUP_COLORS[(index + 1) % GROUP_COLORS.length] ?? color;
+    data.onUpdate(group.id, { color: next });
+  };
+
+  return (
+    <div
+      className="group relative h-full w-full rounded-xl"
+      style={{
+        backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)`,
+      }}
+    >
+      <NodeResizer
+        isVisible={selected}
+        minWidth={120}
+        minHeight={80}
+        onResizeEnd={(_event, params) =>
+          data.onUpdate(id.replace(/^group:/, ""), {
+            position: { x: params.x, y: params.y },
+            size: { width: params.width, height: params.height },
+          })
+        }
+      />
+      <div className="nodrag flex items-center gap-2 p-2">
+        {editing ? (
+          <input
+            autoFocus
+            aria-label={t("groupLabel")}
+            value={draft}
+            placeholder={t("groupLabelPlaceholder")}
+            onChange={(event) => setDraft(event.target.value.slice(0, 80))}
+            onBlur={() => finishEditing(true)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") finishEditing(true);
+              if (event.key === "Escape") finishEditing(false);
+            }}
+            className="min-w-0 flex-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        ) : (
+          <span
+            onDoubleClick={startEditing}
+            title={t("groupEditHint")}
+            className={cn(
+              "min-w-0 flex-1 truncate px-2 py-1 text-xs font-semibold",
+              !group.label && "text-muted-foreground",
+            )}
+          >
+            {group.label || t("groupLabelPlaceholder")}
+          </span>
+        )}
+        {editing ? (
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => finishEditing(true)}
+            className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/15"
+          >
+            {t("groupDone")}
+          </button>
+        ) : null}
+        <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          {editing ? null : (
+            <button
+              type="button"
+              onClick={startEditing}
+              aria-label={t("groupRename")}
+              className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              {t("groupRename")}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={nextColor}
+            aria-label={t("groupColor")}
+            className="size-4 rounded-full border"
+            style={{ backgroundColor: color }}
+          />
+          <button
+            type="button"
+            onClick={() => data.onDelete(group.id)}
+            aria-label={t("groupDelete")}
+            className="flex size-5 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
+          >
+            <Trash2Icon className="size-3" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
   const t = useTranslations("workflows");
   const isTrigger = data.workflowNode.type === "trigger";
   const collaborators = data.collaborators ?? [];
   const active = Boolean(data.isSelected || selected);
   const status = data.runStatus;
-  const isActiveStep = Boolean(data.isActiveStep && status === "waiting");
+  const isActiveStep = Boolean(data.isActiveStep);
   const isFailed = status === "failed";
   const statusLabel = status ? t(`runStatus.${status}`) : null;
+  const isDone = status === "ran" || status === "skipped";
+  const shape = data.workflowNode.shape ?? "rounded";
+  const stepBadge: "done" | "failed" | "running" | null = isFailed
+    ? "failed"
+    : isActiveStep
+      ? "running"
+      : status === "ran" || status === "skipped"
+        ? "done"
+        : null;
   return (
     <div className="relative flex flex-col items-center">
       <Handle
@@ -133,51 +308,96 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
       />
       <button
         type="button"
-        onClick={() => data.onOpen(data.workflowNode.id)}
+        onClick={() =>
+          status === "failed" && data.onFocus
+            ? data.onFocus(data.workflowNode.id)
+            : data.onOpen(data.workflowNode.id)
+        }
         aria-label={`${data.workflowNode.name}${statusLabel ? `, ${statusLabel}` : ""}`}
         title={data.runError ?? undefined}
         className={cn(
-          "flex min-w-28 items-center gap-2 rounded-lg border bg-background px-3 py-2 shadow-sm transition-colors hover:border-primary",
+          "flex items-center justify-center border bg-background transition-colors hover:border-primary",
+          shape === "rounded" && "min-w-28 rounded-lg px-3 py-2",
+          shape === "pill" && "min-w-28 rounded-full px-5 py-2",
+          shape === "circle" && "size-16 rounded-full p-0",
+          shape === "diamond" && "size-20 rotate-45 rounded-md p-0",
+          !isDone && "shadow-sm",
           active && "border-primary ring-2 ring-primary/20",
           collaborators.length > 0 &&
             "border-amber-500 ring-2 ring-amber-500/25",
-          isActiveStep && "border-primary ring-2 ring-primary/30",
+          isActiveStep &&
+            "border-primary ring-2 ring-primary/30 motion-safe:animate-pulse",
           isFailed && "border-destructive ring-2 ring-destructive/25",
         )}
       >
         <span
           className={cn(
-            "flex size-7 items-center justify-center rounded-md",
-            isTrigger
-              ? "bg-sky-500/10 text-sky-600"
-              : "bg-violet-500/10 text-violet-600",
+            "flex items-center gap-2",
+            shape === "diamond" && "-rotate-45",
           )}
         >
-          {nodeIcon(data.workflowNode.kind)}
-        </span>
-        <span className="max-w-36 truncate text-xs font-medium">
-          {data.workflowNode.name}
-        </span>
-        {statusLabel ? (
           <span
-            role={isFailed ? "alert" : "status"}
             className={cn(
-              "animate-enter rounded-full px-1.5 py-0.5 text-[9px] font-medium motion-reduce:animate-none",
-              status === "waiting" && "bg-primary/10 text-primary",
-              status === "failed" && "bg-destructive/10 text-destructive",
-              status === "ran" && "bg-muted text-muted-foreground",
-              status === "skipped" && "bg-muted text-muted-foreground",
+              "flex size-7 shrink-0 items-center justify-center rounded-md",
+              isTrigger
+                ? "bg-sky-500/10 text-sky-600"
+                : "bg-violet-500/10 text-violet-600",
             )}
           >
-            {statusLabel}
+            {nodeIcon(data.workflowNode.kind)}
           </span>
-        ) : null}
-        {collaborators.length > 0 ? (
-          <span className="absolute -top-5 left-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-medium text-white">
-            {collaborators[0]!.name}
+          <span
+            className={cn(
+              "max-w-36 truncate text-xs font-medium",
+              shape === "circle" && "sr-only",
+            )}
+          >
+            {data.workflowNode.name}
           </span>
-        ) : null}
+          {statusLabel && !isDone ? (
+            <span
+              role={isFailed ? "alert" : "status"}
+              className={cn(
+                "animate-enter rounded-full px-1.5 py-0.5 text-[9px] font-medium motion-reduce:animate-none",
+                status === "waiting" && "bg-primary/10 text-primary",
+                status === "failed" && "bg-destructive/10 text-destructive",
+              )}
+            >
+              {statusLabel}
+            </span>
+          ) : null}
+        </span>
       </button>
+      {shape === "circle" ? (
+        <span className="mt-1 max-w-28 truncate text-xs font-medium">
+          {data.workflowNode.name}
+        </span>
+      ) : null}
+      {stepBadge ? (
+        <span
+          role="img"
+          aria-label={t(`stepBadge.${stepBadge}`)}
+          className={cn(
+            "absolute -top-2 -right-2 flex size-5 items-center justify-center rounded-full border bg-background shadow-sm",
+            stepBadge === "done" && "border-emerald-500 text-emerald-600",
+            stepBadge === "failed" && "border-destructive text-destructive",
+            stepBadge === "running" && "border-primary text-primary",
+          )}
+        >
+          {stepBadge === "done" ? <CheckIcon className="size-3" /> : null}
+          {stepBadge === "failed" ? (
+            <AlertTriangleIcon className="size-3" />
+          ) : null}
+          {stepBadge === "running" ? (
+            <Loader2Icon className="size-3 motion-safe:animate-spin" />
+          ) : null}
+        </span>
+      ) : null}
+      {collaborators.length > 0 ? (
+        <span className="absolute -top-8 left-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-medium text-white">
+          {collaborators[0]!.name}
+        </span>
+      ) : null}
       {active ? (
         <div className="nodrag nopan absolute -top-3 left-1/2 flex -translate-x-1/2 items-center gap-1">
           <DropdownMenu>
@@ -210,6 +430,23 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
                     <span className="ml-3 text-[10px] text-muted-foreground">
                       {item.shortcut}
                     </span>
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+              <DropdownMenuSeparator />
+              {WORKFLOW_NODE_SHAPE_OPTIONS.map((option) => (
+                <DropdownMenuItem
+                  key={option}
+                  onClick={() =>
+                    data.onMenuAction(`shape:${option}`, data.workflowNode.id)
+                  }
+                >
+                  <span className="flex-1">{t(`shapes.${option}`)}</span>
+                  {shape === option ? (
+                    <CheckIcon
+                      className="size-3.5 text-primary"
+                      aria-hidden="true"
+                    />
                   ) : null}
                 </DropdownMenuItem>
               ))}
@@ -269,18 +506,46 @@ function ActionEdge({
   data,
 }: EdgeProps<Edge<EdgeActionData>>) {
   const isBranch = sourceHandleId === "branch" || sourceHandleId === "none";
-  const [edgePath, labelX, labelY] = isBranch
-    ? getSmoothStepPath({
-        sourceX,
-        sourceY,
-        sourcePosition,
-        targetX,
-        targetY,
-        targetPosition,
-      })
-    : getStraightPath({ sourceX, sourceY, targetX, targetY });
+  const pathMode = data?.path ?? "auto";
+  const [edgePath, labelX, labelY] =
+    pathMode === "curved"
+      ? getBezierPath({
+          sourceX,
+          sourceY,
+          sourcePosition,
+          targetX,
+          targetY,
+          targetPosition,
+        })
+      : pathMode === "step"
+        ? getSmoothStepPath({
+            sourceX,
+            sourceY,
+            sourcePosition,
+            targetX,
+            targetY,
+            targetPosition,
+            borderRadius: 0,
+          })
+        : pathMode === "straight" || (pathMode === "auto" && !isBranch)
+          ? getStraightPath({ sourceX, sourceY, targetX, targetY })
+          : getSmoothStepPath({
+              sourceX,
+              sourceY,
+              sourcePosition,
+              targetX,
+              targetY,
+              targetPosition,
+            });
 
-  const color = selected ? "var(--primary)" : "var(--muted-foreground)";
+  const tone = data?.tone;
+  const color = selected
+    ? "var(--primary)"
+    : tone === "error"
+      ? ERROR_COLOR
+      : tone === "success"
+        ? SUCCESS_COLOR
+        : "var(--muted-foreground)";
 
   return (
     <>
@@ -288,7 +553,10 @@ function ActionEdge({
         id={id}
         path={edgePath}
         markerEnd={markerEnd}
-        style={{ stroke: color, strokeWidth: selected ? 2.5 : 1.5 }}
+        style={{
+          stroke: color,
+          strokeWidth: selected || tone ? 2.25 : 1.5,
+        }}
       />
       {label ? (
         <EdgeText
@@ -303,7 +571,7 @@ function ActionEdge({
       {selected && data ? (
         <EdgeLabelRenderer>
           <div
-            className="nodrag nopan absolute z-30 flex rounded-md border bg-background p-0.5 shadow-md"
+            className="nodrag nopan absolute z-[1001] flex rounded-md border bg-background p-0.5 shadow-md"
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
               pointerEvents: "all",
@@ -327,7 +595,7 @@ function ActionEdge({
   );
 }
 
-const nodeTypes = { step: StepNode };
+const nodeTypes = { step: StepNode, group: GroupNode };
 const edgeTypes = { action: ActionEdge };
 
 function toFlowNodes(
@@ -341,6 +609,7 @@ function toFlowNodes(
   runStatusByStep: Record<string, StepRunStatus> = {},
   runErrorByStep: Record<string, string> = {},
   activeStepId: string | null = null,
+  onFocus: (id: string) => void = () => undefined,
 ): Node<CanvasNodeData, "step">[] {
   return nodes.map((node) => ({
     id: node.id,
@@ -349,6 +618,7 @@ function toFlowNodes(
     data: {
       workflowNode: node,
       onOpen,
+      onFocus,
       onInsert,
       onDelete,
       onMenuAction,
@@ -361,26 +631,85 @@ function toFlowNodes(
   }));
 }
 
+/** The run's outcome along an edge: a failed source is red; an executed one is green. */
+function edgeTone(
+  sourceStatus: StepRunStatus | undefined,
+  targetStatus: StepRunStatus | undefined,
+): "success" | "error" | undefined {
+  if (sourceStatus === "failed") return "error";
+  if (
+    (sourceStatus === "ran" || sourceStatus === "skipped") &&
+    targetStatus !== undefined
+  ) {
+    return "success";
+  }
+  return undefined;
+}
+
 function toFlowEdges(
   edges: WorkflowEdge[],
   selectedId: string | null,
   onDelete: (id: string) => void,
+  activeStepId: string | null,
+  runStatusByStep: Record<string, StepRunStatus> = {},
+  arrowStyle: WorkflowArrowStyle = "auto",
 ): Edge<EdgeActionData, "action">[] {
-  return edges.map((edge) => ({
-    id: edge.id,
-    type: "action" as const,
-    source: edge.source,
-    target: edge.target,
-    sourceHandle: edge.sourceHandle,
-    selected: edge.id === selectedId,
-    markerEnd: {
-      type: MarkerType.ArrowClosed,
-      width: 14,
-      height: 14,
-      color:
-        edge.id === selectedId ? "var(--primary)" : "var(--muted-foreground)",
-    },
-    data: { onDelete },
+  return edges.map((edge) => {
+    const tone = edgeTone(
+      runStatusByStep[edge.source],
+      runStatusByStep[edge.target],
+    );
+    const markerColor =
+      edge.id === selectedId
+        ? "var(--primary)"
+        : tone === "error"
+          ? ERROR_COLOR
+          : tone === "success"
+            ? SUCCESS_COLOR
+            : "var(--muted-foreground)";
+    return {
+      id: edge.id,
+      type: "action" as const,
+      source: edge.source,
+      target: edge.target,
+      sourceHandle: edge.sourceHandle,
+      selected: edge.id === selectedId,
+      // The selected arrow and its toolbar stay above steps and groups.
+      zIndex: edge.id === selectedId ? 1000 : 0,
+      // The arrow into the step the active run is on flows; reduced motion is handled in CSS.
+      animated: activeStepId !== null && edge.target === activeStepId,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: 14,
+        height: 14,
+        color: markerColor,
+      },
+      data: {
+        onDelete,
+        path: arrowStyle,
+        ...(tone ? { tone } : {}),
+      },
+    };
+  });
+}
+
+/** Groups render beneath the steps. Their ids are prefixed so change handling can tell them apart. */
+export const GROUP_NODE_PREFIX = "group:";
+
+function toFlowGroups(
+  groups: WorkflowGroup[],
+  onUpdate: (id: string, patch: Partial<WorkflowGroup>) => void,
+  onDelete: (id: string) => void,
+): Node<GroupNodeData, "group">[] {
+  return groups.map((group) => ({
+    id: `${GROUP_NODE_PREFIX}${group.id}`,
+    type: "group" as const,
+    position: group.position,
+    width: group.size.width,
+    height: group.size.height,
+    zIndex: -1,
+    selectable: true,
+    data: { group, onUpdate, onDelete },
   }));
 }
 
@@ -415,6 +744,15 @@ export type CanvasProps = {
   runStatusByStep?: Record<string, StepRunStatus>;
   runErrorByStep?: Record<string, string>;
   activeStepId?: string | null;
+  groups?: WorkflowGroup[];
+  onAddGroup?: (center: { x: number; y: number }) => void;
+  onUpdateGroup?: (id: string, patch: Partial<WorkflowGroup>) => void;
+  onDeleteGroup?: (id: string) => void;
+  onGroupDragStop?: (id: string, position: { x: number; y: number }) => void;
+  /** Opens the run's error and stack for a failed step. */
+  onFocusStep?: (id: string) => void;
+  arrowStyle?: WorkflowArrowStyle;
+  onArrowStyleChange?: (style: WorkflowArrowStyle) => void;
 };
 
 function CanvasInner({
@@ -440,8 +778,18 @@ function CanvasInner({
   runStatusByStep = {},
   runErrorByStep = {},
   activeStepId = null,
+  groups = [],
+  onAddGroup,
+  onUpdateGroup,
+  onDeleteGroup,
+  onGroupDragStop,
+  onFocusStep,
+  arrowStyle = "auto",
+  onArrowStyleChange,
 }: CanvasProps) {
-  const { zoomIn, zoomOut, fitView } = useReactFlow();
+  const t = useTranslations("workflows.canvas");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { zoomIn, zoomOut, fitView, screenToFlowPosition } = useReactFlow();
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
@@ -452,7 +800,16 @@ function CanvasInner({
     [onEdgesChange],
   );
 
-  const flowNodes = useMemo(
+  const updateGroup = useCallback(
+    (id: string, patch: Partial<WorkflowGroup>) => onUpdateGroup?.(id, patch),
+    [onUpdateGroup],
+  );
+  const deleteGroup = useCallback(
+    (id: string) => onDeleteGroup?.(id),
+    [onDeleteGroup],
+  );
+
+  const stepFlowNodes = useMemo(
     () =>
       toFlowNodes(
         nodes,
@@ -465,6 +822,7 @@ function CanvasInner({
         runStatusByStep,
         runErrorByStep,
         activeStepId,
+        onFocusStep,
       ),
     [
       nodes,
@@ -477,12 +835,47 @@ function CanvasInner({
       runStatusByStep,
       runErrorByStep,
       activeStepId,
+      onFocusStep,
     ],
   );
-  const flowEdges = useMemo(
-    () => toFlowEdges(edges, selectedEdgeId, deleteEdge),
-    [edges, selectedEdgeId, deleteEdge],
+  const groupFlowNodes = useMemo(
+    () => toFlowGroups(groups, updateGroup, deleteGroup),
+    [groups, updateGroup, deleteGroup],
   );
+  const flowNodes = useMemo(
+    () => [...groupFlowNodes, ...stepFlowNodes],
+    [groupFlowNodes, stepFlowNodes],
+  );
+  const flowEdges = useMemo(
+    () =>
+      toFlowEdges(
+        edges,
+        selectedEdgeId,
+        deleteEdge,
+        activeStepId,
+        runStatusByStep,
+        arrowStyle,
+      ),
+    [
+      edges,
+      selectedEdgeId,
+      deleteEdge,
+      activeStepId,
+      runStatusByStep,
+      arrowStyle,
+    ],
+  );
+
+  const addGroupAtCenter = useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    if (!rect || !onAddGroup) return;
+    onAddGroup(
+      screenToFlowPosition({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      }),
+    );
+  }, [onAddGroup, screenToFlowPosition]);
 
   const handleConnect = useCallback(
     (connection: Connection) => onConnect(connection),
@@ -512,9 +905,18 @@ function CanvasInner({
           .filter((id) => !afterIds.has(id))
           .map((id) => ({ type: "remove", id }));
       }
-      if (removed.length > 0) onNodesChange(removed);
+      const removedGroups = removed.filter((change) =>
+        change.id.startsWith(GROUP_NODE_PREFIX),
+      );
+      for (const change of removedGroups) {
+        deleteGroup(change.id.slice(GROUP_NODE_PREFIX.length));
+      }
+      const removedSteps = removed.filter(
+        (change) => !change.id.startsWith(GROUP_NODE_PREFIX),
+      );
+      if (removedSteps.length > 0) onNodesChange(removedSteps);
     },
-    [flowNodes, onNodesChange],
+    [flowNodes, onNodesChange, deleteGroup],
   );
 
   const handleEdgesChange = useCallback(
@@ -545,6 +947,13 @@ function CanvasInner({
 
   const handleNodeDragStop = useCallback<OnNodeDrag>(
     (_event, _node, draggedNodes) => {
+      if (_node.type === "group") {
+        onGroupDragStop?.(_node.id.slice(GROUP_NODE_PREFIX.length), {
+          x: _node.position.x,
+          y: _node.position.y,
+        });
+        return;
+      }
       const positions: NodePosition[] = (
         draggedNodes.length > 0 ? draggedNodes : [_node]
       ).map((node) => ({
@@ -553,11 +962,47 @@ function CanvasInner({
       }));
       onNodeDragStop(positions);
     },
-    [onNodeDragStop],
+    [onNodeDragStop, onGroupDragStop],
   );
 
   return (
-    <div className="relative h-full min-h-0 w-full">
+    <div ref={containerRef} className="relative h-full min-h-0 w-full">
+      <div className="absolute top-3 left-3 z-10 flex items-center gap-2">
+        {onAddGroup ? (
+          <button
+            type="button"
+            onClick={addGroupAtCenter}
+            className="flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1.5 text-xs font-medium shadow-sm transition-colors hover:border-primary hover:text-primary"
+          >
+            <FrameIcon className="size-3.5" aria-hidden="true" />
+            {t("addGroup")}
+          </button>
+        ) : null}
+        {onArrowStyleChange ? (
+          <div
+            role="group"
+            aria-label={t("arrowStyle")}
+            className="flex items-center rounded-md border bg-background p-0.5 text-xs shadow-sm"
+          >
+            {WORKFLOW_ARROW_STYLE_OPTIONS.map((style) => (
+              <button
+                key={style}
+                type="button"
+                aria-pressed={arrowStyle === style}
+                onClick={() => onArrowStyleChange(style)}
+                className={cn(
+                  "rounded-sm px-2 py-1 font-medium transition-colors hover:text-primary",
+                  arrowStyle === style
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground",
+                )}
+              >
+                {t(`arrowStyles.${style}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
@@ -576,6 +1021,7 @@ function CanvasInner({
         }}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
+        proOptions={{ hideAttribution: true }}
         fitView
         deleteKeyCode={["Backspace", "Delete"]}
       >
@@ -585,27 +1031,79 @@ function CanvasInner({
           size={1.4}
           color="var(--border)"
         />
-        <MiniMap
-          position="bottom-right"
-          pannable
-          zoomable
-          ariaLabel="Workflow minimap"
-          className="!rounded-lg !border !shadow-sm"
-          style={{
-            width: 148,
-            height: 96,
-            backgroundColor: "var(--background)",
-          }}
-          nodeColor={(node) => {
-            const data = node.data as CanvasNodeData | undefined;
-            return data?.workflowNode?.type === "trigger"
-              ? "var(--primary)"
-              : "var(--muted-foreground)";
-          }}
-          nodeStrokeColor="var(--border)"
-          nodeBorderRadius={4}
-          maskColor="color-mix(in srgb, var(--background) 72%, transparent)"
-        />
+        <CanvasDock label={t("minimapDock")} anchorClassName="bottom-3 right-3">
+          <div className="relative" style={{ width: 148, height: 96 }}>
+            <MiniMap
+              position="top-left"
+              pannable
+              zoomable
+              ariaLabel="Workflow minimap"
+              style={{
+                width: 148,
+                height: 96,
+                backgroundColor: "var(--background)",
+              }}
+              nodeColor={(node) => {
+                const data = node.data as CanvasNodeData | undefined;
+                return data?.workflowNode?.type === "trigger"
+                  ? "var(--primary)"
+                  : "var(--muted-foreground)";
+              }}
+              nodeStrokeColor="var(--border)"
+              nodeBorderRadius={4}
+              maskColor="color-mix(in srgb, var(--background) 72%, transparent)"
+            />
+          </div>
+        </CanvasDock>
+        <CanvasDock label={t("toolsDock")} anchorClassName="bottom-3 left-3">
+          <div className="flex items-center gap-0.5 p-1">
+            <button
+              type="button"
+              aria-label="Select"
+              title="Select"
+              onClick={() => setSelectedEdgeId(null)}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <MousePointer2Icon className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Fit view"
+              title="Fit view"
+              onClick={() => void fitView({ padding: 0.2, duration: 250 })}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Maximize2Icon className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom out"
+              title="Zoom out"
+              onClick={() => void zoomOut({ duration: 200 })}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <MinusIcon className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              title="Zoom in"
+              onClick={() => void zoomIn({ duration: 200 })}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <PlusIcon className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Auto layout"
+              title="Auto layout"
+              onClick={onAutoLayout}
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <WorkflowIcon className="size-3.5" />
+            </button>
+          </div>
+        </CanvasDock>
       </ReactFlow>
 
       {stickyVisible && onAddSticky && onToggleSticky ? (
@@ -637,54 +1135,6 @@ function CanvasInner({
           </span>
         </div>
       ) : null}
-
-      <div className="absolute bottom-3 left-3 z-10 flex items-center gap-0.5 rounded-lg border bg-background p-1 shadow-sm">
-        <button
-          type="button"
-          aria-label="Select"
-          title="Select"
-          onClick={() => setSelectedEdgeId(null)}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <MousePointer2Icon className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Fit view"
-          title="Fit view"
-          onClick={() => void fitView({ padding: 0.2, duration: 250 })}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Maximize2Icon className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Zoom out"
-          title="Zoom out"
-          onClick={() => void zoomOut({ duration: 200 })}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <MinusIcon className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Zoom in"
-          title="Zoom in"
-          onClick={() => void zoomIn({ duration: 200 })}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <PlusIcon className="size-3.5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Auto layout"
-          title="Auto layout"
-          onClick={onAutoLayout}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <WorkflowIcon className="size-3.5" />
-        </button>
-      </div>
     </div>
   );
 }

@@ -821,6 +821,7 @@ export async function updateRun(
     currentStepId?: string | null;
     context?: JsonValue;
     finished?: boolean;
+    reopened?: boolean;
   },
   runner: Pick<Tx, "orm"> = getDb(),
 ): Promise<WorkflowRunRecord | null> {
@@ -845,6 +846,7 @@ export async function updateRun(
         : {}),
       ...(input.context !== undefined ? { context: input.context } : {}),
       ...(input.finished ? { finishedAt: Temporal.Now.instant() } : {}),
+      ...(input.reopened ? { finishedAt: null } : {}),
       revision: revision + 1,
     });
   return row
@@ -1079,26 +1081,36 @@ export function finishWorkflowStep(input: {
   });
 }
 
-/** Returns false when the claim was lost, so a stale worker can't retry. */
+export const WORKFLOW_JOB_MAX_ATTEMPTS = 5;
+/** Full message and stack; stored as text so a failed run stays debuggable. */
+const JOB_ERROR_MAX_LENGTH = 8_000;
+
+/**
+ * Returns false when the claim was lost, so a stale worker can't retry. A
+ * `permanent` failure (bad configuration, blocked address) is terminal on the
+ * first attempt; anything else retries until the attempt budget is spent.
+ */
 export async function failWorkflowJob(
   workspaceId: string,
   id: string,
   revision: number,
   error: string,
   retryAt: Temporal.Instant,
+  permanent = false,
 ): Promise<boolean> {
   const row = await getDb()
     .orm.public.WorkflowJob.select("id", "attempts")
     .where({ id, workspaceId, revision, status: "running" })
     .first();
   if (!row) return false;
-  if (row.attempts >= 5) {
+  const text = error.slice(0, JOB_ERROR_MAX_LENGTH);
+  if (permanent || row.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS) {
     await getDb()
       .orm.public.WorkflowJob.select("id")
       .where({ id, workspaceId, revision, status: "running" })
       .update({
         status: "failed",
-        error: error.slice(0, 500),
+        error: text,
         completedAt: Temporal.Now.instant(),
       });
     return true;
@@ -1106,8 +1118,76 @@ export async function failWorkflowJob(
   await getDb()
     .orm.public.WorkflowJob.select("id")
     .where({ id, workspaceId, revision, status: "running" })
-    .update({ status: "queued", error: error.slice(0, 500), runAt: retryAt });
+    .update({ status: "queued", error: text, runAt: retryAt });
   return true;
+}
+
+export type WorkflowRunFailure = {
+  message: string;
+  attempts: number;
+  failedAt: string;
+};
+
+/** The most recent failed job for a run: its error text (with stack) and attempts. */
+export async function getWorkflowRunFailure(
+  workspaceId: string,
+  runId: string,
+): Promise<WorkflowRunFailure | null> {
+  const row = await getDb()
+    .orm.public.WorkflowJob.select("error", "attempts", "completedAt")
+    .where({ workspaceId, runId, status: "failed" })
+    .orderBy((job) => job.completedAt.desc())
+    .first();
+  if (!row) return null;
+  return {
+    message: row.error ?? "The step failed without a message.",
+    attempts: row.attempts,
+    failedAt: row.completedAt ? row.completedAt.toString() : "",
+  };
+}
+
+/**
+ * Requeues a failed run's job and reopens the run and its enrollment, with the
+ * attempt budget reset. Guarded by the run revision, so a concurrent reopen or
+ * a run that already moved on is a no-op.
+ */
+export async function retryFailedWorkflowRun(
+  workspaceId: string,
+  runId: string,
+): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    const run = await tx.orm.public.WorkflowRun.select(
+      "id",
+      "status",
+      "revision",
+      "enrollmentId",
+    )
+      .where({ id: runId, workspaceId, status: "failed" })
+      .first();
+    if (!run) return false;
+    const requeued = await tx.orm.public.WorkflowJob.select("id")
+      .where({ workspaceId, runId, status: "failed" })
+      .update({
+        status: "queued",
+        attempts: 0,
+        error: null,
+        completedAt: null,
+        runAt: Temporal.Now.instant(),
+      });
+    if (!requeued) return false;
+    const reopened = await updateRun(
+      workspaceId,
+      runId,
+      run.revision,
+      { status: "running", reopened: true },
+      tx,
+    );
+    if (!reopened) {
+      throw new Error("Workflow run changed before it could be retried");
+    }
+    await setEnrollmentStatus(workspaceId, run.enrollmentId, "active", tx);
+    return true;
+  });
 }
 
 export async function getStepResult(

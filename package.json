@@ -1,7 +1,7 @@
 {
   "name": "systemcraft",
   "private": true,
-  "packageManager": "pnpm@10.34.3",
+  "packageManager": "pnpm@12.23.0",
   "engines": {
     "node": ">=24"
   },
@@ -20,11 +20,11 @@
     "test:sites": "node --experimental-strip-types --test packages/shared/src/sites.test.ts"
   },
   "devDependencies": {
-    "@neon/config": "1.14.0",
+    "@neon/config": "1.14.8",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.3.6",
-    "eslint-config-prettier": "^10.1.8",
-    "prettier": "^3.9.9",
+    "eslint-config-next": "16.4.6",
+    "eslint-config-prettier": "10.1.9",
+    "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^5.9.3"
   }

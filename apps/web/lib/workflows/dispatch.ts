@@ -13,13 +13,16 @@ import { requestWorkflow } from "@/lib/functions/client";
  * queue write happens before the response is returned; the durable worker is
  * kicked off afterwards and Postgres remains the store.
  */
-export async function dispatchWorkflowTriggers(input: {
-  workspaceId: string;
-  triggerKind: string;
-  contactKey: string;
-  contact?: Record<string, unknown>;
-  data?: Record<string, unknown>;
-}): Promise<void> {
+export async function dispatchWorkflowTriggers(
+  input: {
+    workspaceId: string;
+    triggerKind: string;
+    contactKey: string;
+    contact?: Record<string, unknown>;
+    data?: Record<string, unknown>;
+  },
+  options: { strict?: boolean } = {},
+): Promise<void> {
   try {
     const features = await getWorkspaceFeatures(input.workspaceId);
     if (!features.workflows) return;
@@ -54,7 +57,9 @@ export async function dispatchWorkflowTriggers(input: {
       }
     }
   } catch (error) {
-    // A trigger must never fail the write that caused it.
+    // An in-app write must never fail because of a trigger. A webhook caller
+    // passes `strict` so a lost enqueue becomes an error the sender retries.
+    if (options.strict) throw error;
     console.error("workflow dispatch failed", error);
   }
 }

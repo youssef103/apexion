@@ -157,6 +157,64 @@
       "skipped": "Skipped",
       "failed": "Failed",
       "waiting": "Running"
+    },
+    "runFailure": {
+      "title": "Step failed",
+      "message": "This run stopped at “{step}”.",
+      "attempts": "Attempts: {count}",
+      "showStack": "Show details",
+      "hideStack": "Hide details",
+      "loadingStack": "Loading details…",
+      "noStack": "No details were recorded for this failure.",
+      "retry": "Retry run",
+      "retrying": "Retrying…",
+      "retried": "The run is queued again from the failed step.",
+      "dismiss": "Dismiss",
+      "retryFailed": "The run could not be retried. It may already be running."
+    },
+    "canvas": {
+      "addGroup": "Add group",
+      "groupLabel": "Group label",
+      "groupLabelPlaceholder": "Name this group",
+      "groupColor": "Change group color",
+      "groupDelete": "Delete group",
+      "arrowStyle": "Arrow style",
+      "arrowStyles": {
+        "auto": "Auto",
+        "curved": "Curved",
+        "straight": "Straight",
+        "step": "Step"
+      },
+      "groupDone": "Done",
+      "groupRename": "Rename",
+      "groupEditHint": "Double-click to rename",
+      "toolsDock": "Canvas tools, drag to move",
+      "minimapDock": "Minimap, drag to move"
+    },
+    "stepBadge": {
+      "done": "Completed",
+      "failed": "Failed",
+      "running": "Running"
+    },
+    "runLog": {
+      "title": "Execution log",
+      "running": "Running",
+      "hide": "Hide log",
+      "show": "Show log",
+      "empty": "No executions yet. Run a test or wait for a contact to trigger this workflow.",
+      "selectStep": "Select a step to see its details.",
+      "status": {
+        "ran": "Completed",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "waiting": "Running"
+      }
+    },
+    "shapes": {
+      "rounded": "Rounded",
+      "pill": "Pill",
+      "circle": "Circle",
+      "diamond": "Diamond"
     }
   }
 }

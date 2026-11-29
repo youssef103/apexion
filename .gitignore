@@ -51,3 +51,7 @@ graphify-out
 # emitted by `prisma contract emit` on install/typecheck (source is contract.prisma)
 packages/db/src/prisma/contract.d.ts
 packages/db/src/prisma/contract.json
+# E2E
+apps/web/e2e/.auth/
+apps/web/test-results/
+apps/web/playwright-report/

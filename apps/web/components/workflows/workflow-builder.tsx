@@ -58,6 +58,9 @@ import {
   defaultConfigForKind,
   defaultConditionConfig,
   type WorkflowDocument,
+  type WorkflowArrowStyle,
+  type WorkflowGroup,
+  type WorkflowNodeShape,
   type WorkflowEdge,
   type WorkflowNode,
   type WorkflowNodeKind,
@@ -74,6 +77,7 @@ import { StandardBuilder } from "./standard-builder";
 import { useWorkflowStepStatus } from "./use-workflow-step-status";
 import { RailPanel, type RailPanelId } from "./rail-panels";
 import { RecentChangesPanel } from "./recent-changes";
+import { RunLogPanel } from "./run-log-panel";
 import {
   EnrollmentHistoryTab,
   ExecutionLogsTab,
@@ -186,6 +190,8 @@ export function WorkflowBuilder({ id }: { id: string }) {
   );
   const [railPanel, setRailPanel] = useState<RailPanelId | null>(null);
   const [stickyVisible, setStickyVisible] = useState(false);
+  const [logFocusStepId, setLogFocusStepId] = useState<string | null>(null);
+  const [logOpen, setLogOpen] = useState(true);
   const [nodeClipboard, setNodeClipboard] = useState<WorkflowNode[]>([]);
   const [mainMenuOpen, setMainMenuOpen] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -566,6 +572,19 @@ export function WorkflowBuilder({ id }: { id: string }) {
     (action: NodeMenuAction, nodeId: string) => {
       const node = document.nodes.find((n) => n.id === nodeId);
       if (!node) return;
+      if (action.startsWith("shape:")) {
+        const shape = action.slice("shape:".length) as WorkflowNodeShape;
+        mutateDocument(
+          (current) => ({
+            ...current,
+            nodes: current.nodes.map((n) =>
+              n.id === nodeId ? { ...n, shape } : n,
+            ),
+          }),
+          "Step shape changed",
+        );
+        return;
+      }
       switch (action) {
         case "open":
           setPanel(null);
@@ -647,6 +666,92 @@ export function WorkflowBuilder({ id }: { id: string }) {
     setPanel(null);
     setConfigNodeId(nodeId);
   }, []);
+
+  const onFocusStep = useCallback((nodeId: string) => {
+    setLogFocusStepId(nodeId);
+    setLogOpen(true);
+  }, []);
+
+  const onAddGroup = useCallback(
+    (center: { x: number; y: number }) => {
+      const size = { width: 360, height: 220 };
+      mutateDocument(
+        (current) => ({
+          ...current,
+          groups: [
+            ...(current.groups ?? []),
+            {
+              id: crypto.randomUUID(),
+              label: "",
+              color: "oklch(0.769 0.188 70.08)",
+              position: {
+                x: Math.round(center.x - size.width / 2),
+                y: Math.round(center.y - size.height / 2),
+              },
+              size,
+            },
+          ],
+        }),
+        "Group added",
+      );
+    },
+    [mutateDocument],
+  );
+
+  const onUpdateGroup = useCallback(
+    (groupId: string, patch: Partial<WorkflowGroup>) => {
+      mutateDocument(
+        (current) => ({
+          ...current,
+          groups: (current.groups ?? []).map((group) =>
+            group.id === groupId ? { ...group, ...patch } : group,
+          ),
+        }),
+        "Group edited",
+      );
+    },
+    [mutateDocument],
+  );
+
+  const onDeleteGroup = useCallback(
+    (groupId: string) => {
+      mutateDocument(
+        (current) => ({
+          ...current,
+          groups: (current.groups ?? []).filter(
+            (group) => group.id !== groupId,
+          ),
+        }),
+        "Group removed",
+      );
+    },
+    [mutateDocument],
+  );
+
+  const onArrowStyleChange = useCallback(
+    (style: WorkflowArrowStyle) => {
+      mutateDocument(
+        (current) => ({ ...current, arrowStyle: style }),
+        "Arrow style changed",
+      );
+    },
+    [mutateDocument],
+  );
+
+  const onGroupDragStop = useCallback(
+    (groupId: string, position: { x: number; y: number }) => {
+      mutateDocument(
+        (current) => ({
+          ...current,
+          groups: (current.groups ?? []).map((group) =>
+            group.id === groupId ? { ...group, position } : group,
+          ),
+        }),
+        "Group moved",
+      );
+    },
+    [mutateDocument],
+  );
 
   const onInsertAfter = useCallback((nodeId: string) => {
     setPendingInsertAfter(nodeId);
@@ -1063,63 +1168,78 @@ export function WorkflowBuilder({ id }: { id: string }) {
               </div>
 
               {builderMode === "advanced" ? (
-                <WorkflowCanvas
-                  nodes={document.nodes}
-                  edges={document.edges}
-                  onNodesChange={onNodesChange}
-                  onEdgesChange={onEdgesChange}
-                  onConnect={onConnect}
-                  onNodeDragStop={onNodeDragStop}
-                  onOpenNode={onOpenNode}
-                  onInsertAfter={onInsertAfter}
-                  onDeleteNode={onDeleteNode}
-                  onMenuAction={onMenuAction}
-                  collaboratorsByNode={collaboration.collaboratorsByNode}
-                  runStatusByStep={stepStatus.statusByStep}
-                  runErrorByStep={stepStatus.errorByStep}
-                  activeStepId={stepStatus.activeStepId}
-                  onAutoLayout={onAutoLayout}
-                  onAddFirst={onAddFirst}
-                  stickyNotes={document.stickyNotes}
-                  stickyVisible={stickyVisible}
-                  onToggleSticky={() => setStickyVisible((value) => !value)}
-                  onAddSticky={(color) => {
-                    mutateDocument((current) => ({
-                      ...current,
-                      stickyNotes: [
-                        ...current.stickyNotes,
-                        {
-                          id: crypto.randomUUID(),
-                          color,
-                          text: "",
-                          position: {
-                            x: 280 + current.stickyNotes.length * 40,
-                            y: 140 + current.stickyNotes.length * 40,
-                          },
-                        },
-                      ],
-                    }));
-                    setStickyVisible(true);
+                <div
+                  className="absolute inset-x-0 top-0"
+                  style={{
+                    bottom: logOpen ? "22rem" : "2.75rem",
                   }}
-                  onUpdateSticky={(noteId, patch) =>
-                    mutateDocument((current) => ({
-                      ...current,
-                      stickyNotes: current.stickyNotes.map((note) =>
-                        note.id === noteId
-                          ? ({ ...note, ...patch } as typeof note)
-                          : note,
-                      ),
-                    }))
-                  }
-                  onDeleteSticky={(noteId) =>
-                    mutateDocument((current) => ({
-                      ...current,
-                      stickyNotes: current.stickyNotes.filter(
-                        (note) => note.id !== noteId,
-                      ),
-                    }))
-                  }
-                />
+                >
+                  <WorkflowCanvas
+                    nodes={document.nodes}
+                    edges={document.edges}
+                    onNodesChange={onNodesChange}
+                    onEdgesChange={onEdgesChange}
+                    onConnect={onConnect}
+                    onNodeDragStop={onNodeDragStop}
+                    onOpenNode={onOpenNode}
+                    onInsertAfter={onInsertAfter}
+                    onDeleteNode={onDeleteNode}
+                    onMenuAction={onMenuAction}
+                    collaboratorsByNode={collaboration.collaboratorsByNode}
+                    runStatusByStep={stepStatus.statusByStep}
+                    runErrorByStep={stepStatus.errorByStep}
+                    activeStepId={stepStatus.activeStepId}
+                    groups={document.groups ?? []}
+                    onAddGroup={onAddGroup}
+                    onUpdateGroup={onUpdateGroup}
+                    onDeleteGroup={onDeleteGroup}
+                    onGroupDragStop={onGroupDragStop}
+                    onFocusStep={onFocusStep}
+                    arrowStyle={document.arrowStyle ?? "auto"}
+                    onArrowStyleChange={onArrowStyleChange}
+                    onAutoLayout={onAutoLayout}
+                    onAddFirst={onAddFirst}
+                    stickyNotes={document.stickyNotes}
+                    stickyVisible={stickyVisible}
+                    onToggleSticky={() => setStickyVisible((value) => !value)}
+                    onAddSticky={(color) => {
+                      mutateDocument((current) => ({
+                        ...current,
+                        stickyNotes: [
+                          ...current.stickyNotes,
+                          {
+                            id: crypto.randomUUID(),
+                            color,
+                            text: "",
+                            position: {
+                              x: 280 + current.stickyNotes.length * 40,
+                              y: 140 + current.stickyNotes.length * 40,
+                            },
+                          },
+                        ],
+                      }));
+                      setStickyVisible(true);
+                    }}
+                    onUpdateSticky={(noteId, patch) =>
+                      mutateDocument((current) => ({
+                        ...current,
+                        stickyNotes: current.stickyNotes.map((note) =>
+                          note.id === noteId
+                            ? ({ ...note, ...patch } as typeof note)
+                            : note,
+                        ),
+                      }))
+                    }
+                    onDeleteSticky={(noteId) =>
+                      mutateDocument((current) => ({
+                        ...current,
+                        stickyNotes: current.stickyNotes.filter(
+                          (note) => note.id !== noteId,
+                        ),
+                      }))
+                    }
+                  />
+                </div>
               ) : (
                 <StandardBuilder
                   nodes={document.nodes}
@@ -1172,6 +1292,19 @@ export function WorkflowBuilder({ id }: { id: string }) {
                   }
                 />
               )}
+              {builderMode === "advanced" ? (
+                <div className="absolute inset-x-0 bottom-0 z-20">
+                  <RunLogPanel
+                    runId={stepStatus.latestRunId}
+                    entries={stepStatus.latestRunLogs}
+                    isRunning={stepStatus.isRunning}
+                    focusedStepId={logFocusStepId}
+                    onFocusStep={setLogFocusStepId}
+                    open={logOpen}
+                    onOpenChange={setLogOpen}
+                  />
+                </div>
+              ) : null}
               {insertOpen ? (
                 <div className="absolute top-14 right-3 z-20">
                   <AddMenu

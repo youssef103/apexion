@@ -65,6 +65,22 @@ import {
   workflowSchedule,
 } from "./booking-actions.ts";
 import { errorMessage } from "./log.ts";
+import {
+  fetchUrl,
+  FetchUrlError,
+  type FetchUrlErrorCode,
+} from "./fetch-url.ts";
+import { AI_PROMPTS, promptRef } from "./ai-prompts.ts";
+import { PermanentStepError } from "./step-errors.ts";
+import { evaluateCustomCode } from "@systemcraft/shared";
+
+/** Failures that may succeed on a later attempt; every other fetch error is permanent. */
+const RETRYABLE_FETCH_ERRORS: ReadonlySet<FetchUrlErrorCode> = new Set([
+  "timeout",
+  "network",
+  "dns_failure",
+  "bad_status",
+]);
 
 export type ActionOutcome = {
   detail: string;
@@ -471,16 +487,27 @@ export async function applyWorkflowAction(
       const url = text(config["url"]);
       if (!/^https?:\/\//i.test(url))
         return done("Webhook skipped: no valid URL");
+      // Retries reuse the same Idempotency-Key, so the receiver can dedupe.
       try {
-        const response = await fetch(url, {
+        const response = await fetchUrl(url, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contact: context.contact }),
-          signal: AbortSignal.timeout(5_000),
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": idempotencyKey,
+          },
+          maxBytes: 16_384,
+          timeoutMs: 10_000,
         });
         return done(`Webhook returned ${response.status}`);
       } catch (error) {
-        return done(`Webhook failed: ${errorMessage(error)}`);
+        if (
+          error instanceof FetchUrlError &&
+          !RETRYABLE_FETCH_ERRORS.has(error.code)
+        ) {
+          throw new PermanentStepError(`Webhook refused: ${error.message}`);
+        }
+        throw error;
       }
     }
     case "ifElse":
@@ -975,8 +1002,28 @@ export async function applyWorkflowAction(
       return done(`Split into ${String(number(config["paths"]) || 2)} paths`);
     case "goTo":
       return done(`Jumped to ${text(config["target"]) || "step"}`);
-    case "customCode":
-      return done("Custom code step recorded (execution deferred)");
+    case "customCode": {
+      // The result is stored at values.customResult for later steps to read.
+      const expression = text(config["code"]);
+      const output = "customResult";
+      if (!expression) return done("Custom code skipped: no code");
+      let value: unknown;
+      try {
+        value = evaluateCustomCode(expression, {
+          values: context.values,
+          contact: context.contact,
+          data: context.trigger.data,
+        });
+      } catch (error) {
+        throw new PermanentStepError(
+          `Custom code failed: ${errorMessage(error)}`,
+        );
+      }
+      return done("Computed customResult", {
+        ...context,
+        values: { ...context.values, [output]: value ?? null },
+      });
+    }
     case "drip":
       return done("Drip sequence recorded (execution deferred)");
     case "formatDate":
@@ -1136,10 +1183,7 @@ export async function applyWorkflowAction(
       });
       const result = await generateText({
         model: neon()(AGENT_MODELS.answer.id),
-        system:
-          intents.length > 0
-            ? `Classify the message into one of: ${intents.join(", ")}. Use "other" if none fit.`
-            : "Classify the message into a short intent label.",
+        system: AI_PROMPTS["intent.classify"].system(intents),
         prompt:
           text(context.trigger.data["messageBody"]) ||
           JSON.stringify(context.contact),
@@ -1147,14 +1191,17 @@ export async function applyWorkflowAction(
         maxOutputTokens: 500,
         providerOptions: { openai: { reasoningEffort: "none" } },
       });
-      return done(`Classified intent ${result.output.intent}`, {
-        ...context,
-        values: {
-          ...context.values,
-          intent: result.output.intent,
-          intentConfidence: result.output.confidence,
+      return done(
+        `Classified intent ${result.output.intent} (${promptRef("intent.classify")})`,
+        {
+          ...context,
+          values: {
+            ...context.values,
+            intent: result.output.intent,
+            intentConfidence: result.output.confidence,
+          },
         },
-      });
+      );
     }
     case "aiTranslate": {
       const source =
@@ -1164,9 +1211,9 @@ export async function applyWorkflowAction(
       const to = text(config["to"]) || "English";
       const translation = await generate(
         `Translate to ${to}: ${source}`,
-        "Translate faithfully; return only the translation.",
+        AI_PROMPTS.translate.system,
       );
-      return done(`Translated to ${to}`, {
+      return done(`Translated to ${to} (${promptRef("translate")})`, {
         ...context,
         values: { ...context.values, translation },
       });
@@ -1179,8 +1226,7 @@ export async function applyWorkflowAction(
       for (const field of fields) shape[field] = z.string().optional();
       const result = await generateText({
         model: neon()(AGENT_MODELS.answer.id),
-        system:
-          "Extract the requested fields. Use an empty string when a field is absent.",
+        system: AI_PROMPTS["extract.fields"].system,
         prompt:
           text(context.trigger.data["messageBody"]) ||
           JSON.stringify(context.contact),
@@ -1188,10 +1234,13 @@ export async function applyWorkflowAction(
         maxOutputTokens: 1_000,
         providerOptions: { openai: { reasoningEffort: "none" } },
       });
-      return done(`Extracted ${fields.join(", ")}`, {
-        ...context,
-        values: { ...context.values, ...result.output },
-      });
+      return done(
+        `Extracted ${fields.join(", ")} (${promptRef("extract.fields")})`,
+        {
+          ...context,
+          values: { ...context.values, ...result.output },
+        },
+      );
     }
     case "aiClaudeAction": {
       const reply = await generate(

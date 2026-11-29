@@ -16,7 +16,7 @@ import {
   UserRoundCheckIcon,
 } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
-import { Streamdown } from "streamdown";
+import { SafeStreamdown } from "@/components/chat/safe-streamdown";
 import { AgentTurnDetails } from "@/components/inbox/agent-turn-details";
 import {
   AgentAvatar,
@@ -546,13 +546,13 @@ function MessageMarkdown({
   streaming?: boolean;
 }) {
   return (
-    <Streamdown
+    <SafeStreamdown
       mode={streaming ? "streaming" : "static"}
       isAnimating={streaming}
       controls={false}
       className="space-y-2 wrap-anywhere [&_ol]:space-y-0.5 [&_ul]:space-y-0.5"
     >
       {body}
-    </Streamdown>
+    </SafeStreamdown>
   );
 }

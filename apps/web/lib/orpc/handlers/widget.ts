@@ -43,6 +43,7 @@ import { signRealtimeToken } from "@/lib/realtime/token";
 import { profileImageUrl } from "@/lib/storage/public-url";
 import {
   attachmentKey,
+  findForeignAttachmentKey,
   isAttachmentKey,
   presignAttachmentDownload,
   presignAttachmentUpload,
@@ -256,9 +257,17 @@ async function publishVisitorWrite(
 }
 
 export const sendMessage = visitorProcedure.widget.sendMessage.handler(
-  async ({ context, input }) => {
+  async ({ context, input, errors }) => {
     const { workspaceId } = context;
     assertFeature(context.workspaceFeatures, "inbox");
+    if (
+      findForeignAttachmentKey(
+        workspaceId,
+        (input.attachments ?? []).map((attachment) => attachment.key),
+      ) !== null
+    ) {
+      throw errors.VISITOR_UNAUTHORIZED();
+    }
     const settings = await loadSettings(workspaceId, context.widgetId);
     const agentEnabled =
       context.workspaceFeatures.agent &&

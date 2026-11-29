@@ -1,6 +1,26 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+// Next.js needs inline scripts and styles, and React's development tooling
+// needs eval. Everything else is locked to the app's own origin and HTTPS
+// endpoints (storage uploads, realtime sockets, Neon Auth).
+const isDevelopment = process.env.NODE_ENV !== "production";
+const APP_CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: wss:",
+  "worker-src 'self' blob:",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   // typedRoutes: true,
   transpilePackages: [
@@ -39,7 +59,13 @@ const nextConfig: NextConfig = {
         // and published Sites snapshots set a stricter per-response CSP in their route handler.
         source: "/((?!widget/|s/).*)",
         headers: [
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Content-Security-Policy", value: APP_CSP },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains",
+          },
         ],
       },
       {

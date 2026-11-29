@@ -877,3 +877,40 @@ test("the real node transport accepts the pinned lookup's array-form answer", as
     server.close();
   }
 });
+
+test("a POST sends its method and headers and never follows a redirect", async () => {
+  const transport: Transport = {
+    requests: [],
+    lookups: [],
+    script: [
+      (recorded) => {
+        recorded.response.statusCode = 302;
+        recorded.response.headers = {
+          location: "https://example.com/elsewhere",
+        };
+      },
+    ],
+    lookupAnswer: () => [PUBLIC],
+  };
+  await assert.rejects(
+    fetchUrl(
+      URL_OK,
+      {
+        maxBytes: 1000,
+        method: "POST",
+        body: "{}",
+        headers: { "Idempotency-Key": "run:node:enroll:1" },
+      },
+      makeDeps(transport),
+    ),
+    (error: unknown) =>
+      error instanceof FetchUrlError && error.code === "too_many_redirects",
+  );
+  assert.equal(transport.requests.length, 1);
+  const headers = transport.requests[0]?.options["headers"] as Record<
+    string,
+    string
+  >;
+  assert.equal(transport.requests[0]?.options["method"], "POST");
+  assert.equal(headers["Idempotency-Key"], "run:node:enroll:1");
+});

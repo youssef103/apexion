@@ -61,10 +61,13 @@ const dbExports: Record<string, unknown> = Object.fromEntries(
 );
 dbExports["OPEN_STATES"] = ["ai", "waiting", "human"];
 
+import { evaluateCustomCode as realEvaluateCustomCode } from "../../../packages/shared/src/custom-code.ts";
+
 mock.module("@systemcraft/db", { namedExports: dbExports });
 mock.module("@systemcraft/shared", {
   namedExports: {
     configSchemaForKind: () => ({ parse: (value: unknown) => value }),
+    evaluateCustomCode: realEvaluateCustomCode,
     AGENT_MODELS: { answer: { id: "test-model" } },
     SELF_SERVICE_TOKEN_AUDIENCE: "booking-self-service",
     WORKFLOW_APPOINTMENT_TRANSITION_PATH: "/workflows/appointment-transition",

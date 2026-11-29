@@ -57,7 +57,6 @@ export default async function SettingsSectionPage({
 
   const crmBacked: Record<string, () => React.ReactNode> = {
     "custom-fields": () => <CustomFieldsScreen />,
-    tags: () => <TagsScreen />,
     "import-data": () => <ImportDataScreen />,
     calendars: () => <CalendarsScreen />,
     "email-services": () => <EmailServicesScreen />,
@@ -82,6 +81,16 @@ export default async function SettingsSectionPage({
         ) : (
           <AuditLogsScreen />
         )}
+      </HydrationBoundary>
+    );
+  }
+
+  if (section === "tags") {
+    const queryClient = getQueryClient();
+    await queryClient.prefetchQuery(orpcServer.crm.listTags.queryOptions());
+    return (
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <TagsScreen />
       </HydrationBoundary>
     );
   }
@@ -123,12 +132,9 @@ export default async function SettingsSectionPage({
   const current = settingsGroups
     .flatMap((group) => group.sections)
     .find((item) => item.slug === section);
-  const sectionTitles: Record<string, string> = {
-    tags: t("tags.title"),
-  };
   return (
     <PlaceholderScreen
-      title={sectionTitles[section] ?? current?.title ?? section}
+      title={current?.title ?? section}
       description={current?.description ?? ""}
     />
   );

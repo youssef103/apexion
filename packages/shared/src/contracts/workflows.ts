@@ -325,6 +325,38 @@ export const workflowsContract = {
       )
       .input(testWorkflowSchema)
       .output(testWorkflowResultSchema),
+    runFailure: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "GET",
+          path: "/workflows/runs/{runId}/failure",
+          summary: "The failure details of a run: its error message and stack",
+          tags: [tag],
+        }),
+      )
+      .input(z.object({ runId: z.string().uuid() }))
+      .output(
+        z
+          .object({
+            message: z.string(),
+            attempts: z.number().int().nonnegative(),
+            failedAt: z.string(),
+          })
+          .nullable(),
+      ),
+    retryRun: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/runs/{runId}/retry",
+          summary: "Retry a failed run from the step that failed",
+          tags: [tag],
+        }),
+      )
+      .input(z.object({ runId: z.string().uuid() }))
+      .output(z.object({ ok: z.boolean() })),
     enrollments: oc
       .errors(workflowOwnerErrors)
       .meta(

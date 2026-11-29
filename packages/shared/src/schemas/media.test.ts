@@ -68,7 +68,14 @@ test("metadata limits match the preview counters", () => {
   assert.equal(
     mediaUpdateFileSchema.safeParse({
       id: crypto.randomUUID(),
-      description: "a".repeat(251),
+      tags: new Array(15).fill("x"),
+    }).success,
+    true,
+  );
+  assert.equal(
+    mediaUpdateFileSchema.safeParse({
+      id: crypto.randomUUID(),
+      description: "a".repeat(20_001),
     }).success,
     false,
   );

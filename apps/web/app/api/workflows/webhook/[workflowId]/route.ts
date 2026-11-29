@@ -54,12 +54,21 @@ export async function POST(
   }
 
   const email = typeof data["email"] === "string" ? data["email"] : workflow.id;
-  await dispatchWorkflowTriggers({
-    workspaceId: workflow.workspaceId,
-    triggerKind: "inboundWebhook",
-    contactKey: email,
-    contact: { email },
-    data,
-  });
+  // Enqueue only: execution happens in the jobs function. A failed enqueue
+  // returns 503 so the sender retries instead of the event being lost.
+  try {
+    await dispatchWorkflowTriggers(
+      {
+        workspaceId: workflow.workspaceId,
+        triggerKind: "inboundWebhook",
+        contactKey: email,
+        contact: { email },
+        data,
+      },
+      { strict: true },
+    );
+  } catch {
+    return Response.json({ error: "temporarily_unavailable" }, { status: 503 });
+  }
   return Response.json({ ok: true }, { status: 202 });
 }

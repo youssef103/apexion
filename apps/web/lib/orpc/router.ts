@@ -502,9 +502,11 @@ export const router = base.router({
       test: workflows.test,
       enrollments: workflows.enrollments,
       logs: workflows.logs,
+      runFailure: workflows.runFailure,
+      retryRun: workflows.retryRun,
     },
     "settings.manage",
-    ["transitionAppointment"],
+    ["transitionAppointment", "runFailure"],
   ),
   portal: gateWrites(
     {
