@@ -50,3 +50,9 @@
   background-color: transparent;
   width: auto;
 }
+
+/* The edge toolbar lives in this layer. Its own stacking context must be above
+   nodes and docks, otherwise the selected arrow covers the delete button. */
+.react-flow__edgelabel-renderer {
+  z-index: 10000;
+}

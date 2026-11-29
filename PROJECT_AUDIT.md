@@ -77,3 +77,9 @@ Status keys: `DONE`, `BLOCKED` (needs a decision), `TODO` (not yet addressed).
 
 - Workflow canvas now carries run status on steps and edges, a run log panel, a failure card with the stack and a retry action, labeled group areas, one global arrow-style control, four step shapes, movable zoom/minimap docks, and polling while a run is active.
 - E2E: canvas controls, groups and shapes covered by Playwright with screenshots.
+
+## Round 4 additions
+
+- Toolchain upgraded to Node 26.13.1, pnpm 12.23.0, TypeScript 7 with a TS6 API alias for ESLint, ESLint 10, and updated runtime/dev dependencies. Production audit remains at 0 advisories.
+- Workflow canvas: arrow-style menu next to Add group with curved default, resizable groups that stay behind nodes, opaque node surfaces, node color picker in the props drawer, chat transcript beside the execution log, log closed by default, and a topmost delete button on selected arrows.
+- E2E: 23 tests pass, including canvas controls, group resizing, shapes, the color picker, and the selected-arrow delete button.

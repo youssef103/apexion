@@ -191,7 +191,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
   const [railPanel, setRailPanel] = useState<RailPanelId | null>(null);
   const [stickyVisible, setStickyVisible] = useState(false);
   const [logFocusStepId, setLogFocusStepId] = useState<string | null>(null);
-  const [logOpen, setLogOpen] = useState(true);
+  const [logOpen, setLogOpen] = useState(false);
   const [nodeClipboard, setNodeClipboard] = useState<WorkflowNode[]>([]);
   const [mainMenuOpen, setMainMenuOpen] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -1195,7 +1195,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
                     onDeleteGroup={onDeleteGroup}
                     onGroupDragStop={onGroupDragStop}
                     onFocusStep={onFocusStep}
-                    arrowStyle={document.arrowStyle ?? "auto"}
+                    arrowStyle={document.arrowStyle ?? "curved"}
                     onArrowStyleChange={onArrowStyleChange}
                     onAutoLayout={onAutoLayout}
                     onAddFirst={onAddFirst}
@@ -1369,6 +1369,9 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 }
                 onNameChange={(nodeName) =>
                   updateNode(selectedNode.id, { name: nodeName })
+                }
+                onColorChange={(color) =>
+                  updateNode(selectedNode.id, { color })
                 }
                 onSave={() => setConfigNodeId(null)}
                 onClose={() => setConfigNodeId(null)}

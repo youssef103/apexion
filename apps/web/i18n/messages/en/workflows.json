@@ -189,7 +189,8 @@
       "groupRename": "Rename",
       "groupEditHint": "Double-click to rename",
       "toolsDock": "Canvas tools, drag to move",
-      "minimapDock": "Minimap, drag to move"
+      "minimapDock": "Minimap, drag to move",
+      "nodeColor": "Color"
     },
     "stepBadge": {
       "done": "Completed",
@@ -208,7 +209,11 @@
         "skipped": "Skipped",
         "failed": "Failed",
         "waiting": "Running"
-      }
+      },
+      "chatTitle": "Chat",
+      "session": "Run",
+      "noMessages": "No messages in this run yet.",
+      "chatHint": "This chat is the run's recorded step messages. Use Test workflow to simulate a new run."
     },
     "shapes": {
       "rounded": "Rounded",

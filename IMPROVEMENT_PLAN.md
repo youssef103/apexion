@@ -106,3 +106,16 @@ The codebase already has the right shape: `packages/db` owns persistence, `packa
 
 - Real run states (success/failed/active/error stack/retry) come from the Neon Functions worker. The dev database has no live run, and the page prefetches its data server-side, so client-side log mocking does not reach the canvas. These states are verified by code, unit tests and the contract procedures, not by a browser screenshot of a real failure.
 - Group resize handles and dock dragging are implemented but were not exercised in the E2E run.
+
+## Toolchain and canvas round 4
+
+- Upgraded to Node 26.13.1 and pnpm 12.23.0. pnpm 12 ignores settings in package.json, so the security overrides moved to pnpm-workspace.yaml, along with explicit `allowBuilds`, `permissions` and `minimumReleaseAgeExclude` entries.
+- Upgraded runtime dependencies: @hookform/resolvers 7.0.9, @neondatabase/auth 0.7.0-beta, shadcn 4.23.1 and streamdown 2.8.1. Upgraded dev dependencies: @neon/config 1.14.8, eslint 10.16.0, eslint-config-next 16.4.6, eslint-config-prettier 10.1.9 and prettier 3.10.1.
+- TypeScript 7.0.2 is the `tsc` compiler. Because typescript-eslint needs the old compiler API, `typescript` is aliased to @typescript/typescript6 6.0.2 and @typescript/native holds TypeScript 7. Explicit `types: ["node"]` was added where Node globals are used.
+- Prisma remains at 8.0.0-rc.17 with ORM packages at rc.13. Moving to rc.25+ requires a schema-wide migration (148 field preset, scalar-name and UUID-default changes), so it is deferred rather than silently changing the data layer.
+- The arrow-style control now lives in a three-dot menu next to Add group, with Auto / Curved / Straight / Step. Curved is the default for new workflows.
+- Groups are selectable and resizable; their tint stays behind steps, triggers and actions. Selected groups no longer elevate above other nodes.
+- Node surfaces use a single opaque rounded background. The props drawer has a color picker saved on the node.
+- The execution log is closed by default. The bottom panel includes a chat transcript built from real run logs, plus the log list, error stack and retry action.
+- The selected arrow's delete control is a single high-z button, verified as the topmost element at its center.
+- Verification: typecheck, lint, all unit suites (shared 156, web 238, functions 95, db 7, MCP 10), i18n parity, production build, production audit (0 advisories) and all 23 Playwright E2E tests pass.

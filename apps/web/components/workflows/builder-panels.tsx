@@ -35,6 +35,7 @@ import {
   SparklesIcon,
   XIcon,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -448,6 +449,7 @@ type ConfigPanelProps = {
   webhookUrl?: string;
   onConfigChange: (patch: Record<string, unknown>) => void;
   onNameChange: (name: string) => void;
+  onColorChange?: (color?: string) => void;
   onSave: () => void;
   onClose: () => void;
 };
@@ -455,16 +457,21 @@ type ConfigPanelProps = {
 function ConfigShell({
   title,
   description,
+  color,
+  onColorChange,
   onSave,
   onClose,
   children,
 }: {
   title: string;
   description: string;
+  color?: string;
+  onColorChange?: (color?: string) => void;
   onSave: () => void;
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const t = useTranslations("workflows.canvas");
   return (
     <aside
       className="flex h-full w-[min(380px,80vw)] shrink-0 flex-col border-l bg-background shadow-sm"
@@ -511,6 +518,32 @@ function ConfigShell({
         </Button>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
+        {onColorChange ? (
+          <Field>
+            <FieldLabel>{t("nodeColor")}</FieldLabel>
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label={t("nodeColor")}
+                value={color ?? "#3b82f6"}
+                onChange={(event) => onColorChange(event.target.value)}
+                className="size-9 rounded-md border bg-background p-1"
+              />
+              <Input
+                value={color ?? ""}
+                placeholder="#3b82f6"
+                aria-label={t("nodeColor")}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  onColorChange(
+                    /^#[0-9a-fA-F]{6}$/.test(value) ? value : undefined,
+                  );
+                }}
+                className="flex-1 font-mono text-xs"
+              />
+            </div>
+          </Field>
+        ) : null}
         {children}
       </div>
       <div className="flex justify-end gap-2 border-t px-4 py-3">
@@ -885,15 +918,18 @@ export function NodeConfigPanel({
   webhookUrl,
   onConfigChange,
   onNameChange,
+  onColorChange,
   onSave,
   onClose,
 }: ConfigPanelProps) {
+  const colorProps = { color: node.color, onColorChange };
   const config = node.config;
   const set = (key: string, value: unknown) => onConfigChange({ [key]: value });
 
   if (node.kind === "contactTag") {
     return (
       <ConfigShell
+        {...colorProps}
         title="Contact tag"
         description="Runs when the specified tag is applied or cleared."
         onSave={onSave}
@@ -960,6 +996,7 @@ export function NodeConfigPanel({
   if (node.kind === "wait") {
     return (
       <ConfigShell
+        {...colorProps}
         title="Wait"
         description="Holds a contact for a specific time, until a condition exists, or until the contact replies."
         onSave={onSave}
@@ -1021,6 +1058,7 @@ export function NodeConfigPanel({
   if (node.kind === "ifElse") {
     return (
       <ConfigShell
+        {...colorProps}
         title="If/else"
         description="Splits the workflow based on the conditions you set."
         onSave={onSave}
@@ -1034,6 +1072,7 @@ export function NodeConfigPanel({
   if (node.kind === "contactAddTag" || node.kind === "contactRemoveTag") {
     return (
       <ConfigShell
+        {...colorProps}
         title={
           node.kind === "contactAddTag"
             ? "Add contact tag"
@@ -1064,6 +1103,7 @@ export function NodeConfigPanel({
   if (node.kind === "inboundWebhook") {
     return (
       <ConfigShell
+        {...colorProps}
         title="Inbound webhook"
         description="Runs when a signed webhook calls this workflow's URL."
         onSave={onSave}
@@ -1088,6 +1128,7 @@ export function NodeConfigPanel({
 
   return (
     <ConfigShell
+      {...colorProps}
       title={node.name}
       description={node.kind}
       onSave={onSave}

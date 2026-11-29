@@ -198,7 +198,7 @@ function GroupNode({
     <div
       className="group relative h-full w-full rounded-xl"
       style={{
-        backgroundColor: `color-mix(in srgb, ${color} 10%, transparent)`,
+        backgroundColor: `color-mix(in srgb, ${color} 14%, var(--background))`,
       }}
     >
       <NodeResizer
@@ -225,7 +225,7 @@ function GroupNode({
               if (event.key === "Enter") finishEditing(true);
               if (event.key === "Escape") finishEditing(false);
             }}
-            className="min-w-0 flex-1 rounded-md bg-background/80 px-2 py-1 text-xs font-semibold ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 flex-1 rounded-md bg-background px-2 py-1 text-xs font-semibold ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         ) : (
           <span
@@ -315,6 +315,13 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
         }
         aria-label={`${data.workflowNode.name}${statusLabel ? `, ${statusLabel}` : ""}`}
         title={data.runError ?? undefined}
+        style={
+          data.workflowNode.color
+            ? {
+                backgroundColor: `color-mix(in srgb, ${data.workflowNode.color} 14%, var(--background))`,
+              }
+            : undefined
+        }
         className={cn(
           "flex items-center justify-center border bg-background transition-colors hover:border-primary",
           shape === "rounded" && "min-w-28 rounded-lg px-3 py-2",
@@ -337,11 +344,18 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
           )}
         >
           <span
+            style={
+              data.workflowNode.color
+                ? { color: data.workflowNode.color }
+                : undefined
+            }
             className={cn(
               "flex size-7 shrink-0 items-center justify-center rounded-md",
-              isTrigger
-                ? "bg-sky-500/10 text-sky-600"
-                : "bg-violet-500/10 text-violet-600",
+              data.workflowNode.color
+                ? "bg-current/10"
+                : isTrigger
+                  ? "bg-sky-500/10 text-sky-600"
+                  : "bg-violet-500/10 text-violet-600",
             )}
           >
             {nodeIcon(data.workflowNode.kind)}
@@ -570,25 +584,21 @@ function ActionEdge({
       ) : null}
       {selected && data ? (
         <EdgeLabelRenderer>
-          <div
-            className="nodrag nopan absolute z-[1001] flex rounded-md border bg-background p-0.5 shadow-md"
+          <button
+            type="button"
+            aria-label="Delete edge"
+            onClick={(event) => {
+              event.stopPropagation();
+              data.onDelete(id);
+            }}
+            className="nodrag nopan absolute z-[9999] flex size-7 items-center justify-center rounded-md border bg-background text-muted-foreground shadow-md transition-colors hover:border-destructive hover:text-destructive"
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`,
               pointerEvents: "all",
             }}
           >
-            <button
-              type="button"
-              aria-label="Delete edge"
-              onClick={(event) => {
-                event.stopPropagation();
-                data.onDelete(id);
-              }}
-              className="flex size-5 items-center justify-center rounded-sm bg-background text-muted-foreground transition-colors hover:border-destructive hover:text-destructive"
-            >
-              <Trash2Icon className="size-3" />
-            </button>
-          </div>
+            <Trash2Icon className="size-3" />
+          </button>
         </EdgeLabelRenderer>
       ) : null}
     </>
@@ -615,6 +625,8 @@ function toFlowNodes(
     id: node.id,
     type: "step" as const,
     position: node.position,
+    // Steps, triggers and actions always render above the group tint.
+    zIndex: 1,
     data: {
       workflowNode: node,
       onOpen,
@@ -652,7 +664,7 @@ function toFlowEdges(
   onDelete: (id: string) => void,
   activeStepId: string | null,
   runStatusByStep: Record<string, StepRunStatus> = {},
-  arrowStyle: WorkflowArrowStyle = "auto",
+  arrowStyle: WorkflowArrowStyle = "curved",
 ): Edge<EdgeActionData, "action">[] {
   return edges.map((edge) => {
     const tone = edgeTone(
@@ -675,7 +687,7 @@ function toFlowEdges(
       sourceHandle: edge.sourceHandle,
       selected: edge.id === selectedId,
       // The selected arrow and its toolbar stay above steps and groups.
-      zIndex: edge.id === selectedId ? 1000 : 0,
+      zIndex: edge.id === selectedId ? 9998 : 0,
       // The arrow into the step the active run is on flows; reduced motion is handled in CSS.
       animated: activeStepId !== null && edge.target === activeStepId,
       markerEnd: {
@@ -700,6 +712,7 @@ function toFlowGroups(
   groups: WorkflowGroup[],
   onUpdate: (id: string, patch: Partial<WorkflowGroup>) => void,
   onDelete: (id: string) => void,
+  selectedGroupId: string | null,
 ): Node<GroupNodeData, "group">[] {
   return groups.map((group) => ({
     id: `${GROUP_NODE_PREFIX}${group.id}`,
@@ -709,6 +722,9 @@ function toFlowGroups(
     height: group.size.height,
     zIndex: -1,
     selectable: true,
+    // Controlled nodes ignore React Flow's internal selection unless it is
+    // written back; the resize handles depend on this flag.
+    selected: group.id === selectedGroupId,
     data: { group, onUpdate, onDelete },
   }));
 }
@@ -784,7 +800,7 @@ function CanvasInner({
   onDeleteGroup,
   onGroupDragStop,
   onFocusStep,
-  arrowStyle = "auto",
+  arrowStyle = "curved",
   onArrowStyleChange,
 }: CanvasProps) {
   const t = useTranslations("workflows.canvas");
@@ -792,6 +808,7 @@ function CanvasInner({
   const { zoomIn, zoomOut, fitView, screenToFlowPosition } = useReactFlow();
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
 
   // The builder passes useCallback-stable handlers, so flowNodes only changes
   // when `nodes` changes. No position updates are applied during a drag.
@@ -839,8 +856,8 @@ function CanvasInner({
     ],
   );
   const groupFlowNodes = useMemo(
-    () => toFlowGroups(groups, updateGroup, deleteGroup),
-    [groups, updateGroup, deleteGroup],
+    () => toFlowGroups(groups, updateGroup, deleteGroup, selectedGroupId),
+    [groups, updateGroup, deleteGroup, selectedGroupId],
   );
   const flowNodes = useMemo(
     () => [...groupFlowNodes, ...stepFlowNodes],
@@ -979,33 +996,47 @@ function CanvasInner({
           </button>
         ) : null}
         {onArrowStyleChange ? (
-          <div
-            role="group"
-            aria-label={t("arrowStyle")}
-            className="flex items-center rounded-md border bg-background p-0.5 text-xs shadow-sm"
-          >
-            {WORKFLOW_ARROW_STYLE_OPTIONS.map((style) => (
-              <button
-                key={style}
-                type="button"
-                aria-pressed={arrowStyle === style}
-                onClick={() => onArrowStyleChange(style)}
-                className={cn(
-                  "rounded-sm px-2 py-1 font-medium transition-colors hover:text-primary",
-                  arrowStyle === style
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground",
-                )}
-              >
-                {t(`arrowStyles.${style}`)}
-              </button>
-            ))}
-          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={t("arrowStyle")}
+                  title={t("arrowStyle")}
+                  className="flex size-7 items-center justify-center rounded-md border bg-background text-muted-foreground shadow-sm transition-colors hover:border-primary hover:text-primary"
+                />
+              }
+            >
+              <MoreHorizontalIcon className="size-3.5" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" side="bottom" sideOffset={6}>
+              <div className="px-2 py-1 text-[11px] font-medium text-muted-foreground">
+                {t("arrowStyle")}
+              </div>
+              {WORKFLOW_ARROW_STYLE_OPTIONS.map((style) => (
+                <DropdownMenuItem
+                  key={style}
+                  aria-pressed={arrowStyle === style}
+                  onClick={() => onArrowStyleChange(style)}
+                >
+                  <span className="flex-1">{t(`arrowStyles.${style}`)}</span>
+                  {arrowStyle === style ? (
+                    <CheckIcon
+                      className="size-3.5 text-primary"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : null}
       </div>
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
+        elevateNodesOnSelect={false}
+        elevateEdgesOnSelect={false}
         onNodesChange={handleNodesChange as unknown as OnNodesChange<Node>}
         onEdgesChange={handleEdgesChange as unknown as OnEdgesChange<Edge>}
         onConnect={handleConnect}
@@ -1014,10 +1045,16 @@ function CanvasInner({
         onPaneClick={() => {
           setSelectedEdgeId(null);
           setSelectedNodeId(null);
+          setSelectedGroupId(null);
         }}
         onNodeClick={(_event, node) => {
           setSelectedEdgeId(null);
           setSelectedNodeId(node.id);
+          setSelectedGroupId(
+            node.type === "group"
+              ? node.id.slice(GROUP_NODE_PREFIX.length)
+              : null,
+          );
         }}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}

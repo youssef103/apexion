@@ -98,67 +98,110 @@ export function RunLogPanel({
         </Button>
       </header>
 
-      {rows.length === 0 ? (
-        <p className="px-4 py-3 text-sm text-muted-foreground">{t("empty")}</p>
-      ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(12rem,18rem)_1fr] overflow-hidden">
-          <ol className="min-h-0 overflow-y-auto border-r p-2">
-            {rows.map((entry) => {
-              const focused = entry.stepId === focusedStepId;
-              return (
-                <li key={entry.stepId ?? entry.id}>
-                  <button
-                    type="button"
-                    aria-pressed={focused}
-                    disabled={!entry.stepId}
-                    onClick={() => entry.stepId && onFocusStep(entry.stepId)}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent",
-                      focused && "bg-muted",
-                    )}
-                  >
-                    <StepStatusIcon status={entry.status} />
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {entry.stepName}
-                    </span>
-                    <time
-                      dateTime={entry.createdAt}
-                      className="shrink-0 text-[11px] text-muted-foreground tabular-nums"
-                    >
-                      {new Date(entry.createdAt).toLocaleTimeString()}
-                    </time>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-
-          <div className="min-h-0 overflow-y-auto p-4 text-sm">
-            {selected ? (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
-                  <StepStatusIcon status={selected.status} />
-                  <h3 className="font-semibold">{selected.stepName}</h3>
-                  <span className="text-xs text-muted-foreground">
-                    {t(`status.${selected.status}`)}
-                  </span>
-                </div>
-                {selected.status === "failed" && runId ? (
-                  <RunFailureCard
-                    runId={runId}
-                    stepName={selected.stepName}
-                    message={selected.message}
-                  />
-                ) : (
-                  <p className="text-muted-foreground">{selected.message}</p>
-                )}
-              </div>
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(14rem,20rem)_minmax(12rem,18rem)_1fr] overflow-hidden">
+        <section
+          aria-label={t("chatTitle")}
+          className="flex min-h-0 flex-col border-r"
+        >
+          <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+            <h3 className="text-xs font-semibold">{t("chatTitle")}</h3>
+            {runId ? (
+              <span className="truncate text-[10px] text-muted-foreground">
+                {t("session")} {runId.slice(0, 8)}
+              </span>
+            ) : null}
+          </div>
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+            {entries.length === 0 ? (
+              <p className="text-xs text-muted-foreground">{t("noMessages")}</p>
             ) : (
-              <p className="text-muted-foreground">{t("selectStep")}</p>
+              entries.map((entry) => (
+                <div
+                  key={entry.id}
+                  className={cn(
+                    "max-w-[92%] rounded-lg border px-2.5 py-1.5 text-xs",
+                    entry.status === "failed"
+                      ? "border-destructive/40 bg-destructive/5 text-destructive"
+                      : "bg-muted",
+                  )}
+                >
+                  <div className="flex items-center gap-1.5 font-medium">
+                    <StepStatusIcon status={entry.status} />
+                    <span>{entry.stepName}</span>
+                  </div>
+                  <p className="mt-0.5 break-words text-muted-foreground">
+                    {entry.message}
+                  </p>
+                </div>
+              ))
             )}
           </div>
+          <div className="border-t px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
+            {t("chatHint")}
+          </div>
+        </section>
+
+        <ol className="min-h-0 overflow-y-auto border-r p-2">
+          {rows.length === 0 ? (
+            <li className="px-2 py-2 text-xs text-muted-foreground">
+              {t("empty")}
+            </li>
+          ) : null}
+          {rows.map((entry) => {
+            const focused = entry.stepId === focusedStepId;
+            return (
+              <li key={entry.stepId ?? entry.id}>
+                <button
+                  type="button"
+                  aria-pressed={focused}
+                  disabled={!entry.stepId}
+                  onClick={() => entry.stepId && onFocusStep(entry.stepId)}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors hover:bg-muted disabled:cursor-default disabled:hover:bg-transparent",
+                    focused && "bg-muted",
+                  )}
+                >
+                  <StepStatusIcon status={entry.status} />
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {entry.stepName}
+                  </span>
+                  <time
+                    dateTime={entry.createdAt}
+                    className="shrink-0 text-[11px] text-muted-foreground tabular-nums"
+                  >
+                    {new Date(entry.createdAt).toLocaleTimeString()}
+                  </time>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="min-h-0 overflow-y-auto p-4 text-sm">
+          {selected ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <StepStatusIcon status={selected.status} />
+                <h3 className="font-semibold">{selected.stepName}</h3>
+                <span className="text-xs text-muted-foreground">
+                  {t(`status.${selected.status}`)}
+                </span>
+              </div>
+              {selected.status === "failed" && runId ? (
+                <RunFailureCard
+                  runId={runId}
+                  stepName={selected.stepName}
+                  message={selected.message}
+                />
+              ) : (
+                <p className="text-muted-foreground">{selected.message}</p>
+              )}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">{t("selectStep")}</p>
+          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

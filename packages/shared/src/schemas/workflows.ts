@@ -137,6 +137,11 @@ export const workflowNodeSchema = z
     config: z.record(z.string(), z.unknown()).default({}),
     /** Canvas shape of the step; absent means `rounded`. */
     shape: z.enum(WORKFLOW_NODE_SHAPES).optional(),
+    /** Optional step accent color as a 6-digit hex value. */
+    color: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/)
+      .optional(),
   })
   .strict()
   .superRefine((node, ctx) => {
@@ -265,7 +270,7 @@ export function emptyWorkflowDocument(): WorkflowDocument {
     notes: workflowNotesSchema.parse({}),
     stickyNotes: [],
     groups: [],
-    arrowStyle: "auto",
+    arrowStyle: "curved",
   };
 }
 
