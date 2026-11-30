@@ -1172,7 +1172,7 @@ export type CrmBulkJobCreate = {
 export async function createBulkJob(
   workspaceId: string,
   input: CrmBulkJobCreate,
-  actorId: string,
+  actorId: string | null,
 ): Promise<CrmBulkJobRecord> {
   const targets = [...new Set(input.targetIds)];
   const row = await getDb().transaction(async (tx) => {

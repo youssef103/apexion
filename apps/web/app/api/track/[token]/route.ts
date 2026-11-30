@@ -1,9 +1,11 @@
 import { getTrackingByToken, recordTrackingEvent } from "@systemcraft/db";
+import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
 import * as z from "zod";
 
 export const runtime = "nodejs";
 
 const tokenSchema = z.string().regex(/^tk_[a-f0-9]{24}$/);
+const TRACKING_LIMIT = { limit: 60, windowMs: 60_000 };
 
 const PIXEL = Uint8Array.from(
   Buffer.from(
@@ -31,11 +33,27 @@ export async function GET(
       headers: {
         "Content-Type": "image/gif",
         "Cache-Control": "no-store, no-cache, must-revalidate",
+        "X-Content-Type-Options": "nosniff",
       },
     });
   }
 
   const url = new URL(request.url);
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const writer = `${token}:${forwarded || "unknown"}`;
+  const limited = await checkSharedLimit({
+    key: `track:${writer}`,
+    ...TRACKING_LIMIT,
+  });
+  if (!limited.allowed) {
+    return new Response(PIXEL, {
+      headers: {
+        "Content-Type": "image/gif",
+        "Cache-Control": "no-store, no-cache, must-revalidate",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
   await recordTrackingEvent({
     workspaceId: settings.workspaceId,
     token,
@@ -50,6 +68,7 @@ export async function GET(
     headers: {
       "Content-Type": "image/gif",
       "Cache-Control": "no-store, no-cache, must-revalidate",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

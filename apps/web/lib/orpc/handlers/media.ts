@@ -80,7 +80,7 @@ function guard(features: Features): void {
   assertFeature(features, "mediaStorage");
 }
 
-async function toFile(record: MediaFileRecord) {
+function toFile(record: MediaFileRecord) {
   return {
     id: record.id,
     folderId: record.folderId,
@@ -97,7 +97,9 @@ async function toFile(record: MediaFileRecord) {
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     hasShareLink: Boolean(record.shareTokenHash),
-    downloadUrl: await presignMediaDownload(record.storageKey),
+    // A same-origin path, not a storage URL. The route checks the session and
+    // workspace, so a copied link does not open another workspace's file.
+    downloadUrl: `/api/media/${record.id}`,
   };
 }
 
@@ -413,6 +415,9 @@ export const downloadUrl = ownerProcedure.media.downloadUrl.handler(
   async ({ context, input }) => {
     guard(context.workspaceFeatures);
     const file = await requireFile(context.workspaceId, input.id);
+    if (!isMediaFileKey(context.workspaceId, file.storageKey)) {
+      throw new MediaNotFoundError();
+    }
     return { url: await presignMediaDownload(file.storageKey) };
   },
 );
@@ -675,7 +680,9 @@ export const driveDisconnect = ownerProcedure.media.driveDisconnect.handler(
 
 export const publicGet = base.mediaPublic.get.handler(async ({ input }) => {
   const file = await findMediaFileByShareTokenHash(hashShareToken(input.token));
-  if (!file) throw new MediaShareInvalidError();
+  if (!file || !isMediaFileKey(file.workspaceId, file.storageKey)) {
+    throw new MediaShareInvalidError();
+  }
   return {
     name: file.name,
     mime: file.mime,

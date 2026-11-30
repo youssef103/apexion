@@ -44,6 +44,42 @@ export function presignMediaUpload(
   return presignUpload(key, mime as Parameters<typeof presignUpload>[1], size);
 }
 
+/** Owner preview streams the object itself so the browser never treats storage as a page. */
+/** Full object bytes. Preview and thumbnails need a complete body, not a live stream. */
+export async function readMediaBytes(key: string): Promise<Uint8Array | null> {
+  const result = await storageClient().send(
+    new GetObjectCommand({
+      Bucket: requireEnv("STORAGE_UPLOADS_BUCKET"),
+      Key: key,
+    }),
+  );
+  if (!result.Body) return null;
+  return result.Body.transformToByteArray();
+}
+
+export async function openMediaObject(
+  key: string,
+  range?: string,
+): Promise<{
+  body: ReadableStream;
+  size: number | undefined;
+  contentRange: string | undefined;
+} | null> {
+  const result = await storageClient().send(
+    new GetObjectCommand({
+      Bucket: requireEnv("STORAGE_UPLOADS_BUCKET"),
+      Key: key,
+      ...(range ? { Range: range } : {}),
+    }),
+  );
+  if (!result.Body) return null;
+  return {
+    body: result.Body.transformToWebStream(),
+    size: result.ContentLength,
+    contentRange: result.ContentRange,
+  };
+}
+
 export function presignMediaDownload(key: string): Promise<string> {
   return getSignedUrl(
     storageClient(),

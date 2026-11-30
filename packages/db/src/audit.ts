@@ -31,6 +31,7 @@ const auditFields = [
   "action",
   "summary",
   "actorId",
+  "actorName",
   "createdAt",
 ] as const;
 
@@ -43,6 +44,7 @@ type AuditRow = {
   action: CrmAuditActionValue;
   summary: string | null;
   actorId: string | null;
+  actorName: string | null;
   createdAt: { toString(): string };
 };
 
@@ -87,6 +89,8 @@ export type CrmAuditEventInput = {
   action: CrmAuditActionValue;
   summary?: string | null;
   actorId?: string | null;
+  /** Used when there is no member row to resolve a name from. */
+  actorName?: string | null;
 };
 
 /**
@@ -107,7 +111,10 @@ export async function recordAuditEvent(
     ...(input.summary !== undefined
       ? { summary: asVarcharOrNull<500>(input.summary) }
       : {}),
-    ...(input.actorId !== undefined ? { actorId: input.actorId } : {}),
+    ...(input.actorId ? { actorId: input.actorId } : {}),
+    ...(!input.actorId && input.actorName
+      ? { actorName: asVarcharOrNull<200>(input.actorName) }
+      : {}),
   });
 }
 
@@ -158,6 +165,9 @@ export async function listAuditEvents(
     : [];
   const names = new Map(actors.map((actor) => [actor.id, actor.name]));
   return rows.map((row) =>
-    toAuditRecord(row, row.actorId ? (names.get(row.actorId) ?? null) : null),
+    toAuditRecord(
+      row,
+      row.actorId ? (names.get(row.actorId) ?? row.actorName) : row.actorName,
+    ),
   );
 }

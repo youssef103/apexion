@@ -47,6 +47,21 @@ The codebase already has the right shape: `packages/db` owns persistence, `packa
 2. Add Playwright E2E coverage for sign-in, the dashboard routes, and the widget send-message path (TODO-4). This is the biggest gap in verification.
 3. Address the agent Markdown exfiltration vector (TODO-6, TODO-7).
 
+## Round 5 (2026-11-30)
+
+| ID | Priority | Task | Status |
+| --- | --- | --- | --- |
+| TODO-11 | P1 | Widget route CSP was only `frame-ancestors` | DONE |
+| TODO-12 | P1 | Cap inbound workflow webhook bodies | DONE |
+| TODO-13 | P1 | Stop writing a user id into Member foreign keys during impersonation | DONE |
+| TODO-14 | P2 | Safety limit on the public tracking pixel | DONE |
+| TODO-15 | P2 | `Permissions-Policy` and `X-Frame-Options` on app routes | DONE |
+| TODO-16 | P2 | Re-run Playwright against the new headers | BLOCKED |
+| TODO-17 | P3 | Shared rate limiter if public writes need a limit that survives a new instance | DONE |
+| TODO-18 | P1 | Attribute impersonated writes without a second membership | DONE |
+
+Details and the provider matrix are in [`PROJECT_AUDIT.md`](./PROJECT_AUDIT.md).
+
 ## Status update (round 2)
 
 | ID                                          | Status                                  | Notes                                                                                                                                                                                                    |

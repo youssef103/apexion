@@ -1,8 +1,13 @@
 import * as z from "zod";
+import {
+  crawlModeSchema,
+  discoveredUrlSchema,
+} from "./schemas/knowledge-parity.ts";
+import { sourceUrlSchema } from "./schemas/source.ts";
 
 /**
- * Routes of the `jobs` Neon Function. The web app calls the first three with
- * `Authorization: Bearer ${FUNCTIONS_SECRET}`; Neon's triggers call the others.
+ * HTTP routes of the jobs service. The web app authenticates requests with
+ * `Authorization: Bearer ${FUNCTIONS_SECRET}`.
  */
 export const FUNCTION_ROUTES = {
   ingestText: "/ingest/text",
@@ -45,11 +50,16 @@ export type SourceIngestRequest = z.infer<typeof sourceIngestRequestSchema>;
 
 export const crawlDiscoverRequestSchema = z.object({
   workspaceId: z.string().uuid(),
-  url: z.string(),
-  mode: z.enum(["exact", "path", "domain"]),
+  url: sourceUrlSchema,
+  mode: crawlModeSchema,
   maxPages: z.number().int().min(1).max(100).default(100),
 });
 export type CrawlDiscoverRequest = z.infer<typeof crawlDiscoverRequestSchema>;
+
+export const crawlDiscoverResponseSchema = z.object({
+  urls: z.array(discoveredUrlSchema.omit({ selected: true })).max(100),
+});
+export type CrawlDiscoverResponse = z.infer<typeof crawlDiscoverResponseSchema>;
 
 export const linkIngestRequestSchema = z.object({
   workspaceId: z.string().uuid(),

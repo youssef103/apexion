@@ -227,7 +227,7 @@ export const createBulkJob = ownerProcedure.crm.createBulkJob.handler(
       job = await crmDb.createBulkJob(
         context.workspaceId,
         input,
-        context.member.id,
+        context.membershipId,
       );
     } catch (error) {
       throw translateOpportunityError(error);

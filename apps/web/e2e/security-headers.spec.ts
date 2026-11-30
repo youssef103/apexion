@@ -7,8 +7,16 @@ test("app routes send the content security policy and framing guard", async ({
   const csp = response.headers()["content-security-policy"] ?? "";
   expect(csp).toContain("object-src 'none'");
   expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("strict-dynamic");
+  expect(csp).not.toContain("unsafe-inline' 'unsafe-eval'");
+  expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/);
   expect(csp).toContain("base-uri 'self'");
   expect(response.headers()["x-content-type-options"]).toBe("nosniff");
+  expect(response.headers()["x-frame-options"]).toBe("DENY");
+  expect(response.headers()["permissions-policy"]).toContain("camera=()");
+  expect(response.headers()["permissions-policy"]).toContain(
+    "microphone=(self)",
+  );
 });
 
 test("the workflows builder raises no content security policy violations", async ({

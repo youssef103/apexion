@@ -12,6 +12,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 import { agencySettingsSectionRoute, routes } from "@/lib/routes";
 import { agencySettingsSlugs } from "@/lib/settings/sections";
+import {
+  appContentSecurityPolicy,
+  widgetContentSecurityPolicy,
+} from "@/lib/security/content-security-policy";
 import { DEVELOPMENT_HOSTS } from "@/lib/visitor/development-hosts";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/locales";
 import { LOCALE_HEADER } from "@/i18n/request";
@@ -41,31 +45,30 @@ function detectLocale(request: NextRequest): Locale {
   return defaultLocale;
 }
 
-function frameAncestors(allowedDomains: readonly string[] | null): string {
-  const hosts = allowedDomains
-    ? [...new Set([...allowedDomains, ...DEVELOPMENT_HOSTS])]
-    : [];
-  if (hosts.length === 0) {
-    return "frame-ancestors 'none'";
-  }
-  const sources = hosts.flatMap((domain) => [
-    `http://${domain}`,
-    `https://${domain}`,
-    `http://${domain}:*`,
-    `https://${domain}:*`,
-  ]);
-  return `frame-ancestors ${sources.join(" ")}`;
+function stampNonce(headers: Headers, csp: string, nonce: string): void {
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", csp);
 }
 
-// The widget iframe is public: no auth, only a per-widget frame-ancestors
-// policy so it renders only inside that widget's allowed domains.
-async function widgetProxy(widgetId: string): Promise<NextResponse> {
+// Next.js reads the nonce from the request CSP and stamps framework scripts.
+async function widgetProxy(
+  widgetId: string,
+  requestHeaders: Headers,
+  nonce: string,
+  development: boolean,
+): Promise<NextResponse> {
   const widget = await getPublicWidgetAllowedDomains(widgetId);
-  const response = NextResponse.next();
-  response.headers.set(
-    "Content-Security-Policy",
-    frameAncestors(widget?.domains ?? null),
-  );
+  const csp = widgetContentSecurityPolicy({
+    allowedDomains: widget?.domains ?? null,
+    extraHosts: DEVELOPMENT_HOSTS,
+    development,
+    nonce,
+  });
+  stampNonce(requestHeaders, csp, nonce);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   return response;
 }
 
@@ -116,6 +119,16 @@ export default async function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set(LOCALE_HEADER, activeLocale);
+  if (
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/agency") ||
+    pathname.startsWith("/superadmin")
+  ) {
+    requestHeaders.set("x-systemcraft-shell", "1");
+  }
+  const nonce = randomBytes(16).toString("base64");
+  const development = process.env.NODE_ENV !== "production";
+  const appCsp = appContentSecurityPolicy({ nonce, development });
 
   const withLocale = (response: NextResponse): NextResponse => {
     if (response.headers.get("x-middleware-next") === null) {
@@ -123,6 +136,12 @@ export default async function proxy(request: NextRequest) {
         `x-middleware-request-${LOCALE_HEADER}`,
         activeLocale,
       );
+      if (
+        !response.headers.has("content-security-policy") &&
+        !pathname.startsWith("/api/media/")
+      ) {
+        response.headers.set("Content-Security-Policy", appCsp);
+      }
       return response;
     }
     const localized = NextResponse.next({
@@ -131,6 +150,12 @@ export default async function proxy(request: NextRequest) {
     response.headers.forEach((value, key) => {
       if (!key.startsWith("x-middleware")) localized.headers.set(key, value);
     });
+    if (
+      !localized.headers.has("content-security-policy") &&
+      !pathname.startsWith("/api/media/")
+    ) {
+      localized.headers.set("Content-Security-Policy", appCsp);
+    }
     return localized;
   };
 
@@ -176,8 +201,11 @@ export default async function proxy(request: NextRequest) {
 
   const widget = pathname.match(WIDGET_PATH);
   if (widget?.[1]) {
-    return withLocale(await widgetProxy(widget[1]));
+    return withLocale(
+      await widgetProxy(widget[1], requestHeaders, nonce, development),
+    );
   }
+  stampNonce(requestHeaders, appCsp, nonce);
 
   const publicPrefix = NON_LOCALIZED_PATH.test(pathname);
   if (
@@ -197,7 +225,7 @@ export default async function proxy(request: NextRequest) {
   authUrl.pathname = pathname;
   const authRequest = new NextRequest(authUrl, {
     method: request.method,
-    headers: request.headers,
+    headers: requestHeaders,
   });
   const response = await neonAuthProxy(authRequest);
   const location = response.headers.get("location");
@@ -219,6 +247,9 @@ export default async function proxy(request: NextRequest) {
     const target = new URL(location, request.url);
     target.pathname = localize(locationPath, activeLocale);
     response.headers.set("location", target.toString());
+  }
+  if (!response.headers.has("content-security-policy")) {
+    response.headers.set("Content-Security-Policy", appCsp);
   }
   return withLocale(response);
 }

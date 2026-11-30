@@ -471,6 +471,12 @@ export const tenantEntryProcedure = verifiedProcedure.use(
 
 type OwnerContext = {
   member: MemberRecord;
+  /**
+   * Real `members.id` for foreign keys. Null when an operator is impersonating
+   * a workspace they cannot join: `members.user_id` is unique, so their user
+   * id must never be stored as a member id.
+   */
+  membershipId: string | null;
   workspaceId: string;
   workspaceFeatures: WorkspaceFeaturesRecord;
   impersonating: boolean;
@@ -521,6 +527,7 @@ export const ownerProcedure = verifiedProcedure.use(
           avatarUrl: context.user.image,
           avatarKey: null,
         },
+        membershipId: member?.id ?? null,
         workspaceId,
         workspaceFeatures: await getWorkspaceFeatures(workspaceId),
         impersonating: true,
@@ -533,6 +540,7 @@ export const ownerProcedure = verifiedProcedure.use(
       if (!membership) throw new WorkspaceRequiredError();
       injected = {
         member: membership.member,
+        membershipId: membership.member.id,
         workspaceId: membership.workspace.id,
         workspaceFeatures: await getWorkspaceFeatures(membership.workspace.id),
         impersonating: false,

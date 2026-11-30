@@ -55,14 +55,8 @@ import {
   verifySubmitToken,
 } from "@/lib/sites/capability";
 import { renderSnapshots } from "@/lib/sites/snapshot";
-import {
-  createFixedWindowLimiter,
-  SITE_PUBLIC_LIMITS,
-} from "@/lib/sites/rate-limit";
-
-// In-process fixed windows: limits are per server instance, not cluster-wide.
-const submitLimiter = createFixedWindowLimiter(SITE_PUBLIC_LIMITS.submit);
-const pageViewLimiter = createFixedWindowLimiter(SITE_PUBLIC_LIMITS.pageView);
+import { SITE_PUBLIC_LIMITS } from "@/lib/sites/rate-limit";
+import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
 
 function clientKey(headers: Headers, endpoint: string): string {
   const value =
@@ -72,12 +66,16 @@ function clientKey(headers: Headers, endpoint: string): string {
   return `${endpoint}:${hashOf(value)}`;
 }
 
-function enforceLimit(
-  limiter: ReturnType<typeof createFixedWindowLimiter>,
+async function enforceLimit(
   headers: Headers,
-  endpoint: string,
-): void {
-  const result = limiter.check(clientKey(headers, endpoint));
+  endpoint: keyof typeof SITE_PUBLIC_LIMITS,
+): Promise<void> {
+  const limit = SITE_PUBLIC_LIMITS[endpoint];
+  const result = await checkSharedLimit({
+    key: clientKey(headers, endpoint),
+    limit: limit.limit,
+    windowMs: limit.windowMs,
+  });
   if (!result.allowed) {
     throw new SiteRateLimitedError({
       data: {
@@ -494,7 +492,7 @@ async function resolvePublicObject(token: string) {
 }
 
 export const submit = base.sites.submit.handler(async ({ context, input }) => {
-  enforceLimit(submitLimiter, context.headers, "submit");
+  await enforceLimit(context.headers, "submit");
   const object = await resolvePublicObject(input.token);
   const parsed = siteSubmitDataSchema.safeParse(input.data);
   if (!parsed.success) throw new SiteSubmissionInvalidError();
@@ -579,7 +577,7 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
 
 export const recordPageView = base.sites.recordPageView.handler(
   async ({ context, input }) => {
-    enforceLimit(pageViewLimiter, context.headers, "view");
+    await enforceLimit(context.headers, "pageView");
     const object = await resolvePublicObject(input.token);
     const forwarded = context.headers.get("x-forwarded-for") ?? "";
     const ip = forwarded.split(",")[0]?.trim() ?? "unknown";

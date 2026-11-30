@@ -10,10 +10,12 @@ import {
 } from "@tanstack/react-query";
 import {
   type MediaFile,
+  type MediaMime,
   type MediaSort,
   type MediaSource,
   type MediaTypeFilter,
   type MediaView,
+  mediaCreateUploadSchema,
 } from "@systemcraft/shared";
 import {
   Button,
@@ -45,10 +47,6 @@ import {
   ChevronUpIcon,
   DownloadIcon,
   FileArchiveIcon,
-  FileAudioIcon,
-  FileImageIcon,
-  FileTextIcon,
-  FileVideoIcon,
   FolderIcon,
   FolderPlusIcon,
   Grid2X2Icon,
@@ -79,6 +77,9 @@ import {
   UploadUrlDialog,
   type DrivePickerFile,
 } from "./media-dialogs";
+import { putFile } from "@/components/widget-settings/put-file";
+import { mediaUploadMime } from "@/lib/media/upload-mime";
+import { FileThumbnail } from "./file-thumbnail";
 import { formatBytes, MediaEmptyState, relativeTime } from "./media-shared";
 
 type UploadRow = {
@@ -86,6 +87,7 @@ type UploadRow = {
   name: string;
   size: number;
   status: "uploading" | "success" | "error";
+  progress: number;
 };
 
 async function imageDimensions(file: File): Promise<{
@@ -328,61 +330,104 @@ export function MediaStorageScreen() {
     onError: showError,
   });
 
+  function patchUpload(id: string, patch: Partial<UploadRow>): void {
+    setUploads((current) =>
+      current.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+    );
+  }
+
+  /**
+   * The file bytes go straight to storage. The app only presigns the PUT and
+   * confirms the stored object; it never receives the body.
+   */
+  async function putMediaFile(
+    file: File,
+    targetFolderId: string | null,
+    onProgress?: (percent: number) => void,
+  ): Promise<{ key: string; mime: MediaMime } | null> {
+    const mime = mediaUploadMime(file);
+    if (!mime) {
+      showError(new Error(t("screen.unsupportedType")));
+      return null;
+    }
+    const parsed = mediaCreateUploadSchema.safeParse({
+      name: file.name,
+      mime,
+      size: file.size,
+      folderId: targetFolderId,
+    });
+    if (!parsed.success) {
+      showError(new Error(t("screen.uploadFailed")));
+      return null;
+    }
+    const [presignError, upload] = await safe(
+      client.media.createUpload(parsed.data),
+    );
+    if (presignError) {
+      showError(presignError);
+      return null;
+    }
+    const stored = await putFile(
+      upload.uploadUrl,
+      upload.headers,
+      file,
+      onProgress ?? (() => undefined),
+    );
+    if (!stored) {
+      showError(new Error(t("screen.uploadFailedFor", { name: file.name })));
+      return null;
+    }
+    return { key: upload.key, mime };
+  }
+
   async function uploadFiles(
     files: File[],
     targetFolderId: string | null,
   ): Promise<void> {
-    for (const file of files) {
+    const queue = [...files];
+    async function next(): Promise<void> {
+      const file = queue.shift();
+      if (!file) return;
       const row: UploadRow = {
-        id: `${Date.now()}-${file.name}`,
+        id: crypto.randomUUID(),
         name: file.name,
         size: file.size,
         status: "uploading",
+        progress: 0,
       };
       setUploads((current) => [row, ...current]);
       setUploadPanelOpen(true);
       const dimensions = await imageDimensions(file);
-      try {
-        const upload = await client.media.createUpload({
+      const uploaded = await putMediaFile(file, targetFolderId, (progress) =>
+        patchUpload(row.id, { progress }),
+      );
+      if (!uploaded) {
+        patchUpload(row.id, { status: "error" });
+        await next();
+        return;
+      }
+      const [confirmError] = await safe(
+        client.media.confirmUpload({
+          key: uploaded.key,
           name: file.name,
-          mime: (file.type || "application/octet-stream") as Parameters<
-            typeof client.media.createUpload
-          >[0]["mime"],
-          size: file.size,
-          folderId: targetFolderId,
-        });
-        const response = await fetch(upload.uploadUrl, {
-          method: "PUT",
-          headers: upload.headers,
-          body: file,
-        });
-        if (!response.ok)
-          throw new Error(t("screen.uploadFailedFor", { name: file.name }));
-        await client.media.confirmUpload({
-          key: upload.key,
-          name: file.name,
-          mime: (file.type || "application/octet-stream") as Parameters<
-            typeof client.media.confirmUpload
-          >[0]["mime"],
+          mime: uploaded.mime,
           size: file.size,
           width: dimensions.width,
           height: dimensions.height,
           folderId: targetFolderId,
-        });
-        setUploads((current) =>
-          current.map((item) =>
-            item.id === row.id ? { ...item, status: "success" } : item,
-          ),
-        );
-      } catch (error) {
-        setUploads((current) =>
-          current.map((item) =>
-            item.id === row.id ? { ...item, status: "error" } : item,
-          ),
-        );
-        showError(error);
+        }),
+      );
+      if (confirmError) {
+        patchUpload(row.id, { status: "error" });
+        showError(confirmError);
+      } else {
+        patchUpload(row.id, { status: "success", progress: 100 });
       }
+      await next();
     }
+    await Promise.all(
+      Array.from({ length: Math.min(3, files.length) }, () => next()),
+    );
     refresh();
   }
 
@@ -426,27 +471,13 @@ export function MediaStorageScreen() {
       if (!chosen) return;
       const dimensions = await imageDimensions(chosen);
       try {
-        const upload = await client.media.createUpload({
-          name: chosen.name,
-          mime: (chosen.type || file.mime) as Parameters<
-            typeof client.media.createUpload
-          >[0]["mime"],
-          size: chosen.size,
-          folderId: file.folderId,
-        });
-        const response = await fetch(upload.uploadUrl, {
-          method: "PUT",
-          headers: upload.headers,
-          body: chosen,
-        });
-        if (!response.ok) throw new Error(t("screen.uploadFailed"));
+        const uploaded = await putMediaFile(chosen, file.folderId);
+        if (!uploaded) return;
         await replaceFile.mutateAsync({
           id: file.id,
-          key: upload.key,
+          key: uploaded.key,
           name: chosen.name,
-          mime: (chosen.type || file.mime) as Parameters<
-            typeof client.media.replace
-          >[0]["mime"],
+          mime: uploaded.mime,
           size: chosen.size,
           width: dimensions.width,
           height: dimensions.height,
@@ -1147,16 +1178,7 @@ export function MediaStorageScreen() {
                               />
                             </TableCell>
                             <TableCell>
-                              {file.mime.startsWith("image/") ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={file.downloadUrl}
-                                  alt=""
-                                  className="size-10 rounded object-cover"
-                                />
-                              ) : (
-                                <FileGlyph kind={file.kind} />
-                              )}
+                              <FileThumbnail file={file} variant="row" />
                             </TableCell>
                             <TableCell>
                               <button
@@ -1341,7 +1363,16 @@ export function MediaStorageScreen() {
                     <p className="truncate text-sm">{row.name}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatBytes(row.size)}
+                      {row.status === "uploading" ? ` · ${row.progress}%` : ""}
                     </p>
+                    {row.status === "uploading" ? (
+                      <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full bg-primary"
+                          style={{ width: `${row.progress}%` }}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                   {row.status === "success" ? (
                     <span className="text-primary">
@@ -1385,6 +1416,25 @@ export function MediaStorageScreen() {
       <PreviewDialog
         file={preview}
         onClose={() => setPreview(null)}
+        onPreviousFile={
+          preview && files.findIndex((item) => item.id === preview.id) > 0
+            ? () => {
+                const index = files.findIndex((item) => item.id === preview.id);
+                const previous = files[index - 1];
+                if (previous) setPreview(previous);
+              }
+            : undefined
+        }
+        onNextFile={
+          preview &&
+          files.findIndex((item) => item.id === preview.id) < files.length - 1
+            ? () => {
+                const index = files.findIndex((item) => item.id === preview.id);
+                const next = files[index + 1];
+                if (next) setPreview(next);
+              }
+            : undefined
+        }
         onSave={async (values) => {
           if (!preview) return;
           await updateFile.mutateAsync({ id: preview.id, ...values });
@@ -1496,21 +1546,6 @@ export function MediaStorageScreen() {
   );
 }
 
-function FileGlyph({ kind }: { kind: MediaFile["kind"] }) {
-  switch (kind) {
-    case "photos":
-      return <FileImageIcon className="size-5 text-muted-foreground" />;
-    case "videos":
-      return <FileVideoIcon className="size-5 text-muted-foreground" />;
-    case "audio":
-      return <FileAudioIcon className="size-5 text-muted-foreground" />;
-    case "docs":
-      return <FileTextIcon className="size-5 text-muted-foreground" />;
-    default:
-      return <FileArchiveIcon className="size-5 text-muted-foreground" />;
-  }
-}
-
 function GridCard({
   file,
   selected,
@@ -1538,16 +1573,7 @@ function GridCard({
     >
       <button className="block w-full text-left" onClick={onOpen}>
         <div className="flex aspect-square items-center justify-center overflow-hidden bg-muted/40">
-          {file.mime.startsWith("image/") ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={file.downloadUrl}
-              alt=""
-              className="size-full object-cover"
-            />
-          ) : (
-            <FileGlyph kind={file.kind} />
-          )}
+          <FileThumbnail file={file} variant="tile" />
         </div>
         <div className="flex flex-col gap-0.5 p-3">
           <p className="truncate text-sm font-medium">{file.name}</p>

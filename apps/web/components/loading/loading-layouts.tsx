@@ -1,10 +1,20 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Skeleton } from "@systemcraft/design-system/ui/skeleton";
 import { cn } from "@/lib/utils";
 
-export function LoadingRegion({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+export function LoadingRegion({
+  label,
+  className,
+  style,
+  children,
+}: {
+  label: string;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+}) {
   return (
-    <div role="status" className={className}>
+    <div role="status" className={className} style={style}>
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="contents">{children}</div>
     </div>
