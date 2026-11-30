@@ -7,22 +7,13 @@ import {
   S3Client,
 } from "@aws-sdk/client-s3";
 import type { Readable } from "node:stream";
+import { s3ClientOptions } from "@systemcraft/shared/s3-config";
 import { requireEnv, uploadsBucket } from "./env.ts";
 
 let client: S3Client | undefined;
 
 function s3(): S3Client {
-  client ??= new S3Client({
-    region: requireEnv("AWS_REGION"),
-    endpoint: requireEnv("AWS_ENDPOINT_URL_S3"),
-    credentials: {
-      accessKeyId: requireEnv("AWS_ACCESS_KEY_ID"),
-      secretAccessKey: requireEnv("AWS_SECRET_ACCESS_KEY"),
-    },
-    forcePathStyle: true,
-    requestChecksumCalculation: "WHEN_REQUIRED",
-    responseChecksumValidation: "WHEN_REQUIRED",
-  });
+  client ??= new S3Client(s3ClientOptions(requireEnv));
   return client;
 }
 

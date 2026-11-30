@@ -6,7 +6,7 @@ import {
 } from "@systemcraft/shared";
 import { createNeon } from "@neon/ai-sdk-provider";
 import { embed, embedMany } from "ai";
-import { requireEnv } from "./env";
+import { requireEnv } from "./env.ts";
 
 const EMBEDDING_BATCH_SIZE = 32;
 /** The AI SDK retries 429 and 5xx responses with exponential backoff. */
@@ -17,21 +17,25 @@ const EMBEDDING_BATCH_TIMEOUT_MS = 60_000;
 let neonProvider: ReturnType<typeof createNeon> | undefined;
 let openaiProvider: ReturnType<typeof createOpenAI> | undefined;
 
-export function neon(): ReturnType<typeof createNeon> {
-  neonProvider ??= createNeon({
+function gatewayEnv(): { baseURL: string; apiKey: string } {
+  return {
     baseURL: requireEnv("NEON_AI_GATEWAY_BASE_URL").replace(/\/$/, ""),
     apiKey: requireEnv("NEON_AI_GATEWAY_TOKEN"),
-  });
+  };
+}
+
+export function neon(): ReturnType<typeof createNeon> {
+  neonProvider ??= createNeon(gatewayEnv());
   return neonProvider;
 }
 
 // The Neon provider can't embed, so embeddings go through the gateway's
 // OpenAI-compatible endpoint.
 function embeddingProvider(): ReturnType<typeof createOpenAI> {
-  openaiProvider ??= createOpenAI({
-    baseURL: `${requireEnv("NEON_AI_GATEWAY_BASE_URL").replace(/\/$/, "")}/v1`,
-    apiKey: requireEnv("NEON_AI_GATEWAY_TOKEN"),
-  });
+  if (!openaiProvider) {
+    const { baseURL, apiKey } = gatewayEnv();
+    openaiProvider = createOpenAI({ baseURL: `${baseURL}/v1`, apiKey });
+  }
   return openaiProvider;
 }
 

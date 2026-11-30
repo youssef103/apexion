@@ -2,9 +2,10 @@ import "server-only";
 
 import { createOpenAI } from "@ai-sdk/openai";
 import { generateSpeech, transcribe } from "ai";
-import { fetchAgentProvider } from "@/lib/agent/provider-fetch";
+import type { VoiceProvider } from "@systemcraft/shared";
+import { fetchAgentProvider } from "../agent/provider-fetch.ts";
 
-export type VoiceProviderId = "existing" | "elevenlabs" | "chatterbox";
+export type VoiceProviderId = VoiceProvider;
 
 export type SpeakInput = {
   text: string;
@@ -45,12 +46,12 @@ export type VoiceProviderDefinition = {
 };
 
 export class VoiceProviderUnavailableError extends Error {
-  constructor(
-    public readonly provider: string,
-    detail: string,
-  ) {
+  readonly provider: string;
+
+  constructor(provider: string, detail: string) {
     super(`${provider} is not available: ${detail}`);
     this.name = "VoiceProviderUnavailableError";
+    this.provider = provider;
   }
 }
 

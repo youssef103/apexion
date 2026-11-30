@@ -20,12 +20,9 @@ import {
   readStoredTokenSet,
   sealTokenBundle,
 } from "./tokens.ts";
+import { GOOGLE_CALENDAR_ID } from "./constants.ts";
 
-/**
- * Booking always writes to the visitor-facing primary calendar; it is the one
- * calendar every Google account has, addressable by the `primary` alias.
- */
-export const GOOGLE_CALENDAR_ID = "primary";
+export { GOOGLE_CALENDAR_ID } from "./constants.ts";
 
 export { GoogleCalendarConnectionInvalidError } from "./tokens.ts";
 

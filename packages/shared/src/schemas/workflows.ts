@@ -1,12 +1,28 @@
 import * as z from "zod";
-import { configSchemaForKind, fieldSpecsForKind } from "../workflow-fields.ts";
+import {
+  configSchemaForKind,
+  workflowFieldSpecsForKind,
+} from "../workflow-fields.ts";
 import {
   conditionConfigSchema,
   fieldByValue,
   operatorsForFieldKind,
   type ConditionSegment,
 } from "../workflow-conditions.ts";
+import {
+  WORKFLOW_ACTION_DEFINITIONS,
+  WORKFLOW_NODE_DEFINITIONS,
+  WORKFLOW_TRIGGER_DEFINITIONS,
+  workflowNodeDefinitionFor,
+  type WorkflowExtensionActionKind,
+  type WorkflowExtensionTriggerKind,
+  type WorkflowNodeDefinition,
+} from "../workflow-node-definitions.ts";
 import { emailSchema } from "./auth.ts";
+export type {
+  WorkflowExtensionActionKind,
+  WorkflowExtensionTriggerKind,
+} from "../workflow-node-definitions.ts";
 import { CONTACT_NAME_MAX_LENGTH } from "./conversation.ts";
 
 /** Typed payload of the `leadCaptured` trigger, from the widget lead form. */
@@ -34,7 +50,7 @@ export type LeadCapturedPayload = z.infer<typeof leadCapturedPayloadSchema>;
 // Vocabulary (see CONTEXT.md). A workflow is a versioned graph document: one
 // Zod-validated JSONB document per workflow, with a revision fence on writes.
 
-export const WORKFLOW_KINDS = [
+const BASE_WORKFLOW_KINDS = [
   // Triggers that are actually wired from server-side handlers.
   "contactTag",
   "contactCreated",
@@ -60,7 +76,7 @@ export const WORKFLOW_KINDS = [
   "triggerLinkClicked",
 ] as const;
 
-export const WORKFLOW_ACTIONS = [
+const BASE_WORKFLOW_ACTIONS = [
   // Contact
   "contactCreate",
   "leadContactCreate",
@@ -112,11 +128,33 @@ export const WORKFLOW_ACTIONS = [
   "aiClaudeAction",
 ] as const;
 
+const baseWorkflowKindSet = new Set<string>(BASE_WORKFLOW_KINDS);
+const baseWorkflowActionSet = new Set<string>(BASE_WORKFLOW_ACTIONS);
+const extensionTriggerKinds = Object.keys(
+  WORKFLOW_TRIGGER_DEFINITIONS,
+) as WorkflowExtensionTriggerKind[];
+const extensionActionKinds = Object.keys(
+  WORKFLOW_ACTION_DEFINITIONS,
+) as WorkflowExtensionActionKind[];
+
+export const WORKFLOW_KINDS = [
+  ...BASE_WORKFLOW_KINDS,
+  ...extensionTriggerKinds.filter((kind) => !baseWorkflowKindSet.has(kind)),
+] as const;
+export type WorkflowTriggerKind = (typeof WORKFLOW_KINDS)[number];
+
+export const WORKFLOW_ACTIONS = [
+  ...BASE_WORKFLOW_ACTIONS,
+  ...extensionActionKinds.filter((kind) => !baseWorkflowActionSet.has(kind)),
+] as const;
+
+export type WorkflowNodeKind =
+  (typeof WORKFLOW_KINDS)[number] | (typeof WORKFLOW_ACTIONS)[number];
+
 export const workflowNodeKindSchema = z.enum([
   ...WORKFLOW_KINDS,
   ...WORKFLOW_ACTIONS,
-]);
-export type WorkflowNodeKind = z.infer<typeof workflowNodeKindSchema>;
+] as [WorkflowNodeKind, ...WorkflowNodeKind[]]);
 
 export const workflowNodeTypeSchema = z.enum(["trigger", "action"]);
 export type WorkflowNodeType = z.infer<typeof workflowNodeTypeSchema>;
@@ -328,6 +366,37 @@ export type WorkflowCatalogItem = {
   description?: string;
 };
 
+function catalogItemFromDefinition(
+  kind: string,
+  definition: WorkflowNodeDefinition,
+): WorkflowCatalogItem {
+  return {
+    kind,
+    label: definition.label,
+    category: definition.category,
+    type: definition.type,
+    functional: true,
+    description: definition.description,
+  };
+}
+
+function applyNodeDefinitions(
+  items: readonly WorkflowCatalogItem[],
+  type: WorkflowNodeType,
+): WorkflowCatalogItem[] {
+  const seen = new Set(items.map(({ kind }) => kind));
+  const mapped = items.map((item) => {
+    const definition = workflowNodeDefinitionFor(item.kind);
+    return definition?.type === type
+      ? catalogItemFromDefinition(item.kind, definition)
+      : item;
+  });
+  const additions = Object.entries(WORKFLOW_NODE_DEFINITIONS)
+    .filter(([kind, definition]) => definition.type === type && !seen.has(kind))
+    .map(([kind, definition]) => catalogItemFromDefinition(kind, definition));
+  return [...mapped, ...additions];
+}
+
 const trigger = (
   kind: WorkflowNodeKind,
   label: string,
@@ -355,7 +424,7 @@ const deferredTrigger = (
 });
 
 /** The full GHL trigger library, grouped. Only curated triggers are enabled. */
-export const WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
+const BASE_WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
   trigger(
     "visitorMessage",
     "Chat message received",
@@ -636,6 +705,9 @@ export const WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
   deferredTrigger("Database item updated", "Notion"),
 ];
 
+export const WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] =
+  applyNodeDefinitions(BASE_WORKFLOW_TRIGGERS, "trigger");
+
 const action = (
   kind: WorkflowNodeKind,
   label: string,
@@ -664,7 +736,7 @@ const deferred = (
 });
 
 /** The curated functional actions plus the full deferred GHL library. */
-export const WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] = [
+const BASE_WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] = [
   // Contact (18)
   action(
     "contactCreate",
@@ -1564,6 +1636,9 @@ export const WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] = [
   deferred("planned:Notion:action:Archive page", "Archive page", "Notion"),
 ];
 
+export const WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] =
+  applyNodeDefinitions(BASE_WORKFLOW_ACTIONS_CATALOG, "action");
+
 /** Apps shown in the Apps tab of both Add panels (integrations deferred). */
 export const WORKFLOW_APPS: readonly { name: string; category: string }[] = [
   { name: "Airtable", category: "Installed" },
@@ -1993,7 +2068,6 @@ export type WorkflowPreflightIssue = {
 const WORKFLOW_PREFLIGHT_INPUTS: Partial<
   Record<WorkflowNodeKind, readonly string[]>
 > = {
-  contactAddTag: ["tags"],
   contactRemoveTag: ["tags"],
   contactCreate: ["name"],
   contactFind: ["value"],
@@ -2070,10 +2144,14 @@ export function workflowPreflightIssues(
   }
 
   for (const node of document.nodes) {
-    for (const field of WORKFLOW_PREFLIGHT_INPUTS[node.kind] ?? []) {
+    const preflightInputs =
+      WORKFLOW_PREFLIGHT_INPUTS[node.kind] ??
+      workflowNodeDefinitionFor(node.kind)?.preflightRequiredInputs ??
+      [];
+    for (const field of preflightInputs) {
       const value = node.config[field];
       if (isEmptyWorkflowInput(value)) {
-        const spec = fieldSpecsForKind(node.kind).find(
+        const spec = workflowFieldSpecsForKind(node.kind).find(
           (candidate) => candidate.key === field,
         );
         issues.push({
@@ -2095,7 +2173,7 @@ export function workflowPreflightIssues(
           nodeId: node.id,
           nodeName: node.name,
           field:
-            fieldSpecsForKind(node.kind).find(
+            workflowFieldSpecsForKind(node.kind).find(
               (candidate) => candidate.key === field,
             )?.label ?? field,
         });

@@ -1,9 +1,9 @@
 import {
-  GoogleCalendarApiError,
-  type GoogleCalendarEvent,
-  type GoogleCalendarEventInput,
-  type GoogleCalendarEventPatch,
-} from "../google-calendar/client.ts";
+  CalendarProviderError,
+  type AppointmentEventClient,
+  type CalendarEvent,
+} from "./calendar-provider.ts";
+export type { AppointmentEventClient } from "./calendar-provider.ts";
 import { Temporal } from "temporal-polyfill";
 
 /**
@@ -68,20 +68,6 @@ export type AppointmentLifecycleState = {
   googleMeetLink: string | null;
 };
 
-export type AppointmentEventClient = {
-  createEvent(event: GoogleCalendarEventInput): Promise<GoogleCalendarEvent>;
-  getEvent(eventId: string): Promise<GoogleCalendarEvent>;
-  patchEvent(
-    eventId: string,
-    patch: GoogleCalendarEventPatch,
-    ifMatch?: string,
-  ): Promise<GoogleCalendarEvent>;
-  deleteEvent(
-    eventId: string,
-    ifMatch?: string,
-  ): Promise<"deleted" | "notFound">;
-};
-
 /**
  * Every write returns whether it was applied: `false` means the operation
  * no longer owns the appointment (a newer operation claimed it) and the
@@ -97,13 +83,13 @@ export type AppointmentPersistence = {
   saveEventLink(
     appointmentId: string,
     googleEventId: string,
-    meetLink: string | null,
+    conferenceUrl: string | null,
     operation: AppointmentOperation,
   ): Promise<boolean>;
   confirm(
     appointmentId: string,
     googleEventId: string,
-    meetLink: string | null,
+    conferenceUrl: string | null,
     operation: AppointmentOperation,
   ): Promise<boolean>;
   cancel(
@@ -155,26 +141,6 @@ export type RescheduleOperation = {
   /** The exact `pendingOperationData` string stored with the claim. */
   data: string;
 };
-
-/**
- * Google Calendar event ids allow base32hex characters (lowercase `a`–`v`
- * and digits), 5–1024 characters. A uuid without hyphens is 32 lowercase
- * hexadecimal characters, which qualifies.
- */
-export function googleEventIdForAppointment(appointmentId: string): string {
-  return appointmentId.replaceAll("-", "");
-}
-
-/**
- * The Meet conference request id. It stays identical across retries of the
- * same appointment so Google resolves the same conference instead of
- * creating a second one.
- */
-export function conferenceRequestIdForAppointment(
-  appointmentId: string,
-): string {
-  return appointmentId.replaceAll("-", "");
-}
 
 function eventDescription(
   state: AppointmentLifecycleState,
@@ -256,28 +222,31 @@ async function ensureCalendarEvent(
   state: AppointmentLifecycleState,
   operation: AppointmentOperation,
 ): Promise<{
-  event: GoogleCalendarEvent;
+  event: CalendarEvent;
   state: AppointmentLifecycleState;
 } | null> {
   if (state.googleEventId) {
     return { event: await client.getEvent(state.googleEventId), state };
   }
-  const eventId = googleEventIdForAppointment(state.id);
-  let event: GoogleCalendarEvent;
+  const eventId = client.eventIdForAppointment(state.id);
+  let event: CalendarEvent;
   try {
     event = await client.createEvent({
       id: eventId,
-      summary: state.typeTitle,
+      title: state.typeTitle,
       description: `${state.typeTitle} booked through the website chat.`,
       location: state.location,
       start: { dateTime: state.startAt },
       end: { dateTime: state.endAt },
-      conferenceRequestId: state.needsMeet
-        ? conferenceRequestIdForAppointment(state.id)
+      meetingRequestId: state.needsMeet
+        ? client.eventIdForAppointment(state.id)
         : null,
     });
   } catch (error) {
-    if (!(error instanceof GoogleCalendarApiError) || error.status !== 409) {
+    if (
+      !(error instanceof CalendarProviderError) ||
+      error.kind !== "already_exists"
+    ) {
       throw error;
     }
     // A previous attempt created the event but its result was lost:
@@ -295,27 +264,27 @@ async function ensureCalendarEvent(
 async function waitForMeetConference(
   client: AppointmentEventClient,
   state: AppointmentLifecycleState,
-  event: GoogleCalendarEvent,
+  event: CalendarEvent,
   options: ProceedOptions,
 ): Promise<{
-  event: GoogleCalendarEvent;
-  meetLink: string | null;
+  event: CalendarEvent;
+  conferenceUrl: string | null;
   conferenceFailed: boolean;
 }> {
-  let meetLink = event.meetLink;
+  let conferenceUrl = event.conferenceUrl;
   let conferenceFailed = event.conferenceStatus === "failure";
-  if (!state.needsMeet) return { event, meetLink, conferenceFailed };
+  if (!state.needsMeet) return { event, conferenceUrl, conferenceFailed };
   for (
     let attempt = 0;
-    !meetLink && !conferenceFailed && attempt < options.meet.attempts;
+    !conferenceUrl && !conferenceFailed && attempt < options.meet.attempts;
     attempt += 1
   ) {
     await options.meet.delay?.(options.meet.delayMs);
     event = await client.getEvent(state.googleEventId!);
-    meetLink = event.meetLink;
+    conferenceUrl = event.conferenceUrl;
     conferenceFailed = event.conferenceStatus === "failure";
   }
-  return { event, meetLink, conferenceFailed };
+  return { event, conferenceUrl, conferenceFailed };
 }
 
 /** The Meet conference never settled: clean up and give the slot back when it
@@ -325,13 +294,13 @@ async function handleUnsettledMeet(
   persistence: AppointmentPersistence,
   state: AppointmentLifecycleState,
   operation: AppointmentOperation,
-  event: GoogleCalendarEvent,
+  event: CalendarEvent,
   conferenceFailed: boolean,
 ): Promise<ProceedOutcome> {
   if (!conferenceFailed) return { outcome: "pending" };
   // The conference failed for good: clean the event up, and only once
   // that is confirmed give the slot up by cancelling the reservation.
-  await client.deleteEvent(event.id, event.etag);
+  await client.deleteEvent(event.id, event.revision);
   const applied = await persistence.cancel(state.id, operation);
   return applied ? { outcome: "cancelled" } : { outcome: "superseded" };
 }
@@ -343,8 +312,8 @@ async function inviteAndConfirm(
   persistence: AppointmentPersistence,
   state: AppointmentLifecycleState,
   operation: AppointmentOperation,
-  event: GoogleCalendarEvent,
-  meetLink: string | null,
+  event: CalendarEvent,
+  conferenceUrl: string | null,
   options: ProceedOptions,
 ): Promise<ProceedOutcome> {
   try {
@@ -356,18 +325,23 @@ async function inviteAndConfirm(
         ],
         description: eventDescription(state, options.selfServiceUrl),
       },
-      event.etag,
+      event.revision,
     );
   } catch (error) {
     // The Meet link is real; record it so a retry doesn't lose it, and
     // leave the appointment pending.
-    await persistence.saveEventLink(state.id, event.id, meetLink, operation);
+    await persistence.saveEventLink(
+      state.id,
+      event.id,
+      conferenceUrl,
+      operation,
+    );
     throw error;
   }
   const applied = await persistence.confirm(
     state.id,
     event.id,
-    meetLink,
+    conferenceUrl,
     operation,
   );
   return applied ? { outcome: "confirmed" } : { outcome: "superseded" };
@@ -398,7 +372,7 @@ export async function proceedPendingAppointment(
     ensured.event,
     options,
   );
-  if (state.needsMeet && !settled.meetLink) {
+  if (state.needsMeet && !settled.conferenceUrl) {
     return handleUnsettledMeet(
       client,
       persistence,
@@ -414,7 +388,7 @@ export async function proceedPendingAppointment(
     state,
     operation,
     settled.event,
-    settled.meetLink,
+    settled.conferenceUrl,
     options,
   );
 }
@@ -436,24 +410,21 @@ export async function cancelAppointmentEvent(
   persistence: AppointmentPersistence,
   state: AppointmentLifecycleState,
 ): Promise<boolean> {
-  const eventId = state.googleEventId ?? googleEventIdForAppointment(state.id);
-  let event: GoogleCalendarEvent;
+  const eventId = state.googleEventId ?? client.eventIdForAppointment(state.id);
+  let event: CalendarEvent;
   try {
     event = await client.getEvent(eventId);
   } catch (error) {
-    if (error instanceof GoogleCalendarApiError && error.status === 404) {
+    if (error instanceof CalendarProviderError && error.kind === "not_found") {
       // The event is gone (or never existed): the missing event is confirmed.
       return persistence.cancel(state.id, state.pendingOperation);
     }
     throw error;
   }
   try {
-    await client.deleteEvent(eventId, event.etag);
+    await client.deleteEvent(eventId, event.revision);
   } catch (error) {
-    if (
-      error instanceof GoogleCalendarApiError &&
-      (error.status === 404 || error.status === 410)
-    ) {
+    if (error instanceof CalendarProviderError && error.kind === "not_found") {
       // Gone despite the stale ETag or a race: confirmed.
       return persistence.cancel(state.id, state.pendingOperation);
     }
@@ -530,7 +501,7 @@ export async function moveAppointmentEvent(
         start: { dateTime: operation.targetStartAt },
         end: { dateTime: operation.targetEndAt },
       },
-      event.etag,
+      event.revision,
     );
   } catch (error) {
     // Reconcile before completing: reread the event. A timed-out request
@@ -538,7 +509,7 @@ export async function moveAppointmentEvent(
     // — the old slot included — keeps the operation pending and blocking.
     // No rollback: a same-target retry fetches a fresh ETag and converges,
     // and a divergent third-party time is never overwritten.
-    let reread: GoogleCalendarEvent;
+    let reread: CalendarEvent;
     try {
       reread = await client.getEvent(state.googleEventId);
     } catch {

@@ -1,5 +1,9 @@
 import "server-only";
 import * as z from "zod";
+import {
+  CalendarProviderError,
+  type CalendarProviderErrorKind,
+} from "../booking/calendar-provider.ts";
 
 // Google Calendar REST endpoints verified against
 // https://developers.google.com/workspace/calendar/api/v3/reference.
@@ -12,12 +16,20 @@ export type GoogleCalendarFetch = typeof fetch;
  * A Calendar API failure. Messages are sanitized: Google's short error code
  * only, never response bodies, tokens, or visitor details.
  */
-export class GoogleCalendarApiError extends Error {
+function providerErrorKind(status: number): CalendarProviderErrorKind {
+  if (status === 404) return "not_found";
+  if (status === 409) return "already_exists";
+  if (status === 412) return "version_conflict";
+  if (status === 0 || status === 429 || status >= 500) return "unavailable";
+  return "provider_error";
+}
+
+export class GoogleCalendarApiError extends CalendarProviderError {
   readonly status: number;
   readonly code: string | null;
 
   constructor(message: string, status: number, code: string | null) {
-    super(message);
+    super(providerErrorKind(status), message);
     this.name = "GoogleCalendarApiError";
     this.status = status;
     this.code = code;
@@ -240,12 +252,9 @@ export type GoogleConferenceStatus = "none" | "pending" | "success" | "failure";
 
 export type GoogleCalendarEvent = {
   id: string;
-  /** Opaque version for conditional writes (`If-Match`); always present. */
   etag: string;
-  /** Current start/end as RFC3339 strings, when the response carries them. */
   start: string | null;
   end: string | null;
-  /** The Meet link, absent while the conference is still being created. */
   meetLink: string | null;
   conferenceRequestId: string | null;
   conferenceStatus: GoogleConferenceStatus;

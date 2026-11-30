@@ -1,7 +1,38 @@
 import assert from "node:assert/strict";
 import { Readable } from "node:stream";
 import test from "node:test";
+import { s3ClientOptions } from "@systemcraft/shared/s3-config";
 import { readBoundedStream } from "./storage.ts";
+
+test("S3 options preserve browser-upload checksum behavior in either addressing mode", () => {
+  const requireEnv = (name: string) => {
+    const values: Record<string, string> = {
+      AWS_REGION: "us-east-1",
+      AWS_ENDPOINT_URL_S3: "https://storage.example.test",
+      AWS_ACCESS_KEY_ID: "access-key",
+      AWS_SECRET_ACCESS_KEY: "secret-key",
+    };
+    assert.ok(values[name]);
+    return values[name];
+  };
+  const pathStyle = s3ClientOptions(requireEnv, "true");
+  assert.deepEqual(pathStyle, {
+    region: "us-east-1",
+    endpoint: "https://storage.example.test",
+    credentials: { accessKeyId: "access-key", secretAccessKey: "secret-key" },
+    forcePathStyle: true,
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
+  });
+  assert.deepEqual(s3ClientOptions(requireEnv, "false"), {
+    ...pathStyle,
+    forcePathStyle: false,
+  });
+  assert.throws(
+    () => s3ClientOptions(requireEnv, "yes"),
+    /AWS_S3_FORCE_PATH_STYLE/,
+  );
+});
 
 /**
  * A fake S3 body that produces one chunk per read request, like a real

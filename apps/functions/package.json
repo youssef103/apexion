@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "lint": "eslint .",
-    "test": "node --experimental-test-module-mocks --test src/fetch-url.test.ts src/html-text.test.ts src/parse.test.ts src/docx.test.ts src/storage.test.ts src/workflow-actions.test.ts src/workflows.test.ts src/step-errors.test.ts src/knowledge-extra.test.ts src/crawl.test.ts",
+    "test": "node --experimental-test-module-mocks --test src/fetch-url.test.ts src/html-text.test.ts src/parse.test.ts src/docx.test.ts src/storage.test.ts src/ai.test.ts src/workflow-actions.test.ts src/workflows.test.ts src/step-errors.test.ts src/knowledge-extra.test.ts src/crawl.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -8,6 +8,7 @@ import {
   leadCapturedPayloadSchema,
   WORKFLOW_APPOINTMENT_TRANSITION_PATH,
   workflowAppointmentTransitionResultSchema,
+  type WorkflowExtensionActionKind,
   type WorkflowExecutionContext,
   type WorkflowNode,
 } from "@systemcraft/shared";
@@ -85,6 +86,42 @@ const RETRYABLE_FETCH_ERRORS: ReadonlySet<FetchUrlErrorCode> = new Set([
 export type ActionOutcome = {
   detail: string;
   context: WorkflowExecutionContext;
+};
+
+type WorkflowActionHandlerInput = {
+  workspaceId: string;
+  context: WorkflowExecutionContext;
+  config: Record<string, unknown>;
+  idempotencyKey: string;
+  done: (detail: string, next?: WorkflowExecutionContext) => ActionOutcome;
+};
+
+type WorkflowActionHandler = (
+  input: WorkflowActionHandlerInput,
+) => Promise<ActionOutcome>;
+
+export const WORKFLOW_EXTENSION_ACTION_HANDLERS: Record<
+  WorkflowExtensionActionKind,
+  WorkflowActionHandler
+> = {
+  contactAddTag: async ({ workspaceId, context, config, done }) => {
+    const names = stringList(config["tags"]);
+    if (names.length === 0) return done("No tags selected");
+    const contact = await enrolledContact(workspaceId, context);
+    if (!contact) return done("Add tags skipped: no enrolled contact");
+    const ids = await tagIdsForNames(workspaceId, names);
+    await setContactTags(workspaceId, contact.id, [
+      ...contact.tags.map((tag) => tag.id),
+      ...ids,
+    ]);
+    return done(`Added tags: ${names.join(", ")}`, {
+      ...context,
+      contact: {
+        ...context.contact,
+        tags: [...contact.tags.map((tag) => tag.name), ...names],
+      },
+    });
+  },
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -445,25 +482,15 @@ export async function applyWorkflowAction(
     context: next,
   });
 
+  const handler =
+    WORKFLOW_EXTENSION_ACTION_HANDLERS[
+      node.kind as WorkflowExtensionActionKind
+    ];
+  if (handler) {
+    return handler({ workspaceId, context, config, idempotencyKey, done });
+  }
+
   switch (node.kind) {
-    case "contactAddTag": {
-      const names = stringList(config["tags"]);
-      if (names.length === 0) return done("No tags selected");
-      const contact = await enrolledContact(workspaceId, context);
-      if (!contact) return done("Add tags skipped: no enrolled contact");
-      const ids = await tagIdsForNames(workspaceId, names);
-      await setContactTags(workspaceId, contact.id, [
-        ...contact.tags.map((tag) => tag.id),
-        ...ids,
-      ]);
-      return done(`Added tags: ${names.join(", ")}`, {
-        ...context,
-        contact: {
-          ...context.contact,
-          tags: [...contact.tags.map((tag) => tag.name), ...names],
-        },
-      });
-    }
     case "contactRemoveTag": {
       const names = stringList(config["tags"]);
       const contact = await enrolledContact(workspaceId, context);

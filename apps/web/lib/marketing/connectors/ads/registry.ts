@@ -1,31 +1,32 @@
 import "server-only";
+import { marketingAdPlatformSchema } from "@systemcraft/shared";
 import { fakeAdConnector } from "../fake";
 import { CREDENTIAL_KIND, resolveConnectorAuth } from "../registry";
-import type { AdConnector } from "../types";
+import type { AdConnector, AdConnectorFactory } from "../types";
 import { createGoogleAdConnector } from "./google";
 import { createLinkedInAdConnector } from "./linkedin";
 import { createMetaAdConnector } from "./meta";
 
-const CONNECTORS: Record<
-  string,
-  (auth: Parameters<typeof createMetaAdConnector>[0]) => AdConnector
-> = {
+const CONNECTORS = {
   meta: createMetaAdConnector,
   google: createGoogleAdConnector,
   linkedin: createLinkedInAdConnector,
-};
+} satisfies Record<
+  (typeof marketingAdPlatformSchema.options)[number],
+  AdConnectorFactory
+>;
 
 export async function getAdConnector(
   workspaceId: string,
   platform: string,
 ): Promise<AdConnector> {
-  const factory = CONNECTORS[platform];
-  if (!factory) return fakeAdConnector;
+  const supported = marketingAdPlatformSchema.safeParse(platform);
+  if (!supported.success) return fakeAdConnector;
   const auth = await resolveConnectorAuth(
     workspaceId,
     platform,
     CREDENTIAL_KIND.ads,
   );
   if (!auth) return fakeAdConnector;
-  return factory(auth);
+  return CONNECTORS[supported.data](auth);
 }

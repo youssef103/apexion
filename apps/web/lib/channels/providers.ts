@@ -328,8 +328,7 @@ async function emailSend(input: {
 // ---------------------------------------------------------------------------
 // Public outbound API
 
-export async function sendToChannel(input: {
-  credentials: ChannelCredentials;
+type SendChannelInput = {
   to: string;
   text: string;
   attachmentUrls: readonly string[];
@@ -337,10 +336,27 @@ export async function sendToChannel(input: {
   attachmentNames?: readonly string[];
   subject?: string;
   inReplyTo?: string;
-}): Promise<SendResult> {
-  const { credentials, to, text, attachmentUrls, attachmentMimes } = input;
-  switch (credentials.channel) {
-    case "telegram": {
+};
+
+type ChannelTransport<C extends ChannelCredentials["channel"]> = {
+  send: (
+    credentials: Extract<ChannelCredentials, { channel: C }>,
+    input: SendChannelInput,
+  ) => Promise<SendResult>;
+  download: (
+    credentials: Extract<ChannelCredentials, { channel: C }>,
+    ref: string,
+  ) => Promise<DownloadedAttachment>;
+};
+
+type ChannelTransports = {
+  [C in ChannelCredentials["channel"]]: ChannelTransport<C>;
+};
+
+const channelTransports: ChannelTransports = {
+  telegram: {
+    async send(credentials, input) {
+      const { to, text, attachmentUrls, attachmentMimes } = input;
       if (text) {
         const sent = await telegramSend(
           credentials.botToken,
@@ -361,8 +377,12 @@ export async function sendToChannel(input: {
         if (!sent.ok) return sent;
       }
       return { ok: true };
-    }
-    case "whatsapp": {
+    },
+    download: (credentials, ref) => telegramDownload(credentials.botToken, ref),
+  },
+  whatsapp: {
+    async send(credentials, input) {
+      const { to, text, attachmentUrls, attachmentMimes } = input;
       if (text) {
         const sent = await whatsappRequest(
           credentials,
@@ -392,8 +412,12 @@ export async function sendToChannel(input: {
         if (!sent.ok) return sent;
       }
       return { ok: true };
-    }
-    case "messenger": {
+    },
+    download: whatsappDownload,
+  },
+  messenger: {
+    async send(credentials, input) {
+      const { to, text, attachmentUrls, attachmentMimes } = input;
       if (text) {
         const sent = await messengerSend(credentials, to, { text });
         if (!sent.ok) return sent;
@@ -409,42 +433,8 @@ export async function sendToChannel(input: {
         if (!sent.ok) return sent;
       }
       return { ok: true };
-    }
-    case "sms":
-      return smsSend({
-        credentials,
-        to,
-        text: text || "(attachment)",
-        attachmentUrls,
-      });
-    case "email":
-      return emailSend({
-        credentials,
-        to,
-        text,
-        subject: input.subject ?? "Your conversation with us",
-        inReplyTo: input.inReplyTo,
-        attachmentUrls,
-        attachmentNames: input.attachmentNames ?? [],
-      });
-    default: {
-      const unhandled: never = credentials;
-      throw new Error(`Unhandled channel: ${String(unhandled)}`);
-    }
-  }
-}
-
-export async function downloadChannelAttachment(input: {
-  credentials: ChannelCredentials;
-  ref: string;
-}): Promise<DownloadedAttachment> {
-  const { credentials, ref } = input;
-  switch (credentials.channel) {
-    case "telegram":
-      return telegramDownload(credentials.botToken, ref);
-    case "whatsapp":
-      return whatsappDownload(credentials, ref);
-    case "messenger": {
+    },
+    async download(_credentials, ref) {
       let url: URL;
       try {
         url = new URL(ref);
@@ -459,8 +449,17 @@ export async function downloadChannelAttachment(input: {
         mime: "application/octet-stream",
         name: "attachment",
       };
-    }
-    case "sms": {
+    },
+  },
+  sms: {
+    send: (credentials, input) =>
+      smsSend({
+        credentials,
+        to: input.to,
+        text: input.text || "(attachment)",
+        attachmentUrls: input.attachmentUrls,
+      }),
+    async download(credentials, ref) {
       // Twilio media URLs require Basic auth with the account credentials.
       let url: URL;
       try {
@@ -483,8 +482,20 @@ export async function downloadChannelAttachment(input: {
         mime: "application/octet-stream",
         name: "attachment",
       };
-    }
-    case "email": {
+    },
+  },
+  email: {
+    send: (credentials, input) =>
+      emailSend({
+        credentials,
+        to: input.to,
+        text: input.text,
+        subject: input.subject ?? "Your conversation with us",
+        inReplyTo: input.inReplyTo,
+        attachmentUrls: input.attachmentUrls,
+        attachmentNames: input.attachmentNames ?? [],
+      }),
+    async download(credentials, ref) {
       // Resend attachment ids are `emailId:attachmentId`.
       const [emailId, attachmentId] = ref.split(":");
       if (!emailId || !attachmentId)
@@ -503,12 +514,34 @@ export async function downloadChannelAttachment(input: {
         mime: "application/octet-stream",
         name: "attachment",
       };
-    }
-    default: {
-      const unhandled: never = credentials;
-      throw new Error(`Unhandled channel: ${String(unhandled)}`);
-    }
-  }
+    },
+  },
+};
+
+export async function sendToChannel(input: {
+  credentials: ChannelCredentials;
+  to: string;
+  text: string;
+  attachmentUrls: readonly string[];
+  attachmentMimes: readonly string[];
+  attachmentNames?: readonly string[];
+  subject?: string;
+  inReplyTo?: string;
+}): Promise<SendResult> {
+  return channelTransports[input.credentials.channel].send(
+    input.credentials as never,
+    input,
+  );
+}
+
+export async function downloadChannelAttachment(input: {
+  credentials: ChannelCredentials;
+  ref: string;
+}): Promise<DownloadedAttachment> {
+  return channelTransports[input.credentials.channel].download(
+    input.credentials as never,
+    input.ref,
+  );
 }
 
 /**

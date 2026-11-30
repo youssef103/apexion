@@ -2,9 +2,9 @@ import "server-only";
 import type { ConnectorStatus } from "@systemcraft/shared";
 import * as z from "zod";
 import type {
-  DriveFile,
+  KnowledgeFile,
   DriveToken,
-  ExportedDriveFile,
+  ExportedKnowledgeText,
   FetchedSheetRange,
 } from "./types.ts";
 
@@ -133,7 +133,7 @@ export function rowsToCsv(rows: string[][]): string {
 export async function listDriveFiles(
   accessToken: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<DriveFile[]> {
+): Promise<KnowledgeFile[]> {
   const query = new URLSearchParams({
     pageSize: "100",
     fields: "files(id,name,mimeType)",
@@ -159,7 +159,7 @@ export async function exportDriveFile(
   accessToken: string,
   fileId: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<ExportedDriveFile> {
+): Promise<ExportedKnowledgeText> {
   const id = encodeURIComponent(fileId);
   const meta = await authorizedJson(
     "Google Drive",
@@ -195,6 +195,10 @@ export async function exportDriveFile(
   throw new Error(
     "This file format can't be imported as text here. Use a Google Doc or a plain text file.",
   );
+}
+
+export function googleDriveFileUrl(fileId: string): string {
+  return `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/view`;
 }
 
 export async function fetchSheetRange(

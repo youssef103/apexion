@@ -16,6 +16,7 @@ import {
 import {
   KNOWLEDGE_MAX_FILE_BYTES_DEFAULT,
   KNOWLEDGE_MAX_FILE_BYTES_MAX,
+  knowledgeFileTypeSchema,
 } from "./knowledge-settings.ts";
 
 const FILE_SOURCE = {
@@ -73,6 +74,7 @@ test("still resolves the file extensions uploads support", () => {
 
 test("parses source storage keys for every supported extension", () => {
   for (const extension of Object.keys(SOURCE_FILE_TYPES)) {
+    assert.equal(knowledgeFileTypeSchema.safeParse(extension).success, true);
     const key = `workspaces/5f0b3c1e-9a4d-4e2f-8b6c-1a2b3c4d5e6f/sources/1a2b3c4d-5e6f-4a9b-8c7d-2b3c4d5e6f7a${extension}`;
     assert.deepEqual(parseSourceStorageKey(key), {
       workspaceId: "5f0b3c1e-9a4d-4e2f-8b6c-1a2b3c4d5e6f",

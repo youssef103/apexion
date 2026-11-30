@@ -15,13 +15,16 @@ import {
 import {
   configSchemaForKind,
   defaultConfigForKind,
-  fieldSpecsForKind,
+  workflowFieldSpecsForKind,
   WORKFLOW_CONFIG_FIELDS,
 } from "./workflow-fields.ts";
 import {
   emptyWorkflowDocument,
   executionLogSchema,
+  workflowNodeKindSchema,
+  WORKFLOW_ACTIONS,
   WORKFLOW_LOG_DURATION_MAX_MS,
+  WORKFLOW_KINDS,
   validateWorkflowGraph,
   workflowDocumentSchema,
   WORKFLOW_ACTIONS_CATALOG,
@@ -32,6 +35,7 @@ import {
   updateWorkflowSchema,
   workflowNodeSchema,
 } from "./schemas/workflows.ts";
+import { WORKFLOW_NODE_DEFINITIONS } from "./workflow-node-definitions.ts";
 import type { WorkflowDocument, WorkflowNode } from "./schemas/workflows.ts";
 
 function node(
@@ -493,24 +497,108 @@ test("every catalog type has its own field set and validating config schema", ()
   const kinds = Object.keys(WORKFLOW_CONFIG_FIELDS);
   assert.ok(kinds.length >= 200, `all types have fields (${kinds.length})`);
   for (const kind of kinds) {
-    const specs = fieldSpecsForKind(kind);
+    const specs = workflowFieldSpecsForKind(kind);
     assert.ok(specs.length > 0, `${kind} has fields`);
     const defaults = defaultConfigForKind(kind);
     const parsed = configSchemaForKind(kind).safeParse(defaults);
     assert.equal(parsed.success, true, `${kind} defaults validate`);
   }
   assert.notDeepEqual(
-    fieldSpecsForKind("contactTag").map((spec) => spec.key),
-    fieldSpecsForKind("webhook").map((spec) => spec.key),
+    workflowFieldSpecsForKind("contactTag").map((spec) => spec.key),
+    workflowFieldSpecsForKind("webhook").map((spec) => spec.key),
     "different types have different fields",
   );
   assert.ok(
-    fieldSpecsForKind("wait").some((spec) => spec.key === "timePeriod"),
+    workflowFieldSpecsForKind("wait").some((spec) => spec.key === "timePeriod"),
     "wait has a time period field",
   );
   assert.ok(
-    fieldSpecsForKind("aiSummarize").some((spec) => spec.key === "prompt"),
+    workflowFieldSpecsForKind("aiSummarize").some(
+      (spec) => spec.key === "prompt",
+    ),
     "AI summarize has a prompt field",
+  );
+});
+
+test("extension node IDs come from registry keys and are accepted by the save schema", () => {
+  for (const [kind, definition] of Object.entries(WORKFLOW_NODE_DEFINITIONS)) {
+    assert.equal(Object.hasOwn(definition, "kind"), false, kind);
+    const items = [...WORKFLOW_TRIGGERS, ...WORKFLOW_ACTIONS_CATALOG].filter(
+      (item) => item.kind === kind,
+    );
+    assert.equal(items.length, 1, kind);
+    const item = items[0]!;
+    assert.equal(item.functional, true, kind);
+    assert.equal(
+      workflowNodeSchema.safeParse(node(kind, item.type, definition.defaults))
+        .success,
+      true,
+      kind,
+    );
+  }
+});
+
+test("functional node definitions keep catalog, kind and config metadata aligned", () => {
+  const visitorMessage = WORKFLOW_NODE_DEFINITIONS.visitorMessage;
+  assert.equal(visitorMessage.type, "trigger");
+  assert.equal(visitorMessage.label, "Chat message received");
+  assert.equal(
+    (WORKFLOW_KINDS as readonly string[]).includes("visitorMessage"),
+    true,
+  );
+  assert.equal(
+    workflowNodeKindSchema.safeParse("visitorMessage").success,
+    true,
+  );
+  assert.equal(
+    WORKFLOW_TRIGGERS.find(({ kind }) => kind === "visitorMessage")?.label,
+    visitorMessage.label,
+  );
+  assert.deepEqual(
+    visitorMessage.fields?.map(({ key }) => key),
+    [
+      "name",
+      "messageContains",
+      "conversationState",
+      "nameSource",
+      "contactName",
+    ],
+  );
+  assert.deepEqual(
+    defaultConfigForKind("visitorMessage"),
+    visitorMessage.defaults,
+  );
+  assert.equal(
+    configSchemaForKind("visitorMessage").safeParse(visitorMessage.defaults)
+      .success,
+    true,
+  );
+
+  const contactAddTag = WORKFLOW_NODE_DEFINITIONS.contactAddTag;
+  assert.equal(contactAddTag.type, "action");
+  assert.equal(contactAddTag.label, "Add contact tag");
+  assert.equal(
+    (WORKFLOW_ACTIONS as readonly string[]).includes("contactAddTag"),
+    true,
+  );
+  assert.equal(workflowNodeKindSchema.safeParse("contactAddTag").success, true);
+  assert.equal(
+    WORKFLOW_ACTIONS_CATALOG.find(({ kind }) => kind === "contactAddTag")
+      ?.label,
+    contactAddTag.label,
+  );
+  assert.deepEqual(
+    contactAddTag.fields?.map(({ key }) => key),
+    ["actionName", "tags"],
+  );
+  assert.deepEqual(
+    defaultConfigForKind("contactAddTag"),
+    contactAddTag.defaults,
+  );
+  assert.equal(
+    configSchemaForKind("contactAddTag").safeParse(contactAddTag.defaults)
+      .success,
+    true,
   );
 });
 

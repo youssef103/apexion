@@ -43,18 +43,9 @@ import {
 } from "@systemcraft/shared/schemas/appointments";
 import { Temporal } from "temporal-polyfill";
 import {
-  GoogleCalendarApiError,
-  createGoogleCalendarEvent,
-  deleteGoogleCalendarEvent,
-  fetchGoogleFreeBusy,
-  getGoogleCalendarEvent,
-  updateGoogleCalendarEvent,
-} from "../google-calendar/client";
-import {
-  GOOGLE_CALENDAR_ID,
-  GoogleCalendarConnectionInvalidError,
-  googleCalendarAccessTokenForWorkspace,
-} from "../google-calendar/connection";
+  CalendarProviderError,
+  type CalendarProvider,
+} from "./calendar-provider.ts";
 import {
   bookingAvailability,
   isSlotOffered,
@@ -66,16 +57,15 @@ import {
 import {
   CANCEL_CLAIM_FROM,
   cancelAppointmentEvent,
-  googleEventIdForAppointment,
   moveAppointmentEvent,
   planPendingRecovery,
   proceedPendingAppointment,
-  type AppointmentEventClient,
   type AppointmentLifecycleState,
   type AppointmentOperation,
   type AppointmentPersistence,
   type RescheduleOperation,
 } from "./lifecycle";
+import { calendarForWorkspace } from "./workspace-calendar";
 import {
   createSelfServiceToken,
   hashSelfServiceToken,
@@ -105,49 +95,6 @@ async function loadAvailabilitySettings(
     schedule: schedule.success ? schedule.data : null,
     horizonDays: config.horizonDays,
     minNoticeMinutes: config.minNoticeMinutes,
-  };
-}
-
-async function accessTokenFor(workspaceId: string): Promise<string> {
-  try {
-    return await googleCalendarAccessTokenForWorkspace(workspaceId);
-  } catch (error) {
-    if (error instanceof GoogleCalendarConnectionInvalidError) {
-      throw new CalendarNotConnectedError();
-    }
-    throw error;
-  }
-}
-
-function calendarClient(accessToken: string): AppointmentEventClient {
-  return {
-    createEvent: (event) =>
-      createGoogleCalendarEvent({
-        accessToken,
-        calendarId: GOOGLE_CALENDAR_ID,
-        event,
-      }),
-    getEvent: (eventId) =>
-      getGoogleCalendarEvent({
-        accessToken,
-        calendarId: GOOGLE_CALENDAR_ID,
-        eventId,
-      }),
-    patchEvent: (eventId, patch, ifMatch) =>
-      updateGoogleCalendarEvent({
-        accessToken,
-        calendarId: GOOGLE_CALENDAR_ID,
-        eventId,
-        event: patch,
-        ifMatch,
-      }),
-    deleteEvent: (eventId, ifMatch) =>
-      deleteGoogleCalendarEvent({
-        accessToken,
-        calendarId: GOOGLE_CALENDAR_ID,
-        eventId,
-        ifMatch,
-      }),
   };
 }
 
@@ -397,13 +344,8 @@ async function refreshedAvailability(
     settings: async () => settings,
     type: async (id) => (id === typeId ? { durationMinutes } : null),
     busy: async (from, to) => {
-      const accessToken = await accessTokenFor(workspaceId);
-      return fetchGoogleFreeBusy({
-        accessToken,
-        calendarId: GOOGLE_CALENDAR_ID,
-        timeMin: from.toString(),
-        timeMax: to.toString(),
-      });
+      const calendar = await calendarForWorkspace(workspaceId);
+      return calendar.busy(from.toString(), to.toString());
     },
     localBusy: async (from, to) => {
       const rows = await listBlockingAppointments(workspaceId, from, to);
@@ -429,20 +371,18 @@ function overlapsSlot(
   );
 }
 
-async function googleBusyOrUnavailable(
-  accessToken: string,
+async function busyOrUnavailable(
+  calendar: CalendarProvider,
   slotStart: Temporal.Instant,
   slotEnd: Temporal.Instant,
 ): Promise<BusyIntervalInput[]> {
   try {
-    return await fetchGoogleFreeBusy({
-      accessToken,
-      calendarId: GOOGLE_CALENDAR_ID,
-      timeMin: slotStart.toString(),
-      timeMax: slotEnd.toString(),
-    });
+    return await calendar.busy(slotStart.toString(), slotEnd.toString());
   } catch (error) {
-    if (error instanceof GoogleCalendarApiError) {
+    if (
+      error instanceof CalendarProviderError &&
+      error.kind === "unavailable"
+    ) {
       // Free/busy errors are unavailable, never free.
       throw new SlotUnavailableError();
     }
@@ -461,9 +401,9 @@ async function settlePendingAppointment(
   selfServiceToken: string,
   selfServiceUrl: string,
 ): Promise<AppointmentRecord> {
-  const accessToken = await accessTokenFor(record.workspaceId);
+  const calendar = await calendarForWorkspace(record.workspaceId);
   const outcome = await proceedPendingAppointment(
-    calendarClient(accessToken),
+    calendar.events,
     persistenceFor(record.workspaceId),
     lifecycleState(record),
     {
@@ -536,13 +476,8 @@ export async function getBookingAvailability(
       type: async (id) =>
         id === input.typeId ? { durationMinutes: type.durationMinutes } : null,
       busy: async (from, to) => {
-        const accessToken = await accessTokenFor(workspaceId);
-        return fetchGoogleFreeBusy({
-          accessToken,
-          calendarId: GOOGLE_CALENDAR_ID,
-          timeMin: from.toString(),
-          timeMax: to.toString(),
-        });
+        const calendar = await calendarForWorkspace(workspaceId);
+        return calendar.busy(from.toString(), to.toString());
       },
       // The app's own pending/confirmed bookings block slots too.
       localBusy: async (from, to) => {
@@ -569,14 +504,14 @@ async function assertReclaimedSlotFree(
   if (claimed.googleEventId) return;
   let deterministicEventExists: boolean | null = null;
   try {
-    await getGoogleCalendarEvent({
-      accessToken: await accessTokenFor(claimed.workspaceId),
-      calendarId: GOOGLE_CALENDAR_ID,
-      eventId: googleEventIdForAppointment(claimed.id),
-    });
+    const { events } = await calendarForWorkspace(claimed.workspaceId);
+    await events.getEvent(events.eventIdForAppointment(claimed.id));
     deterministicEventExists = true;
   } catch (error) {
-    if (!(error instanceof GoogleCalendarApiError) || error.status !== 404) {
+    if (
+      !(error instanceof CalendarProviderError) ||
+      error.kind !== "not_found"
+    ) {
       throw error;
     }
     deterministicEventExists = false;
@@ -592,8 +527,8 @@ async function assertReclaimedSlotFree(
   }
   const slotStart = Temporal.Instant.from(claimed.startAt);
   const slotEnd = Temporal.Instant.from(claimed.endAt);
-  const busy = await googleBusyOrUnavailable(
-    await accessTokenFor(claimed.workspaceId),
+  const busy = await busyOrUnavailable(
+    await calendarForWorkspace(claimed.workspaceId),
     slotStart,
     slotEnd,
   );
@@ -696,8 +631,8 @@ export async function bookAppointment(
     throw new SlotUnavailableError();
   }
 
-  const accessToken = await accessTokenFor(workspaceId);
-  const busy = await googleBusyOrUnavailable(accessToken, slotStart, slotEnd);
+  const calendar = await calendarForWorkspace(workspaceId);
+  const busy = await busyOrUnavailable(calendar, slotStart, slotEnd);
   if (overlapsSlot(busy, slotStart, slotEnd)) {
     throw new SlotUnavailableError({
       data: await refreshedAvailability(
@@ -940,10 +875,10 @@ export async function rescheduleAppointment(input: {
   });
   if (!offered) throw new SlotUnavailableError();
 
-  const accessToken = await accessTokenFor(record.workspaceId);
+  const calendar = await calendarForWorkspace(record.workspaceId);
   // Free/busy has no event identity: any overlap with the target — the
   // appointment's own event included — rejects the move (fails safely).
-  const busy = await googleBusyOrUnavailable(accessToken, targetStart, slotEnd);
+  const busy = await busyOrUnavailable(calendar, targetStart, slotEnd);
   if (overlapsSlot(busy, targetStart, slotEnd)) {
     throw new SlotUnavailableError({
       data: await refreshedAvailability(
@@ -993,7 +928,7 @@ export async function rescheduleAppointment(input: {
     });
   }
   const { applied } = await moveAppointmentEvent(
-    calendarClient(accessToken),
+    calendar.events,
     persistenceFor(record.workspaceId),
     lifecycleState(moved),
     {
@@ -1021,9 +956,9 @@ async function reconcileReschedule(
   record: AppointmentRecord,
   operation: RescheduleOperation,
 ): Promise<void> {
-  const accessToken = await accessTokenFor(record.workspaceId);
+  const calendar = await calendarForWorkspace(record.workspaceId);
   const { applied } = await moveAppointmentEvent(
-    calendarClient(accessToken),
+    calendar.events,
     persistenceFor(record.workspaceId),
     lifecycleState(record),
     operation,
@@ -1054,9 +989,9 @@ export async function cancelAppointment(input: { token: string }) {
   if (!claimed) {
     throw new BookingConflictError();
   }
-  let client: AppointmentEventClient | null;
+  let calendar: CalendarProvider;
   try {
-    client = calendarClient(await accessTokenFor(record.workspaceId));
+    calendar = await calendarForWorkspace(record.workspaceId);
   } catch (error) {
     // A disconnected calendar can't be touched remotely, but the event may
     // still exist: leave a blocking retryable pending-cancel state instead
@@ -1065,7 +1000,7 @@ export async function cancelAppointment(input: { token: string }) {
     throw new BookingConflictError();
   }
   const applied = await cancelAppointmentEvent(
-    client,
+    calendar.events,
     persistenceFor(record.workspaceId),
     lifecycleState(claimed),
   );
@@ -1250,9 +1185,9 @@ export async function cancelOwnerAppointment(
   if (!claimed) {
     throw new BookingConflictError();
   }
-  let accessToken: string;
+  let calendar: CalendarProvider;
   try {
-    accessToken = await accessTokenFor(workspaceId);
+    calendar = await calendarForWorkspace(workspaceId);
   } catch (error) {
     if (!(error instanceof CalendarNotConnectedError)) throw error;
     // The calendar is disconnected: force-complete the pending-cancel
@@ -1271,7 +1206,7 @@ export async function cancelOwnerAppointment(
   let applied: boolean;
   try {
     applied = await cancelAppointmentEvent(
-      calendarClient(accessToken),
+      calendar.events,
       persistenceFor(workspaceId),
       lifecycleState(claimed),
     );

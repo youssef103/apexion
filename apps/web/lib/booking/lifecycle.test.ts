@@ -2,16 +2,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { GoogleCalendarApiError } from "../google-calendar/client.ts";
 import type {
-  GoogleCalendarEvent,
-  GoogleCalendarEventInput,
-  GoogleCalendarEventPatch,
-} from "../google-calendar/client.ts";
+  CalendarEvent,
+  CalendarEventInput,
+  CalendarEventPatch,
+} from "./calendar-provider.ts";
+import {
+  conferenceRequestIdForAppointment,
+  googleCalendarAdapter,
+  googleEventIdForAppointment,
+} from "./google-calendar-adapter.ts";
 import {
   CANCEL_CLAIM_FROM,
   cancelAppointmentEvent,
   classifyEventSlot,
-  conferenceRequestIdForAppointment,
-  googleEventIdForAppointment,
   moveAppointmentEvent,
   planPendingRecovery,
   proceedPendingAppointment,
@@ -81,31 +84,27 @@ function rescheduleOperation(
   return operation;
 }
 
-function eventWith(
-  overrides: Partial<GoogleCalendarEvent> = {},
-): GoogleCalendarEvent {
+function eventWith(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
   return {
     id: EVENT_ID,
-    etag: '"etag-1"',
+    revision: '"etag-1"',
     start: OLD_START,
     end: OLD_END,
-    meetLink: null,
-    conferenceRequestId: EVENT_ID,
+    conferenceUrl: null,
+    meetingRequestId: EVENT_ID,
     conferenceStatus: "pending",
     ...overrides,
   };
 }
 
 type ClientScript = {
-  createEvent?: (
-    event: GoogleCalendarEventInput,
-  ) => Promise<GoogleCalendarEvent>;
-  getEvent?: (eventId: string) => Promise<GoogleCalendarEvent>;
+  createEvent?: (event: CalendarEventInput) => Promise<CalendarEvent>;
+  getEvent?: (eventId: string) => Promise<CalendarEvent>;
   patchEvent?: (
     eventId: string,
-    patch: GoogleCalendarEventPatch,
+    patch: CalendarEventPatch,
     ifMatch?: string,
-  ) => Promise<GoogleCalendarEvent>;
+  ) => Promise<CalendarEvent>;
   deleteEvent?: (
     eventId: string,
     ifMatch?: string,
@@ -118,8 +117,9 @@ function fakeClient(
   const calls: string[] = [];
   return {
     calls,
+    eventIdForAppointment: googleEventIdForAppointment,
     createEvent: async (event) => {
-      calls.push(`create:${event.id}:${event.conferenceRequestId ?? ""}`);
+      calls.push(`create:${event.id}:${event.meetingRequestId ?? ""}`);
       if (!script.createEvent) throw new Error("unexpected createEvent call");
       return script.createEvent(event);
     },
@@ -293,8 +293,8 @@ test("creates the event, waits for Meet, invites the guest, and confirms", async
   const client = fakeClient({
     createEvent: async (event) => {
       assert.equal(event.id, EVENT_ID);
-      assert.equal(event.conferenceRequestId, EVENT_ID);
-      assert.equal(event.summary, "Intro call");
+      assert.equal(event.meetingRequestId, EVENT_ID);
+      assert.equal(event.title, "Intro call");
       assert.deepEqual(event.attendees, undefined); // no guest before Meet exists
       return eventWith({ start: null, end: null, conferenceStatus: "pending" });
     },
@@ -302,7 +302,7 @@ test("creates the event, waits for Meet, invites the guest, and confirms", async
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async (_eventId, patch, ifMatch) => {
@@ -313,7 +313,7 @@ test("creates the event, waits for Meet, invites the guest, and confirms", async
         patch.description?.includes("https://app.example.com/booking/abc123"),
       );
       assert.equal(ifMatch, '"etag-1"');
-      return eventWith({ start: null, end: null, meetLink: MEET_LINK });
+      return eventWith({ start: null, end: null, conferenceUrl: MEET_LINK });
     },
   });
   const persistence = fakePersistence();
@@ -342,11 +342,11 @@ test("retries of the same appointment reuse the deterministic event id", async (
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async () =>
-      eventWith({ start: null, end: null, meetLink: MEET_LINK }),
+      eventWith({ start: null, end: null, conferenceUrl: MEET_LINK }),
   });
   const persistence = fakePersistence();
   const outcome = await proceedPendingAppointment(
@@ -377,11 +377,11 @@ test("a 409 on create reconciles the existing event instead of a second one", as
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async () =>
-      eventWith({ start: null, end: null, meetLink: MEET_LINK }),
+      eventWith({ start: null, end: null, conferenceUrl: MEET_LINK }),
   });
   const persistence = fakePersistence();
   const outcome = await proceedPendingAppointment(
@@ -455,7 +455,7 @@ test("a guest patch failure keeps the Meet link and stays retryable", async () =
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async () => {
@@ -488,7 +488,7 @@ test("a guest patch always carries the regenerated self-service link", async () 
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async (_eventId, patch) => {
@@ -497,7 +497,7 @@ test("a guest patch always carries the regenerated self-service link", async () 
           "https://app.example.com/booking/recovered",
         ),
       );
-      return eventWith({ start: null, end: null, meetLink: MEET_LINK });
+      return eventWith({ start: null, end: null, conferenceUrl: MEET_LINK });
     },
   });
   const persistence = fakePersistence();
@@ -521,11 +521,11 @@ test("a lost saveEventId guard stops the settle before any confirmation", async 
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async () =>
-      eventWith({ start: null, end: null, meetLink: MEET_LINK }),
+      eventWith({ start: null, end: null, conferenceUrl: MEET_LINK }),
   });
   const persistence = fakePersistence({ stale: ["saveEventId"] });
   const outcome = await proceedPendingAppointment(
@@ -549,11 +549,11 @@ test("a lost confirm guard reports the settle as superseded", async () => {
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async () =>
-      eventWith({ start: null, end: null, meetLink: MEET_LINK }),
+      eventWith({ start: null, end: null, conferenceUrl: MEET_LINK }),
   });
   const persistence = fakePersistence({ stale: ["confirm"] });
   const outcome = await proceedPendingAppointment(
@@ -586,6 +586,7 @@ test("a lost cancel guard reports the Meet-failure cleanup as superseded", async
 test("two racing settles of one appointment produce exactly one Calendar event", async () => {
   const createdEventIds: string[] = [];
   const client: AppointmentEventClient = {
+    eventIdForAppointment: googleEventIdForAppointment,
     createEvent: async (event) => {
       if (createdEventIds.includes(event.id!)) {
         throw new GoogleCalendarApiError(
@@ -606,11 +607,11 @@ test("two racing settles of one appointment produce exactly one Calendar event",
       eventWith({
         start: null,
         end: null,
-        meetLink: MEET_LINK,
+        conferenceUrl: MEET_LINK,
         conferenceStatus: "success",
       }),
     patchEvent: async () =>
-      eventWith({ start: null, end: null, meetLink: MEET_LINK }),
+      eventWith({ start: null, end: null, conferenceUrl: MEET_LINK }),
     deleteEvent: async () => "deleted",
   };
   const persistence = fakePersistence();
@@ -789,10 +790,10 @@ test("a same-target retry after a pending patch converges toward the target", as
   );
   // Retry: the event is still at the previous slot (fresh ETag), and this
   // time the patch succeeds and the fenced completion applies.
-  client.getEvent = async () => eventWith({ etag: '"etag-2"' });
+  client.getEvent = async () => eventWith({ revision: '"etag-2"' });
   client.patchEvent = async (_eventId, patch, ifMatch) => {
     assert.equal(ifMatch, '"etag-2"');
-    return eventWith({ etag: '"etag-3"', start: NEW_START, end: NEW_END });
+    return eventWith({ revision: '"etag-3"', start: NEW_START, end: NEW_END });
   };
   const result = await moveAppointmentEvent(
     client,
@@ -1070,6 +1071,27 @@ test("a missing event is confirmed cancellation without a delete", async () => {
   assert.equal(applied, true);
   assert.deepEqual(client.calls, [`get:${EVENT_ID}`]);
   assert.deepEqual(persistence.log, [`cancel:${APPOINTMENT_ID}:cancel`]);
+});
+
+test("an HTTP 410 on the event read keeps cancellation pending", async () => {
+  const methods: (string | undefined)[] = [];
+  const { events } = googleCalendarAdapter("test-token", async (_url, init) => {
+    methods.push(init?.method);
+    return new Response(null, { status: 410 });
+  });
+  const persistence = fakePersistence();
+
+  await assert.rejects(
+    cancelAppointmentEvent(
+      events,
+      persistence,
+      stateWith({ googleEventId: EVENT_ID, pendingOperation: "cancel" }),
+    ),
+    (error: unknown) =>
+      error instanceof GoogleCalendarApiError && error.status === 410,
+  );
+  assert.deepEqual(methods, ["GET"]);
+  assert.deepEqual(persistence.log, []);
 });
 
 test("a stale ETag keeps the cancellation pending without marking it cancelled", async () => {

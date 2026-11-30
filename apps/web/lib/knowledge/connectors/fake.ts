@@ -1,6 +1,7 @@
 import "server-only";
 import type { ConnectorStatus } from "@systemcraft/shared";
 import type { KnowledgeConnectors } from "./types.ts";
+import { googleDriveFileUrl } from "./google.ts";
 
 const STATUS: ConnectorStatus[] = [
   {
@@ -19,20 +20,25 @@ const STATUS: ConnectorStatus[] = [
 
 /** Deterministic stand-ins. They never report a real import or stored credential. */
 export const fakeKnowledgeConnectors: KnowledgeConnectors = {
-  async listDriveFiles() {
-    return [
-      {
-        id: "example-drive-file",
-        name: "Example product guide.txt",
-        mimeType: "text/plain",
+  files: {
+    google_drive: {
+      async listFiles() {
+        return [
+          {
+            id: "example-drive-file",
+            name: "Example product guide.txt",
+            mimeType: "text/plain",
+          },
+        ];
       },
-    ];
-  },
-  async exportDriveFile() {
-    return {
-      name: "Example product guide.txt",
-      text: "This is example content. No real file was imported.",
-    };
+      async exportText(_workspaceId, fileId) {
+        return {
+          name: "Example product guide.txt",
+          text: "This is example content. No real file was imported.",
+          sourceUrl: googleDriveFileUrl(fileId),
+        };
+      },
+    },
   },
   async fetchSheetRange() {
     return {

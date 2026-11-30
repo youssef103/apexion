@@ -1,13 +1,13 @@
 import "server-only";
 import type { ConnectorStatus } from "@systemcraft/shared";
 
-export type DriveFile = {
+export type KnowledgeFile = {
   id: string;
   name: string;
   mimeType: string;
 };
 
-export type ExportedDriveFile = {
+export type ExportedKnowledgeText = {
   name: string;
   text: string;
 };
@@ -27,12 +27,16 @@ export type DriveAccessTokenGetter = (
   workspaceId: string,
 ) => Promise<DriveToken | null>;
 
-export interface KnowledgeConnectors {
-  listDriveFiles(workspaceId: string): Promise<DriveFile[]>;
-  exportDriveFile(
+export interface KnowledgeFileConnector {
+  listFiles(workspaceId: string): Promise<KnowledgeFile[]>;
+  exportText(
     workspaceId: string,
     fileId: string,
-  ): Promise<ExportedDriveFile>;
+  ): Promise<ExportedKnowledgeText & { sourceUrl: string | null }>;
+}
+
+export interface KnowledgeConnectors {
+  files: { google_drive: KnowledgeFileConnector };
   fetchSheetRange(
     workspaceId: string,
     spreadsheetId: string,

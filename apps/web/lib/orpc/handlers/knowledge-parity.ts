@@ -412,14 +412,12 @@ export const importDrive = ownerProcedure.knowledgeParity.importDrive.handler(
     if (!(await getKnowledgeBase(context.workspaceId, input.knowledgeBaseId))) {
       throw errors.NOT_FOUND();
     }
-    const files = await knowledgeConnectors.listDriveFiles(context.workspaceId);
+    const connector = knowledgeConnectors.files.google_drive;
+    const files = await connector.listFiles(context.workspaceId);
     const wanted = files.filter((file) => input.fileIds.includes(file.id));
     const sources: ReturnType<typeof toSource>[] = [];
     for (const file of wanted) {
-      const exported = await knowledgeConnectors.exportDriveFile(
-        context.workspaceId,
-        file.id,
-      );
+      const exported = await connector.exportText(context.workspaceId, file.id);
       // The connector returns exported plain text, not a stored file object.
       // A `text` source ingests inline content; a `file` source needs a
       // storage key and would fail with "unsupported type".
@@ -430,7 +428,7 @@ export const importDrive = ownerProcedure.knowledgeParity.importDrive.handler(
         text: exported.text,
         // Keeping the Drive address lets a saved Drive import use auto-refresh,
         // while ordinary pasted text and uploaded files stay static.
-        url: `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/view`,
+        url: exported.sourceUrl ?? undefined,
         size: exported.text.length,
       });
       sources.push(toSource(source));

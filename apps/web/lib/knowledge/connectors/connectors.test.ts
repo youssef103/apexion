@@ -14,11 +14,15 @@ test("sheet rows are quoted correctly as CSV", () => {
 });
 
 test("fakes are labelled as examples and never report a real connection", async () => {
-  const files = await fakeKnowledgeConnectors.listDriveFiles("ws");
+  const files =
+    await fakeKnowledgeConnectors.files.google_drive.listFiles("ws");
   assert.ok(files.length > 0);
   assert.ok(files.every((file) => file.name.startsWith("Example ")));
 
-  const exported = await fakeKnowledgeConnectors.exportDriveFile("ws", "any");
+  const exported = await fakeKnowledgeConnectors.files.google_drive.exportText(
+    "ws",
+    "any",
+  );
   assert.ok(exported.name.startsWith("Example "));
   assert.match(exported.text, /No real file was imported/);
 
@@ -43,10 +47,15 @@ test("registry falls back to fakes when no token is available", async () => {
     return null;
   });
 
-  const files = await connectors.listDriveFiles("ws-1");
+  const drive = connectors.files.google_drive;
+  const files = await drive.listFiles("ws-1");
   assert.ok(files.every((file) => file.name.startsWith("Example ")));
-  const exported = await connectors.exportDriveFile("ws-1", "anything");
+  const exported = await drive.exportText("ws-1", "file/with space");
   assert.match(exported.text, /No real file was imported/);
+  assert.equal(
+    exported.sourceUrl,
+    "https://drive.google.com/file/d/file%2Fwith%20space/view",
+  );
   const sheet = await connectors.fetchSheetRange("ws-1", "anything", "A1:B2");
   assert.ok(sheet.name.startsWith("Example "));
   const status = await connectors.connectorStatus("ws-1");
@@ -70,4 +79,42 @@ test("real status reflects the token without any network call", () => {
         item.connected && item.needsReconsent && item.accountEmail === null,
     ),
   );
+});
+
+test("Google Drive exports authenticated text with the original source URL", async (t) => {
+  const requests: URL[] = [];
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async (input: string, init: RequestInit) => {
+      const url = new URL(input);
+      requests.push(url);
+      assert.equal(
+        new Headers(init.headers).get("authorization"),
+        "Bearer workspace-token",
+      );
+      return url.searchParams.has("fields")
+        ? Response.json({
+            id: "guide",
+            name: "Guide.txt",
+            mimeType: "text/plain",
+          })
+        : new Response("Reference text");
+    },
+  );
+  const drive = resolveKnowledgeConnectors(async (workspaceId) => {
+    assert.equal(workspaceId, "workspace-1");
+    return { accessToken: "workspace-token", needsReconsent: false };
+  }).files.google_drive;
+
+  assert.deepEqual(await drive.exportText("workspace-1", "guide"), {
+    name: "Guide.txt",
+    text: "Reference text",
+    sourceUrl: "https://drive.google.com/file/d/guide/view",
+  });
+  assert.deepEqual(
+    requests.map((url) => url.pathname),
+    ["/drive/v3/files/guide", "/drive/v3/files/guide"],
+  );
+  assert.equal(requests[1]?.searchParams.get("alt"), "media");
 });

@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./realtime": "./src/realtime.ts",
+    "./s3-config": "./src/s3-config.ts",
     "./schemas/source": "./src/schemas/source.ts",
     "./schemas/appointments": "./src/schemas/appointments.ts",
     "./schemas/crm": "./src/schemas/crm.ts",

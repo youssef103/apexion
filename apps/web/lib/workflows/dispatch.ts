@@ -5,6 +5,7 @@ import {
   getWorkspaceFeatures,
   enqueueWorkflowJob,
 } from "@systemcraft/db";
+import type { WorkflowTriggerKind } from "@systemcraft/shared";
 import { requestWorkflow } from "@/lib/functions/client";
 
 /**
@@ -16,7 +17,7 @@ import { requestWorkflow } from "@/lib/functions/client";
 export async function dispatchWorkflowTriggers(
   input: {
     workspaceId: string;
-    triggerKind: string;
+    triggerKind: WorkflowTriggerKind;
     contactKey: string;
     contact?: Record<string, unknown>;
     data?: Record<string, unknown>;

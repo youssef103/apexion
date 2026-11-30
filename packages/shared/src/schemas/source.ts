@@ -1,9 +1,20 @@
 import * as z from "zod";
-
+import {
+  SOURCE_FILE_EXTENSIONS,
+  SOURCE_FILE_TYPES,
+  type SourceFileExtension,
+} from "../source-file-types.ts";
 import {
   KNOWLEDGE_MAX_FILE_BYTES_MAX,
   knowledgeSettingsSchema,
 } from "./knowledge-settings.ts";
+
+export {
+  SOURCE_FILE_EXTENSIONS,
+  SOURCE_FILE_TYPES,
+  type SourceFileExtension,
+  type SourceMimeType,
+} from "../source-file-types.ts";
 
 export const SOURCE_STATUSES = [
   "uploaded",
@@ -31,19 +42,6 @@ export const SOURCE_MAX_BYTES = 10 * 1024 * 1024;
 export const TEXT_SOURCE_MAX_LENGTH = 50_000;
 export const SOURCE_TITLE_MAX_LENGTH = 120;
 export const SOURCE_FILE_NAME_MAX_LENGTH = 200;
-
-export const SOURCE_FILE_TYPES = {
-  ".pdf": "application/pdf",
-  ".docx":
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  ".md": "text/markdown",
-  ".txt": "text/plain",
-} as const;
-export type SourceFileExtension = keyof typeof SOURCE_FILE_TYPES;
-export type SourceMimeType = (typeof SOURCE_FILE_TYPES)[SourceFileExtension];
-export const SOURCE_FILE_EXTENSIONS = Object.keys(
-  SOURCE_FILE_TYPES,
-) as SourceFileExtension[];
 
 /** The supported extension of a file name, lowercased, or `null`. */
 export function sourceFileExtension(name: string): SourceFileExtension | null {

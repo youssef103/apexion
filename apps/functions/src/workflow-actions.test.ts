@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 import { createHash, randomUUID } from "node:crypto";
 import type { WorkflowNode } from "@systemcraft/shared";
+import { WORKFLOW_ACTION_DEFINITIONS } from "../../../packages/shared/src/workflow-node-definitions.ts";
 
 type Call = { args: unknown[] };
 const calls = new Map<string, Call[]>();
@@ -142,7 +143,8 @@ mock.module(new URL("./booking-actions.ts", import.meta.url).href, {
     explicitStart: () => Temporal.Instant.from(bookingState.start),
   },
 });
-const { applyWorkflowAction } = await import("./workflow-actions.ts");
+const { applyWorkflowAction, WORKFLOW_EXTENSION_ACTION_HANDLERS } =
+  await import("./workflow-actions.ts");
 
 const CONTACT_ID = randomUUID();
 const contact = {
@@ -197,6 +199,34 @@ const KEYS = {
   workspace: randomUUID(),
   run: randomUUID(),
 };
+
+test("every extension action definition has a handler", () => {
+  assert.deepEqual(
+    new Set(Object.keys(WORKFLOW_EXTENSION_ACTION_HANDLERS)),
+    new Set(Object.keys(WORKFLOW_ACTION_DEFINITIONS)),
+  );
+});
+
+test("contactAddTag is registered as an extension action and keeps tag behavior", async () => {
+  reset();
+  const tagId = randomUUID();
+  let assigned: string[] = [];
+  overrides.set("listTags", async () => [{ id: tagId, name: "VIP" }]);
+  overrides.set("setContactTags", async (_workspaceId, _contactId, ids) => {
+    assigned = ids as string[];
+  });
+
+  const result = await applyWorkflowAction(
+    KEYS.workspace,
+    node("contactAddTag", { tags: ["vip"] }),
+    context(),
+    KEYS.run,
+    `${KEYS.run}:contact-add-tag:execute`,
+  );
+  assert.match(result.detail, /Added tags: vip/);
+  assert.deepEqual(assigned, [tagId]);
+  assert.deepEqual(result.context.contact.tags, ["vip"]);
+});
 
 test("contactAddNote writes a note with the idempotency marker and replays skip", async () => {
   reset();

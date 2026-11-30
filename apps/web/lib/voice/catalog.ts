@@ -4,7 +4,9 @@
  * catalog id to a speech provider.
  */
 
-export type VoiceProviderId = "existing" | "elevenlabs" | "chatterbox";
+import type { VoiceProvider } from "@systemcraft/shared";
+
+export type VoiceProviderId = VoiceProvider;
 
 export type VoiceCatalogEntry = {
   id: string;

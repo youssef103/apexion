@@ -1,7 +1,8 @@
 import * as z from "zod";
+import { SOURCE_FILE_EXTENSIONS } from "../source-file-types.ts";
 
 /** Document types a workspace can ingest: uploads and direct document links. */
-export const KNOWLEDGE_FILE_TYPES = [".pdf", ".docx", ".md", ".txt"] as const;
+export const KNOWLEDGE_FILE_TYPES = SOURCE_FILE_EXTENSIONS;
 export type KnowledgeFileType = (typeof KNOWLEDGE_FILE_TYPES)[number];
 export const knowledgeFileTypeSchema = z.enum(KNOWLEDGE_FILE_TYPES);
 

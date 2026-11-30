@@ -43,7 +43,7 @@ import {
   WORKFLOW_STEP_TIMEOUT,
   WORKFLOW_APPS,
   WORKFLOW_TRIGGERS,
-  fieldSpecsForKind,
+  workflowFieldSpecsForKind,
   type WorkflowCatalogItem,
   type WorkflowFieldSpec,
   type WorkflowNode,
@@ -918,7 +918,7 @@ function SchemaDrivenFields({
   config: Record<string, unknown>;
   onConfigChange: (patch: Record<string, unknown>) => void;
 }) {
-  const specs = fieldSpecsForKind(kind);
+  const specs = workflowFieldSpecsForKind(kind);
   return (
     <>
       {specs
@@ -1198,7 +1198,9 @@ export function NodeConfigPanel({
         config={config}
         onConfigChange={onConfigChange}
       />
-      {!fieldSpecsForKind(node.kind).some((spec) => spec.kind === "notice") ? (
+      {!workflowFieldSpecsForKind(node.kind).some(
+        (spec) => spec.kind === "notice",
+      ) ? (
         <p className="text-xs text-muted-foreground">
           {node.type === "trigger"
             ? "This trigger starts the workflow when its conditions are met."

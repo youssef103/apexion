@@ -108,30 +108,25 @@ export function documentExtensionForContentType(
   return (entry?.[0] as SourceFileExtension | undefined) ?? null;
 }
 
+const fileParsers = {
+  ".pdf": parsePdf,
+  ".docx": parseDocxFile,
+  ".md": decodeUtf8,
+  ".txt": decodeUtf8,
+} satisfies Record<
+  SourceFileExtension,
+  (bytes: Uint8Array) => string | Promise<string>
+>;
+
 /** The file's text, whitespace normalized. Throws `IngestError`. */
 export async function parseFile(
   extension: SourceFileExtension,
   bytes: Uint8Array,
 ): Promise<string> {
-  let raw: string;
-  switch (extension) {
-    case ".pdf":
-      raw = await parsePdf(bytes);
-      break;
-    case ".docx":
-      raw = await parseDocxFile(bytes);
-      break;
-    case ".md":
-    case ".txt":
-      raw = decodeUtf8(bytes);
-      break;
-    default: {
-      const unreachable: never = extension;
-      void unreachable;
-      throw new IngestError(INGEST_REASONS.unsupportedType);
-    }
+  if (!Object.hasOwn(fileParsers, extension)) {
+    throw new IngestError(INGEST_REASONS.unsupportedType);
   }
-  const text = normalizeWhitespace(raw);
+  const text = normalizeWhitespace(await fileParsers[extension](bytes));
   if (text.length === 0) throw new IngestError(INGEST_REASONS.noText);
   return text;
 }

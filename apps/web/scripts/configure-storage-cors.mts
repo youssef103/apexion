@@ -4,6 +4,7 @@ import {
   S3Client,
   type CORSRule,
 } from "@aws-sdk/client-s3";
+import { s3ClientOptions } from "@systemcraft/shared/s3-config";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -43,17 +44,7 @@ const buckets: { name: string; rule: CORSRule }[] = [
   },
 ];
 
-const client = new S3Client({
-  region: requireEnv("AWS_REGION"),
-  endpoint: requireEnv("AWS_ENDPOINT_URL_S3"),
-  credentials: {
-    accessKeyId: requireEnv("AWS_ACCESS_KEY_ID"),
-    secretAccessKey: requireEnv("AWS_SECRET_ACCESS_KEY"),
-  },
-  forcePathStyle: true,
-  requestChecksumCalculation: "WHEN_REQUIRED",
-  responseChecksumValidation: "WHEN_REQUIRED",
-});
+const client = new S3Client(s3ClientOptions(requireEnv));
 
 let failed = false;
 for (const bucket of buckets) {

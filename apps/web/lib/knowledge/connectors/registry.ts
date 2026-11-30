@@ -5,12 +5,11 @@ import {
   exportDriveFile,
   fetchSheetRange,
   googleConnectorStatus,
+  googleDriveFileUrl,
   listDriveFiles,
 } from "./google.ts";
 import type {
   DriveAccessTokenGetter,
-  DriveFile,
-  ExportedDriveFile,
   FetchedSheetRange,
   KnowledgeConnectors,
 } from "./types.ts";
@@ -26,19 +25,27 @@ export function resolveKnowledgeConnectors(
   getToken: DriveAccessTokenGetter,
 ): KnowledgeConnectors {
   return {
-    async listDriveFiles(workspaceId: string): Promise<DriveFile[]> {
-      const token = await getToken(workspaceId);
-      if (!token) return fakeKnowledgeConnectors.listDriveFiles(workspaceId);
-      return listDriveFiles(token.accessToken);
-    },
-    async exportDriveFile(
-      workspaceId: string,
-      fileId: string,
-    ): Promise<ExportedDriveFile> {
-      const token = await getToken(workspaceId);
-      if (!token)
-        return fakeKnowledgeConnectors.exportDriveFile(workspaceId, fileId);
-      return exportDriveFile(token.accessToken, fileId);
+    files: {
+      google_drive: {
+        async listFiles(workspaceId) {
+          const token = await getToken(workspaceId);
+          if (!token)
+            return fakeKnowledgeConnectors.files.google_drive.listFiles(
+              workspaceId,
+            );
+          return listDriveFiles(token.accessToken);
+        },
+        async exportText(workspaceId, fileId) {
+          const token = await getToken(workspaceId);
+          if (!token)
+            return fakeKnowledgeConnectors.files.google_drive.exportText(
+              workspaceId,
+              fileId,
+            );
+          const exported = await exportDriveFile(token.accessToken, fileId);
+          return { ...exported, sourceUrl: googleDriveFileUrl(fileId) };
+        },
+      },
     },
     async fetchSheetRange(
       workspaceId: string,

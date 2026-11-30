@@ -1,15 +1,19 @@
 import * as z from "zod";
 import {
-  fieldSpecsForKind,
+  fieldSpecsForKind as generatedFieldSpecsForKind,
   type WorkflowFieldSpec,
 } from "./workflow-fields.generated.ts";
 import { CUSTOM_CODE_MAX_SOURCE } from "./custom-code.ts";
+import { workflowNodeDefinitionFor } from "./workflow-node-definitions.ts";
 
 export type { WorkflowFieldSpec } from "./workflow-fields.generated.ts";
-export {
-  WORKFLOW_CONFIG_FIELDS,
-  fieldSpecsForKind,
-} from "./workflow-fields.generated.ts";
+export { WORKFLOW_CONFIG_FIELDS } from "./workflow-fields.generated.ts";
+
+/** Extension definitions override captured catalog fields for functional nodes. */
+export function workflowFieldSpecsForKind(kind: string): WorkflowFieldSpec[] {
+  const fields = workflowNodeDefinitionFor(kind)?.fields;
+  return fields ? [...fields] : generatedFieldSpecsForKind(kind);
+}
 
 /** Builds a Zod field schema from a declarative field descriptor. */
 function fieldSchema(spec: WorkflowFieldSpec): z.ZodTypeAny {
@@ -57,7 +61,7 @@ export function configSchemaForKind(kind: string): z.ZodObject<ConfigShape> {
   const cached = schemaCache.get(kind);
   if (cached) return cached;
   const shape: ConfigShape = {};
-  for (const spec of fieldSpecsForKind(kind)) {
+  for (const spec of workflowFieldSpecsForKind(kind)) {
     shape[spec.key] = fieldSchema(spec);
   }
   // The custom code evaluator's source limit applies in the editor too.
@@ -71,8 +75,13 @@ export function configSchemaForKind(kind: string): z.ZodObject<ConfigShape> {
 
 /** Sensible starting values for a newly added node of this type. */
 export function defaultConfigForKind(kind: string): Record<string, unknown> {
+  const definition = workflowNodeDefinitionFor(kind);
   const config: Record<string, unknown> = {};
-  for (const spec of fieldSpecsForKind(kind)) {
+  for (const [key, value] of Object.entries(definition?.defaults ?? {})) {
+    config[key] = Array.isArray(value) ? [...value] : value;
+  }
+  for (const spec of workflowFieldSpecsForKind(kind)) {
+    if (Object.hasOwn(config, spec.key)) continue;
     if (spec.kind === "toggle") config[spec.key] = false;
     else if (spec.kind === "multiselect" || spec.kind === "keyvalue")
       config[spec.key] = [];
