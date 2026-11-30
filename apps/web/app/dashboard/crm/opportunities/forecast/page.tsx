@@ -6,6 +6,7 @@ import {
   matchQuery,
 } from "@tanstack/react-query";
 import ForecastTab from "@/components/crm/opportunities/forecast-tab";
+import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 
@@ -15,6 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function OpportunitiesForecastPage() {
+  await requireFeature("pipeline");
   const queryClient = getQueryClient();
   await Promise.all([
     queryClient.prefetchQuery(orpcServer.crm.listPipelines.queryOptions()),

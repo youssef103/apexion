@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { safe } from "@orpc/client";
@@ -141,7 +145,9 @@ export function OpportunityNotesSection({
       </form>
 
       {query.isPending ? (
-        <p className="text-[13px] text-muted-foreground">{t("loadingNotes")}</p>
+        <LoadingRegion label={t("loadingNotes")}>
+          <SkeletonRows rows={3} />
+        </LoadingRegion>
       ) : notes.length === 0 ? (
         <Empty className="border-foreground/10 bg-card">
           <EmptyHeader>

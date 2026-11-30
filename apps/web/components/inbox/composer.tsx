@@ -1,6 +1,10 @@
 "use client";
 
 import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
+import {
   attachmentMimeSchema,
   type AttachmentInput,
   type ConversationState,
@@ -340,11 +344,13 @@ export function Composer({
                     Try again
                   </button>
                 </div>
+              ) : snippets.isLoading ? (
+                <LoadingRegion label="Loading snippets" className="py-3">
+                  <SkeletonRows rows={4} />
+                </LoadingRegion>
               ) : (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                  {snippets.isLoading
-                    ? "Loading snippets…"
-                    : "No text snippets yet. Create one in Marketing."}
+                  No text snippets yet. Create one in Marketing.
                 </p>
               )}
             </div>
@@ -377,11 +383,13 @@ export function Composer({
                     Try again
                   </button>
                 </div>
+              ) : links.isLoading ? (
+                <LoadingRegion label="Loading trigger links" className="py-3">
+                  <SkeletonRows rows={4} />
+                </LoadingRegion>
               ) : (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                  {links.isLoading
-                    ? "Loading trigger links…"
-                    : "No trigger links yet. Create one in Marketing."}
+                  No trigger links yet. Create one in Marketing.
                 </p>
               )}
             </div>

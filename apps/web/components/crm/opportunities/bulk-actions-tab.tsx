@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { client, orpc } from "@/lib/orpc/client";
@@ -303,7 +307,9 @@ export default function BulkActionsTab() {
                     colSpan={8}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
-                    {t("loadingBulkActions")}
+                    <LoadingRegion label={t("loadingBulkActions")}>
+                      <SkeletonRows rows={3} />
+                    </LoadingRegion>
                   </TableCell>
                 </TableRow>
               ) : visible.length === 0 ? (
@@ -439,14 +445,18 @@ function BulkJobDrawer({
         <SheetHeader className="border-b">
           <SheetTitle>{t("bulkJobResults")}</SheetTitle>
           <SheetDescription>
-            {job ? ACTION_LABELS(t)[job.action] : t("loadingResults")}
+            {job ? (
+              ACTION_LABELS(t)[job.action]
+            ) : (
+              <span className="sr-only">{t("loadingResults")}</span>
+            )}
           </SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
           {detailQuery.isPending ? (
-            <p className="text-sm text-muted-foreground">
-              {t("loadingResults")}
-            </p>
+            <LoadingRegion label={t("loadingResults")}>
+              <SkeletonRows rows={5} />
+            </LoadingRegion>
           ) : !job ? (
             <p className="text-sm text-destructive">
               {t("couldnTLoadThisBulkJob")}

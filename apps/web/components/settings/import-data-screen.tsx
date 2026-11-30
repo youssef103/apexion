@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { safe } from "@orpc/client";
@@ -315,9 +319,9 @@ export function ImportDataScreen() {
             </DialogDescription>
           </DialogHeader>
           {loadingDetail ? (
-            <p className="text-sm text-muted-foreground">
-              {t("common.loading")}
-            </p>
+            <LoadingRegion label={t("common.loading")}>
+              <SkeletonRows rows={4} />
+            </LoadingRegion>
           ) : null}
           {detailError !== null ? <FieldError>{detailError}</FieldError> : null}
           {detail !== null ? (

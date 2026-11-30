@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   type Source,
@@ -89,10 +93,9 @@ function EditTextSource({
 
   if (detail.isPending) {
     return (
-      <p className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
-        <Loader2Icon className="size-4 animate-spin" aria-hidden />
-        Loading the text…
-      </p>
+      <LoadingRegion label={"Loading the text…"} className="py-4">
+        <SkeletonRows rows={6} />
+      </LoadingRegion>
     );
   }
   if (detail.isError) {

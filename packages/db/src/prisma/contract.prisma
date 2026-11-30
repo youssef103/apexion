@@ -1655,6 +1655,7 @@ model SiteObject {
   document         Jsonb
   version          Int             @default(1)
   publishedVersion Int?            @map("published_version")
+  publishedDocument Jsonb?          @map("published_document")
   revision         Int             @default(0)
   submitTokenHash  String          @map("submit_token_hash")
   createdAt        DateTime        @default(now()) @map("created_at")

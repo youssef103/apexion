@@ -62,7 +62,7 @@ export const sitesOwnerContract = {
     .input(siteIdSchema)
     .output(siteObjectDetailSchema),
   create: oc
-    .errors(siteOwnerErrors)
+    .errors(siteFolderErrors)
     .meta(
       openapi({
         method: "POST",

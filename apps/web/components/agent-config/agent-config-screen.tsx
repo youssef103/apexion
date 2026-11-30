@@ -37,6 +37,8 @@ import {
   SettingsSection,
 } from "@/components/dashboard/settings-section";
 import { VoiceAiSection } from "./voice-ai-section";
+import { AgentConfigSkeleton } from "./agent-config-skeleton";
+import { LoadError } from "@/components/loading/load-error";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 
@@ -1745,9 +1747,11 @@ function AgentConfigView({ config }: ConfigViewProps) {
 export function AgentConfigScreen() {
   const t = useTranslations("agentConfig");
   const queryClient = useQueryClient();
-  const { data: saved, isLoading } = useQuery(
-    orpc.agentConfig.get.queryOptions(),
-  );
+  const {
+    data: saved,
+    isPending,
+    refetch,
+  } = useQuery(orpc.agentConfig.get.queryOptions());
 
   const form = useAgentConfigForm(saved);
   const catalog = useAgentConfigCatalog({
@@ -1765,9 +1769,13 @@ export function AgentConfigScreen() {
     catalog,
   });
 
-  if (isLoading || !saved) {
-    return <p>{t("config.loading")}</p>;
-  }
+  if (isPending) return <AgentConfigSkeleton label={t("config.loading")} />;
+  if (!saved)
+    return (
+      <div className="w-full max-w-5xl px-4 py-6 lg:px-6 lg:py-8">
+        <LoadError onRetry={() => void refetch()} />
+      </div>
+    );
 
   const derived = deriveAgentConfigState({
     saved,

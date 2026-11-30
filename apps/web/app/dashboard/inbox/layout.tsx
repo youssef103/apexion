@@ -1,7 +1,8 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { cookies } from "next/headers";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Inbox } from "@/components/inbox/inbox";
+import { RouteLoading } from "@/components/loading/route-loading";
 import { requireFeature } from "@/lib/features/require-feature";
 import {
   INBOX_LAYOUT_COOKIE,
@@ -14,11 +15,15 @@ function requestTime(): number {
   return Date.now();
 }
 
-export default async function InboxLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export default function InboxLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<RouteLoading layout="inbox" />}>
+      <InboxContent>{children}</InboxContent>
+    </Suspense>
+  );
+}
+
+async function InboxContent({ children }: { children: ReactNode }) {
   await requireFeature("inbox");
   const cookieStore = await cookies();
   const defaultLayout = parseInboxLayout(

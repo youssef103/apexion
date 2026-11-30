@@ -1,7 +1,10 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useQuery } from "@tanstack/react-query";
-import { Loader2Icon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -47,10 +50,9 @@ function ChunkList({ sourceId }: { sourceId: string }) {
 
   if (chunks.isPending) {
     return (
-      <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground">
-        <Loader2Icon className="size-4 animate-spin" aria-hidden />
-        Loading chunks…
-      </p>
+      <LoadingRegion label={"Loading chunks…"} className="p-6">
+        <SkeletonRows rows={5} />
+      </LoadingRegion>
     );
   }
   if (chunks.isError) {

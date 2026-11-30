@@ -7,7 +7,7 @@ import { localizedHref } from "@/i18n/links";
 import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { orpc } from "@/lib/orpc/client";
-import { routes } from "@/lib/routes";
+import { marketingLandingRoute, routes, sitesLandingRoute } from "@/lib/routes";
 
 type Crumb = { label: string; href?: string };
 
@@ -32,9 +32,15 @@ function trailFor(
     const segments = pathname.slice(routes.sites.length + 1).split("/");
     const area = SITE_AREAS.find((candidate) => candidate.slug === segments[0]);
     const areaLabel = area?.label ?? segments[0] ?? "Sites";
+    const features = queryClient.getQueryData(
+      orpc.features.get.queryOptions().queryKey,
+    );
     const trail: Crumb[] = [
       home,
-      { label: "Sites", href: routes.sites },
+      {
+        label: "Sites",
+        href: features ? sitesLandingRoute(features) : routes.sites,
+      },
       { label: areaLabel },
     ];
     if (segments[1]) {
@@ -57,9 +63,15 @@ function trailFor(
   if (pathname.startsWith(`${routes.marketing}/`)) {
     const slug = pathname.slice(routes.marketing.length + 1).split("/")[0];
     const area = MARKETING_AREAS.find((candidate) => candidate.slug === slug);
+    const features = queryClient.getQueryData(
+      orpc.features.get.queryOptions().queryKey,
+    );
     return [
       home,
-      { label: "Marketing", href: routes.marketing },
+      {
+        label: "Marketing",
+        href: features ? marketingLandingRoute(features) : routes.marketing,
+      },
       { label: area?.label ?? slug ?? "Marketing" },
     ];
   }

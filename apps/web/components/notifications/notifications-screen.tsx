@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
@@ -159,9 +163,9 @@ export function NotificationsScreen() {
             </Button>
           </div>
         ) : isPending ? (
-          <div className="p-6 text-sm text-muted-foreground">
-            {t("common.loading")}
-          </div>
+          <LoadingRegion label={t("common.loading")} className="p-6">
+            <SkeletonRows rows={6} />
+          </LoadingRegion>
         ) : notifications.length === 0 ? (
           <Empty className="border-0">
             <EmptyHeader>

@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonCards,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { safe } from "@orpc/client";
@@ -125,7 +129,13 @@ export function BillingScreen() {
           role={isError ? "alert" : undefined}
           aria-live="polite"
         >
-          {isError ? t("billing.loadFailed") : t("common.loading")}
+          {isError ? (
+            t("billing.loadFailed")
+          ) : (
+            <LoadingRegion label={t("common.loading")}>
+              <SkeletonCards count={2} className="sm:grid-cols-2" />
+            </LoadingRegion>
+          )}
         </Card>
       </div>
     );

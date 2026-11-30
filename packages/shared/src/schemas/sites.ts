@@ -755,6 +755,59 @@ export function sanitizeVisitorData(
   return out;
 }
 
+export function validateSiteAnswers(
+  fields: readonly SiteField[],
+  input: Record<string, string | number | boolean | null>,
+): { data: typeof input; email: string | null } | null {
+  const data: typeof input = {};
+  let email: string | null = null;
+  for (const field of fields) {
+    const value = Object.hasOwn(input, field.id) ? input[field.id] : undefined;
+    const answer =
+      typeof value === "string" ? sanitizeVisitorValue(value) : value;
+    if (answer === undefined || answer === null || answer === "") {
+      if (field.required && !field.hidden) return null;
+      continue;
+    }
+    if (field.type === "checkbox") {
+      if (
+        answer !== true &&
+        answer !== "true" &&
+        answer !== false &&
+        answer !== "false"
+      )
+        return null;
+      const checked = answer === true || answer === "true";
+      if (field.required && !field.hidden && !checked) return null;
+      data[field.id] = checked;
+      continue;
+    }
+    if (field.type === "number") {
+      if (typeof answer === "boolean" || !Number.isFinite(Number(answer)))
+        return null;
+      data[field.id] = Number(answer);
+      continue;
+    }
+    if (typeof answer !== "string") return null;
+    if (field.type === "select" && !field.options.includes(answer)) return null;
+    if (field.type === "date" && !z.iso.date().safeParse(answer).success)
+      return null;
+    if (field.type === "phone" || field.validation === "phone") {
+      if (
+        !/^\+?[\d(). \-]+$/.test(answer) ||
+        answer.replace(/\D/g, "").length < 3
+      )
+        return null;
+    }
+    if (field.type === "email" || field.validation === "email") {
+      if (!z.email().safeParse(answer).success) return null;
+      email ??= answer;
+    }
+    data[field.id] = answer;
+  }
+  return { data, email };
+}
+
 /** Scoring for quizzes: sum numeric answers, then pick the matching tier. */
 export function scoreQuiz(
   data: Record<string, string | number | boolean | null>,
@@ -766,7 +819,7 @@ export function scoreQuiz(
     else if (typeof value === "string" && /^\d+$/.test(value))
       score += Number(value);
   }
-  score = Math.max(0, Math.min(100, score));
+  score = Math.round(Math.max(0, Math.min(100, score)));
   const tier = tiers.find((t) => score >= t.min && score <= t.max);
   return { score, label: tier?.label ?? null };
 }

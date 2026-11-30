@@ -9,6 +9,7 @@
     "close": "Close",
     "retry": "Retry",
     "loading": "Loading…",
+    "loadFailed": "Couldn't load this content.",
     "all": "All",
     "unread": "Unread",
     "read": "Read",

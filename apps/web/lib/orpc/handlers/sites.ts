@@ -11,6 +11,7 @@ import {
   getWorkspaceFeatures,
   getSiteObject,
   getSiteObjectForToken,
+  getPublishedSiteDocument,
   getSiteSubmission,
   isUniqueViolation,
   listSiteFolders,
@@ -19,12 +20,13 @@ import {
   listSiteSubmissions,
   publishSiteObject,
   updateSiteObject,
-  setSubmitTokenHash,
+  rotateSiteSubmitToken,
   type SiteObjectRecord,
 } from "@systemcraft/db";
 import {
   SITE_AREAS,
   canPublishVersion,
+  publishedSitePath,
   ForbiddenError,
   SiteFeatureOffError,
   SiteFolderNotFoundError,
@@ -39,7 +41,7 @@ import {
   siteFlagForKind,
   siteSubmitDataSchema,
   slugifySiteName,
-  sanitizeVisitorData,
+  validateSiteAnswers,
   scoreQuiz,
   isSiteDocument,
   type SiteDocument,
@@ -209,6 +211,7 @@ export const create = ownerProcedure.sites.create.handler(
     if (context.impersonating) throw new ForbiddenError();
     const kind = input.document.kind;
     assertFeature(context.workspaceFeatures, siteFlagForKind(kind));
+    await assertFolderOwnership(context.workspaceId, input.folderId);
     const secret = newSubmitSecret();
     const slug = input.slug ?? uniqueSlug(input.name);
     try {
@@ -346,10 +349,15 @@ export const publish = ownerProcedure.sites.publish.handler(
       record,
       parsed,
     );
+    if (new Set(snapshots.map(({ path }) => path)).size !== snapshots.length) {
+      throw new SiteSlugExistsError();
+    }
     const result = await publishSiteObject(
       context.workspaceId,
       record.id,
       input.expectedVersion,
+      record.revision,
+      parsed,
       snapshots,
     );
     if (result.conflict) throw new SiteVersionConflictError();
@@ -374,25 +382,17 @@ export const rotateSubmitToken = ownerProcedure.sites.rotateSubmitToken.handler(
       input.id,
     );
     const hash = hashOf(newSubmitSecret());
-    await setSubmitTokenHash(context.workspaceId, record.id, hash);
-    // Existing snapshots bake in the token, so republish immediately; otherwise
-    // a rotation would silently break every live form until the next publish.
-    if (record.publishedVersion !== null) {
-      const parsed = siteDocumentSchema.parse(record.document);
-      const snapshots = await renderSnapshots(
-        context.workspaceId,
-        { ...record, submitTokenHash: hash },
-        parsed,
-      );
-      const result = await publishSiteObject(
-        context.workspaceId,
-        record.id,
-        record.version,
-        snapshots,
-      );
-      if (result.conflict) throw new SiteVersionConflictError();
-    }
-    return { submitToken: issueSubmitToken(record.id, hash) };
+    const submitToken = issueSubmitToken(record.id, hash);
+    const rotated = await rotateSiteSubmitToken(
+      context.workspaceId,
+      record.id,
+      record.revision,
+      hash,
+      issueSubmitToken(record.id, record.submitTokenHash),
+      submitToken,
+    );
+    if (!rotated) throw new SiteVersionConflictError();
+    return { submitToken };
   },
 );
 
@@ -430,7 +430,17 @@ export const deleteFolder = ownerProcedure.sites.deleteFolder.handler(
 export const listSubmissions = ownerProcedure.sites.listSubmissions.handler(
   async ({ context, input }) => {
     assertAnyFeature(context.workspaceFeatures, ALL_SITE_FLAGS);
-    const result = await listSiteSubmissions(context.workspaceId, input);
+    const features = context.workspaceFeatures;
+    if (input.kind) assertFeature(features, siteFlagForKind(input.kind));
+    if (input.objectId)
+      await loadOwned(context.workspaceId, features, input.objectId);
+    const allowedKinds = SITE_AREAS.filter((area) => features[area.flag]).map(
+      (area) => area.kind,
+    );
+    const result = await listSiteSubmissions(context.workspaceId, {
+      ...input,
+      allowedKinds,
+    });
     return {
       items: result.items.map(toSubmission),
       total: result.total,
@@ -452,6 +462,7 @@ export const getSubmission = ownerProcedure.sites.getSubmission.handler(
 export const analytics = ownerProcedure.sites.analytics.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "analytics");
+    assertFeature(context.workspaceFeatures, siteFlagForKind(input.entity));
     const result = await getSiteAnalytics(
       context.workspaceId,
       input.entity,
@@ -479,7 +490,7 @@ async function resolvePublicObject(token: string) {
   if (object.status !== "published" || object.publishedVersion === null) {
     throw new SiteSubmitTokenInvalidError();
   }
-  return object;
+  return { ...object, publishedVersion: object.publishedVersion };
 }
 
 export const submit = base.sites.submit.handler(async ({ context, input }) => {
@@ -487,25 +498,40 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
   const object = await resolvePublicObject(input.token);
   const parsed = siteSubmitDataSchema.safeParse(input.data);
   if (!parsed.success) throw new SiteSubmissionInvalidError();
-  const data = sanitizeVisitorData(parsed.data);
-  const parsedDoc = siteDocumentSchema.safeParse(object.document);
+  const publishedDocument = await getPublishedSiteDocument(
+    object.workspaceId,
+    object.id,
+    object.publishedVersion,
+  );
+  const parsedDoc = siteDocumentSchema.safeParse(publishedDocument);
   if (!parsedDoc.success) throw new SiteSubmissionInvalidError();
 
   const document = parsedDoc.data;
-  const fields = "fields" in document ? document.fields : [];
-  for (const field of fields) {
-    if (
-      field.required &&
-      (data[field.id] === undefined || data[field.id] === "")
-    ) {
-      throw new SiteSubmissionInvalidError();
-    }
+  if (
+    document.kind !== "forms" &&
+    document.kind !== "surveys" &&
+    document.kind !== "quizzes"
+  ) {
+    throw new SiteSubmissionInvalidError();
   }
+  const answers = validateSiteAnswers(document.fields, parsed.data);
+  if (!answers) throw new SiteSubmissionInvalidError();
+  const { data, email } = answers;
 
   let score: number | null = null;
   let resultLabel: string | null = null;
   if (isSiteDocument(document, "quizzes") && document.tiers.length > 0) {
-    const scored = scoreQuiz(data, document.tiers);
+    const scoredAnswers: typeof data = {};
+    for (const field of document.fields) {
+      const answer = data[field.id];
+      if (
+        answer !== undefined &&
+        (field.type === "number" || field.type === "select")
+      ) {
+        scoredAnswers[field.id] = answer;
+      }
+    }
+    const scored = scoreQuiz(scoredAnswers, document.tiers);
     score = scored.score;
     resultLabel = scored.label;
   }
@@ -524,7 +550,7 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
     objectId: object.id,
     kind,
     type: "opt_in",
-    path: `/s/${object.workspaceId}/${kind}/${object.slug}`,
+    path: publishedSitePath(object.workspaceId, kind, object.slug),
   });
   const submitTrigger =
     kind === "forms"
@@ -535,13 +561,12 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
           ? "quizSubmitted"
           : null;
   if (submitTrigger) {
-    const email = typeof data["email"] === "string" ? data["email"] : object.id;
     await dispatchWorkflowTriggers({
       workspaceId: object.workspaceId,
       triggerKind: submitTrigger,
-      contactKey: email,
-      contact: { email },
-      data: { objectId: object.id, ...data },
+      contactKey: email ?? object.id,
+      contact: email ? { email } : {},
+      data: { objectId: object.id, ...data, ...(email ? { email } : {}) },
     });
   }
 

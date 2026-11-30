@@ -29,7 +29,6 @@ import {
   TableRow,
 } from "@systemcraft/design-system/components";
 import {
-  BarChart3Icon,
   CopyIcon,
   EllipsisIcon,
   LayoutGridIcon,
@@ -50,16 +49,10 @@ import { QrCreateButton } from "./qr-wizard";
 
 type QrDocument = Extract<SiteDocument, { kind: "qrCodes" }>;
 
-function ActionButtons({ id, onCopied }: { id: string; onCopied: () => void }) {
+function ActionButtons({ id, onCopy }: { id: string; onCopy: () => void }) {
   const t = useTranslations("sites");
   const router = useRouter();
   const path = sitesObjectRoute("qr-codes", id);
-  const copy = () => {
-    void navigator.clipboard.writeText(
-      `${window.location.origin}/s/${id}/qrCodes`,
-    );
-    onCopied();
-  };
   return (
     <div className="flex items-center gap-1">
       <Button
@@ -73,18 +66,10 @@ function ActionButtons({ id, onCopied }: { id: string; onCopied: () => void }) {
       <Button
         size="icon-sm"
         variant="ghost"
-        aria-label={t("common.copyLink")}
-        onClick={copy}
+        aria-label={t("qr.copyContent")}
+        onClick={onCopy}
       >
         <LinkIcon className="size-4" />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label={t("common.analytics")}
-        onClick={() => router.push(path)}
-      >
-        <BarChart3Icon className="size-4" />
       </Button>
     </div>
   );
@@ -112,6 +97,16 @@ export function QrList() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const copyContent = useMutation({
+    mutationFn: async (id: string) => {
+      const { document } = await queryClient.fetchQuery(
+        orpc.sites.get.queryOptions({ input: { id } }),
+      );
+      if (document.kind !== "qrCodes") throw new Error(t("list.actionFailed"));
+      await navigator.clipboard.writeText(qrPayload(document));
+    },
+    onSuccess: (_, id) => setCopiedId(id),
+  });
 
   const list = useSuspenseQuery(
     orpc.sites.list.queryOptions({
@@ -266,7 +261,7 @@ export function QrList() {
                     <div className="flex items-center justify-end gap-1">
                       <ActionButtons
                         id={item.id}
-                        onCopied={() => setCopiedId(item.id)}
+                        onCopy={() => copyContent.mutate(item.id)}
                       />
                       <DropdownMenu>
                         <DropdownMenuTrigger
@@ -326,31 +321,16 @@ export function QrList() {
                       </button>
                       <button
                         type="button"
-                        aria-label={t("common.copyLink")}
-                        onClick={() => {
-                          void navigator.clipboard.writeText(
-                            `${window.location.origin}/s/${item.id}/qrCodes`,
-                          );
-                          setCopiedId(item.id);
-                        }}
+                        aria-label={t("qr.copyContent")}
+                        onClick={() => copyContent.mutate(item.id)}
                         className="flex size-11 items-center justify-center rounded-full border border-blue-200 bg-white text-blue-600"
                       >
                         <LinkIcon className="size-5" />
                       </button>
-                      <button
-                        type="button"
-                        aria-label={t("common.analytics")}
-                        onClick={() =>
-                          router.push(sitesObjectRoute("qr-codes", item.id))
-                        }
-                        className="flex size-11 items-center justify-center rounded-full border border-blue-200 bg-white text-blue-600"
-                      >
-                        <BarChart3Icon className="size-5" />
-                      </button>
                     </div>
                     <span className="text-xs font-medium text-blue-600">
                       {copiedId === item.id
-                        ? t("common.linkCopied")
+                        ? t("qr.contentCopied")
                         : t("qr.hoverActions")}
                     </span>
                   </div>

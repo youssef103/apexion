@@ -408,6 +408,10 @@ Added Nov 21, 2026 (user-requested area, GHL Automation parity). One dashboard a
 - **Adding functional nodes:** `packages/shared/src/workflow-node-definitions.ts` is the source for extension metadata, config fields/defaults, kind schemas, catalogs, and AI draft allowlists. Add an action executor in the typed `WORKFLOW_EXTENSION_ACTION_HANDLERS` map in `apps/functions/src/workflow-actions.ts`; add a trigger producer through the typed `dispatchWorkflowTriggers` in `apps/web/lib/workflows/dispatch.ts`. Follow `docs/workflows/adding-nodes.md`; do not edit the generated GHL field catalog for new functional nodes.
 - **Appointment status actions:** The jobs function uses `NEXT_PUBLIC_APP_URL` and the shared `FUNCTIONS_SECRET` to send a short-lived, signed request for a single appointment to the web booking lifecycle. Set the URL to the web deployment for the same environment. Google Calendar confirmation and cancellation use the existing booking rules; a workflow cannot rewind a booking to pending.
 
+### Sites publishing
+
+Sites serves only paths in an object's active published version. Publishing stores the rendered snapshots and the document used to validate live submissions in one transaction. Rotating a submit token updates only the capability embedded in the active HTML and its stored hash, without republishing the draft. Older publishes did not retain their source document: apply the `sites_published_document` migration before deploying this code, then republish older forms, surveys and quizzes once their drafts are ready to go live.
+
 ## 20. Marketing area
 
 Added Nov 22, 2026 (GHL Marketing parity). One dashboard area at `/dashboard/marketing` with seven tabs and one feature flag per tab: `socialPlanner`, `marketingEmails`, `snippets`, `countdownTimers`, `triggerLinks`, `brandBoards`, `adManager`. Affiliate Manager is excluded. The tab registry is `MARKETING_AREAS` in `packages/shared/src/schemas/marketing.ts`; `marketingFlagForArea(slug)` maps a tab to its flag.

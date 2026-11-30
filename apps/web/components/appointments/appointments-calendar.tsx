@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonHeading,
+  SkeletonTable,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 import type { Appointment, AppointmentStatus } from "@systemcraft/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
@@ -139,9 +144,13 @@ export function AppointmentsCalendar({
 
   if (!anchorDate) {
     return (
-      <p className="px-4 py-8 text-sm text-muted-foreground">
-        {t("calendar.loading")}
-      </p>
+      <LoadingRegion
+        label={t("calendar.loading")}
+        className="flex flex-col gap-5 p-4 md:p-5"
+      >
+        <SkeletonHeading />
+        <SkeletonTable columns={view === "day" ? 1 : 7} rows={5} />
+      </LoadingRegion>
     );
   }
 

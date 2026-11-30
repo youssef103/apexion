@@ -132,6 +132,8 @@
       "url": "رابط البوابة"
     },
     "qr": {
+      "copyContent": "نسخ محتوى رمز QR",
+      "contentCopied": "تم نسخ محتوى رمز QR",
       "edit": "تعديل رمز QR",
       "gridView": "عرض الشبكة",
       "listView": "عرض القائمة",

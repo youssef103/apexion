@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.site_objects.published_document",
+    "label": "Add column \"published_document\" to \"site_objects\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "published_document",
+        "table": "site_objects"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"published_document\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "site_objects",
+          "published_document"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"published_document\"",
+        "sql": "ALTER TABLE \"public\".\"site_objects\" ADD COLUMN \"published_document\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"published_document\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "site_objects",
+          "published_document"
+        ]
+      }
+    ]
+  }
+]

@@ -4,7 +4,7 @@ import {
   getSiteObject,
   getWorkspaceFeaturesIfExists,
 } from "@systemcraft/db";
-import { siteDocumentSchema, siteFlagForKind } from "@systemcraft/shared";
+import { publishedSitePath, siteFlagForKind } from "@systemcraft/shared";
 import { normalizeSiteDomain } from "@/lib/sites/domain-verification";
 import { snapshotCsp } from "@/lib/sites/csp";
 import { randomBytes } from "node:crypto";
@@ -91,17 +91,10 @@ async function customDomainProxy(
   const features = await getWorkspaceFeaturesIfExists(domain.workspaceId);
   if (!features?.[siteFlagForKind(object.kind)]) return null;
 
-  const parsed = siteDocumentSchema.safeParse(object.document);
-  let page = "";
-  if (parsed.success) {
-    const doc = parsed.data;
-    if (doc.kind === "funnels") page = `/${doc.steps[0]?.slug ?? ""}`;
-    if (doc.kind === "websites") page = `/${doc.pages[0]?.slug ?? ""}`;
-  }
-  const target = new URL(
-    `/s/${domain.workspaceId}/${object.kind}/${object.slug}${page}`,
-    request.url,
-  );
+  const target = request.nextUrl.clone();
+  target.pathname =
+    publishedSitePath(domain.workspaceId, object.kind, object.slug) +
+    (pathname === "/" ? "" : pathname);
   const nonce = randomBytes(16).toString("base64");
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-snapshot-nonce", nonce);
@@ -141,7 +134,7 @@ export default async function proxy(request: NextRequest) {
     return localized;
   };
 
-  const custom = await customDomainProxy(request, pathname);
+  const custom = await customDomainProxy(request, rawPathname);
   if (custom) return withLocale(custom);
 
   const movedSettings = pathname.match(/^\/dashboard\/settings\/([^/]+)\/?$/);

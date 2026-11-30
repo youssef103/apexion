@@ -1,4 +1,9 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonCards,
+  SkeletonTable,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { client, orpc } from "@/lib/orpc/client";
@@ -166,7 +171,10 @@ export default function ForecastTab() {
       ) : null}
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">{t("loadingForecast")}</p>
+        <LoadingRegion label={t("loadingForecast")} className="space-y-5">
+          <SkeletonCards count={4} className="grid-cols-2 lg:grid-cols-4" />
+          <SkeletonTable rows={4} />
+        </LoadingRegion>
       ) : !forecast ? (
         <p className="text-sm text-muted-foreground">
           {t("noForecastIsAvailableYet")}

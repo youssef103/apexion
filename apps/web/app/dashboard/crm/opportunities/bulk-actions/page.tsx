@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import BulkActionsTab from "@/components/crm/opportunities/bulk-actions-tab";
 import { orpcServer } from "@/lib/orpc/server";
+import { requireFeature } from "@/lib/features/require-feature";
 import { getQueryClient } from "@/lib/query/client";
 
 export async function generateMetadata() {
@@ -15,6 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function OpportunitiesBulkActionsPage() {
+  await requireFeature("pipeline");
   const queryClient = getQueryClient();
   const listInput = {
     page: 1,

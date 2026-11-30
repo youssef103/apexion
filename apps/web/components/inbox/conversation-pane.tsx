@@ -21,6 +21,7 @@ import type { ReactElement, ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loadOlderMessages } from "@/lib/inbox/cache";
 import { Composer } from "@/components/inbox/composer";
+import { LoadingRegion } from "@/components/loading/loading-layouts";
 import { ConnectionNote } from "@/components/inbox/connection-note";
 import { useNow } from "@/components/inbox/inbox-clock";
 import { useHydrated } from "@/components/inbox/use-hydrated";
@@ -318,21 +319,24 @@ function ConversationBody({
         <>
           {detail.olderMessageCursor ? (
             <div className="flex justify-center px-4 pt-3">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={history.isPending}
-                onClick={() => {
-                  const before = detail.olderMessageCursor;
-                  if (before) history.mutate({ id: detail.id, before });
-                }}
-              >
-                {history.isPending
-                  ? "Loading older messages…"
-                  : history.isError
+              {history.isPending ? (
+                <LoadingRegion label="Loading older messages">
+                  <Skeleton className="h-8 w-36" />
+                </LoadingRegion>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const before = detail.olderMessageCursor;
+                    if (before) history.mutate({ id: detail.id, before });
+                  }}
+                >
+                  {history.isError
                     ? "Retry loading older messages"
                     : "Load older messages"}
-              </Button>
+                </Button>
+              )}
             </div>
           ) : null}
           <MessageThread

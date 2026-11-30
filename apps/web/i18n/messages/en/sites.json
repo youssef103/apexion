@@ -132,6 +132,8 @@
       "url": "Portal URL"
     },
     "qr": {
+      "copyContent": "Copy QR content",
+      "contentCopied": "QR content copied",
       "edit": "Edit QR code",
       "gridView": "Grid view",
       "listView": "List view",

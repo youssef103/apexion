@@ -23,7 +23,7 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
   const workspaceId = path[0]!;
-  if (!/^[0-9a-f-]{36}$/i.test(workspaceId)) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(workspaceId)) {
     return new Response("Not found", { status: 404 });
   }
   const area = SITE_AREAS.find((candidate) => candidate.kind === path[1]);
@@ -34,7 +34,12 @@ export async function GET(
   if (!features || !features[area.flag]) {
     return new Response("Not found", { status: 404 });
   }
-  const html = await getSnapshotByPath(snapshotPath);
+  const html = await getSnapshotByPath(
+    workspaceId,
+    area.kind,
+    path[2]!,
+    snapshotPath,
+  );
   if (html === null) {
     return new Response("Not found", { status: 404 });
   }
@@ -57,7 +62,7 @@ export async function GET(
       "content-security-policy": csp,
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
-      "cache-control": "public, max-age=60, stale-while-revalidate=300",
+      "cache-control": "no-store",
     },
   });
 }

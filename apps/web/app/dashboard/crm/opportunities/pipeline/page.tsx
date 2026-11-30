@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import PipelinesTab from "@/components/crm/opportunities/pipelines-tab";
 import { orpcServer } from "@/lib/orpc/server";
+import { requireFeature } from "@/lib/features/require-feature";
 import { getQueryClient } from "@/lib/query/client";
 
 export async function generateMetadata() {
@@ -15,6 +16,7 @@ export async function generateMetadata() {
 }
 
 export default async function OpportunitiesPipelinesPage() {
+  await requireFeature("pipeline");
   const queryClient = getQueryClient();
   await Promise.all([
     queryClient.prefetchQuery(orpcServer.crm.listPipelines.queryOptions()),

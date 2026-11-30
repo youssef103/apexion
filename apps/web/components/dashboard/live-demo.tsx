@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonTable,
+} from "@/components/loading/loading-layouts";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   createRealtimeClient,
@@ -88,7 +92,11 @@ function EventsList() {
     return <p role="alert">Live query failed to load: {sealError}</p>;
   }
   if (!sealedQuery) {
-    return <p>Loading demo events</p>;
+    return (
+      <LoadingRegion label="Loading demo events">
+        <SkeletonTable rows={4} columns={3} />
+      </LoadingRegion>
+    );
   }
 
   return (
@@ -124,7 +132,11 @@ function EventsTable({
     return <p role="alert">Live updates stopped: {error?.message}</p>;
   }
   if (data === undefined) {
-    return <p>Loading demo events</p>;
+    return (
+      <LoadingRegion label="Loading demo events">
+        <SkeletonTable rows={4} columns={3} />
+      </LoadingRegion>
+    );
   }
 
   return (

@@ -6,6 +6,7 @@ import {
   matchQuery,
 } from "@tanstack/react-query";
 import { OpportunitiesTab } from "@/components/crm/opportunities/opportunities-tab";
+import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 
@@ -17,7 +18,10 @@ export async function generateMetadata() {
 export default async function OpportunitiesPage({
   searchParams,
 }: PageProps<"/dashboard/crm/opportunities">) {
-  const params = await searchParams;
+  const [params] = await Promise.all([
+    searchParams,
+    requireFeature("pipeline"),
+  ]);
   const rawListId = params.smartlistId;
   const rawPipelineId = params.pipelineId;
   const initialListId = typeof rawListId === "string" ? rawListId : undefined;

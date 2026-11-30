@@ -19,6 +19,9 @@ import {
   type VoiceAiConfig,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { LoadError } from "@/components/loading/load-error";
+import { LoadingRegion } from "@/components/loading/loading-layouts";
+import { VoiceSettingsSkeleton } from "./agent-config-skeleton";
 import {
   CHAT_MODELS,
   VOICES,
@@ -92,7 +95,11 @@ function toInput(config: VoiceAiConfig): UpdateVoiceAiConfigInput {
 export function VoiceAiSection() {
   const t = useTranslations("agentConfig");
   const queryClient = useQueryClient();
-  const { data: saved, isLoading } = useQuery(orpc.voiceAi.get.queryOptions());
+  const {
+    data: saved,
+    isPending,
+    refetch,
+  } = useQuery(orpc.voiceAi.get.queryOptions());
   const [overrides, setOverrides] = useState<Partial<VoiceAiConfig>>({});
   const [dialog, setDialog] = useState<DialogName>(null);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -121,11 +128,13 @@ export function VoiceAiSection() {
     return JSON.stringify(toInput(saved)) !== JSON.stringify(toInput(draft));
   }, [saved, draft]);
 
-  if (isLoading || !saved || !draft) {
+  if (isPending)
     return (
-      <p className="text-sm text-muted-foreground">{t("voice.loading")}</p>
+      <LoadingRegion label={t("voice.loading")}>
+        <VoiceSettingsSkeleton />
+      </LoadingRegion>
     );
-  }
+  if (!draft) return <LoadError onRetry={() => void refetch()} />;
 
   const patch = <K extends keyof VoiceAiConfig>(
     key: K,

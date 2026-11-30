@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { ConversationList } from "@/components/inbox/conversation-list";
 import { ConversationPane } from "@/components/inbox/conversation-pane";
 import { InboxClockProvider } from "@/components/inbox/inbox-clock";
@@ -360,9 +364,12 @@ function DesktopPanes({
                   detail ? (
                     <CommentsPanel conversation={detail} />
                   ) : (
-                    <div className="flex flex-1 items-center justify-center p-4 text-sm text-muted-foreground">
-                      Loading comments…
-                    </div>
+                    <LoadingRegion
+                      label={"Loading comments…"}
+                      className="flex-1 p-4"
+                    >
+                      <SkeletonRows rows={4} />
+                    </LoadingRegion>
                   )
                 ) : (
                   <ScrollArea className="min-h-0 flex-1">

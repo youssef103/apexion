@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useWatch } from "react-hook-form";
@@ -66,9 +70,12 @@ export function KnowledgeSection({ form }: { form: WidgetSettingsForm }) {
             {failureMessage(bases.error, t("settings.knowledge.loadFailed"))}
           </FieldError>
         ) : bases.isPending ? (
-          <p className="text-sm text-muted-foreground">
-            {t("settings.knowledge.loading")}
-          </p>
+          <LoadingRegion
+            label={t("settings.knowledge.loading")}
+            className="w-full"
+          >
+            <SkeletonRows rows={3} />
+          </LoadingRegion>
         ) : all.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             {t("settings.knowledge.empty")}{" "}

@@ -11,6 +11,7 @@ import {
   type SiteObjectRecord,
 } from "@systemcraft/db";
 import { issueSubmitToken } from "./capability";
+import { publishedSitePath } from "@systemcraft/shared";
 
 /** Every value written into a snapshot passes through here. */
 function esc(value: string): string {
@@ -230,6 +231,11 @@ function renderField(field: SiteField): string {
   const name = esc(field.id);
   const label = esc(field.label);
   const required = field.required ? " required" : "";
+  if (field.hidden) {
+    return field.queryKey
+      ? `<input type="hidden" name="${name}" data-query-key="${esc(field.queryKey)}">`
+      : "";
+  }
   switch (field.type) {
     case "textarea":
       return `<label>${label}<textarea name="${name}" placeholder="${esc(field.placeholder)}"${required}></textarea></label>`;
@@ -240,13 +246,22 @@ function renderField(field: SiteField): string {
         )
         .join("")}</select></label>`;
     case "checkbox":
-      return `<label>${label}<input type="checkbox" name="${name}" value="true"></label>`;
+      return `<label>${label}<input type="checkbox" name="${name}" value="true"${required}></label>`;
     case "number":
       return `<label>${label}<input type="number" name="${name}" placeholder="${esc(field.placeholder)}"${required}></label>`;
     case "date":
       return `<label>${label}<input type="date" name="${name}"${required}></label>`;
-    default:
-      return `<label>${label}<input type="text" name="${name}" placeholder="${esc(field.placeholder)}"${required}></label>`;
+    case "email":
+    case "phone":
+    case "text": {
+      const type =
+        field.type === "email" || field.validation === "email"
+          ? "email"
+          : field.type === "phone" || field.validation === "phone"
+            ? "tel"
+            : "text";
+      return `<label>${label}<input type="${type}" name="${name}" placeholder="${esc(field.placeholder)}"${required}></label>`;
+    }
   }
 }
 
@@ -266,7 +281,12 @@ function renderFormPage(
     pageShell(
       title,
       `<h1>${esc(title)}</h1><form id="site-form">${form}<button class="button" type="submit">Submit</button></form><p class="status" id="site-status" role="status"></p><script nonce="__SC_NONCE__">
-document.getElementById('site-form').addEventListener('submit', async function (event) {
+const siteForm = document.getElementById('site-form');
+const query = new URLSearchParams(location.search);
+siteForm.querySelectorAll('[data-query-key]').forEach(function (field) {
+  field.value = query.get(field.dataset.queryKey) || '';
+});
+siteForm.addEventListener('submit', async function (event) {
   event.preventDefault();
   const formEl = event.currentTarget;
   const data = {};
@@ -331,7 +351,7 @@ export async function renderSnapshots(
     }
   }
 
-  const base = `/s/${workspaceId}/${object.kind}/${object.slug}`;
+  const base = publishedSitePath(workspaceId, object.kind, object.slug);
   const token = issueSubmitToken(object.id, object.submitTokenHash);
   switch (document.kind) {
     case "funnels":
@@ -367,7 +387,7 @@ export async function renderSnapshots(
             ? `<ul>${published
                 .map(
                   (post) =>
-                    `<li><a href="${esc(post.slug)}">${esc(post.title)}</a></li>`,
+                    `<li><a href="${esc(`${base}/${post.slug}`)}">${esc(post.title)}</a></li>`,
                 )
                 .join("")}</ul>`
             : "<p>No published posts yet.</p>"

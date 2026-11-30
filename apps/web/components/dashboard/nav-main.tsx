@@ -49,10 +49,12 @@ import { orpc } from "@/lib/orpc/client";
 import {
   type AppRoute,
   marketingAreaRoute,
+  marketingLandingRoute,
   type Route,
   routes,
   settingsSectionRoute,
   sitesAreaRoute,
+  sitesLandingRoute,
 } from "@/lib/routes";
 import { workspaceSettingsGroups } from "@/lib/settings/sections";
 import { cn } from "@/lib/utils";
@@ -396,6 +398,12 @@ export function NavMain() {
               {group.items.map((item) => {
                 const active = item.isActive(pathname);
                 const title = t(item.titleKey);
+                const href =
+                  item.href === routes.sites
+                    ? sitesLandingRoute(features)
+                    : item.href === routes.marketing
+                      ? marketingLandingRoute(features)
+                      : item.href;
                 const collapsible =
                   item.href === routes.sites ||
                   item.href === routes.marketing ||
@@ -411,7 +419,7 @@ export function NavMain() {
                       className="h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! data-active:bg-brand/10 [&_svg]:size-5 data-active:[&_svg]:text-brand group-data-[collapsible=icon]:[&>span:last-child]:sr-only"
                       render={
                         <Link
-                          href={localizedHref(item.href, locale)}
+                          href={localizedHref(href, locale)}
                           aria-current={active ? "page" : undefined}
                           onClick={() => {
                             if (!collapsible) return;

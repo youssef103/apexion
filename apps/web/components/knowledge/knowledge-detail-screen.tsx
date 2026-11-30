@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+  SkeletonSettings,
+} from "@/components/loading/loading-layouts";
 import { type KnowledgeBaseRecord } from "@systemcraft/shared";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -72,10 +77,9 @@ export function KnowledgeDetailScreen({ baseId }: { baseId: string }) {
       </div>
 
       {detail.isPending ? (
-        <div className="flex items-center gap-2 py-16 text-sm text-muted-foreground">
-          <Loader2Icon className="size-4 animate-spin" aria-hidden />
-          Loading this knowledge base…
-        </div>
+        <LoadingRegion label={"Loading this knowledge base…"} className="py-6">
+          <SkeletonRows rows={6} />
+        </LoadingRegion>
       ) : detail.isError || !base ? (
         <Empty className="py-16">
           <EmptyHeader>
@@ -137,10 +141,9 @@ export function KnowledgeDetailScreen({ baseId }: { baseId: string }) {
           <TabsContent value="settings" className="mt-0">
             <Suspense
               fallback={
-                <Loader2Icon
-                  className="size-5 animate-spin"
-                  aria-label="Loading settings"
-                />
+                <LoadingRegion label="Loading settings">
+                  <SkeletonSettings />
+                </LoadingRegion>
               }
             >
               <IntakeSettingsSection />

@@ -6,11 +6,17 @@ import {
   sanitizeVisitorData,
   scoreQuiz,
   siteSubmitDataSchema,
+  siteFieldSchema,
+  validateSiteAnswers,
   slugifySiteName,
   SITE_AREAS,
   type QuizTier,
 } from "./schemas/sites.ts";
-import { canPublishVersion } from "./sites-publish.ts";
+import {
+  canPublishVersion,
+  nextAvailableSiteSlug,
+  publishedSitePath,
+} from "./sites-publish.ts";
 import { featureFlagSchema } from "./schemas/features.ts";
 
 const tier = (label: string, min: number, max: number): QuizTier => ({
@@ -18,6 +24,70 @@ const tier = (label: string, min: number, max: number): QuizTier => ({
   min,
   max,
   message: "",
+});
+
+test("capture answers use configured field IDs and ignore undeclared answers", () => {
+  const email = siteFieldSchema.parse({
+    id: crypto.randomUUID(),
+    type: "email",
+    label: "Email",
+    required: true,
+  });
+  const number = siteFieldSchema.parse({
+    id: crypto.randomUUID(),
+    type: "number",
+    label: "Points",
+  });
+  const hidden = siteFieldSchema.parse({
+    id: crypto.randomUUID(),
+    type: "text",
+    label: "Campaign",
+    hidden: true,
+    required: true,
+  });
+  const fields = [email, number, hidden];
+  assert.equal(validateSiteAnswers(fields, { [email.id]: "invalid" }), null);
+  assert.equal(
+    validateSiteAnswers(fields, {
+      [email.id]: "visitor@example.test",
+      [number.id]: "NaN",
+    }),
+    null,
+  );
+  const result = validateSiteAnswers(fields, {
+    [email.id]: "visitor@example.test",
+    [number.id]: "4",
+    email: "other@example.test",
+    undeclared: 90,
+  });
+  assert.deepEqual(result, {
+    data: { [email.id]: "visitor@example.test", [number.id]: 4 },
+    email: "visitor@example.test",
+  });
+  assert.deepEqual(scoreQuiz(result!.data, [tier("High", 75, 100)]), {
+    score: 4,
+    label: null,
+  });
+  assert.equal(scoreQuiz({ [number.id]: 4.5 }, []).score, 5);
+});
+
+test("public site paths use workspace, kind and slug", () => {
+  assert.equal(
+    publishedSitePath("workspace", "blogs", "company"),
+    "/s/workspace/blogs/company",
+  );
+});
+
+test("generated page addresses avoid duplicates and fit the slug limit", () => {
+  assert.equal(
+    nextAvailableSiteSlug("step-2", [{ slug: "step-2" }, { slug: "step-2-2" }]),
+    "step-2-3",
+  );
+  const base = "a".repeat(120);
+  assert.equal(
+    nextAvailableSiteSlug(`${base}-copy`, [{ slug: base }]),
+    `${"a".repeat(118)}-2`,
+  );
 });
 
 test("the 13 Sites flags are part of the workspace feature flags", () => {

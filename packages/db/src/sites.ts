@@ -255,17 +255,38 @@ export async function updateSiteObject(
   return row ? toObjectRecord(row as ObjectRow) : null;
 }
 
-export async function setSubmitTokenHash(
+export async function rotateSiteSubmitToken(
   workspaceId: string,
   id: string,
+  revision: number,
   hash: string,
-): Promise<string> {
-  const row = await getDb()
-    .orm.public.SiteObject.select("submitTokenHash")
-    .where({ id, workspaceId })
-    .update({ submitTokenHash: hash });
-  if (!row) throw new Error("The Sites object is gone.");
-  return row.submitTokenHash;
+  previousToken: string,
+  nextToken: string,
+): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    const updated = await tx.orm.public.SiteObject.select("publishedVersion")
+      .where({ id, workspaceId, revision })
+      .update({ submitTokenHash: hash, revision: revision + 1 });
+    if (!updated) return false;
+    if (updated.publishedVersion !== null) {
+      const snapshots = await tx.orm.public.SiteSnapshot.select("id", "html")
+        .where({ workspaceId, objectId: id, version: updated.publishedVersion })
+        .all();
+      const before = `token: ${JSON.stringify(previousToken)}`;
+      const after = `token: ${JSON.stringify(nextToken)}`;
+      for (const snapshot of snapshots) {
+        if (!snapshot.html.includes(before)) {
+          throw new Error(
+            "The published snapshot is missing its current token.",
+          );
+        }
+        await tx.orm.public.SiteSnapshot.select("id")
+          .where({ id: snapshot.id, workspaceId, objectId: id })
+          .update({ html: snapshot.html.replaceAll(before, after) });
+      }
+    }
+    return true;
+  });
 }
 
 export async function deleteSiteObject(
@@ -352,12 +373,17 @@ export async function publishSiteObject(
   workspaceId: string,
   id: string,
   expectedVersion: number,
+  expectedRevision: number,
+  document: JsonValue,
   snapshots: SnapshotDraft[],
 ): Promise<{ record: SiteObjectRecord | null; conflict: boolean }> {
   return getDb().transaction(async (tx) => {
     const current = await readObject(tx, workspaceId, id);
     if (!current) return { record: null, conflict: false };
-    if (current.version !== expectedVersion) {
+    if (
+      current.version !== expectedVersion ||
+      current.revision !== expectedRevision
+    ) {
       return { record: null, conflict: true };
     }
     const nextVersion = current.version + 1;
@@ -366,6 +392,7 @@ export async function publishSiteObject(
       .update({
         status: "published",
         publishedVersion: nextVersion,
+        publishedDocument: document,
         version: nextVersion,
         revision: current.revision + 1,
       });
@@ -414,13 +441,39 @@ export async function listSiteSnapshots(
   }));
 }
 
-export async function getSnapshotByPath(path: string): Promise<string | null> {
-  const row = await getDb()
-    .orm.public.SiteSnapshot.select("html")
-    .where({ path: asVarchar<500>(path) })
-    .orderBy((s) => s.version.desc())
-    .first();
+export async function getSnapshotByPath(
+  workspaceId: string,
+  kind: SiteKindValue,
+  slug: string,
+  path: string,
+): Promise<string | null> {
+  const db = getDb();
+  const plan = db.raw.sql`
+    SELECT s.html FROM site_objects o
+    JOIN site_snapshots s ON s.workspace_id = o.workspace_id
+      AND s.object_id = o.id AND s.version = o.published_version
+    WHERE o.workspace_id = ${workspaceId}::uuid AND o.kind::text = ${kind}
+      AND o.slug = ${slug} AND o.status = 'published'
+      AND (s.path = ${path} OR ${path} = ${`/s/${workspaceId}/${kind}/${slug}`})
+    ORDER BY (s.path = ${path}) DESC, s.id
+    LIMIT 1`
+    .returnsRow({ html: "pg/text@1" })
+    .build();
+  const [row] = await db.runtime().query(plan);
   return row?.html ?? null;
+}
+
+export async function getPublishedSiteDocument(
+  workspaceId: string,
+  objectId: string,
+  publishedVersion: number,
+) {
+  const row = await getDb()
+    .orm.public.SiteObject.select("publishedDocument", "document")
+    .where({ workspaceId, id: objectId, publishedVersion, status: "published" })
+    .first();
+  // Legacy snapshots did not retain their source document.
+  return row?.publishedDocument ?? row?.document ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -475,6 +528,7 @@ export async function listSiteSubmissions(
   input: {
     kind?: SiteKindValue;
     objectId?: string;
+    allowedKinds: readonly SiteKindValue[];
     from?: string;
     to?: string;
     search: string;
@@ -482,49 +536,40 @@ export async function listSiteSubmissions(
     pageSize: number;
   },
 ): Promise<{ items: SiteSubmissionRecord[]; total: number }> {
-  const rows = await getDb()
-    .orm.public.SiteSubmission.select(
-      "id",
-      "objectId",
-      "kind",
-      "data",
-      "score",
-      "resultLabel",
-      "createdAt",
-    )
-    .where({
-      workspaceId,
-      ...(input.kind ? { kind: input.kind } : {}),
-      ...(input.objectId ? { objectId: input.objectId } : {}),
-    })
-    .orderBy((s) => s.createdAt.desc())
-    .all();
-
+  const db = getDb();
   const search = input.search.trim().toLowerCase();
-  const from = input.from ? Date.parse(input.from) : null;
-  const to = input.to ? Date.parse(input.to) : null;
-  const items = rows
-    .map((row) => ({
-      id: row.id,
-      objectId: row.objectId,
-      kind: row.kind,
-      data: row.data,
-      score: row.score,
-      resultLabel: row.resultLabel,
-      createdAt: row.createdAt.toString(),
-    }))
-    .filter((row) => {
-      const at = Date.parse(row.createdAt);
-      if (from !== null && Number.isFinite(from) && at < from) return false;
-      if (to !== null && Number.isFinite(to) && at > to) return false;
-      return search
-        ? JSON.stringify(row.data).toLowerCase().includes(search)
-        : true;
-    });
-  const start = (input.page - 1) * input.pageSize;
+  const date = (value: string | undefined) => {
+    const parsed = Date.parse(value ?? "");
+    return Number.isFinite(parsed) ? new Date(parsed).toISOString() : "";
+  };
+  const from = date(input.from);
+  const to = date(input.to);
+  const kinds = input.allowedKinds.join(",");
+  const plan = db.raw.sql`
+    WITH matched AS (
+      SELECT id, object_id AS "objectId", kind, data, score,
+        result_label AS "resultLabel", created_at AS "createdAt"
+      FROM site_submissions
+      WHERE workspace_id = ${workspaceId}::uuid
+        AND kind::text = ANY(string_to_array(${kinds}, ','))
+        AND (${input.kind ?? ""} = '' OR kind::text = ${input.kind ?? ""})
+        AND (${input.objectId ?? ""} = '' OR object_id = NULLIF(${input.objectId ?? ""}, '')::uuid)
+        AND (${from} = '' OR created_at >= NULLIF(${from}, '')::timestamptz)
+        AND (${to} = '' OR created_at <= NULLIF(${to}, '')::timestamptz)
+        AND (${search} = '' OR strpos(lower(data::text), ${search}) > 0)
+    ), page AS (
+      SELECT * FROM matched ORDER BY "createdAt" DESC, id DESC
+      LIMIT ${input.pageSize} OFFSET ${(input.page - 1) * input.pageSize}
+    )
+    SELECT (SELECT count(*)::int FROM matched) AS total,
+      COALESCE(jsonb_agg(to_jsonb(page) ORDER BY page."createdAt" DESC, page.id DESC), '[]'::jsonb) AS items
+    FROM page`
+    .returnsRow({ total: "pg/int4@1", items: "pg/jsonb@1" })
+    .build();
+  const [result] = await db.runtime().query(plan);
   return {
-    items: items.slice(start, start + input.pageSize),
-    total: items.length,
+    items: (result?.items ?? []) as SiteSubmissionRecord[],
+    total: result?.total ?? 0,
   };
 }
 
@@ -626,14 +671,18 @@ export async function getSiteAnalytics(
   const seriesRows = await getDb().runtime().query(seriesPlan);
 
   const pathsPlan = getDb().raw
-    .sql`SELECT path, count(*)::int AS views FROM site_events WHERE workspace_id = ${workspaceId}::uuid AND kind = ${kind} AND created_at >= ${since}::timestamptz AND (NULLIF(${itemId ?? ""}, '')::uuid IS NULL OR object_id = NULLIF(${itemId ?? ""}, '')::uuid) AND path IS NOT NULL GROUP BY path ORDER BY views DESC LIMIT 10`
+    .sql`SELECT path, count(*)::int AS views FROM site_events WHERE workspace_id = ${workspaceId}::uuid AND kind = ${kind} AND created_at >= ${since}::timestamptz AND (NULLIF(${itemId ?? ""}, '')::uuid IS NULL OR object_id = NULLIF(${itemId ?? ""}, '')::uuid) AND type = 'page_view' AND path IS NOT NULL GROUP BY path ORDER BY views DESC, path LIMIT 10`
     .returnsRow({ path: "pg/text@1", views: "pg/int4@1" })
     .build();
   const pathRows = await getDb().runtime().query(pathsPlan);
 
   const breakdown = async (column: "browser" | "device" | "country") => {
-    const plan = getDb().raw
-      .sql`SELECT ${column} AS label, count(*)::int AS count FROM site_events WHERE workspace_id = ${workspaceId}::uuid AND kind = ${kind} AND created_at >= ${since}::timestamptz AND (NULLIF(${itemId ?? ""}, '')::uuid IS NULL OR object_id = NULLIF(${itemId ?? ""}, '')::uuid) AND ${column} IS NOT NULL GROUP BY ${column} ORDER BY count DESC LIMIT 6`
+    const plan = getDb().raw.sql`SELECT label, count(*)::int AS count FROM (
+        SELECT CASE ${column} WHEN 'browser' THEN browser WHEN 'device' THEN device ELSE country END AS label
+        FROM site_events WHERE workspace_id = ${workspaceId}::uuid AND kind = ${kind}
+          AND created_at >= ${since}::timestamptz AND type = 'page_view'
+          AND (NULLIF(${itemId ?? ""}, '')::uuid IS NULL OR object_id = NULLIF(${itemId ?? ""}, '')::uuid)
+      ) AS event_labels WHERE label IS NOT NULL GROUP BY label ORDER BY count DESC, label LIMIT 6`
       .returnsRow({ label: "pg/text@1", count: "pg/int4@1" })
       .build();
     const rows = await getDb().runtime().query(plan);

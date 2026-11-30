@@ -41,7 +41,11 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import type { SiteDocument, SitePage } from "@systemcraft/shared";
+import {
+  nextAvailableSiteSlug,
+  type SiteDocument,
+  type SitePage,
+} from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 
@@ -206,7 +210,7 @@ export function PageBuilder({
     const page: SitePage = {
       id: newId(),
       name: `Page ${pages.length + 1}`,
-      slug: `page-${pages.length + 1}`,
+      slug: nextAvailableSiteSlug(`page-${pages.length + 1}`, pages),
       blocks: [],
       seo: { title: "", description: "" },
     };
@@ -855,7 +859,7 @@ export function PageBuilder({
                   ...active,
                   id: newId(),
                   name: `${active.name} copy`,
-                  slug: `${active.slug}-copy`,
+                  slug: nextAvailableSiteSlug(`${active.slug}-copy`, pages),
                 };
                 setPages([...pages, copy]);
                 setActivePageId(copy.id);

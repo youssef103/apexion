@@ -8,7 +8,6 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
-  Badge,
   Button,
   Card,
   Field,
@@ -36,13 +35,11 @@ import {
 import {
   ArrowLeftIcon,
   CheckIcon,
-  CopyIcon,
   ExternalLinkIcon,
   GlobeIcon,
   PlusIcon,
   Redo2Icon,
   SaveIcon,
-  Trash2Icon,
   Undo2Icon,
 } from "lucide-react";
 import Link from "next/link";
@@ -50,11 +47,12 @@ import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import {
   SITE_AREAS,
+  isPublishableSiteKind,
+  publishedSitePath,
+  nextAvailableSiteSlug,
   QR_CODE_TYPES,
-  type BlogPost,
   type SiteKind,
   type SiteDocument,
-  type SiteField,
   type SitePage,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
@@ -64,7 +62,9 @@ import { ConnectDomainDialog } from "./connect-domain-dialog";
 import { PortalOwnerPanel } from "./portal-owner-panel";
 import { QrWizard } from "./qr-wizard";
 import { PageBuilder } from "./page-builder";
-import { RichTextEditor } from "@/components/crm/rich-text/rich-text-editor";
+import { FormBuilder } from "./capture-editor";
+import { BlogPanel } from "./blog-editor";
+import { SiteSubmissions } from "./site-submissions";
 import {
   AreaIcon,
   SectionCard,
@@ -75,23 +75,6 @@ import {
 const AREA = (kind: SiteKind) => SITE_AREAS.find((area) => area.kind === kind)!;
 const newId = () => crypto.randomUUID();
 
-function newField(type: SiteField["type"] = "text"): SiteField {
-  return {
-    id: newId(),
-    type,
-    label: "New field",
-    placeholder: "",
-    shortLabel: "",
-    queryKey: "",
-    width: 100,
-    required: false,
-    hidden: false,
-    options: [],
-    alignment: "left",
-    validation: type === "email" ? "email" : "none",
-  };
-}
-
 function newPage(name: string, slug: string): SitePage {
   return {
     id: newId(),
@@ -99,24 +82,6 @@ function newPage(name: string, slug: string): SitePage {
     slug,
     blocks: [{ id: newId(), type: "heading", content: name, settings: {} }],
     seo: { title: "", description: "" },
-  };
-}
-
-function newPost(): BlogPost {
-  return {
-    id: newId(),
-    title: "New post",
-    slug: `post-${Date.now().toString(36)}`,
-    content: "",
-    description: "",
-    status: "draft",
-    category: "General",
-    author: "",
-    keywords: [],
-    coverImageKey: null,
-    scheduledAt: null,
-    seo: { title: "", description: "" },
-    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -134,6 +99,7 @@ export function SitesObjectScreen({
   const { data: object } = useSuspenseQuery(
     orpc.sites.get.queryOptions({ input: { id } }),
   );
+  const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
   const isPageBuilder = area === "funnels" || area === "websites";
   const [ghlDetail, setGhlDetail] = useState(isPageBuilder);
   const [domainOpen, setDomainOpen] = useState(false);
@@ -222,16 +188,7 @@ export function SitesObjectScreen({
     onError: (err: Error) => setError(err.message || t("editor.publishFailed")),
   });
 
-  const publishable = [
-    "funnels",
-    "websites",
-    "forms",
-    "surveys",
-    "quizzes",
-    "blogs",
-    "stores",
-    "webinars",
-  ].includes(area);
+  const publishable = isPublishableSiteKind(area);
   const isFormBuilder =
     area === "forms" || area === "surveys" || area === "quizzes";
   const tabs = isFormBuilder
@@ -240,21 +197,20 @@ export function SitesObjectScreen({
         "settings",
         "integrate",
         "submissions",
-        "notifications",
-        "analytics",
+        ...(features.analytics ? ["analytics"] : []),
       ]
     : isPageBuilder
-      ? ["builder", "seo", "versions", "submissions"]
-      : ["edit", "submissions", "versions"];
+      ? ["builder", "seo", "versions"]
+      : publishable
+        ? ["edit", "versions"]
+        : ["edit"];
   const [tab, setTab] = useState(tabs[0]!);
 
-  const firstPage =
-    draft.kind === "funnels"
-      ? draft.steps[0]
-      : draft.kind === "websites"
-        ? draft.pages[0]
-        : undefined;
-  const previewPath = `/s/${object.workspaceId}/${object.kind}/${object.slug}${firstPage ? `/${firstPage.slug}` : ""}`;
+  const previewPath = publishedSitePath(
+    object.workspaceId,
+    object.kind,
+    object.slug,
+  );
 
   if (isPageBuilder && ghlDetail) {
     const pageDraft = draft as Extract<
@@ -278,7 +234,12 @@ export function SitesObjectScreen({
           }}
           onConnectDomain={() => setDomainOpen(true)}
           onAddStep={() => {
-            const step = newPage(`Step ${count + 1}`, `step-${count + 1}`);
+            const pages =
+              pageDraft.kind === "funnels" ? pageDraft.steps : pageDraft.pages;
+            const step = newPage(
+              `Step ${count + 1}`,
+              nextAvailableSiteSlug(`step-${count + 1}`, pages),
+            );
             const next =
               pageDraft.kind === "funnels"
                 ? { ...pageDraft, steps: [...pageDraft.steps, step] }
@@ -351,14 +312,21 @@ export function SitesObjectScreen({
           >
             <Redo2Icon className="size-4" />
           </Button>
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<a href={previewPath} target="_blank" />}
-            disabled={!object.publishedVersion}
-          >
-            <ExternalLinkIcon className="size-4" /> {t("common.preview")}
-          </Button>
+          {publishable && object.publishedVersion !== null ? (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={
+                <a
+                  href={previewPath}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              <ExternalLinkIcon className="size-4" /> {t("common.preview")}
+            </Button>
+          ) : null}
           <Button
             variant="outline"
             onClick={() => save.mutate()}
@@ -517,18 +485,8 @@ export function SitesObjectScreen({
             onChange={commit}
           />
         </TabsContent>
-        <TabsContent value="notifications">
-          <SectionCard
-            title={t("editor.notificationsTitle")}
-            description={t("editor.notificationsDescription")}
-          >
-            <p className="text-sm text-muted-foreground">
-              {t("editor.notificationsHint")}
-            </p>
-          </SectionCard>
-        </TabsContent>
         <TabsContent value="submissions">
-          <SubmissionsPanel objectId={id} />
+          <SiteSubmissions objectId={id} />
         </TabsContent>
         <TabsContent value="analytics">
           <AnalyticsTab entity={area} itemId={id} />
@@ -607,756 +565,6 @@ function EditPanel({
     );
   }
   return <KindSettings document={document} onChange={onChange} />;
-}
-
-function FormBuilder({
-  document,
-  onChange,
-  activeFieldId,
-  setActiveFieldId,
-  activeSlideId,
-  setActiveSlideId,
-}: {
-  document: Extract<SiteDocument, { kind: "forms" | "surveys" | "quizzes" }>;
-  onChange: (next: SiteDocument) => void;
-  activeFieldId: string | null;
-  setActiveFieldId: (id: string | null) => void;
-  activeSlideId: string | null;
-  setActiveSlideId: (id: string | null) => void;
-}) {
-  const t = useTranslations("sites");
-  const active =
-    document.fields.find((field) => field.id === activeFieldId) ??
-    document.fields[0] ??
-    null;
-  const activeSlide =
-    document.slides.find((slide) => slide.id === activeSlideId) ??
-    document.slides[0] ??
-    null;
-
-  const updateField = (field: SiteField) =>
-    onChange({
-      ...document,
-      fields: document.fields.map((item) =>
-        item.id === field.id ? field : item,
-      ),
-    });
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_300px]">
-      <Card className="flex flex-col gap-3 p-4">
-        <h2 className="text-sm font-semibold">{t("forms.addElements")}</h2>
-        <p className="text-xs text-muted-foreground">{t("common.quickAdd")}</p>
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              "text",
-              "email",
-              "phone",
-              "textarea",
-              "select",
-              "checkbox",
-              "number",
-              "date",
-            ] as const
-          ).map((type) => (
-            <Button
-              key={type}
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const field = newField(type);
-                onChange({ ...document, fields: [...document.fields, field] });
-                setActiveFieldId(field.id);
-              }}
-            >
-              <PlusIcon className="size-3" /> {t(`forms.fieldType.${type}`)}
-            </Button>
-          ))}
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {t("forms.addObjectFields")}
-        </p>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            const field = {
-              ...newField("text"),
-              label: "Contact name",
-              queryKey: "contact.name",
-            };
-            onChange({ ...document, fields: [...document.fields, field] });
-            setActiveFieldId(field.id);
-          }}
-        >
-          <PlusIcon className="size-3" /> {t("forms.contactName")}
-        </Button>
-        <div className="mt-2 border-t pt-3">
-          <p className="mb-2 text-xs text-muted-foreground">
-            {t("forms.slides")}
-          </p>
-          {document.slides.map((slide, index) => (
-            <div key={slide.id} className="mb-1 flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSlideId(slide.id);
-                  setActiveFieldId(null);
-                }}
-                className={cn(
-                  "flex-1 rounded px-2 py-1 text-left text-xs hover:bg-muted",
-                  activeFieldId === slide.id && "bg-muted",
-                )}
-              >
-                {index + 1}. {slide.title}
-              </button>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() =>
-                  onChange({
-                    ...document,
-                    slides: [
-                      ...document.slides,
-                      { ...slide, id: newId(), title: `${slide.title} copy` },
-                    ],
-                  })
-                }
-                aria-label={t("forms.duplicateSlide")}
-              >
-                <CopyIcon className="size-3" />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() =>
-                  onChange({
-                    ...document,
-                    slides: document.slides.filter(
-                      (item) => item.id !== slide.id,
-                    ),
-                  })
-                }
-                aria-label={t("forms.deleteSlide")}
-              >
-                <Trash2Icon className="size-3" />
-              </Button>
-            </div>
-          ))}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() =>
-              onChange({
-                ...document,
-                slides: [
-                  ...document.slides,
-                  {
-                    id: newId(),
-                    title: `Slide ${document.slides.length + 1}`,
-                    fieldIds: [],
-                    jumpTo: null,
-                    submitMessage: "Thanks for your response.",
-                  },
-                ],
-              })
-            }
-          >
-            + {t("forms.addSlide")}
-          </Button>
-        </div>
-      </Card>
-
-      <Card className="min-h-80 p-5">
-        <h2 className="text-sm font-semibold">{t("common.preview")}</h2>
-        <div className="mt-4 space-y-3 rounded-lg border bg-muted/30 p-5">
-          {document.fields.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("forms.addFieldHint")}
-            </p>
-          ) : (
-            document.fields.map((field) => (
-              <div key={field.id} className="text-sm">
-                <label className="font-medium">
-                  {field.label}
-                  {field.required ? " *" : ""}
-                </label>
-                <Input
-                  readOnly
-                  placeholder={field.placeholder || field.type}
-                  className="mt-1"
-                />
-              </div>
-            ))
-          )}
-        </div>
-        {activeSlide ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Field>
-              <FieldLabel>{t("forms.jumpToSlide")}</FieldLabel>
-              <Select
-                value={activeSlide.jumpTo ?? "none"}
-                onValueChange={(value) =>
-                  onChange({
-                    ...document,
-                    slides: document.slides.map((slide) =>
-                      slide.id === activeSlide.id
-                        ? { ...slide, jumpTo: value === "none" ? null : value }
-                        : slide,
-                    ),
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t("forms.nextSlide")}</SelectItem>
-                  {document.slides.map((slide) => (
-                    <SelectItem key={slide.id} value={slide.id}>
-                      {slide.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel>{t("forms.onSubmitMessage")}</FieldLabel>
-              <Input
-                value={activeSlide.submitMessage}
-                onChange={(event) =>
-                  onChange({
-                    ...document,
-                    slides: document.slides.map((slide) =>
-                      slide.id === activeSlide.id
-                        ? { ...slide, submitMessage: event.target.value }
-                        : slide,
-                    ),
-                  })
-                }
-              />
-            </Field>
-          </div>
-        ) : null}
-        {document.kind === "quizzes" ? (
-          <QuizScoring document={document} onChange={onChange} />
-        ) : null}
-      </Card>
-
-      <Card className="p-4">
-        <h2 className="text-sm font-semibold">{t("forms.fieldSettings")}</h2>
-        {active ? (
-          <div className="mt-3 flex flex-col gap-3">
-            <Field>
-              <FieldLabel>{t("common.label")}</FieldLabel>
-              <Input
-                value={active.label}
-                onChange={(e) =>
-                  updateField({ ...active, label: e.target.value })
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("common.placeholder")}</FieldLabel>
-              <Input
-                value={active.placeholder}
-                onChange={(e) =>
-                  updateField({ ...active, placeholder: e.target.value })
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("forms.shortLabel")}</FieldLabel>
-              <Input
-                value={active.shortLabel}
-                onChange={(e) =>
-                  updateField({ ...active, shortLabel: e.target.value })
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("forms.queryKey")}</FieldLabel>
-              <Input
-                value={active.queryKey}
-                onChange={(e) =>
-                  updateField({ ...active, queryKey: e.target.value })
-                }
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("builder.align")}</FieldLabel>
-              <Select
-                value={active.alignment}
-                onValueChange={(value) =>
-                  updateField({
-                    ...active,
-                    alignment: value as SiteField["alignment"],
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="left">{t("builder.left")}</SelectItem>
-                  <SelectItem value="center">{t("builder.center")}</SelectItem>
-                  <SelectItem value="right">{t("builder.right")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel>{t("forms.validation")}</FieldLabel>
-              <Select
-                value={active.validation}
-                onValueChange={(value) =>
-                  updateField({
-                    ...active,
-                    validation: value as SiteField["validation"],
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">
-                    {t("forms.validationNone")}
-                  </SelectItem>
-                  <SelectItem value="email">{t("forms.email")}</SelectItem>
-                  <SelectItem value="phone">{t("forms.phone")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel>{t("forms.widthPercent")}</FieldLabel>
-              <Input
-                type="number"
-                min={10}
-                max={100}
-                value={active.width}
-                onChange={(e) =>
-                  updateField({ ...active, width: Number(e.target.value) })
-                }
-              />
-            </Field>
-            <label className="flex items-center justify-between text-sm">
-              <span>{t("forms.required")}</span>
-              <Switch
-                checked={active.required}
-                onCheckedChange={(checked) =>
-                  updateField({ ...active, required: checked })
-                }
-              />
-            </label>
-            <label className="flex items-center justify-between text-sm">
-              <span>{t("forms.hidden")}</span>
-              <Switch
-                checked={active.hidden}
-                onCheckedChange={(checked) =>
-                  updateField({ ...active, hidden: checked })
-                }
-              />
-            </label>
-            {active.type === "select" ? (
-              <Field>
-                <FieldLabel>{t("forms.optionsHint")}</FieldLabel>
-                <Textarea
-                  value={active.options.join("\n")}
-                  onChange={(e) =>
-                    updateField({
-                      ...active,
-                      options: e.target.value.split("\n"),
-                    })
-                  }
-                />
-              </Field>
-            ) : null}
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => {
-                onChange({
-                  ...document,
-                  fields: document.fields.filter(
-                    (field) => field.id !== active.id,
-                  ),
-                });
-                setActiveFieldId(null);
-              }}
-            >
-              <Trash2Icon className="size-3" /> {t("forms.deleteField")}
-            </Button>
-          </div>
-        ) : (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t("forms.selectField")}
-          </p>
-        )}
-      </Card>
-    </div>
-  );
-}
-
-function QuizScoring({
-  document,
-  onChange,
-}: {
-  document: Extract<SiteDocument, { kind: "quizzes" }>;
-  onChange: (next: SiteDocument) => void;
-}) {
-  const t = useTranslations("sites");
-  return (
-    <Card className="mt-4 p-4">
-      <h3 className="text-sm font-semibold">{t("quiz.scoringTitle")}</h3>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {document.categories.map((category) => (
-          <Badge key={category} variant="secondary">
-            {category}
-          </Badge>
-        ))}
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() =>
-            onChange({
-              ...document,
-              categories: [
-                ...document.categories,
-                `Category ${document.categories.length + 1}`,
-              ],
-            })
-          }
-        >
-          <PlusIcon className="size-3" /> {t("quiz.addCategory")}
-        </Button>
-      </div>
-      <div className="mt-4 grid gap-2 sm:grid-cols-3">
-        {document.tiers.map((tier, index) => (
-          <div key={index} className="rounded-md border p-2">
-            <Input
-              className="mb-2"
-              value={tier.label}
-              onChange={(event) =>
-                onChange({
-                  ...document,
-                  tiers: document.tiers.map((item, i) =>
-                    i === index ? { ...item, label: event.target.value } : item,
-                  ),
-                })
-              }
-            />
-            <div className="flex gap-2">
-              <Input
-                type="number"
-                aria-label={t("quiz.minimum")}
-                value={tier.min}
-                onChange={(event) =>
-                  onChange({
-                    ...document,
-                    tiers: document.tiers.map((item, i) =>
-                      i === index
-                        ? { ...item, min: Number(event.target.value) }
-                        : item,
-                    ),
-                  })
-                }
-              />
-              <Input
-                type="number"
-                aria-label={t("quiz.maximum")}
-                value={tier.max}
-                onChange={(event) =>
-                  onChange({
-                    ...document,
-                    tiers: document.tiers.map((item, i) =>
-                      i === index
-                        ? { ...item, max: Number(event.target.value) }
-                        : item,
-                    ),
-                  })
-                }
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </Card>
-  );
-}
-
-function BlogPanel({
-  document,
-  onChange,
-}: {
-  document: Extract<SiteDocument, { kind: "blogs" }>;
-  onChange: (next: SiteDocument) => void;
-}) {
-  const [view, setView] = useState("posts");
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const active = document.posts.find((post) => post.id === activeId) ?? null;
-  const updatePost = (post: BlogPost) =>
-    onChange({
-      ...document,
-      posts: document.posts.map((item) =>
-        item.id === post.id
-          ? { ...post, updatedAt: new Date().toISOString() }
-          : item,
-      ),
-    });
-  const t = useTranslations("sites");
-  const addPost = () => {
-    const post = newPost();
-    onChange({ ...document, posts: [...document.posts, post] });
-    setActiveId(post.id);
-  };
-
-  return (
-    <div className="flex flex-col gap-4">
-      <nav
-        aria-label={t("blog.views")}
-        className="flex flex-wrap gap-4 border-b"
-      >
-        {[
-          ["posts", t("blog.posts")],
-          ["imported", t("blog.imported")],
-          ["csv", t("blog.csvImports")],
-          ["rss", t("blog.rssImports")],
-          ["comments", t("blog.comments")],
-        ].map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setView(value)}
-            aria-current={view === value ? "page" : undefined}
-            className={cn(
-              "border-b-2 pb-3 text-sm font-medium",
-              view === value
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-
-      {view === "posts" ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={addPost}>
-              <PlusIcon className="size-4" /> {t("blog.newPost")}
-            </Button>
-            <Field>
-              <FieldLabel>{t("blog.siteAddress")}</FieldLabel>
-              <Input
-                value={document.slug}
-                onChange={(e) =>
-                  onChange({ ...document, slug: e.target.value })
-                }
-                placeholder="my-blog"
-              />
-            </Field>
-            <Field>
-              <FieldLabel>{t("common.description")}</FieldLabel>
-              <Input
-                value={document.metaDescription}
-                maxLength={100}
-                onChange={(e) =>
-                  onChange({ ...document, metaDescription: e.target.value })
-                }
-                placeholder="A short description of your blog"
-              />
-            </Field>
-          </div>
-          <Card className="py-0">
-            {document.posts.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-4 py-16 text-center">
-                <p className="text-sm font-medium">{t("blog.noPosts")}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t("blog.noPostsHint")}
-                </p>
-                <Button onClick={addPost}>{t("blog.newPost")}</Button>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("blog.post")}</TableHead>
-                    <TableHead>{t("common.lastUpdated")}</TableHead>
-                    <TableHead>{t("blog.category")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {document.posts.map((post) => (
-                    <TableRow
-                      key={post.id}
-                      onClick={() => setActiveId(post.id)}
-                      className="cursor-pointer"
-                    >
-                      <TableCell className="font-medium">
-                        {post.title}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(post.updatedAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>{post.category}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{post.status}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
-          {active ? (
-            <Card className="p-5">
-              <h2 className="text-lg font-semibold">{active.title}</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel>{t("common.title")}</FieldLabel>
-                  <Input
-                    value={active.title}
-                    onChange={(e) =>
-                      updatePost({ ...active, title: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>{t("blog.urlSlug")}</FieldLabel>
-                  <Input
-                    value={active.slug}
-                    onChange={(e) =>
-                      updatePost({ ...active, slug: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>{t("blog.publishSettings")}</FieldLabel>
-                  <Select
-                    value={active.status}
-                    onValueChange={(value) =>
-                      updatePost({
-                        ...active,
-                        status: value as BlogPost["status"],
-                      })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="draft">{t("blog.draft")}</SelectItem>
-                      <SelectItem value="published">
-                        {t("blog.publish")}
-                      </SelectItem>
-                      <SelectItem value="scheduled">
-                        {t("blog.schedule")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                {active.status === "scheduled" ? (
-                  <Field>
-                    <FieldLabel>{t("blog.scheduledFor")}</FieldLabel>
-                    <Input
-                      type="datetime-local"
-                      value={active.scheduledAt ?? ""}
-                      onChange={(e) =>
-                        updatePost({ ...active, scheduledAt: e.target.value })
-                      }
-                    />
-                  </Field>
-                ) : null}
-                <Field>
-                  <FieldLabel>{t("blog.category")}</FieldLabel>
-                  <Input
-                    value={active.category}
-                    onChange={(e) =>
-                      updatePost({ ...active, category: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel>{t("blog.author")}</FieldLabel>
-                  <Input
-                    value={active.author}
-                    onChange={(e) =>
-                      updatePost({ ...active, author: e.target.value })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel>{t("blog.keywords")}</FieldLabel>
-                <Input
-                  className="mt-3"
-                  value={active.keywords.join(", ")}
-                  onChange={(e) =>
-                    updatePost({
-                      ...active,
-                      keywords: e.target.value
-                        .split(",")
-                        .map((item) => item.trim()),
-                    })
-                  }
-                />
-              </Field>
-              <Field>
-                <FieldLabel>{t("blog.postDescription")}</FieldLabel>
-                <Textarea
-                  className="mt-3"
-                  maxLength={250}
-                  value={active.description}
-                  onChange={(e) =>
-                    updatePost({ ...active, description: e.target.value })
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  {active.description.length}/250
-                </p>
-              </Field>
-              <Field>
-                <FieldLabel>{t("blog.content")}</FieldLabel>
-                <div className="mt-3">
-                  <RichTextEditor
-                    value={active.content}
-                    onChange={(html) =>
-                      updatePost({ ...active, content: html })
-                    }
-                    placeholder={t("blog.writePost")}
-                    ariaLabel={t("blog.postContent")}
-                    minHeight="14rem"
-                  />
-                </div>
-              </Field>
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-3"
-                disabled
-                title={t("blog.contentAiPlanned")}
-              >
-                {t("blog.contentAi")}
-              </Button>
-            </Card>
-          ) : null}
-        </>
-      ) : (
-        <Card className="p-5">
-          <p className="text-sm text-muted-foreground">
-            {view === "imported"
-              ? t("blog.importedPlanned")
-              : view === "comments"
-                ? t("blog.commentsPlanned")
-                : t("blog.importsPlanned")}
-          </p>
-        </Card>
-      )}
-    </div>
-  );
 }
 
 function KindSettings({
@@ -1825,57 +1033,6 @@ function SeoPanel({
   );
 }
 
-function SubmissionsPanel({ objectId }: { objectId: string }) {
-  const t = useTranslations("sites");
-  const { data, isPending, error } = useQuery(
-    orpc.sites.listSubmissions.queryOptions({
-      input: { objectId, page: 1, pageSize: 50, search: "" },
-    }),
-  );
-  return (
-    <Card className="p-5">
-      <h2 className="text-lg font-semibold">{t("submissions.title")}</h2>
-      {error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {error.message}
-        </p>
-      ) : isPending ? (
-        <Skeleton className="mt-4 h-24 w-full" />
-      ) : !data || data.items.length === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("submissions.empty")}
-        </p>
-      ) : (
-        <Table className="mt-4">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("submissions.submitted")}</TableHead>
-              <TableHead>{t("submissions.answers")}</TableHead>
-              <TableHead>{t("submissions.score")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  {new Date(item.createdAt).toLocaleString()}
-                </TableCell>
-                <TableCell className="max-w-md truncate text-muted-foreground">
-                  {JSON.stringify(item.data)}
-                </TableCell>
-                <TableCell>
-                  {item.score ?? "—"}
-                  {item.resultLabel ? ` · ${item.resultLabel}` : ""}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </Card>
-  );
-}
-
 function AnalyticsTab({
   entity,
   itemId,
@@ -1995,12 +1152,7 @@ function FunnelDetailScreen({
   const pages = document.kind === "funnels" ? document.steps : document.pages;
   const tabs = [
     ["steps", t("detail.steps")],
-    ["stats", t("common.analytics")],
-    ["sales", t("analytics.sales")],
-    ["security", t("detail.security")],
-    ["events", t("detail.events")],
     ["seo", t("detail.seo")],
-    ["settings", t("common.settings")],
   ];
 
   return (
@@ -2082,27 +1234,6 @@ function FunnelDetailScreen({
       ) : null}
       {tab === "seo" ? (
         <SeoPanel document={document} onChange={onSeoChange} />
-      ) : null}
-      {tab === "stats" ||
-      tab === "sales" ||
-      tab === "security" ||
-      tab === "events" ? (
-        <Card className="p-5">
-          <h2 className="text-lg font-semibold capitalize">
-            {t(`detail.tab.${tab}`)}
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("detail.builderOnlyView")}
-          </p>
-        </Card>
-      ) : null}
-      {tab === "settings" ? (
-        <Card className="p-5">
-          <h2 className="text-lg font-semibold">{t("common.settings")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("detail.settingsHint")}
-          </p>
-        </Card>
       ) : null}
     </div>
   );

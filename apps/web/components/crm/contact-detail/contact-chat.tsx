@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { safe } from "@orpc/client";
@@ -118,7 +122,16 @@ export function ContactChat({ contactId }: { contactId: string }) {
         </>
       ) : conversations.length > 0 ? (
         <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-muted-foreground">
-          {isLoading ? t("loadingConversation") : t("conversationUnavailable")}
+          {isLoading ? (
+            <LoadingRegion
+              label={t("loadingConversation")}
+              className="w-full p-4"
+            >
+              <SkeletonRows rows={4} />
+            </LoadingRegion>
+          ) : (
+            t("conversationUnavailable")
+          )}
         </div>
       ) : (
         <NotesChat contactId={contactId} />

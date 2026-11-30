@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { client, orpc } from "@/lib/orpc/client";
@@ -46,7 +50,9 @@ export function PipelinePermissionsPanel({
 
   if (ownerQuery.isPending || permissionsQuery.isPending) {
     return (
-      <p className="text-sm text-muted-foreground">{t("loadingPermissions")}</p>
+      <LoadingRegion label={t("loadingPermissions")}>
+        <SkeletonRows rows={4} />
+      </LoadingRegion>
     );
   }
 

@@ -29,32 +29,40 @@ export default async function SitesAreaPage({
   await requireFeature(area.flag);
 
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery(
-    orpcServer.sites.list.queryOptions({
-      input: {
-        kind: area.kind,
-        folderId: null,
-        view: "list",
-        search: "",
-        sort: "dateUpdated",
-        direction: "desc",
-        page: 1,
-        pageSize: 15,
-      },
-    }),
-  );
-  await queryClient.prefetchQuery(orpcServer.sites.listFolders.queryOptions());
-  const sitesKey = orpcServer.sites.key();
+  if (area.kind === "chatWidget") {
+    await queryClient.prefetchQuery(orpcServer.widgets.list.queryOptions());
+  } else if (area.kind !== "analytics") {
+    await Promise.all([
+      queryClient.prefetchQuery(
+        orpcServer.sites.list.queryOptions({
+          input: {
+            kind: area.kind,
+            folderId: null,
+            view: "list",
+            search: "",
+            sort: "dateUpdated",
+            direction: "desc",
+            page: 1,
+            pageSize: area.kind === "qrCodes" ? 50 : 15,
+          },
+        }),
+      ),
+      queryClient.prefetchQuery(orpcServer.sites.listFolders.queryOptions()),
+    ]);
+  }
+  const queryKey =
+    area.kind === "chatWidget"
+      ? orpcServer.widgets.key()
+      : orpcServer.sites.key();
 
   return (
     <HydrationBoundary
       state={dehydrate(queryClient, {
         shouldDehydrateQuery: (query) =>
-          defaultShouldDehydrateQuery(query) &&
-          matchQuery({ queryKey: sitesKey }, query),
+          defaultShouldDehydrateQuery(query) && matchQuery({ queryKey }, query),
       })}
     >
-      <SitesAreaScreen area={area.kind} />
+      <SitesAreaScreen key={area.kind} area={area.kind} />
     </HydrationBoundary>
   );
 }

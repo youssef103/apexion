@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -156,7 +160,9 @@ export function ImportWizard() {
       ) : (
         <Suspense
           fallback={
-            <p className="text-sm text-muted-foreground">{t("loading")}</p>
+            <LoadingRegion label={t("loading")}>
+              <SkeletonRows rows={4} />
+            </LoadingRegion>
           }
         >
           {step === "upload" ? (

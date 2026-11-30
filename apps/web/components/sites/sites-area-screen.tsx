@@ -44,12 +44,9 @@ import {
 } from "@systemcraft/design-system/components";
 import {
   ArrowUpDownIcon,
-  BarChart3Icon,
   CheckIcon,
-  SparklesIcon,
   CopyIcon,
   EllipsisIcon,
-  ExternalLinkIcon,
   FolderPlusIcon,
   LinkIcon,
   PlusIcon,
@@ -62,15 +59,18 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   SITE_AREAS,
+  isPublishableSiteKind,
+  publishedSitePath,
   type SiteKind,
   type SiteObjectSummary,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
-import { sitesObjectRoute } from "@/lib/routes";
+import { routes, sitesObjectRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { defaultDocument } from "./defaults";
 import { QrCreateButton } from "./qr-wizard";
 import { QrList } from "./qr-list";
+import { SiteSubmissions } from "./site-submissions";
 import {
   AreaHeader,
   AreaIcon,
@@ -234,9 +234,23 @@ function RowActions({
 }) {
   const t = useTranslations("sites");
   const [copied, setCopied] = useState(false);
-  const publicPath = item.publishedVersion
-    ? `/s/${item.id}/${item.kind}/${item.slug}`
-    : null;
+  const queryClient = useQueryClient();
+  const copyLink = useMutation({
+    mutationFn: async () => {
+      const object = await queryClient.fetchQuery(
+        orpc.sites.get.queryOptions({ input: { id: item.id } }),
+      );
+      const path = publishedSitePath(
+        object.workspaceId,
+        object.kind,
+        object.slug,
+      );
+      await navigator.clipboard.writeText(
+        new URL(path, window.location.origin).href,
+      );
+    },
+    onSuccess: () => setCopied(true),
+  });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -279,26 +293,15 @@ function RowActions({
             ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuItem
-          render={
-            <Link href={sitesObjectRoute(AREA(item.kind).slug, item.id)} />
-          }
-        >
-          <BarChart3Icon className="size-4" /> {t("common.analytics")}
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          disabled={!publicPath}
-          onSelect={() => {
-            if (!publicPath) return;
-            void navigator.clipboard.writeText(
-              `${window.location.origin}${publicPath}`,
-            );
-            setCopied(true);
-          }}
-        >
-          <LinkIcon className="size-4" />{" "}
-          {copied ? t("common.linkCopied") : t("common.copyLink")}
-        </DropdownMenuItem>
+        {isPublishableSiteKind(item.kind) ? (
+          <DropdownMenuItem
+            disabled={!item.publishedVersion || copyLink.isPending}
+            onSelect={() => copyLink.mutate()}
+          >
+            <LinkIcon className="size-4" />{" "}
+            {copied ? t("common.linkCopied") : t("common.copyLink")}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem disabled>
           {t("list.uploadToTemplates")}
         </DropdownMenuItem>
@@ -702,14 +705,6 @@ function AreaExtras({ kind }: { kind: SiteKind }) {
     );
   }
 
-  if (kind === "chatWidget") {
-    return <ChatWidgetExtras />;
-  }
-
-  if (kind === "analytics") {
-    return <AnalyticsExtras />;
-  }
-
   if (kind === "wordpress") {
     return (
       <SectionCard
@@ -719,10 +714,6 @@ function AreaExtras({ kind }: { kind: SiteKind }) {
         <EmptyState title={t("extras.wordpressEmpty")} />
       </SectionCard>
     );
-  }
-
-  if (kind === "clientPortal") {
-    return <ClientPortalExtras />;
   }
 
   if (kind === "quizzes") {
@@ -800,24 +791,26 @@ function ChatTypeLibrary() {
   return <ChatWidgetExtras />;
 }
 
-function AnalyticsExtras() {
+function AnalyticsExtras({ kind }: { kind?: SiteKind } = {}) {
   const t = useTranslations("sites");
   const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
-  const enabled = SITE_AREAS.filter((area) => features[area.flag]);
-  const [entity, setEntity] = useState<SiteKind>(
-    (
-      enabled.find((area) => area.kind === "funnels") ??
-      enabled[0] ??
-      SITE_AREAS[0]!
-    ).kind,
+  const enabled = SITE_AREAS.filter(
+    (area) => features[area.flag] && isPublishableSiteKind(area.kind),
   );
+  const [selection, setEntity] = useState<SiteKind | null>(null);
+  const entity =
+    kind ??
+    enabled.find((area) => area.kind === selection)?.kind ??
+    enabled[0]?.kind;
   const [days, setDays] = useState<"7" | "14" | "30" | "90">("14");
-  const { data, isPending, error } = useQuery(
-    orpc.sites.analytics.queryOptions({
-      input: { entity, itemId: null, days },
+  const { data, isPending, error } = useQuery({
+    ...orpc.sites.analytics.queryOptions({
+      input: { entity: entity ?? "funnels", itemId: null, days },
     }),
-  );
+    enabled: features.analytics && entity !== undefined,
+  });
   const max = Math.max(1, ...(data?.series.map((point) => point.views) ?? [1]));
+  if (entity === undefined) return <EmptyState title={t("analytics.noData")} />;
 
   return (
     <SectionCard
@@ -825,24 +818,26 @@ function AnalyticsExtras() {
       description={t("analytics.description")}
     >
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Select
-          value={entity}
-          onValueChange={(value) => setEntity(value as SiteKind)}
-        >
-          <SelectTrigger
-            className="h-9 w-40 text-sm"
-            aria-label={t("analytics.entity")}
+        {!kind ? (
+          <Select
+            value={entity}
+            onValueChange={(value) => setEntity(value as SiteKind)}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {SITE_AREAS.map((area) => (
-              <SelectItem key={area.kind} value={area.kind}>
-                {area.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+            <SelectTrigger
+              className="h-9 w-40 text-sm"
+              aria-label={t("analytics.entity")}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {enabled.map((area) => (
+                <SelectItem key={area.kind} value={area.kind}>
+                  {t(`areas.${area.kind}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : null}
         <Select
           value={days}
           onValueChange={(value) => setDays(value as typeof days)}
@@ -959,126 +954,55 @@ function AnalyticsExtras() {
   );
 }
 
-function ClientPortalExtras() {
-  const t = useTranslations("sites");
-  const { data: items } = useSuspenseQuery(
-    orpc.sites.list.queryOptions({
-      input: {
-        kind: "clientPortal",
-        folderId: null,
-        view: "list",
-        search: "",
-        sort: "dateUpdated",
-        direction: "desc",
-        page: 1,
-        pageSize: 15,
-      },
-    }),
-  );
-  const [tab, setTab] = useState("dashboard");
-  const item = items.items[0];
-
-  return (
-    <SectionCard
-      title={t("portal.title")}
-      description={t("extras.portalDescription")}
-    >
-      <AreaTabs
-        tabs={[
-          { value: "dashboard", label: t("extras.portalDashboard") },
-          { value: "settings", label: t("common.settings") },
-          { value: "app", label: t("extras.brandedMobileApp") },
-        ]}
-        value={tab}
-        onValueChange={setTab}
-        label={t("extras.portalViews")}
-      />
-      <div className="mt-4 text-sm text-muted-foreground">
-        {tab === "dashboard" ? (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StatTile
-              label={t("portal.url")}
-              value={item ? `/portal/${item.slug}` : t("extras.notSetUpYet")}
-            />
-            <StatTile label={t("portal.invited")} value={0} />
-            <StatTile label={t("portal.users")} value={0} />
-          </div>
-        ) : tab === "settings" ? (
-          <p>{t("extras.portalSettingsNote")}</p>
-        ) : (
-          <p>{t("extras.portalAppNote")}</p>
-        )}
-      </div>
-      {item ? (
-        <Link
-          href={sitesObjectRoute("client-portal", item.id)}
-          className="mt-4 inline-flex items-center gap-1 text-sm font-medium hover:underline"
-        >
-          {t("extras.editPortalSettings")}{" "}
-          <ExternalLinkIcon className="size-3" />
-        </Link>
-      ) : (
-        <p className="mt-4 text-xs">{t("extras.createPortalHint")}</p>
-      )}
-    </SectionCard>
-  );
-}
-
 export function SitesAreaScreen({ area }: { area: SiteKind }) {
   const capture = area === "forms" || area === "surveys" || area === "quizzes";
   if (capture) return <CaptureAreaScreen kind={area} />;
   if (area === "chatWidget") return <ChatWidgetAreaScreen />;
   if (area === "qrCodes") return <QrAreaScreen />;
   if (area === "clientPortal") return <PortalAreaScreen />;
+  if (area === "analytics")
+    return (
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 lg:px-6 lg:py-8">
+        <AnalyticsExtras />
+      </div>
+    );
   return <ListShell kind={area} />;
 }
 
 /**
- * GHL capture-family layout: the area label followed by four sub-tabs and the
- * create/control cluster on the right.
+ * Shared list, analytics and submissions for forms, surveys and quizzes.
  */
 function CaptureAreaScreen({ kind }: { kind: SiteKind }) {
   const t = useTranslations("sites");
   const areaLabel = useSiteAreaLabel(kind);
-  const areaSingular = useSiteAreaSingular(kind);
   const [tab, setTab] = useState("all");
+  const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
+  const activeTab = tab === "analytics" && !features.analytics ? "all" : tab;
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 lg:px-6 lg:py-8">
       <AreaHeader
         title={areaLabel}
         description={t("list.captureDescription", { name: areaLabel })}
         icon={<AreaIcon kind={kind} className="size-5" />}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              disabled
-              title={t("extras.formFeaturesPlanned")}
-            >
-              <SparklesIcon className="size-4" />{" "}
-              {t("extras.areaFeatures", { name: areaSingular })}
-            </Button>
-            <CreateTrigger kind={kind} />
-          </>
-        }
+        actions={<CreateTrigger kind={kind} />}
         tabs={
           <AreaTabs
             tabs={[
               { value: "all", label: t("list.allItems", { name: areaLabel }) },
-              { value: "analytics", label: t("common.analytics") },
+              ...(features.analytics
+                ? [{ value: "analytics", label: t("common.analytics") }]
+                : []),
               { value: "submissions", label: t("submissions.title") },
-              { value: "settings", label: t("common.settings") },
             ]}
-            value={tab}
+            value={activeTab}
             onValueChange={setTab}
             label={t("list.areaViews", { name: areaLabel })}
           />
         }
       />
-      {tab === "all" ? <ListShell kind={kind} chromeHidden /> : null}
-      {tab === "analytics" ? <AnalyticsExtras /> : null}
-      {tab === "submissions" ? <AreaSubmissions kind={kind} /> : null}
-      {tab === "settings" ? <KindAreaSettings kind={kind} /> : null}
+      {activeTab === "all" ? <ListShell kind={kind} chromeHidden /> : null}
+      {activeTab === "analytics" ? <AnalyticsExtras kind={kind} /> : null}
+      {activeTab === "submissions" ? <SiteSubmissions kind={kind} /> : null}
     </div>
   );
 }
@@ -1099,71 +1023,9 @@ function CreateTrigger({ kind }: { kind: SiteKind }) {
   );
 }
 
-function AreaSubmissions({ kind }: { kind: SiteKind }) {
-  const t = useTranslations("sites");
-  const { data, isPending, error } = useQuery(
-    orpc.sites.listSubmissions.queryOptions({
-      input: { kind, page: 1, pageSize: 50, search: "" },
-    }),
-  );
-  return (
-    <SectionCard
-      title={t("submissions.title")}
-      description={t("submissions.description")}
-    >
-      {error ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          {error.message}
-        </p>
-      ) : null}
-      {isPending ? (
-        <Skeleton className="mt-4 h-24 w-full" />
-      ) : data && data.items.length > 0 ? (
-        <Table className="mt-4">
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("submissions.submitted")}</TableHead>
-              <TableHead>{t("submissions.answers")}</TableHead>
-              <TableHead>{t("submissions.result")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.items.map((item) => (
-              <TableRow key={item.id}>
-                <TableCell>
-                  {new Date(item.createdAt).toLocaleString()}
-                </TableCell>
-                <TableCell className="max-w-lg truncate text-muted-foreground">
-                  {JSON.stringify(item.data)}
-                </TableCell>
-                <TableCell>{item.resultLabel ?? "—"}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      ) : (
-        <EmptyState title={t("submissions.empty")} />
-      )}
-    </SectionCard>
-  );
-}
-
-function KindAreaSettings({ kind }: { kind: SiteKind }) {
-  const t = useTranslations("sites");
-  const areaLabel = useSiteAreaLabel(kind);
-  return (
-    <SectionCard
-      title={t("settings.areaTitle", { name: areaLabel })}
-      description={t("settings.areaDescription")}
-    >
-      <p className="text-sm text-muted-foreground">{t("settings.areaHint")}</p>
-    </SectionCard>
-  );
-}
-
 function ChatWidgetAreaScreen() {
   const t = useTranslations("sites");
-  const [tab, setTab] = useState("library");
+  const [tab, setTab] = useState("widgets");
   const { data: widgets } = useSuspenseQuery(orpc.widgets.list.queryOptions());
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-6 lg:px-6 lg:py-8">
@@ -1172,7 +1034,7 @@ function ChatWidgetAreaScreen() {
         description={t("chat.description")}
         icon={<AreaIcon kind="chatWidget" className="size-5" />}
         actions={
-          <Button render={<a href="/dashboard/agent" />} nativeButton={false}>
+          <Button render={<Link href={routes.agent} />} nativeButton={false}>
             <PlusIcon className="size-4" /> {t("common.create")}
           </Button>
         }
@@ -1181,7 +1043,6 @@ function ChatWidgetAreaScreen() {
             tabs={[
               { value: "widgets", label: t("chat.title") },
               { value: "library", label: t("chat.library") },
-              { value: "insights", label: t("chat.insights") },
             ]}
             value={tab}
             onValueChange={setTab}
@@ -1189,49 +1050,52 @@ function ChatWidgetAreaScreen() {
           />
         }
       />
-      <Card className="py-0">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("common.name")}</TableHead>
-              <TableHead>{t("common.updated")}</TableHead>
-              <TableHead>{t("chat.type")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {widgets.map((widget) => (
-              <TableRow key={widget.id}>
-                <TableCell className="font-medium">{widget.name}</TableCell>
-                <TableCell
-                  className="text-muted-foreground"
-                  title={t("chat.updateTimeNote")}
-                >
-                  —
-                </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{t("extras.chatAllInOne")}</Badge>
-                </TableCell>
+      {tab === "widgets" ? (
+        <Card className="py-0">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("common.name")}</TableHead>
+                <TableHead>{t("common.updated")}</TableHead>
+                <TableHead>{t("chat.type")}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        {widgets.length === 0 ? (
-          <EmptyState
-            title={t("chat.emptyTitle")}
-            description={t("chat.emptyDescription")}
-            action={
-              <Button
-                render={<a href="/dashboard/agent" />}
-                nativeButton={false}
-              >
-                {t("common.create")}
-              </Button>
-            }
-          />
-        ) : null}
-      </Card>
+            </TableHeader>
+            <TableBody>
+              {widgets.map((widget) => (
+                <TableRow key={widget.id}>
+                  <TableCell className="font-medium">{widget.name}</TableCell>
+                  <TableCell
+                    className="text-muted-foreground"
+                    title={t("chat.updateTimeNote")}
+                  >
+                    —
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">
+                      {t("extras.chatAllInOne")}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          {widgets.length === 0 ? (
+            <EmptyState
+              title={t("chat.emptyTitle")}
+              description={t("chat.emptyDescription")}
+              action={
+                <Button
+                  render={<Link href={routes.agent} />}
+                  nativeButton={false}
+                >
+                  {t("common.create")}
+                </Button>
+              }
+            />
+          ) : null}
+        </Card>
+      ) : null}
       {tab === "library" ? <ChatTypeLibrary /> : null}
-      {tab === "insights" ? <AnalyticsExtras /> : null}
     </div>
   );
 }
@@ -1279,10 +1143,10 @@ function PortalAreaScreen() {
         title={t("portal.title")}
         description={t("portal.description")}
         icon={<AreaIcon kind="clientPortal" className="size-5" />}
+        actions={<CreateTrigger kind="clientPortal" />}
       />
       <div className="flex flex-col gap-4">
         <ListShell kind="clientPortal" chromeHidden />
-        <ClientPortalExtras />
       </div>
     </div>
   );

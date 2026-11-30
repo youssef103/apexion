@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -94,7 +98,9 @@ export function RunFailureCard({
       {showStack ? (
         <div>
           {failure.isPending ? (
-            <p className="text-xs text-muted-foreground">{t("loadingStack")}</p>
+            <LoadingRegion label={t("loadingStack")}>
+              <SkeletonRows rows={4} />
+            </LoadingRegion>
           ) : stack ? (
             <pre
               tabIndex={0}

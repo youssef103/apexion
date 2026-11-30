@@ -131,6 +131,8 @@ import {
   useOpportunityView,
 } from "./use-opportunity-view";
 import { OpportunityModal } from "./opportunity-modal";
+import { OpportunityBoardSkeleton } from "./opportunities-skeleton";
+import { LoadingRegion } from "@/components/loading/loading-layouts";
 
 const SEARCH_DEBOUNCE_MS = 300;
 const SELECT_ALL_LIMIT = 500;
@@ -259,11 +261,19 @@ export function OpportunitiesTab({
 
   const view = useOpportunityView(smartLists, pipelines, initialListId);
 
-  const { data, isFetching, isPlaceholderData, isError, error, refetch } =
-    useQuery({
-      ...orpc.crm.listOpportunities.queryOptions({ input: view.queryInput }),
-      placeholderData: keepPreviousData,
-    });
+  const {
+    data,
+    isPending,
+    isFetching,
+    isPlaceholderData,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    ...orpc.crm.listOpportunities.queryOptions({ input: view.queryInput }),
+    placeholderData: keepPreviousData,
+  });
+  const loading = isPending || (isPlaceholderData && isFetching);
   const opportunities = useMemo(
     () => (data?.opportunities ?? []).map(toOpportunity),
     [data],
@@ -771,7 +781,7 @@ export function OpportunitiesTab({
             view.setPage(1);
           }}
           onRowClick={openEdit}
-          loading={isPlaceholderData && isFetching}
+          loading={loading}
           empty={
             isError ? (
               <LoadError
@@ -808,6 +818,10 @@ export function OpportunitiesTab({
             />
           }
         />
+      ) : loading ? (
+        <LoadingRegion label={t("loading")}>
+          <OpportunityBoardSkeleton columns={boardStages.length || undefined} />
+        </LoadingRegion>
       ) : isError ? (
         <LoadError
           message={crmErrorMessage(

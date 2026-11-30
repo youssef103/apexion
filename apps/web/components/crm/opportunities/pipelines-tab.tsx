@@ -1,4 +1,8 @@
 "use client";
+import {
+  LoadingRegion,
+  SkeletonRows,
+} from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
 
 import { client, orpc } from "@/lib/orpc/client";
@@ -315,7 +319,9 @@ export default function PipelinesTab() {
                     colSpan={6}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
-                    {t("loadingPipelines")}
+                    <LoadingRegion label={t("loadingPipelines")}>
+                      <SkeletonRows rows={3} />
+                    </LoadingRegion>
                   </TableCell>
                 </TableRow>
               ) : visible.length === 0 ? (

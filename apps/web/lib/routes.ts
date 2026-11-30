@@ -1,4 +1,10 @@
 import type { Route } from "next";
+import {
+  MARKETING_AREAS,
+  SITE_AREAS,
+  type MarketingArea,
+  type SiteArea,
+} from "@systemcraft/shared";
 
 export const routes = {
   home: "/",
@@ -90,6 +96,14 @@ export function sitesAreaRoute(area: string): Route {
   return `${routes.sites}/${area}` as Route;
 }
 
+export function sitesLandingRoute(
+  features: Partial<Record<SiteArea["flag"], boolean>>,
+): Route {
+  if (features.funnels) return sitesAreaRoute("funnels");
+  const area = SITE_AREAS.find(({ flag }) => features[flag]);
+  return area ? sitesAreaRoute(area.slug) : routes.dashboard;
+}
+
 /** A Sites object's detail or builder page. */
 export function sitesObjectRoute(area: string, id: string): Route {
   return `${routes.sites}/${area}/${encodeURIComponent(id)}` as Route;
@@ -98,6 +112,14 @@ export function sitesObjectRoute(area: string, id: string): Route {
 /** One tab of the Marketing area. */
 export function marketingAreaRoute(slug: string): Route {
   return `${routes.marketing}/${slug}` as Route;
+}
+
+export function marketingLandingRoute(
+  features: Partial<Record<MarketingArea["flag"], boolean>>,
+): Route {
+  if (features.socialPlanner) return marketingAreaRoute("social-planner");
+  const area = MARKETING_AREAS.find(({ flag }) => features[flag]);
+  return area ? marketingAreaRoute(area.slug) : routes.dashboard;
 }
 
 /** One tab of the Reporting area. */
