@@ -1,6 +1,8 @@
 import { and, or } from "@prisma/orm-postgres/orm-client";
 import { Temporal } from "temporal-polyfill";
 import { getDb, type Db } from "./client";
+import type { Varchar } from "@prisma/orm-postgres/target/codec-types";
+import { asVarchar } from "./varchar";
 import { isUniqueViolation } from "./errors";
 import { toVisitorRecord, visitorFields, type VisitorRecord } from "./visitors";
 
@@ -111,10 +113,18 @@ export type MessageDraft =
   | {
       author: "member";
       body: string;
-      memberId: string;
+      memberId: string | null;
+      actorUserId?: string | null;
+      actorName?: string | null;
       attachments?: StoredAttachment[];
     }
-  | { author: "internal"; body: string; memberId: string }
+  | {
+      author: "internal";
+      body: string;
+      memberId: string | null;
+      actorUserId?: string | null;
+      actorName?: string | null;
+    }
   /** `id` lets the streamed reply and the saved message share one id. */
   | {
       author: "agent";
@@ -155,6 +165,8 @@ const messageFields = [
   "classification",
   "declined",
   "internal",
+  "actorUserId",
+  "actorName",
   "createdAt",
 ] as const;
 
@@ -186,6 +198,8 @@ type MessageRow = {
   classification: MessageClassificationValue | null;
   declined: boolean;
   internal: boolean;
+  actorUserId: string | null;
+  actorName: string | null;
   createdAt: Instant;
   member: MessageMemberRecord | null;
   delivery: StoredDelivery | null;
@@ -232,7 +246,14 @@ function toMessageRecord(row: MessageRow): MessageRecord {
           avatarUrl: row.member.avatarUrl,
           avatarKey: row.member.avatarKey,
         }
-      : null,
+      : row.actorName
+        ? {
+            id: row.actorUserId ?? "",
+            name: row.actorName,
+            avatarUrl: null,
+            avatarKey: null,
+          }
+        : null,
     delivery: row.delivery ?? null,
   };
 }
@@ -243,6 +264,16 @@ function isUnread(row: ConversationRow): boolean {
   return (
     Temporal.Instant.compare(row.lastVisitorMessageAt, row.ownerReadAt) > 0
   );
+}
+
+function actorSnapshot(draft: {
+  actorUserId?: string | null;
+  actorName?: string | null;
+}): { actorUserId?: string; actorName?: Varchar<200> } {
+  return {
+    ...(draft.actorUserId ? { actorUserId: draft.actorUserId } : {}),
+    ...(draft.actorName ? { actorName: asVarchar<200>(draft.actorName) } : {}),
+  };
 }
 
 // Messages written in one transaction would share Postgres `now()`, so each
@@ -277,7 +308,8 @@ async function insertMessages(
           conversationId,
           workspaceId,
           author: "member",
-          memberId: draft.memberId,
+          ...(draft.memberId ? { memberId: draft.memberId } : {}),
+          ...actorSnapshot(draft),
           body: draft.body,
           ...(draft.attachments?.length
             ? { attachments: draft.attachments }
@@ -290,7 +322,8 @@ async function insertMessages(
           conversationId,
           workspaceId,
           author: "internal",
-          memberId: draft.memberId,
+          ...(draft.memberId ? { memberId: draft.memberId } : {}),
+          ...actorSnapshot(draft),
           body: draft.body,
           internal: true,
           createdAt,

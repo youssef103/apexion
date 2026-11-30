@@ -26,6 +26,16 @@ import {
   type MemberAction,
 } from "@systemcraft/shared";
 import { after } from "next/server";
+
+function actorSnapshot(context: {
+  membershipId: string | null;
+  user: { id: string };
+  member: { name: string };
+}): { actorUserId: string; actorName: string } | Record<string, never> {
+  if (context.membershipId) return {};
+  return { actorUserId: context.user.id, actorName: context.member.name };
+}
+
 import { deliverSavedMessages } from "@/lib/channels/deliver";
 import { isAttachmentKey } from "@/lib/storage/attachments";
 import { assertFeature } from "../feature-guard";
@@ -185,7 +195,8 @@ export const reply = ownerProcedure.inbox.reply.handler(
     const member: MessageDraft = {
       author: "member",
       body: input.body,
-      memberId: context.member.id,
+      memberId: context.membershipId,
+      ...actorSnapshot(context),
       ...(input.attachments?.length ? { attachments: input.attachments } : {}),
     };
     const takeOver = transitionFor("take_over");
@@ -249,7 +260,8 @@ export const comment = ownerProcedure.inbox.comment.handler(
         {
           author: "internal",
           body: input.body,
-          memberId: context.member.id,
+          memberId: context.membershipId,
+          ...actorSnapshot(context),
         },
       ],
     );

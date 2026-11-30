@@ -284,7 +284,9 @@ export type CrmSettingsUpdate = {
  * `company`, `contact`, or `opportunity`; the label is the record's name or
  * title snapshot.
  */
-type AuditMeta = { actorId: string } | undefined;
+type AuditMeta =
+  | { actorId: string | null; actorName?: string | null }
+  | undefined;
 
 function auditInput(
   entityType: "company" | "contact" | "opportunity",
@@ -300,7 +302,10 @@ function auditInput(
     entityLabel,
     action,
     summary: summary ?? null,
-    ...(audit !== undefined ? { actorId: audit.actorId } : {}),
+    ...(audit?.actorId ? { actorId: audit.actorId } : {}),
+    ...(!audit?.actorId && audit?.actorName
+      ? { actorName: audit.actorName }
+      : {}),
   };
 }
 
@@ -730,7 +735,7 @@ export async function listCompanies(
 export async function createCompany(
   workspaceId: string,
   input: CrmCompanySave,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmCompanyRecord> {
   return getDb().transaction(async (tx) => {
     const row = await tx.orm.public.CrmCompany.select(...companyFields).create({
@@ -780,7 +785,7 @@ export async function updateCompany(
   workspaceId: string,
   id: string,
   input: CrmCompanyUpdate,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmCompanyRecord | null> {
   const changed = changedInputKeys(input);
   return getDb().transaction(async (tx) => {
@@ -847,7 +852,7 @@ export async function updateCompany(
 export async function deleteCompany(
   workspaceId: string,
   id: string,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmCompanyRecord | null> {
   try {
     return await getDb().transaction(async (tx) => {
@@ -949,7 +954,7 @@ export async function readContactFull(
 export async function createContact(
   workspaceId: string,
   input: CrmContactSave,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmContactRecord> {
   const db = getDb();
   const createdId = await db.transaction(async (tx) => {
@@ -1005,7 +1010,7 @@ export async function updateContact(
   workspaceId: string,
   id: string,
   input: CrmContactUpdate,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmContactRecord | null> {
   const db = getDb();
   const changed = changedInputKeys(input);
@@ -1077,7 +1082,7 @@ export async function updateContact(
 export async function deleteContact(
   workspaceId: string,
   id: string,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmContactRecord | null> {
   // One delete is enough: the tag, task, note, custom-value, email, and
   // phone join tables all cascade on the contact's id, inside the one
@@ -1343,7 +1348,7 @@ function opportunityScalarFields(
 export async function createOpportunity(
   workspaceId: string,
   input: CrmOpportunitySave,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmOpportunityRecord> {
   const db = getDb();
   const createdId = await db.transaction(async (tx) => {
@@ -1392,7 +1397,7 @@ export async function updateOpportunity(
   workspaceId: string,
   id: string,
   input: CrmOpportunityUpdate,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmOpportunityRecord | null> {
   const db = getDb();
   const changed = changedInputKeys(input);
@@ -1448,7 +1453,7 @@ export async function updateOpportunity(
 export async function deleteOpportunity(
   workspaceId: string,
   id: string,
-  audit?: { actorId: string },
+  audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmOpportunityRecord | null> {
   const row = await readOpportunity(workspaceId, id);
   if (!row) return null;

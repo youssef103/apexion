@@ -1,7 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type APIRequestContext } from "@playwright/test";
 
-const WIDGET_ID = process.env["E2E_WIDGET_ID"];
+async function widgetId(request: APIRequestContext): Promise<string> {
+  const fromEnv = process.env["E2E_WIDGET_ID"];
+  if (fromEnv) return fromEnv;
+  const listed = await request.post("/rpc/widgets/list", {
+    data: { json: {} },
+  });
+  expect(listed.ok(), await listed.text()).toBeTruthy();
+  const widgets = ((await listed.json()) as { json: { id: string }[] }).json;
+  if (widgets[0]) return widgets[0].id;
+  const created = await request.post("/rpc/widgets/create", {
+    data: { json: { name: "E2E widget" } },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  return ((await created.json()) as { json: { id: string } }).json.id;
+}
 
 async function startVisitor(request: APIRequestContext, widgetId: string) {
   const response = await request.post("/rpc/widget/start", {
@@ -30,12 +44,10 @@ async function startVisitor(request: APIRequestContext, widgetId: string) {
 }
 
 test.describe("widget attachments", () => {
-  test.skip(!WIDGET_ID, "Set E2E_WIDGET_ID to run the widget attachment test.");
-
   test("rejects an attachment key from another workspace", async ({
     request,
   }) => {
-    const token = await startVisitor(request, WIDGET_ID!);
+    const token = await startVisitor(request, await widgetId(request));
     const foreignKey = `workspaces/${randomUUID()}/attachments/secret.pdf`;
 
     const response = await request.post("/rpc/widget/sendMessage", {

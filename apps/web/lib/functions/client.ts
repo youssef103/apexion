@@ -1,8 +1,10 @@
 import "server-only";
 import {
   FUNCTION_ROUTES,
+  crawlDiscoverResponseSchema,
   type BulkJobRequest,
   type CrawlDiscoverRequest,
+  type CrawlDiscoverResponse,
   type LinkIngestRequest,
   type SourceIngestRequest,
   type SuggestedQuestionsRequest,
@@ -12,8 +14,7 @@ import {
 
 const FUNCTION_TIMEOUT_MS = 10_000;
 
-/** Calls a route of the `jobs` Neon Function. Never throws; `false` on any failure. */
-async function callFunction(
+async function postJobRequest(
   route: (typeof FUNCTION_ROUTES)[
     | "ingestText"
     | "ingestLink"
@@ -23,21 +24,22 @@ async function callFunction(
     | "bulkJob"
     | "workflow"],
   body:
+    | CrawlDiscoverRequest
     | TextIngestRequest
     | SourceIngestRequest
     | LinkIngestRequest
-    | CrawlDiscoverRequest
     | SuggestedQuestionsRequest
     | BulkJobRequest
     | WorkflowRequest,
-): Promise<boolean> {
+  timeoutMs = FUNCTION_TIMEOUT_MS,
+): Promise<Response | null> {
   const baseUrl = process.env["FUNCTIONS_URL"];
   const secret = process.env["FUNCTIONS_SECRET"];
   if (!baseUrl || !secret) {
     console.error(
       `Can't call ${route}: FUNCTIONS_URL or FUNCTIONS_SECRET is unset`,
     );
-    return false;
+    return null;
   }
   try {
     const response = await fetch(`${baseUrl.replace(/\/$/, "")}${route}`, {
@@ -47,9 +49,10 @@ async function callFunction(
         "Content-Type": "application/json",
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(FUNCTION_TIMEOUT_MS),
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    if (response.ok) return true;
+    if (response.ok) return response;
     console.error(`Function call ${route} failed with ${response.status}`);
   } catch (error) {
     console.error(
@@ -57,7 +60,16 @@ async function callFunction(
       error instanceof Error ? error.message : error,
     );
   }
-  return false;
+  return null;
+}
+
+async function callFunction(
+  route: Parameters<typeof postJobRequest>[0],
+  body: Parameters<typeof postJobRequest>[1],
+): Promise<boolean> {
+  const response = await postJobRequest(route, body);
+  await response?.body?.cancel();
+  return response !== null;
 }
 
 export function requestTextIngest(
@@ -88,50 +100,27 @@ export function requestSourceIngest(
   return callFunction(FUNCTION_ROUTES.ingestSource, { workspaceId, sourceId });
 }
 
-type DiscoveredUrl = { url: string; title: string | null };
-
 /** Discovers pages through the function's SSRF-protected fetcher. */
 export async function requestCrawlDiscovery(
   workspaceId: string,
   url: string,
-  mode: "exact" | "path" | "domain",
+  mode: CrawlDiscoverRequest["mode"],
   maxPages = 100,
-): Promise<DiscoveredUrl[]> {
-  const baseUrl = process.env["FUNCTIONS_URL"];
-  const secret = process.env["FUNCTIONS_SECRET"];
-  if (!baseUrl || !secret) return [];
+): Promise<CrawlDiscoverResponse["urls"]> {
+  const response = await postJobRequest(
+    FUNCTION_ROUTES.crawlDiscover,
+    { workspaceId, url, mode, maxPages },
+    30_000,
+  );
+  if (!response) return [];
   try {
-    const response = await fetch(
-      `${baseUrl.replace(/\/$/, "")}${FUNCTION_ROUTES.crawlDiscover}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ workspaceId, url, mode, maxPages }),
-        signal: AbortSignal.timeout(30_000),
-      },
-    );
-    if (!response.ok) return [];
-    const data: unknown = await response.json();
-    if (
-      typeof data !== "object" ||
-      data === null ||
-      !("urls" in data) ||
-      !Array.isArray(data.urls)
-    ) {
-      return [];
-    }
-    return data.urls.filter(
-      (item): item is DiscoveredUrl =>
-        typeof item === "object" &&
-        item !== null &&
-        typeof (item as DiscoveredUrl).url === "string",
-    );
+    const result = crawlDiscoverResponseSchema.safeParse(await response.json());
+    if (result.success) return result.data.urls;
+    console.error("Jobs service returned an invalid crawl discovery response");
   } catch {
-    return [];
+    console.error("Could not read the jobs service crawl discovery response");
   }
+  return [];
 }
 
 /** Asks the jobs function to process a queued CRM bulk job. */

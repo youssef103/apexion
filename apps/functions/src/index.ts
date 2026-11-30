@@ -9,6 +9,7 @@ import {
 import {
   FUNCTION_ROUTES,
   crawlDiscoverRequestSchema,
+  type CrawlDiscoverResponse,
   linkIngestRequestSchema,
   parseSourceStorageKey,
   sourceIngestRequestSchema,
@@ -165,7 +166,7 @@ async function handleCrawlDiscover(request: Request): Promise<Response> {
       finalUrl: pageUrl,
     };
   });
-  return status(200, { urls });
+  return Response.json({ urls } satisfies CrawlDiscoverResponse);
 }
 
 async function handleIngestText(request: Request): Promise<Response> {

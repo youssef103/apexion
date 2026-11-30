@@ -1,0 +1,167 @@
+[
+  {
+    "id": "table.rate_limit_buckets",
+    "label": "Create table \"rate_limit_buckets\"",
+    "summary": "Creates table \"rate_limit_buckets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "rate_limit_buckets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"rate_limit_buckets\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rate_limit_buckets\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"rate_limit_buckets\"",
+        "sql": "CREATE TABLE \"public\".\"rate_limit_buckets\" (\n  \"count\" int4 NOT NULL,\n  \"key\" character varying(200) NOT NULL,\n  \"window_start\" timestamptz NOT NULL,\n  PRIMARY KEY (\"key\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"rate_limit_buckets\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"rate_limit_buckets\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_audit_events.actor_name",
+    "label": "Add column \"actor_name\" to \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "actor_name",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"actor_name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_audit_events",
+          "actor_name"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"actor_name\"",
+        "sql": "ALTER TABLE \"public\".\"crm_audit_events\" ADD COLUMN \"actor_name\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"actor_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_audit_events",
+          "actor_name"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.actor_name",
+    "label": "Add column \"actor_name\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "actor_name",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"actor_name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "actor_name"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"actor_name\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"actor_name\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"actor_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "actor_name"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.actor_user_id",
+    "label": "Add column \"actor_user_id\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "actor_user_id",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"actor_user_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "actor_user_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"actor_user_id\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"actor_user_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"actor_user_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "actor_user_id"
+        ]
+      }
+    ]
+  }
+]

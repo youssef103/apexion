@@ -778,6 +778,10 @@ export {
 } from "./notifications";
 export { isNotificationRecipient } from "./notification-recipients.ts";
 export {
+  consumeRateLimit,
+  type RateLimitDecision,
+} from "./rate-limit";
+export {
   createMcpToken,
   hashMcpToken,
   listMcpTokens,

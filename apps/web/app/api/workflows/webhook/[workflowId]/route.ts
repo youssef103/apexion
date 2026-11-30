@@ -1,6 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getWorkflowForWebhook } from "@systemcraft/db";
 import { triggerNodeFor, type WorkflowDocument } from "@systemcraft/shared";
+import {
+  readBoundedBody,
+  WEBHOOK_BODY_MAX_BYTES,
+} from "@/lib/http/read-bounded-body";
 import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
 
 export const runtime = "nodejs";
@@ -39,9 +43,13 @@ export async function POST(
     return Response.json({ error: "no_webhook_trigger" }, { status: 400 });
   }
 
+  const raw = await readBoundedBody(request, WEBHOOK_BODY_MAX_BYTES);
+  if (!raw.ok) {
+    return Response.json({ error: "payload_too_large" }, { status: 413 });
+  }
   let body: unknown;
   try {
-    body = await request.json();
+    body = JSON.parse(new TextDecoder().decode(raw.bytes));
   } catch {
     return Response.json({ error: "invalid_body" }, { status: 400 });
   }

@@ -402,6 +402,10 @@ model Message {
   event          Jsonb?
   classification MessageClassification?
   declined       Boolean                @default(false)
+  // Operator snapshot when the writer is not a workspace member. Not a foreign key:
+  // members.user_id is unique, so an agency operator cannot also be a member here.
+  actorUserId    Uuid?                  @map("actor_user_id")
+  actorName      VarChar(200)?          @map("actor_name")
   createdAt      DateTime               @default(now()) @map("created_at")
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
@@ -1464,6 +1468,15 @@ enum CrmAuditAction {
   Merged  = "merged"
 }
 
+/// Fixed-window counters shared across server instances. Keys are opaque.
+model RateLimitBucket {
+  key         VarChar(200) @id
+  count       Int
+  windowStart DateTime     @map("window_start")
+
+  @@map("rate_limit_buckets")
+}
+
 model CrmAuditEvent {
   id          Uuid               @id @default(uuid(7))
   workspaceId Uuid               @map("workspace_id")
@@ -1475,6 +1488,8 @@ model CrmAuditEvent {
   // Short field-level change text.
   summary     VarChar(500)?
   actorId     Uuid?              @map("actor_id")
+  // Name snapshot when actorId is null (impersonation without a membership).
+  actorName   VarChar(200)?      @map("actor_name")
   createdAt   DateTime           @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)

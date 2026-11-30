@@ -183,7 +183,8 @@ export const createCompany = ownerProcedure.crm.createCompany.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "companies");
     return crmDb.createCompany(context.workspaceId, input, {
-      actorId: context.member.id,
+      actorId: context.membershipId,
+      actorName: context.member.name,
     });
   },
 );
@@ -193,7 +194,8 @@ export const updateCompany = ownerProcedure.crm.updateCompany.handler(
     assertFeature(context.workspaceFeatures, "companies");
     const { id, ...update } = input;
     const company = await crmDb.updateCompany(context.workspaceId, id, update, {
-      actorId: context.member.id,
+      actorId: context.membershipId,
+      actorName: context.member.name,
     });
     if (!company) throw new CrmCompanyNotFoundError();
     return company;
@@ -205,7 +207,8 @@ export const deleteCompany = ownerProcedure.crm.deleteCompany.handler(
     assertFeature(context.workspaceFeatures, "companies");
     try {
       const deleted = await crmDb.deleteCompany(context.workspaceId, input.id, {
-        actorId: context.member.id,
+        actorId: context.membershipId,
+      actorName: context.member.name,
       });
       if (!deleted) throw new CrmCompanyNotFoundError();
     } catch (error) {
@@ -274,9 +277,12 @@ export const createContact = ownerProcedure.crm.createContact.handler(
             input.dateOfBirth === undefined
               ? undefined
               : asInstant(input.dateOfBirth),
-          ownerId: context.member.id,
+          ownerId: context.membershipId,
         },
-        { actorId: context.member.id },
+        {
+          actorId: context.membershipId,
+          actorName: context.member.name,
+        },
       );
       await dispatchWorkflowTriggers({
         workspaceId: context.workspaceId,
@@ -307,7 +313,10 @@ export const updateContact = ownerProcedure.crm.updateContact.handler(
               ? undefined
               : asInstant(update.dateOfBirth),
         },
-        { actorId: context.member.id },
+        {
+          actorId: context.membershipId,
+          actorName: context.member.name,
+        },
       );
       if (!contact) throw new CrmContactNotFoundError();
       await dispatchWorkflowTriggers({
@@ -327,7 +336,8 @@ export const deleteContact = ownerProcedure.crm.deleteContact.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "contacts");
     const deleted = await crmDb.deleteContact(context.workspaceId, input.id, {
-      actorId: context.member.id,
+      actorId: context.membershipId,
+      actorName: context.member.name,
     });
     if (!deleted) throw new CrmContactNotFoundError();
     return { success: true as const };
@@ -347,7 +357,8 @@ export const mergeContacts = ownerProcedure.crm.mergeContacts.handler(
         input.survivorId,
         input.loserId,
         input.picks,
-        context.member.id,
+        context.membershipId,
+        context.member.name,
       );
     } catch (error) {
       if (error instanceof crmDb.MergeContactsError) {
@@ -541,9 +552,12 @@ export const createOpportunity = ownerProcedure.crm.createOpportunity.handler(
         context.workspaceId,
         {
           ...input,
-          ownerId: context.member.id,
+          ownerId: context.membershipId,
         },
-        { actorId: context.member.id },
+        {
+          actorId: context.membershipId,
+          actorName: context.member.name,
+        },
       );
       await dispatchWorkflowTriggers({
         workspaceId: context.workspaceId,
@@ -567,7 +581,10 @@ export const updateOpportunity = ownerProcedure.crm.updateOpportunity.handler(
         context.workspaceId,
         id,
         update,
-        { actorId: context.member.id },
+        {
+          actorId: context.membershipId,
+          actorName: context.member.name,
+        },
       );
       if (!opportunity) throw new CrmOpportunityNotFoundError();
       await dispatchWorkflowTriggers({
@@ -592,7 +609,10 @@ export const deleteOpportunity = ownerProcedure.crm.deleteOpportunity.handler(
     const deleted = await crmDb.deleteOpportunity(
       context.workspaceId,
       input.id,
-      { actorId: context.member.id },
+      {
+        actorId: context.membershipId,
+        actorName: context.member.name,
+      },
     );
     if (!deleted) throw new CrmOpportunityNotFoundError();
     return { success: true as const };

@@ -40,7 +40,7 @@ export const startImportRun = ownerProcedure.crm.startImportRun.handler(
     try {
       return await crmDb.createImportRun(context.workspaceId, {
         ...input,
-        createdBy: context.member.id,
+        createdBy: context.membershipId,
       });
     } catch (error) {
       throw translateImport(error);

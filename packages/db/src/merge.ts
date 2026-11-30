@@ -134,6 +134,7 @@ export async function mergeContacts(
   loserId: string,
   picks: MergeFieldPicks,
   actorId?: string | null,
+  actorName?: string | null,
 ): Promise<CrmContactRecord> {
   if (survivorId === loserId) {
     throw new MergeContactsError("same-contact");
@@ -217,6 +218,7 @@ export async function mergeContacts(
       action: "merged",
       summary: `Merged with ${loser.name}`,
       ...(actorId !== undefined ? { actorId } : {}),
+      ...(!actorId && actorName ? { actorName } : {}),
     });
     await recordAuditEvent(tx, workspaceId, {
       entityType: "contact",
@@ -225,6 +227,7 @@ export async function mergeContacts(
       action: "merged",
       summary: `Merged into ${name}`,
       ...(actorId !== undefined ? { actorId } : {}),
+      ...(!actorId && actorName ? { actorName } : {}),
     });
   });
   const fresh = await readContactFull(workspaceId, survivorId);

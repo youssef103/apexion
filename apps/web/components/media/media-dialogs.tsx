@@ -33,6 +33,8 @@ import {
 } from "@systemcraft/design-system/components";
 import {
   CopyIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   DownloadIcon,
   LinkIcon,
   MinusIcon,
@@ -42,8 +44,10 @@ import {
   XIcon,
 } from "lucide-react";
 import { RichTextEditor } from "@/components/crm/rich-text/rich-text-editor";
+import { inlinePreviewKind } from "@/lib/media/preview-kind";
 import { cn } from "@/lib/utils";
-import { formatBytes, MediaKindIcon } from "./media-shared";
+import { FilePreview } from "./file-preview";
+import { formatBytes } from "./media-shared";
 
 // ---------------------------------------------------------------------------
 // Create folder
@@ -389,6 +393,8 @@ type PreviewProps = {
   onCopyLink: () => Promise<void>;
   onDownload: () => Promise<void>;
   onReplace: () => void;
+  onPreviousFile?: () => void;
+  onNextFile?: () => void;
 };
 
 export function PreviewDialog({
@@ -398,6 +404,8 @@ export function PreviewDialog({
   onCopyLink,
   onDownload,
   onReplace,
+  onPreviousFile,
+  onNextFile,
 }: PreviewProps) {
   const t = useTranslations("media");
   const form = useForm({
@@ -433,6 +441,8 @@ export function PreviewDialog({
   }
 
   if (!file) return null;
+  const showZoom =
+    inlinePreviewKind(file) === "image" || inlinePreviewKind(file) === "video";
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -440,8 +450,28 @@ export function PreviewDialog({
         showCloseButton={false}
         className="flex h-[min(92dvh,860px)] w-[calc(100vw-2rem)] flex-col overflow-hidden p-0 sm:max-w-6xl"
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
-          <h2 className="truncate text-base font-semibold">{file.name}</h2>
+        <div className="flex items-center gap-2 border-b border-border px-5 py-3">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("dialogs.previousFile")}
+            disabled={!onPreviousFile}
+            onClick={onPreviousFile}
+          >
+            <ChevronLeftIcon className="rtl:scale-x-[-1]" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("dialogs.nextFile")}
+            disabled={!onNextFile}
+            onClick={onNextFile}
+          >
+            <ChevronRightIcon className="rtl:scale-x-[-1]" />
+          </Button>
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{file.name}</h2>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -452,48 +482,39 @@ export function PreviewDialog({
           </Button>
         </div>
         <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="relative flex min-h-0 flex-col items-center justify-center overflow-auto bg-muted/40 p-6">
-            <div className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-lg border border-border bg-background p-1">
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("dialogs.zoomOut")}
-                onClick={() => setZoom((value) => Math.max(25, value - 25))}
-              >
-                <MinusIcon />
-              </Button>
-              <span className="min-w-12 text-center text-xs tabular-nums">
-                {zoom}%
-              </span>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("dialogs.zoomIn")}
-                onClick={() => setZoom((value) => Math.min(400, value + 25))}
-              >
-                <PlusIcon />
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setZoom(100)}>
-                {t("dialogs.fit")}
-              </Button>
-            </div>
-            {file.mime.startsWith("image/") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={file.downloadUrl}
-                alt={file.name}
-                style={{ transform: `scale(${zoom / 100})` }}
-                className="max-h-[62vh] max-w-full object-contain transition-transform"
-              />
-            ) : (
-              <div className="flex flex-col items-center gap-3 text-muted-foreground">
-                <MediaKindIcon kind={file.kind} className="size-20" />
-                <p className="text-sm">{t("dialogs.noPreview")}</p>
+          <div className="flex min-h-0 flex-col bg-muted/40">
+            {showZoom ? (
+              <div className="flex shrink-0 items-center justify-center gap-2 border-b border-border px-4 py-2">
+                <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("dialogs.zoomOut")}
+                    onClick={() => setZoom((value) => Math.max(25, value - 25))}
+                  >
+                    <MinusIcon />
+                  </Button>
+                  <span className="min-w-12 text-center text-xs tabular-nums">
+                    {zoom}%
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("dialogs.zoomIn")}
+                    onClick={() => setZoom((value) => Math.min(400, value + 25))}
+                  >
+                    <PlusIcon />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setZoom(100)}>
+                    {t("dialogs.fit")}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t("dialogs.escToClose")}</p>
               </div>
-            )}
-            <p className="absolute bottom-4 text-xs text-muted-foreground">
-              {t("dialogs.escToClose")}
-            </p>
+            ) : null}
+            <div className="min-h-0 flex-1 overflow-auto p-6">
+              <FilePreview key={file.id} file={file} zoom={zoom} />
+            </div>
           </div>
           <form
             className="flex min-h-0 flex-col gap-4 overflow-y-auto border-t border-border p-5 md:border-t-0 md:border-l"
