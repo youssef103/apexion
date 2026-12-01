@@ -8,6 +8,8 @@ export {
   attachmentKey,
   findForeignAttachmentKey,
   isAttachmentKey,
+  isVisitorAttachmentKey,
+  visitorAttachmentKey,
 } from "./attachment-keys";
 
 const UPLOAD_TTL_SECONDS = 300;

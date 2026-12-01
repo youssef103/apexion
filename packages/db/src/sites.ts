@@ -147,7 +147,7 @@ export async function listSiteObjects(
     .where({
       workspaceId,
       kind: input.kind,
-      folderId: input.folderId,
+      ...(input.folderId ? { folderId: input.folderId } : {}),
     })
     .all();
 

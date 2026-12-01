@@ -10,26 +10,46 @@ import {
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-export function ModeToggle() {
+export type ModeToggleLabels = {
+  button: string;
+  light: string;
+  dark: string;
+  system: string;
+};
+
+const defaultLabels: ModeToggleLabels = {
+  button: "Theme",
+  light: "Light",
+  dark: "Dark",
+  system: "System",
+};
+
+export function ModeToggle({
+  labels = defaultLabels,
+}: {
+  labels?: ModeToggleLabels;
+}) {
   const { setTheme } = useTheme();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" aria-label="Theme" />}
+        render={
+          <Button variant="ghost" size="icon" aria-label={labels.button} />
+        }
       >
-        <SunIcon className="scale-100 rotate-0 opacity-100 transition-[scale,rotate,opacity] duration-200 ease-out motion-reduce:transition-opacity dark:scale-75 dark:-rotate-90 dark:opacity-0" />
-        <MoonIcon className="absolute scale-75 rotate-90 opacity-0 transition-[scale,rotate,opacity] duration-200 ease-out motion-reduce:transition-opacity dark:scale-100 dark:rotate-0 dark:opacity-100" />
+        <SunIcon className="scale-100 rotate-0 opacity-100 blur-none transition-[scale,rotate,opacity,filter] duration-200 ease-out-expo motion-reduce:transition-opacity dark:scale-75 dark:-rotate-90 dark:opacity-0 dark:blur-[2px]" />
+        <MoonIcon className="absolute scale-75 rotate-90 opacity-0 blur-[2px] transition-[scale,rotate,opacity,filter] duration-200 ease-out-expo motion-reduce:transition-opacity dark:scale-100 dark:rotate-0 dark:opacity-100 dark:blur-none" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => setTheme("light")}>
-          Light
+          {labels.light}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("dark")}>
-          Dark
+          {labels.dark}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => setTheme("system")}>
-          System
+          {labels.system}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

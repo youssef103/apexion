@@ -502,7 +502,7 @@ function OpportunityCard({
         onOpen();
       }}
       className={cn(
-        "group cursor-grab touch-none rounded-lg bg-card p-3 text-start ring-1 ring-foreground/10 transition-[box-shadow,opacity] duration-200 ease-out hover:ring-foreground/25 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none",
+        "group cursor-grab touch-none rounded-lg bg-card p-3 text-start ring-1 ring-foreground/10 transition-[box-shadow,opacity] duration-200 ease-out hover:ring-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing motion-reduce:transition-none",
         isDragging && "shadow-soft ring-primary/40",
         settled && !isDragging && "opacity-60",
       )}

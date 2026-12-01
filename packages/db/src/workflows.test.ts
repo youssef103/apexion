@@ -230,7 +230,7 @@ const raw = {
     const text = strings.join("?");
     return {
       affectedCount: () => ({ build: () => ({ kind: "snapshot" }) }),
-      returnsRow: (_shape: unknown) => ({
+      returnsRow: () => ({
         build: () => ({ kind: "sql", text, values }) satisfies SqlPlan,
       }),
     };

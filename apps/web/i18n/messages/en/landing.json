@@ -15,6 +15,10 @@
     "menu": "Menu",
     "signIn": "Sign in",
     "dashboard": "Dashboard",
+    "backgroundVideo": {
+      "pause": "Pause background video",
+      "play": "Play background video"
+    },
     "trust": {
       "label": "Answers only from your knowledge base",
       "knowledgeBase": "Knowledge base",

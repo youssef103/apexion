@@ -419,7 +419,7 @@ export function BookingSettingsSection() {
           open={scheduleOpen}
           onToggle={(event) => setScheduleOpen(event.currentTarget.open)}
         >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 transition-colors outline-none hover:bg-muted/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 transition-colors outline-none hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0">
               <span className="block text-sm font-medium">
                 {t("settings.daysOpen", {

@@ -31,6 +31,12 @@
     "otherSettings": "إعدادات أخرى",
     "collapseSection": "طيّ {title}",
     "expandSection": "توسيع {title}",
+    "theme": {
+      "button": "المظهر",
+      "light": "فاتح",
+      "dark": "داكن",
+      "system": "النظام"
+    },
     "siteArea": {
       "funnels": "مسارات التحويل",
       "websites": "المواقع الإلكترونية",

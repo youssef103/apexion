@@ -3,7 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,translate,scale] duration-150 ease-out outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,opacity,translate,scale] duration-150 ease-out-expo outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -17,14 +17,14 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
-        glow: "rounded-full bg-white font-semibold text-black shadow-glow duration-300 ease-out-expo hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-glow-strong",
-        ink: "rounded-full bg-ink text-ink-foreground shadow-soft duration-300 ease-out-expo hover:-translate-y-px hover:bg-ink-hover hover:text-white aria-expanded:bg-white aria-expanded:text-black",
+        glow: "rounded-full bg-white font-semibold text-black shadow-glow duration-200 ease-out-expo fine-hover:-translate-y-0.5 fine-hover:scale-[1.02] hover:shadow-glow-strong active:translate-y-0! active:scale-[0.97]! active:duration-150",
+        ink: "rounded-full bg-ink text-ink-foreground shadow-soft duration-200 ease-out-expo fine-hover:-translate-y-px hover:bg-ink-hover hover:text-white active:translate-y-0! aria-expanded:bg-white aria-expanded:text-black",
         "form-primary":
-          "relative z-10 bg-white font-semibold text-black shadow-glow duration-150 ease-out hover:shadow-glow-strong active:scale-[0.97]",
+          "relative z-10 bg-white font-semibold text-black shadow-glow duration-150 ease-out-expo hover:shadow-glow-strong active:scale-[0.97]",
         "form-secondary":
-          "bg-ink text-ink-foreground shadow-soft duration-150 ease-out hover:bg-ink-hover hover:text-white active:scale-[0.97]",
+          "bg-ink text-ink-foreground shadow-soft duration-150 ease-out-expo hover:bg-ink-hover hover:text-white active:scale-[0.97]",
         "form-ghost":
-          "text-stat-label duration-150 ease-out hover:bg-white/10 hover:text-white active:scale-[0.94] dark:hover:bg-white/10",
+          "text-stat-label duration-150 ease-out-expo hover:bg-white/10 hover:text-white active:scale-[0.97] dark:hover:bg-white/10",
         nav: "relative rounded-full font-medium tracking-[-0.01em] text-nav-foreground opacity-75 duration-200 hover:opacity-100 aria-[current=page]:opacity-100 aria-[current=page]:after:absolute aria-[current=page]:after:bottom-[5px] aria-[current=page]:after:left-1/2 aria-[current=page]:after:size-[3px] aria-[current=page]:after:-translate-x-1/2 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-current aria-[current=page]:after:shadow-[-5px_0_0_currentColor,5px_0_0_currentColor]",
       },
       size: {

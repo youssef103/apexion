@@ -6,6 +6,7 @@ import {
   acceptInvitationSchema,
   inviteMemberSchema,
   removeMemberSchema,
+  updateMemberProfileSchema,
   updateMemberRoleSchema,
   workspaceInvitationSchema,
   workspaceMemberSchema,
@@ -64,6 +65,18 @@ export const usersContract = {
     )
     .input(removeMemberSchema)
     .output(z.object({ ok: z.literal(true) })),
+  updateProfile: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/users/{memberId}/profile",
+        summary: "Update a member's name and avatar",
+        tags: ["Users"],
+      }),
+    )
+    .input(updateMemberProfileSchema)
+    .output(workspaceMemberSchema),
   acceptInvitation: oc
     .errors(ownerErrors)
     .meta(

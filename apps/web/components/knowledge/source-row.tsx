@@ -102,7 +102,7 @@ function StatusBadge({
         <Badge
           variant="outline"
           className={cn(
-            "border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300",
+            "border-transparent bg-warning/15 text-warning",
             enter,
           )}
         >
@@ -207,7 +207,7 @@ function sourceMeta(source: Source): ReactNode {
           </span>
         ) : null}
         {source.status === "ready" && source.error ? (
-          <span className="whitespace-normal text-amber-700 dark:text-amber-300">
+          <span className="whitespace-normal text-warning">
             The new version couldn&apos;t be generated, so the previous one is
             still answering: {source.error}
           </span>
@@ -298,7 +298,7 @@ export function RowShell({
             type="button"
             onClick={onOpen}
             title={`View the chunks of ${name}`}
-            className="w-fit max-w-full truncate rounded-sm text-left text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="w-fit max-w-full truncate rounded-sm text-left text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {name}
           </button>
@@ -588,7 +588,7 @@ export function SourceRow({
           disabled={!canPreview}
           onClick={onPreview}
           title={canPreview ? `View the chunks of ${source.name}` : undefined}
-          className="w-fit max-w-full truncate rounded-sm text-left text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50 disabled:no-underline disabled:hover:text-foreground"
+          className="w-fit max-w-full truncate rounded-sm text-left text-sm font-medium underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 disabled:no-underline disabled:hover:text-foreground"
         >
           {source.name}
         </button>

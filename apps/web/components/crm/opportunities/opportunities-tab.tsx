@@ -164,7 +164,7 @@ const STATUS_LABELS = (
   open: t("open"),
   won: t("won"),
   lost: t("lost"),
-  abandon: "Abandoned",
+  abandon: t("abandon"),
 });
 
 const CARD_STATUS_COLORS: Record<CrmOpportunityStatus, string> = {
@@ -1117,6 +1117,7 @@ function useOpportunityStageUpdate() {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
   const key = orpc.crm.listOpportunities.key();
+  const listQueryKey = orpc.crm.listOpportunities.key({ type: "query" });
 
   return useMutation({
     mutationFn: async (input: StageUpdateInput) => {
@@ -1153,10 +1154,10 @@ function useOpportunityStageUpdate() {
     onMutate: async (input): Promise<QuerySnapshot> => {
       await queryClient.cancelQueries({ queryKey: key });
       const previous = queryClient.getQueriesData<CrmOpportunityListResult>({
-        queryKey: key,
+        queryKey: listQueryKey,
       });
       queryClient.setQueriesData<CrmOpportunityListResult>(
-        { queryKey: key },
+        { queryKey: listQueryKey },
         (current) =>
           current
             ? {
@@ -1408,7 +1409,7 @@ function OpportunityCard({
         onOpen();
       }}
       className={cn(
-        "group shrink-0 cursor-grab touch-none rounded-lg border border-slate-300 bg-card p-4 text-start transition-colors duration-200 ease-out hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing motion-reduce:transition-none dark:border-border dark:bg-sidebar dark:hover:border-muted-foreground/45",
+        "group shrink-0 cursor-grab touch-none rounded-lg border border-slate-300 bg-card p-4 text-start transition-colors duration-200 ease-out hover:border-slate-400 focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing motion-reduce:transition-none dark:border-border dark:bg-sidebar dark:hover:border-muted-foreground/45",
         isDragging && "invisible",
       )}
     >
@@ -1444,7 +1445,7 @@ function OpportunityCardBody({
                 type="button"
                 aria-haspopup="dialog"
                 onClick={onOpen}
-                className="block min-h-6 max-w-full cursor-pointer truncate rounded-sm text-start underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                className="block min-h-6 max-w-full cursor-pointer truncate rounded-sm text-start underline-offset-4 outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
               >
                 {opportunity.title}
               </button>
@@ -1584,7 +1585,7 @@ function CardIcon({
         render={
           <span
             tabIndex={0}
-            className="inline-flex rounded p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5"
+            className="inline-flex rounded p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5"
           />
         }
       >

@@ -9,7 +9,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { CopyIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import * as z from "zod";
 import {
@@ -188,6 +188,22 @@ export function CompanySettingsScreen() {
     },
   });
 
+  const [profileName, setProfileName] = useState(viewer.owner.name);
+  const profileSave = useMutation({
+    mutationFn: async (name: string) => {
+      const [error, saved] = await safe(
+        client.users.updateProfile({ name }),
+      );
+      if (error) throw error;
+      return saved;
+    },
+    onSuccess: (saved) => {
+      queryClient.setQueryData(orpc.owner.getCurrent.queryKey(), (current: CurrentOwner | undefined) =>
+        current ? { ...current, owner: { ...current.owner, name: saved.name } } : current,
+      );
+    },
+  });
+
   const submit = form.handleSubmit((values) =>
     save.mutate({
       name: values.name,
@@ -257,6 +273,36 @@ export function CompanySettingsScreen() {
       </div>
       {save.isError ? <FieldError>{t("company.saveFailed")}</FieldError> : null}
 
+      <Card className="flex flex-col gap-5 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <h3 className="text-base font-semibold">
+            {t("company.yourProfile")}
+          </h3>
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex-1">
+            <label className="text-sm font-medium" htmlFor="owner-name">
+              {t("company.yourName")}
+            </label>
+            <Input
+              id="owner-name"
+              value={profileName}
+              onChange={(event) => setProfileName(event.target.value)}
+            />
+          </div>
+          <Button
+            type="button"
+            disabled={profileSave.isPending || profileName.trim() === viewer.owner.name}
+            onClick={() => profileSave.mutate(profileName)}
+          >
+            {profileSave.isPending ? t("company.saving") : t("company.saveProfile")}
+          </Button>
+        </div>
+        {profileSave.isError ? (
+          <FieldError>{t("company.profileSaveFailed")}</FieldError>
+        ) : null}
+      </Card>
+
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Card className="flex flex-col gap-5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
@@ -271,7 +317,7 @@ export function CompanySettingsScreen() {
                 onClick={() =>
                   void navigator.clipboard.writeText(viewer.workspace.id)
                 }
-                className="rounded p-1 hover:bg-muted"
+                className="rounded p-1 outline-none transition-colors duration-150 ease-out-expo hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
               >
                 <CopyIcon className="size-3.5" />
               </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { EllipsisIcon, LogOutIcon, SettingsIcon } from "lucide-react";
+import { EllipsisIcon, LogOutIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -99,13 +99,6 @@ export function NavUser({
         </DropdownMenuLabel>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem
-        nativeButton={false}
-        render={<Link href={localizedHref(routes.settings, locale)} />}
-      >
-        <SettingsIcon className="size-4" />
-        {t("settings")}
-      </DropdownMenuItem>
       <DropdownMenuItem
         closeOnClick={false}
         disabled={signingOut}

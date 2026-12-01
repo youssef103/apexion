@@ -26,18 +26,19 @@ import { useState } from "react";
 import { type BlogPost, type SiteDocument } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/crm/rich-text/rich-text-editor";
+import { sitesPressClass } from "./sites-ui";
 
 const newId = () => crypto.randomUUID();
 
-function newPost(): BlogPost {
+function newPost(title: string, category: string): BlogPost {
   return {
     id: newId(),
-    title: "New post",
+    title,
     slug: `post-${Date.now().toString(36)}`,
     content: "",
     description: "",
     status: "draft",
-    category: "General",
+    category,
     author: "",
     keywords: [],
     coverImageKey: null,
@@ -68,7 +69,7 @@ export function BlogPanel({
     });
   const t = useTranslations("sites");
   const addPost = () => {
-    const post = newPost();
+    const post = newPost(t("blog.newPost"), t("blog.defaultCategory"));
     onChange({ ...document, posts: [...document.posts, post] });
     setActiveId(post.id);
   };
@@ -92,6 +93,7 @@ export function BlogPanel({
             onClick={() => setView(value)}
             aria-current={view === value ? "page" : undefined}
             className={cn(
+              sitesPressClass,
               "border-b-2 pb-3 text-sm font-medium",
               view === value
                 ? "border-primary text-foreground"

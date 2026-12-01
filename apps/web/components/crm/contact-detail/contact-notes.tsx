@@ -143,7 +143,7 @@ function ColorPicker({
           aria-label={t("color", { entry: entry })}
           onClick={() => onChange(entry)}
           className={cn(
-            "flex size-6 items-center justify-center rounded-full transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex size-6 items-center justify-center rounded-full transition-[background-color,box-shadow,scale] duration-150 ease-out-expo outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
             NOTE_SWATCH[entry],
             color === entry &&
               "ring-2 ring-ring ring-offset-2 ring-offset-background",
@@ -332,7 +332,7 @@ function NoteCard({ note, onEdit }: { note: CrmNote; onEdit: () => void }) {
   return (
     <article
       className={cn(
-        "flex flex-col gap-1.5 rounded-xl border-s-4 bg-muted/40 p-3",
+        "flex flex-col gap-1.5 rounded-xl border-s bg-muted/40 p-3",
         NOTE_ACCENT[note.color ?? "none"],
       )}
     >

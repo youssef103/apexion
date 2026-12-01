@@ -28,6 +28,10 @@ import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
+/** Press, focus, and easing for the custom controls sites pages own. */
+export const sitesPressClass =
+  "outline-none transition-[color,background-color,border-color,box-shadow,scale] duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98] disabled:pointer-events-none motion-reduce:transition-none";
+
 export const AREA_ICONS = {
   funnels: FilterIcon,
   websites: GlobeIcon,
@@ -127,7 +131,8 @@ export function AreaTabs({
           onClick={() => onValueChange(tab.value)}
           aria-current={value === tab.value ? "page" : undefined}
           className={cn(
-            "relative px-3 py-2.5 text-sm whitespace-nowrap transition-colors duration-150",
+            sitesPressClass,
+            "relative px-3 py-2.5 text-sm whitespace-nowrap",
             value === tab.value
               ? "text-foreground"
               : "text-muted-foreground hover:text-foreground",

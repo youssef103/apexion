@@ -74,7 +74,7 @@ function StatusBadge({ status }: { status: AppointmentStatus }) {
       return (
         <Badge
           variant="outline"
-          className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300"
+          className="border-transparent bg-warning/15 text-warning"
         >
           {t("status.pending")}
         </Badge>
@@ -289,7 +289,7 @@ export function AppointmentRow({
           </span>
         ) : null}
         {staleRemoteEvent ? (
-          <span className="text-xs whitespace-normal text-amber-700 dark:text-amber-300">
+          <span className="text-xs whitespace-normal text-warning">
             {t("list.staleRemoteEvent")}
           </span>
         ) : null}

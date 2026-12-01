@@ -50,7 +50,7 @@ const SECTIONS = (
   { id: "tasks", label: t("tasks") },
   { id: "notes", label: t("notes") },
   { id: "payments", label: t("payments") },
-  { id: "associated", label: "Associations" },
+  { id: "associated", label: t("associatedObjects") },
 ];
 
 export function OpportunityModal({

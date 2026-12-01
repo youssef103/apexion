@@ -39,7 +39,7 @@ export function SnippetPhonePreview({
           <iframe
             title={t("preview.iframeTitle")}
             sandbox=""
-            srcDoc={`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:Inter,system-ui,sans-serif;font-size:12px;line-height:1.55;color:#18181b;overflow-wrap:anywhere}h1{font-size:14px;margin:0 0 12px;line-height:1.35}img{max-width:100%;height:auto}a{color:#2563eb}</style></head><body><h1>${escapeHtml(subject || t("preview.noSubject"))}</h1>${body || `<p style="color:#71717a">${t("preview.emailPlaceholder")}</p>`}</body></html>`}
+            srcDoc={`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;line-height:1.55;color:#18181b;overflow-wrap:anywhere}h1{font-size:14px;margin:0 0 12px;line-height:1.35}img{max-width:100%;height:auto}a{color:#2563eb}</style></head><body><h1>${escapeHtml(subject || t("preview.noSubject"))}</h1>${body || `<p style="color:#71717a">${t("preview.emailPlaceholder")}</p>`}</body></html>`}
             className="h-full w-full border-0 bg-white"
           />
         ) : (

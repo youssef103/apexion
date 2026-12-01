@@ -4,7 +4,12 @@ import {
   LoadingRegion,
   SkeletonRows,
 } from "@/components/loading/loading-layouts";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useState } from "react";
@@ -22,6 +27,7 @@ import {
   ToggleGroupItem,
 } from "@systemcraft/design-system/components";
 import { BellIcon, CheckCheckIcon } from "lucide-react";
+import { notificationPageOptions } from "@/lib/notifications/pages";
 import { client, orpc } from "@/lib/orpc/client";
 import { inboxRoute, routes } from "@/lib/routes";
 import type { Notification, NotificationFilter } from "@systemcraft/shared";
@@ -46,7 +52,7 @@ function entityHref(notification: Notification, locale: string): string {
   );
 }
 
-function relativeTime(value: string, locale: string): string {
+function formatTimestamp(value: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -70,9 +76,8 @@ export function NotificationsScreen() {
   const locale = useLocale();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<NotificationFilter>("all");
-
-  const { data, isPending, isError, refetch } = useQuery(
-    orpc.notifications.list.queryOptions({ input: { filter } }),
+  const list = useInfiniteQuery(
+    orpc.notifications.list.infiniteOptions(notificationPageOptions(filter)),
   );
   const { data: unread } = useQuery(
     orpc.notifications.unreadCount.queryOptions(),
@@ -94,13 +99,13 @@ export function NotificationsScreen() {
     onSuccess: invalidate,
   });
 
-  const notifications = data?.notifications ?? [];
+  const notifications = list.data ?? [];
 
   return (
     <div className="flex flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.03em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {t("notifications.title")}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -122,7 +127,7 @@ export function NotificationsScreen() {
       </div>
 
       <Card className="divide-y overflow-hidden">
-        <div className="flex items-center justify-between gap-4 p-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 p-3">
           <ToggleGroup
             value={[filter]}
             onValueChange={(value) => {
@@ -133,7 +138,7 @@ export function NotificationsScreen() {
             }}
             variant="outline"
             size="sm"
-            aria-label={t("notifications.filters.all")}
+            aria-label={t("notifications.filtersLabel")}
           >
             <ToggleGroupItem value="all">
               {t("notifications.filters.all")}
@@ -150,19 +155,23 @@ export function NotificationsScreen() {
           ) : null}
         </div>
 
-        {isError ? (
+        {list.isError && !list.data ? (
           <div className="flex flex-col items-center gap-3 p-10 text-center">
             <EmptyHeader>
               <EmptyTitle>{t("notifications.loadFailed")}</EmptyTitle>
               <EmptyDescription>
-                {t("notifications.emptyFiltered")}
+                {t("notifications.loadFailedHint")}
               </EmptyDescription>
             </EmptyHeader>
-            <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void list.refetch()}
+            >
               {t("common.retry")}
             </Button>
           </div>
-        ) : isPending ? (
+        ) : list.isPending ? (
           <LoadingRegion label={t("common.loading")} className="p-6">
             <SkeletonRows rows={6} />
           </LoadingRegion>
@@ -183,50 +192,81 @@ export function NotificationsScreen() {
             </EmptyHeader>
           </Empty>
         ) : (
-          notifications.map((notification) => (
-            <div key={notification.id} className="flex items-start gap-3 p-4">
-              <span
-                className={`mt-1.5 size-2 shrink-0 rounded-full ${
-                  notification.readAt ? "bg-muted" : "bg-primary"
-                }`}
-                aria-hidden
-              />
-              <div className="min-w-0 flex-1">
-                <Link
-                  href={entityHref(notification, locale)}
-                  className="text-sm font-medium hover:underline"
-                  onClick={() => {
-                    if (!notification.readAt) markOne.mutate(notification.id);
-                  }}
-                >
-                  {t(
-                    notification.titleKey,
-                    translationParams(notification.params),
-                  )}
-                </Link>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {t(
-                    notification.bodyKey,
-                    translationParams(notification.params),
-                  )}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {relativeTime(notification.createdAt, locale)}
-                </p>
+          <>
+            {notifications.map((notification) => (
+              <div key={notification.id} className="flex items-start gap-3 p-4">
+                <span
+                  className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                    notification.readAt ? "bg-muted" : "bg-primary"
+                  }`}
+                  aria-hidden
+                />
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <Link
+                    href={entityHref(notification, locale)}
+                    className="rounded text-sm font-medium transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                    onClick={() => {
+                      if (!notification.readAt) markOne.mutate(notification.id);
+                    }}
+                  >
+                    {t(
+                      notification.titleKey,
+                      translationParams(notification.params),
+                    )}
+                  </Link>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {t(
+                      notification.bodyKey,
+                      translationParams(notification.params),
+                    )}
+                  </p>
+                  <time
+                    dateTime={notification.createdAt}
+                    className="mt-1 block text-xs text-muted-foreground tabular-nums"
+                  >
+                    {formatTimestamp(notification.createdAt, locale)}
+                  </time>
+                </div>
+                {!notification.readAt ? (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("notifications.markAsRead")}
+                    disabled={markOne.isPending}
+                    onClick={() => markOne.mutate(notification.id)}
+                  >
+                    <CheckCheckIcon className="size-4" />
+                  </Button>
+                ) : null}
               </div>
-              {!notification.readAt ? (
+            ))}
+            {list.hasNextPage ? (
+              <div className="p-3 text-center">
+                {list.isFetchNextPageError && !list.isFetchingNextPage ? (
+                  <p
+                    role="status"
+                    className="mb-2 text-sm text-muted-foreground"
+                  >
+                    {t("notifications.loadFailedHint")}
+                  </p>
+                ) : null}
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("notifications.markAsRead")}
-                  disabled={markOne.isPending}
-                  onClick={() => markOne.mutate(notification.id)}
+                  variant="outline"
+                  size="sm"
+                  disabled={list.isFetching}
+                  onClick={() =>
+                    void list.fetchNextPage({ cancelRefetch: false })
+                  }
                 >
-                  <CheckCheckIcon className="size-4" />
+                  {list.isFetchingNextPage
+                    ? t("notifications.loadingMore")
+                    : list.isFetchNextPageError
+                      ? t("common.retry")
+                      : t("notifications.loadMore")}
                 </Button>
-              ) : null}
-            </div>
-          ))
+              </div>
+            ) : null}
+          </>
         )}
       </Card>
     </div>

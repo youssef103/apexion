@@ -1383,7 +1383,7 @@ function ReasoningEffortSection({ config }: ConfigViewProps) {
   const t = useTranslations("agentConfig");
   return (
     <details className="group border-t border-foreground/10 px-4 py-3 md:px-5">
-      <summary className="w-fit cursor-pointer text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none">
+      <summary className="w-fit cursor-pointer text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2 focus-visible:outline-none">
         {t("config.advancedSettings")}
         <span className="ml-2 font-normal text-muted-foreground">
           {t("config.reasoningEffortSummary", {

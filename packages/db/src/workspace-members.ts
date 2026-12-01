@@ -123,6 +123,37 @@ export async function updateWorkspaceMemberRole(
   return updated ?? null;
 }
 
+export async function updateWorkspaceMemberProfile(
+  workspaceId: string,
+  memberId: string,
+  input: { name?: string; avatarKey?: string | null },
+): Promise<WorkspaceMemberRecord | null> {
+  const row = await getDb()
+    .orm.public.Member.select("id")
+    .where({ id: memberId, workspaceId })
+    .first();
+  if (!row) return null;
+  const patch: Record<string, unknown> = {};
+  if (input.name !== undefined) patch.name = input.name;
+  if (input.avatarKey !== undefined) patch.avatarKey = input.avatarKey;
+  if (Object.keys(patch).length === 0) {
+    const current = await getDb()
+      .orm.public.Member.select(...memberFields)
+      .where({ id: memberId, workspaceId })
+      .first();
+    return current ?? null;
+  }
+  await getDb()
+    .orm.public.Member.select("id")
+    .where({ id: memberId, workspaceId })
+    .update(patch);
+  const updated = await getDb()
+    .orm.public.Member.select(...memberFields)
+    .where({ id: memberId, workspaceId })
+    .first();
+  return updated ?? null;
+}
+
 export async function removeWorkspaceMember(
   workspaceId: string,
   memberId: string,

@@ -1220,6 +1220,35 @@ export async function listOpportunities(
   return rows.map(toOpportunityRecord);
 }
 
+export async function listDashboardOpportunities(
+  workspaceId: string,
+  createdSince: Instant,
+  createdBefore: Instant,
+) {
+  const rows = await getDb()
+    .orm.public.CrmOpportunity.select("status", "amount", "source", "createdAt")
+    .include("stage", (stage) => stage.select("name"))
+    .where((opportunity) =>
+      and(
+        opportunity.workspaceId.eq(workspaceId),
+        opportunity.createdAt.gte(createdSince),
+        opportunity.createdAt.lt(createdBefore),
+      ),
+    )
+    .orderBy((opportunity) => opportunity.createdAt.asc())
+    .all();
+  return rows.map((row) => {
+    if (!row.stage) throw new Error("The opportunity's stage row is gone.");
+    return {
+      status: row.status,
+      stageName: row.stage.name,
+      amount: row.amount === null ? null : Number(row.amount),
+      source: row.source,
+      createdAt: row.createdAt.toString(),
+    };
+  });
+}
+
 async function readOpportunity(
   workspaceId: string,
   id: string,

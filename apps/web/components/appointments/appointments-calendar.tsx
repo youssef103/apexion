@@ -363,7 +363,7 @@ export function AppointmentsCalendar({
                             appointment.status === "cancelled"
                               ? "bg-muted text-muted-foreground line-through"
                               : appointment.status === "pending"
-                                ? "bg-amber-500/10 text-amber-800 dark:text-amber-200"
+                                ? "bg-warning/10 text-warning-text"
                                 : "bg-primary/10 text-foreground",
                           )}
                         >

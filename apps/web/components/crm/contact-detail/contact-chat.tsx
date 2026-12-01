@@ -244,7 +244,7 @@ function MessageBubble({
     }
     case "internal":
       return (
-        <article className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+        <article className="rounded-xl border border-warning/30 bg-warning/10 p-3">
           <header className="mb-1.5 flex items-center gap-2 text-xs">
             <span className="font-medium">{message.member.name}</span>
             <span className="text-muted-foreground">

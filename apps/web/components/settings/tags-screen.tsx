@@ -344,7 +344,7 @@ function TagDialog({
                     aria-label={swatch.label}
                     aria-pressed={color === swatch.value}
                     onClick={() => setColor(swatch.value)}
-                    className={`size-8 rounded-full ring-1 ring-foreground/10 ${
+                    className={`size-8 rounded-full outline-none ring-1 ring-foreground/10 transition-colors duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none ${
                       color === swatch.value ? "ring-2 ring-primary" : ""
                     }`}
                     style={{ backgroundColor: swatch.value }}

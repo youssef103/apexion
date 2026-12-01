@@ -2,7 +2,8 @@
 import { useTranslations } from "next-intl";
 
 import { safe } from "@orpc/client";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { Loader2Icon } from "lucide-react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -120,15 +121,18 @@ function TaskDrawerForm({
   const {
     data: { owner },
   } = useSuspenseQuery(orpc.owner.getCurrent.queryOptions());
-  // TODO: the association picker reads the first 100 contacts; a task
-  // procedure with a contact filter would lift the cap.
-  const {
-    data: { contacts },
-  } = useSuspenseQuery(
+  const [contactSearch, setContactSearch] = useState("");
+  const { data: contactList } = useQuery(
     orpc.crm.listContacts.queryOptions({
-      input: { filters: { groups: [] }, page: 1, pageSize: 100 },
+      input: {
+        search: contactSearch.trim() || undefined,
+        filters: { groups: [] },
+        page: 1,
+        pageSize: 100,
+      },
     }),
   );
+  const contacts = contactList?.contacts ?? [];
 
   const form = useForm<TaskFormInput, unknown, TaskFormValues>({
     resolver: zodResolver(taskFormSchema),
@@ -233,6 +237,12 @@ function TaskDrawerForm({
         </Field>
         <Field>
           <FieldLabel>{t("associatedContacts")}</FieldLabel>
+          <Input
+            value={contactSearch}
+            onChange={(event) => setContactSearch(event.target.value)}
+            placeholder={t("searchContacts")}
+            className="mb-2"
+          />
           <ScrollArea className="max-h-48 rounded-lg ring-1 ring-foreground/10">
             <div className="flex flex-col p-1.5">
               {contacts.length === 0 ? (

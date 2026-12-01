@@ -68,6 +68,7 @@ import { SiteSubmissions } from "./site-submissions";
 import {
   AreaIcon,
   SectionCard,
+  sitesPressClass,
   useSiteAreaLabel,
   useSiteAreaSingular,
 } from "./sites-ui";
@@ -422,7 +423,7 @@ export function SitesObjectScreen({
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex-wrap">
           {tabs.map((value) => (
-            <TabsTrigger key={value} value={value} className="capitalize">
+            <TabsTrigger key={value} value={value}>
               {t(`editor.tab.${value}`)}
             </TabsTrigger>
           ))}
@@ -868,8 +869,10 @@ function SettingsPanel({
           <button
             key={theme}
             type="button"
+            aria-pressed={document.styles.theme === theme}
             className={cn(
-              "rounded-lg px-3 py-2 text-sm capitalize ring-1 ring-foreground/10 transition-colors duration-150",
+              sitesPressClass,
+              "rounded-lg px-3 py-2 text-sm ring-1 ring-foreground/10",
               document.styles.theme === theme
                 ? "bg-primary/10 text-foreground ring-primary/40"
                 : "bg-muted/40 text-muted-foreground hover:text-foreground",

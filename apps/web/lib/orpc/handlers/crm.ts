@@ -528,9 +528,16 @@ export const listOpportunities = ownerProcedure.crm.listOpportunities.handler(
     const scoped = query.pipelineId
       ? all.filter((opportunity) => opportunity.pipelineId === query.pipelineId)
       : all;
+    const createdSince = query.createdSince && Date.parse(query.createdSince);
+    const recent =
+      typeof createdSince === "number"
+        ? scoped.filter(
+            (opportunity) => Date.parse(opportunity.createdAt) >= createdSince,
+          )
+        : scoped;
     const resolver = opportunityResolver(customFields, tags);
     const filtered = crmFilter(
-      crmSearch(scoped, query.search, opportunitySearchHaystack),
+      crmSearch(recent, query.search, opportunitySearchHaystack),
       query.filters,
       resolver,
     );
@@ -543,6 +550,18 @@ export const listOpportunities = ownerProcedure.crm.listOpportunities.handler(
     return { opportunities: rows, total, pageCount: Math.max(1, pageCount) };
   },
 );
+
+export const listDashboardOpportunities =
+  ownerProcedure.crm.listDashboardOpportunities.handler(
+    ({ context, input }) => {
+      assertFeature(context.workspaceFeatures, "pipeline");
+      return crmDb.listDashboardOpportunities(
+        context.workspaceId,
+        Temporal.Instant.fromEpochMilliseconds(Date.parse(input.createdSince)),
+        Temporal.Instant.fromEpochMilliseconds(Date.parse(input.createdBefore)),
+      );
+    },
+  );
 
 export const createOpportunity = ownerProcedure.crm.createOpportunity.handler(
   async ({ context, input }) => {

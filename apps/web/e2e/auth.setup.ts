@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { test as setup, expect } from "@playwright/test";
 
 const AUTH_FILE = "e2e/.auth/owner.json";
@@ -10,6 +10,13 @@ setup("sign in as the owner", async ({ page }) => {
   const email = process.env["E2E_EMAIL"];
   const password = process.env["E2E_PASSWORD"];
   if (!email || !password) {
+    if (existsSync(AUTH_FILE)) {
+      // Allow running the suite against a previously captured session when
+      // credentials are not available (e.g. local dev). Refresh the file by
+      // setting E2E_EMAIL and E2E_PASSWORD.
+      setup.skip();
+      return;
+    }
     throw new Error("Set E2E_EMAIL and E2E_PASSWORD to run the E2E suite.");
   }
   mkdirSync("e2e/.auth", { recursive: true });

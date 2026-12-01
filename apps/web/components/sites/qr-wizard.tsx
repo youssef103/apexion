@@ -37,13 +37,13 @@ import {
 } from "@systemcraft/design-system/components";
 import {
   QR_CODE_TYPES,
-  QR_TYPE_LABELS,
   SITE_AREAS,
   type SiteDocument,
 } from "@systemcraft/shared";
+import { cn } from "@/lib/utils";
+import { sitesPressClass } from "./sites-ui";
 import { client, orpc } from "@/lib/orpc/client";
 import { sitesObjectRoute } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { defaultDocument } from "./defaults";
 import { QrCodeImage, QrPhonePreview, qrPayload } from "./qr-preview";
 
@@ -211,14 +211,15 @@ export function QrWizard({
                       onClick={() => onChange({ ...document, type })}
                       aria-pressed={document.type === type}
                       className={cn(
-                        "flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center text-xs transition-colors",
+                        sitesPressClass,
+                        "flex min-h-20 flex-col items-center justify-center gap-2 rounded-lg border px-2 py-3 text-center text-xs",
                         document.type === type
                           ? "border-primary bg-primary/5 text-primary"
                           : "hover:bg-muted",
                       )}
                     >
                       <TypeIcon type={type} />
-                      <span>{QR_TYPE_LABELS[type]}</span>
+                      <span>{t(`qr.typeLabel.${type}`)}</span>
                     </button>
                   ))}
                 </div>
@@ -233,7 +234,7 @@ export function QrWizard({
                   {t("common.type")}:{" "}
                 </span>
                 <span className="font-medium">
-                  {QR_TYPE_LABELS[document.type]}
+                  {t(`qr.typeLabel.${document.type}`)}
                 </span>
               </div>
               <Field>
@@ -305,7 +306,8 @@ export function QrWizard({
                     onClick={() => setSection(entry)}
                     aria-pressed={section === entry}
                     className={cn(
-                      "rounded-lg px-3 py-2 text-left text-sm transition-colors",
+                      sitesPressClass,
+                      "rounded-lg px-3 py-2 text-left text-sm",
                       section === entry
                         ? "bg-primary/10 font-medium text-primary"
                         : "hover:bg-muted",
@@ -356,7 +358,8 @@ export function QrWizard({
                             onClick={() => setDesign({ shape })}
                             aria-pressed={design.shape === shape}
                             className={cn(
-                              "rounded-lg border px-3 py-4 text-sm capitalize transition-colors",
+                              sitesPressClass,
+                              "rounded-lg border px-3 py-4 text-sm",
                               design.shape === shape
                                 ? "border-primary bg-primary/5 text-primary"
                                 : "hover:bg-muted",

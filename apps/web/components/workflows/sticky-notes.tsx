@@ -100,7 +100,7 @@ export function StickyNoteCard({
           placeholder="Write something ..."
           aria-label="Sticky note text"
           onChange={(event) => onUpdate(note.id, { text: event.target.value })}
-          className="h-24 w-full resize-none bg-transparent p-2 text-[11px] leading-snug text-sticky-foreground outline-none placeholder:text-sticky-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="h-24 w-full resize-none bg-transparent p-2 text-[11px] leading-snug text-sticky-foreground outline-none placeholder:text-sticky-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         />
       </div>
       <div className="nodrag nopan ml-1 flex flex-col items-center justify-center gap-0.5 rounded-md border bg-background p-0.5 shadow-sm">

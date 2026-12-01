@@ -1,0 +1,72 @@
+{
+  "channels": {
+    "title": "القنوات",
+    "description": "دع الزوار يتواصلون معك حيث يوجدون بالفعل. تعود ردودك وردود الوكيل عبر القناة نفسها.",
+    "connect": "ربط",
+    "connected": "متصل",
+    "active": "نشط",
+    "paused": "متوقف مؤقتًا",
+    "enabled": "مفعّلة",
+    "enabledLabel": "{name} مفعّلة",
+    "webhookUrl": "رابط الويب هوك",
+    "webhookUrlHelp": "استخدمه في إعدادات التطبيق لدى مزوّد الخدمة.",
+    "verifyToken": "رمز التحقق",
+    "verifyTokenHelp": "مضبوط (لا يظهر لأسباب أمنية). احذف القناة وأعد ربطها لتغييره.",
+    "set": "مضبوط",
+    "disconnect": "فصل",
+    "disconnectHelp": "يحذف بيانات الاعتماد المحفوظة. لن تصل الرسائل إلى هذه القناة بعد الآن.",
+    "disconnectAction": "فصل {name}",
+    "saveFailed": "تعذّر حفظ القناة. أعد المحاولة.",
+    "telegram": {
+      "title": "تيليجرام",
+      "description": "البوت الذي يتحدث معه الزوار على تيليجرام. تبقى رسائلهم وردودك في المحادثة نفسها.",
+      "configLabel": "البوت",
+      "configDescription": "أنشئ بوتًا باستخدام @BotFather في تيليجرام والصق رمزه هنا.",
+      "botToken": "رمز البوت",
+      "botTokenPlaceholder": "123456789:AA...",
+      "botTokenHelp": "يتحقق تيليجرام من الرمز عند الحفظ، لذا يُرفض الرمز الخاطئ هنا بدل أن يفشل لاحقًا دون تنبيه."
+    },
+    "whatsapp": {
+      "title": "واتساب",
+      "description": "رقم واتساب للأعمال الذي يراسله الزوار. تعود ردودك وردود الوكيل إلى المحادثة نفسها.",
+      "configLabel": "رقم الهاتف",
+      "configDescription": "استخدم معرّف رقم الهاتف ورمز الوصول وسر التطبيق ورمز التحقق من تطبيق Meta الخاص بك.",
+      "phoneNumberId": "معرّف رقم الهاتف",
+      "accessToken": "رمز الوصول",
+      "accessTokenHelp": "يتحقق Meta من الرمز عند الحفظ، لذا يُكتشف أي خطأ فورًا.",
+      "appSecret": "سر التطبيق",
+      "verifyToken": "رمز التحقق"
+    },
+    "messenger": {
+      "title": "ماسنجر",
+      "description": "صفحة فيسبوك التي يراسلها الزوار. تعود ردودك وردود الوكيل إلى المحادثة نفسها.",
+      "configLabel": "الصفحة",
+      "configDescription": "أنشئ تطبيق Meta لصفحتك والصق بيانات الاعتماد هنا.",
+      "pageId": "معرّف الصفحة",
+      "pageAccessToken": "رمز الوصول للصفحة",
+      "pageAccessTokenHelp": "يتحقق Meta من الرمز عند الحفظ، لذا يُكتشف أي خطأ فورًا.",
+      "appSecret": "سر التطبيق",
+      "verifyToken": "رمز التحقق"
+    },
+    "sms": {
+      "title": "رسائل نصية",
+      "description": "رقم Twilio الذي يراسل الزوار عبره. تعود الردود والصور إلى المحادثة الهاتفية نفسها.",
+      "configLabel": "رقم الهاتف",
+      "configDescription": "استخدم رقم Twilio وبيانات حسابه. وجّه ويب هوك الرسائل للرقم إلى الرابط أدناه.",
+      "accountSid": "معرّف الحساب",
+      "authToken": "رمز الوصول",
+      "fromNumber": "رقم Twilio",
+      "fromNumberPlaceholder": "+15551234567"
+    },
+    "email": {
+      "title": "البريد",
+      "description": "عنوان الدعم الذي يراسل الزوار عبره. تعود الردود في سلسلة الموضوع نفسها.",
+      "configLabel": "صندوق الوارد",
+      "configDescription": "استخدم مفتاح Resend وعنوان الإرسال الموثّق وسر الويب هوك. اشترك في email.received في Resend.",
+      "apiKey": "مفتاح API",
+      "fromEmail": "عنوان الدعم",
+      "fromEmailPlaceholder": "support@example.com",
+      "webhookSecret": "سر الويب هوك"
+    }
+  }
+}

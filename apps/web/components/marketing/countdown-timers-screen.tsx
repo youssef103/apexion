@@ -394,7 +394,7 @@ function TimerDialog({
                   aria-pressed={template === entry.id}
                   onClick={() => setTemplate(entry.id)}
                   className={cn(
-                    "flex flex-col gap-1 rounded-lg border bg-card p-3 text-left transition-colors hover:bg-muted/60",
+                    "flex flex-col gap-1 rounded-lg border bg-card p-3 text-left outline-none transition-colors duration-150 ease-out-expo hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
                     template === entry.id
                       ? "border-primary ring-1 ring-primary"
                       : "border-border",
@@ -617,7 +617,7 @@ export function CountdownTimersScreen() {
                     <TableCell>
                       <button
                         type="button"
-                        className="text-sm font-medium hover:underline"
+                        className="rounded-sm text-sm font-medium outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                         onClick={() => setEditing(timer)}
                       >
                         {timer.name}

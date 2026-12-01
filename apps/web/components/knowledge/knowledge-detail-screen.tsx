@@ -50,7 +50,7 @@ export function KnowledgeDetailScreen({ baseId }: { baseId: string }) {
       <div className="flex flex-col gap-3">
         <Link
           href={routes.knowledge}
-          className="flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="flex w-fit items-center gap-1.5 rounded-sm text-sm text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <ArrowLeftIcon className="size-4" aria-hidden />
           All knowledge bases
@@ -121,7 +121,7 @@ export function KnowledgeDetailScreen({ baseId }: { baseId: string }) {
           </TabsList>
           <div
             role="note"
-            className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
+            className="flex gap-2 rounded-xl border border-warning/30 bg-warning/10 px-4 py-3 text-sm text-warning-text"
           >
             <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
             <p>

@@ -71,7 +71,7 @@ function segmentValue(
           <input
             aria-label="Add a tag value"
             placeholder="Add a tag"
-            className="min-w-24 flex-1 rounded-sm bg-transparent text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="min-w-24 flex-1 rounded-sm bg-transparent text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             onKeyDown={(event) => {
               if (event.key === "Enter" && event.currentTarget.value.trim()) {
                 event.preventDefault();
@@ -177,7 +177,7 @@ export function ConditionBuilder({
   return (
     <div className="space-y-4">
       <Field>
-        <p className="text-xs font-semibold tracking-normal text-muted-foreground uppercase">
+        <p className="text-xs font-semibold text-muted-foreground">
           Action name
         </p>
         <Input
@@ -187,7 +187,7 @@ export function ConditionBuilder({
         />
       </Field>
       <Field>
-        <p className="text-xs font-semibold tracking-normal text-muted-foreground uppercase">
+        <p className="text-xs font-semibold text-muted-foreground">
           Scenario recipe
         </p>
         <Select
@@ -206,7 +206,7 @@ export function ConditionBuilder({
       </Field>
 
       <div>
-        <p className="text-xs font-semibold tracking-normal text-muted-foreground uppercase">
+        <p className="text-xs font-semibold text-muted-foreground">
           Branches
         </p>
         <div className="mt-2 space-y-3">
@@ -419,7 +419,7 @@ export function ConditionBuilder({
       </div>
 
       <div className="rounded-lg border p-3">
-        <p className="text-xs font-semibold tracking-normal text-muted-foreground uppercase">
+        <p className="text-xs font-semibold text-muted-foreground">
           None branch
         </p>
         <p className="mt-1 text-sm text-muted-foreground">

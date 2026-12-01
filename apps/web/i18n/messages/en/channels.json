@@ -1,0 +1,72 @@
+{
+  "channels": {
+    "title": "Channels",
+    "description": "Let visitors reach you where they already are. Replies from you and the agent go back through the same channel.",
+    "connect": "Connect",
+    "connected": "Connected",
+    "active": "Active",
+    "paused": "Paused",
+    "enabled": "Enabled",
+    "enabledLabel": "{name} enabled",
+    "webhookUrl": "Webhook URL",
+    "webhookUrlHelp": "Use this in your provider's app settings.",
+    "verifyToken": "Verify token",
+    "verifyTokenHelp": "Configured (not shown for security). Delete and reconnect to change it.",
+    "set": "Set",
+    "disconnect": "Disconnect",
+    "disconnectHelp": "Removes the saved credentials. Messages can no longer reach this channel.",
+    "disconnectAction": "Disconnect {name}",
+    "saveFailed": "Could not save the channel. Try again.",
+    "telegram": {
+      "title": "Telegram",
+      "description": "The bot your visitors talk to on Telegram. Their messages and your replies stay in the same chat.",
+      "configLabel": "Bot",
+      "configDescription": "Create a bot with @BotFather in Telegram and paste its token here.",
+      "botToken": "Bot token",
+      "botTokenPlaceholder": "123456789:AA...",
+      "botTokenHelp": "The token is verified with Telegram when you save, so a wrong one is refused here rather than failing silently later."
+    },
+    "whatsapp": {
+      "title": "WhatsApp",
+      "description": "The WhatsApp Business number visitors message. Replies from you and the agent go back to the same conversation.",
+      "configLabel": "Phone number",
+      "configDescription": "Use the phone number id, access token, app secret and verify token from your Meta app.",
+      "phoneNumberId": "Phone number id",
+      "accessToken": "Access token",
+      "accessTokenHelp": "Checked with Meta when you save so a wrong value is caught right away.",
+      "appSecret": "App secret",
+      "verifyToken": "Verify token"
+    },
+    "messenger": {
+      "title": "Messenger",
+      "description": "The Facebook Page visitors message. Replies from you and the agent go back to the same conversation.",
+      "configLabel": "Page",
+      "configDescription": "Create a Meta app for your Page and paste its credentials here.",
+      "pageId": "Page id",
+      "pageAccessToken": "Page access token",
+      "pageAccessTokenHelp": "Checked with Meta when you save so a wrong value is caught right away.",
+      "appSecret": "App secret",
+      "verifyToken": "Verify token"
+    },
+    "sms": {
+      "title": "SMS",
+      "description": "The Twilio number visitors text. Replies and photos go back to the same phone conversation.",
+      "configLabel": "Phone number",
+      "configDescription": "Use a Twilio phone number and its account credentials. Point the number's messaging webhook at the URL below.",
+      "accountSid": "Account SID",
+      "authToken": "Auth token",
+      "fromNumber": "Twilio number",
+      "fromNumberPlaceholder": "+15551234567"
+    },
+    "email": {
+      "title": "Email",
+      "description": "The support address visitors email. Replies go back in the same subject thread.",
+      "configLabel": "Inbox",
+      "configDescription": "Use a Resend API key, your verified sending address, and the webhook secret. Subscribe to email.received in Resend.",
+      "apiKey": "API key",
+      "fromEmail": "Support address",
+      "fromEmailPlaceholder": "support@example.com",
+      "webhookSecret": "Webhook secret"
+    }
+  }
+}

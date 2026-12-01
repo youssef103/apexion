@@ -264,7 +264,7 @@ export function VoicePickerDialog({
             >
               <button
                 type="button"
-                className="min-w-0 flex-1 text-left"
+                className="min-w-0 flex-1 rounded-sm text-left outline-none transition-colors duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                 onClick={() => setDraft(entry.id)}
               >
                 <span className="block truncate text-sm font-medium">
@@ -535,7 +535,7 @@ export function LanguageDialog({
                 key={language}
                 type="button"
                 onClick={() => toggle(language)}
-                className={`flex w-full items-center justify-between border-b border-foreground/10 px-3 py-2 text-left text-sm last:border-b-0 ${checked ? "bg-primary/8" : ""}`}
+                className={`flex w-full items-center justify-between border-b border-foreground/10 px-3 py-2 text-left text-sm outline-none transition-colors duration-150 ease-out-expo last:border-b-0 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none ${checked ? "bg-primary/8" : ""}`}
               >
                 {language}
                 {SOLO_LANGUAGES.has(language) ? (

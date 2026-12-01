@@ -11,7 +11,7 @@
     "migration:plan": "prisma migration plan",
     "db:migrate": "prisma db migrate --advance-ref db",
     "lint": "eslint .",
-    "test": "node --experimental-test-module-mocks --test src/workflows.test.ts src/conversation-history.test.ts src/notifications.test.ts",
+    "test": "node --experimental-test-module-mocks --test \"src/**/*.test.ts\"",
     "postinstall": "prisma contract emit",
     "typecheck": "prisma contract emit && tsc --noEmit"
   },

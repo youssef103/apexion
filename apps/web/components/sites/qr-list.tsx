@@ -40,10 +40,11 @@ import {
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { QR_TYPE_LABELS, type SiteDocument } from "@systemcraft/shared";
+import type { SiteDocument } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
 import { sitesObjectRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { sitesPressClass } from "./sites-ui";
 import { QrCodeImage, qrPayload } from "./qr-preview";
 import { QrCreateButton } from "./qr-wizard";
 
@@ -175,6 +176,7 @@ export function QrList() {
             aria-pressed={view === "grid"}
             onClick={() => setView("grid")}
             className={cn(
+              sitesPressClass,
               "rounded p-1.5",
               view === "grid"
                 ? "bg-background shadow-sm"
@@ -189,6 +191,7 @@ export function QrList() {
             aria-pressed={view === "list"}
             onClick={() => setView("list")}
             className={cn(
+              sitesPressClass,
               "rounded p-1.5",
               view === "list"
                 ? "bg-background shadow-sm"
@@ -248,7 +251,9 @@ export function QrList() {
                   <TableCell>
                     <Badge variant="secondary">
                       <LinkIcon className="size-3" />
-                      {QR_TYPE_LABELS[docById.get(item.id)?.type ?? "url"]}
+                      {t(
+                        `qr.typeLabel.${docById.get(item.id)?.type ?? "url"}`,
+                      )}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
@@ -354,13 +359,13 @@ export function QrList() {
                         <DropdownMenuItem
                           onSelect={() => duplicate.mutate(item.id)}
                         >
-                          <CopyIcon className="size-4" /> Clone
+                          <CopyIcon className="size-4" /> {t("common.clone")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           variant="destructive"
                           onSelect={() => remove.mutate(item.id)}
                         >
-                          <Trash2Icon className="size-4" /> Delete
+                          <Trash2Icon className="size-4" /> {t("common.delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -370,7 +375,7 @@ export function QrList() {
                     onClick={() =>
                       router.push(sitesObjectRoute("qr-codes", item.id))
                     }
-                    className="mt-1 flex w-full flex-col items-start gap-2 text-left"
+                    className="mt-1 flex w-full flex-col items-start gap-2 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     {doc ? (
                       <QrCodeImage
@@ -387,7 +392,7 @@ export function QrList() {
                     </span>
                     <Badge variant="secondary">
                       <LinkIcon className="size-3" />{" "}
-                      {QR_TYPE_LABELS[doc?.type ?? "url"]}
+                      {t(`qr.typeLabel.${doc?.type ?? "url"}`)}
                     </Badge>
                   </button>
                 </div>

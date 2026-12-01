@@ -19,14 +19,18 @@ import { CopyIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { type SiteDocument, type SiteField } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
+import { sitesPressClass } from "./sites-ui";
 
 const newId = () => crypto.randomUUID();
 
-function newField(type: SiteField["type"] = "text"): SiteField {
+function newField(
+  type: SiteField["type"] = "text",
+  label = "New field",
+): SiteField {
   return {
     id: newId(),
     type,
-    label: "New field",
+    label,
     placeholder: "",
     shortLabel: "",
     queryKey: "",
@@ -95,7 +99,7 @@ export function FormBuilder({
               size="sm"
               variant="outline"
               onClick={() => {
-                const field = newField(type);
+                const field = newField(type, t("forms.newField"));
                 onChange({ ...document, fields: [...document.fields, field] });
                 setActiveFieldId(field.id);
               }}
@@ -112,8 +116,8 @@ export function FormBuilder({
           variant="outline"
           onClick={() => {
             const field = {
-              ...newField("text"),
-              label: "Contact name",
+              ...newField("text", t("forms.contactName")),
+              label: t("forms.contactName"),
               queryKey: "contact.name",
             };
             onChange({ ...document, fields: [...document.fields, field] });
@@ -134,9 +138,11 @@ export function FormBuilder({
                   setActiveSlideId(slide.id);
                   setActiveFieldId(null);
                 }}
+                aria-current={activeSlideId === slide.id ? "true" : undefined}
                 className={cn(
+                  sitesPressClass,
                   "flex-1 rounded px-2 py-1 text-left text-xs hover:bg-muted",
-                  activeFieldId === slide.id && "bg-muted",
+                  activeSlideId === slide.id && "bg-muted",
                 )}
               >
                 {index + 1}. {slide.title}
@@ -149,7 +155,11 @@ export function FormBuilder({
                     ...document,
                     slides: [
                       ...document.slides,
-                      { ...slide, id: newId(), title: `${slide.title} copy` },
+                      {
+                        ...slide,
+                        id: newId(),
+                        title: t("forms.slideCopy", { title: slide.title }),
+                      },
                     ],
                   })
                 }
@@ -184,7 +194,9 @@ export function FormBuilder({
                   ...document.slides,
                   {
                     id: newId(),
-                    title: `Slide ${document.slides.length + 1}`,
+                    title: t("forms.slideTitle", {
+                      count: document.slides.length + 1,
+                    }),
                     fieldIds: [],
                     jumpTo: null,
                     submitMessage: "Thanks for your response.",

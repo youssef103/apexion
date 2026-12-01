@@ -292,6 +292,7 @@ export const router = base.router({
       createContactImageUpload: crm.createContactImageUpload,
       confirmContactImageUpload: crm.confirmContactImageUpload,
       listOpportunities: crm.listOpportunities,
+      listDashboardOpportunities: crm.listDashboardOpportunities,
       createOpportunity: crm.createOpportunity,
       updateOpportunity: crm.updateOpportunity,
       deleteOpportunity: crm.deleteOpportunity,
@@ -426,9 +427,10 @@ export const router = base.router({
       updateRole: users.updateRole,
       remove: users.remove,
       acceptInvitation: users.acceptInvitation,
+      updateProfile: users.updateProfile,
     },
     "users.manage",
-    ["acceptInvitation"],
+    ["acceptInvitation", "updateProfile"],
   ),
   agency: gateWrites(
     {

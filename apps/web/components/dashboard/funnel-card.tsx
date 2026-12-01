@@ -14,10 +14,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@systemcraft/design-system/components";
+import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
+import { dashboardOpportunityStatusSegments } from "@/lib/dashboard/opportunities";
 import { orpc } from "@/lib/orpc/client";
 import { StackedBar } from "./dashboard-charts";
-import type { ChartSegment } from "./dashboard-charts";
 
 type StageRow = {
   id: string;
@@ -26,15 +27,14 @@ type StageRow = {
   amount: number;
 };
 
-function currency(amount: number): string {
-  return new Intl.NumberFormat(undefined, {
+export function FunnelCard() {
+  const t = useTranslations("dashboard.overview");
+  const locale = useLocale();
+  const currency = new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
-  }).format(amount);
-}
-
-export function FunnelCard() {
+  });
   const { data: pipelines } = useSuspenseQuery(
     orpc.crm.listPipelines.queryOptions(),
   );
@@ -47,26 +47,26 @@ export function FunnelCard() {
     pipelines.pipelines[0]?.id ?? "",
   );
   const pipeline = pipelines.pipelines.find((p) => p.id === pipelineId);
-  const items = opportunities.opportunities;
+  const items = useMemo(() => {
+    if (!pipeline) return opportunities.opportunities;
+    const stageIds = new Set(pipeline.stages.map((stage) => stage.id));
+    return opportunities.opportunities.filter((item) =>
+      stageIds.has(item.stageId),
+    );
+  }, [opportunities.opportunities, pipeline]);
 
   const rows = useMemo<StageRow[]>(() => {
     const stages = pipeline?.stages ?? [];
-    const filtered = items.filter(
-      (item) =>
-        !pipelineId ||
-        item.stageId === stages.find((s) => s.name === item.stageName)?.id ||
-        stages.some((s) => s.name === item.stageName),
-    );
     if (stages.length === 0) {
       const counts = new Map<string, StageRow>();
       for (const item of items) {
-        const previous = counts.get(item.stageName) ?? {
+        const previous = counts.get(item.stageId) ?? {
           id: item.stageId,
           name: item.stageName,
           count: 0,
           amount: 0,
         };
-        counts.set(item.stageName, {
+        counts.set(item.stageId, {
           ...previous,
           count: previous.count + 1,
           amount: previous.amount + (item.amount ?? 0),
@@ -78,9 +78,7 @@ export function FunnelCard() {
       .slice()
       .sort((a, b) => a.position - b.position)
       .map((stage) => {
-        const inStage = filtered.filter(
-          (item) => item.stageName === stage.name,
-        );
+        const inStage = items.filter((item) => item.stageId === stage.id);
         return {
           id: stage.id,
           name: stage.name,
@@ -88,27 +86,11 @@ export function FunnelCard() {
           amount: inStage.reduce((sum, item) => sum + (item.amount ?? 0), 0),
         };
       });
-  }, [items, pipeline?.stages, pipelineId]);
+  }, [items, pipeline?.stages]);
 
-  const status = useMemo<ChartSegment[]>(
-    () => [
-      {
-        label: "Open",
-        value: items.filter((item) => item.status === "open").length,
-        color: "var(--primary)",
-      },
-      {
-        label: "Won",
-        value: items.filter((item) => item.status === "won").length,
-        color: "var(--series-1)",
-      },
-      {
-        label: "Abandoned",
-        value: items.filter((item) => item.status === "abandon").length,
-        color: "var(--muted-foreground)",
-      },
-    ],
-    [items],
+  const status = useMemo(
+    () => dashboardOpportunityStatusSegments(items, t),
+    [items, t],
   );
   const max = Math.max(1, ...rows.map((row) => row.amount));
 
@@ -116,10 +98,10 @@ export function FunnelCard() {
     <Card>
       <CardHeader className="gap-1">
         <CardTitle className="text-[15px] leading-snug font-medium tracking-[-0.01em]">
-          Pipeline funnel
+          {t("funnelTitle")}
         </CardTitle>
         <CardDescription className="text-xs">
-          Value by stage, in pipeline order
+          {t("funnelDescription")}
         </CardDescription>
         <CardAction>
           <Select
@@ -127,13 +109,13 @@ export function FunnelCard() {
             onValueChange={(value) => setPipelineId(value ?? "")}
           >
             <SelectTrigger
-              aria-label="Funnel pipeline"
+              aria-label={t("funnelSelectLabel")}
               className="h-8 w-40 text-xs"
             >
               <SelectValue>
                 {(value: unknown) =>
                   pipelines.pipelines.find((item) => item.id === value)?.name ??
-                  "Select pipeline"
+                  t("selectPipeline")
                 }
               </SelectValue>
             </SelectTrigger>
@@ -145,7 +127,7 @@ export function FunnelCard() {
               ))}
               {pipelines.pipelines.length === 0 ? (
                 <SelectItem value="" disabled>
-                  No pipelines
+                  {t("noPipelines")}
                 </SelectItem>
               ) : null}
             </SelectContent>
@@ -155,7 +137,7 @@ export function FunnelCard() {
       <CardContent className="flex flex-col gap-6">
         {rows.length === 0 ? (
           <p className="rounded-lg border border-dashed border-border/70 py-8 text-center text-sm text-muted-foreground">
-            No stages yet.
+            {t("noStages")}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -166,19 +148,23 @@ export function FunnelCard() {
                     {row.name}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {currency(row.amount)}
+                    {currency.format(row.amount)}
                     <span className="px-1.5 text-muted-foreground/60">·</span>
-                    {row.count} {row.count === 1 ? "deal" : "deals"}
+                    {t("dealCount", { count: row.count })}
                   </span>
                 </div>
                 {row.amount > 0 ? (
                   <div
                     className="h-2 w-full overflow-hidden rounded-full bg-muted"
                     role="img"
-                    aria-label={`${row.name}: ${currency(row.amount)} across ${row.count} ${row.count === 1 ? "deal" : "deals"}`}
+                    aria-label={t("dealAria", {
+                      name: row.name,
+                      amount: currency.format(row.amount),
+                      count: row.count,
+                    })}
                   >
                     <div
-                      className="h-full rounded-full bg-linear-to-r from-brand/60 to-brand"
+                      className="h-full rounded-full bg-brand"
                       style={{ width: `${(row.amount / max) * 100}%` }}
                     />
                   </div>
@@ -189,7 +175,7 @@ export function FunnelCard() {
         )}
 
         <div className="border-t border-border/70 pt-5">
-          <StackedBar segments={status} label="Status mix" />
+          <StackedBar segments={status} label={t("statusMix")} />
         </div>
       </CardContent>
     </Card>

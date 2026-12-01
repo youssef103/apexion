@@ -165,7 +165,7 @@ export function OpportunityNotesSection({
           {notes.map((note) => (
             <li
               key={note.id}
-              className="flex flex-col gap-1.5 rounded-xl border-s-4 border-foreground/10 bg-muted/40 p-3"
+              className="flex flex-col gap-1.5 rounded-xl border border-foreground/10 bg-muted/40 p-3"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">

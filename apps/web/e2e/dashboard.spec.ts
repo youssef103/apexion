@@ -16,6 +16,11 @@ const ROUTES = [
   "/en/dashboard/agent",
   "/en/dashboard/settings/tags",
   "/en/dashboard/reports",
+  "/en/dashboard/features",
+  "/en/dashboard/inbox",
+  "/en/dashboard/settings",
+  "/en/dashboard/workflows/overview",
+  "/en/dashboard/reports/agent-report",
 ];
 
 for (const route of ROUTES) {

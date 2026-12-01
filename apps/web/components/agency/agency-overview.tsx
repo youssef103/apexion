@@ -1,6 +1,7 @@
 "use client";
 
 import { safe } from "@orpc/client";
+import { useTranslations } from "next-intl";
 import {
   useMutation,
   useQuery,
@@ -60,6 +61,7 @@ function roleLabel(member: AgencyMember, roles: readonly CustomRole[]): string {
 
 /** Agency home: locations, their operator accounts and audited entry. */
 export function AgencyOverview() {
+  const t = useTranslations("common");
   const router = useRouter();
   const queryClient = useQueryClient();
   const { data: current } = useSuspenseQuery(
@@ -368,7 +370,7 @@ export function AgencyOverview() {
             />
           </Field>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
             <Button
               disabled={!workspaceName.trim() || createWorkspace.isPending}
               onClick={() => createWorkspace.mutate()}
@@ -426,7 +428,7 @@ export function AgencyOverview() {
             </Field>
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
             <Button
               disabled={!inviteUserId.trim() || !inviteName.trim() || inviteMember.isPending}
               onClick={() => inviteMember.mutate()}

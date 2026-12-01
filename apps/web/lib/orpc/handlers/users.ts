@@ -10,6 +10,7 @@ import {
   recordSettingsAudit,
   removeWorkspaceMember,
   setWorkspaceOrgId,
+  updateWorkspaceMemberProfile,
   updateWorkspaceMemberRole,
 } from "@systemcraft/db";
 import { ForbiddenError, WorkspaceRequiredError } from "@systemcraft/shared";
@@ -21,7 +22,7 @@ import {
   removeMember as removeNeonMember,
   updateMemberRole as updateNeonMemberRole,
 } from "@/lib/auth/organization";
-import { managerProcedure, verifiedProcedure } from "../procedures";
+import { managerProcedure, ownerProcedure, verifiedProcedure } from "../procedures";
 
 async function requireOrg(workspaceId: string): Promise<string> {
   const workspace = await getWorkspace(workspaceId);
@@ -119,6 +120,31 @@ export const updateRole = managerProcedure.users.updateRole.handler(
     if (!updated) throw new ForbiddenError();
     await recordSettingsAudit(context.workspaceId, {
       name: `Role of ${updated.name}`,
+      module: "settings",
+      action: "updated",
+      actor: { id: context.member.id, name: context.member.name },
+    });
+    return toMember(updated);
+  },
+);
+
+export const updateProfile = ownerProcedure.users.updateProfile.handler(
+  async ({ context, input }) => {
+    const memberId = input.memberId ?? context.member.id;
+    if (memberId !== context.member.id) {
+      throw new ForbiddenError();
+    }
+    const updated = await updateWorkspaceMemberProfile(
+      context.workspaceId,
+      memberId,
+      {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.avatarKey !== undefined ? { avatarKey: input.avatarKey } : {}),
+      },
+    );
+    if (!updated) throw new ForbiddenError();
+    await recordSettingsAudit(context.workspaceId, {
+      name: `Profile of ${updated.name}`,
       module: "settings",
       action: "updated",
       actor: { id: context.member.id, name: context.member.name },

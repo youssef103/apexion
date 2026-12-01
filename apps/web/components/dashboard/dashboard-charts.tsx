@@ -7,6 +7,14 @@ export type ChartSegment = { label: string; value: number; color: string };
 const share = (value: number, total: number) =>
   total > 0 ? (value / total) * 100 : 0;
 
+function ChartEmpty({ label }: { label: string }) {
+  return (
+    <p className="flex h-28 items-center text-sm text-muted-foreground">
+      {label}
+    </p>
+  );
+}
+
 function ChartLabels({ labels }: { labels: string[] }) {
   return (
     <div className="flex gap-2" aria-hidden="true">
@@ -75,15 +83,21 @@ export function Sparkline({ values }: { values: number[] }) {
 export function DonutChart({
   segments,
   label,
+  totalLabel = "total",
+  emptyLabel = "Nothing in this range.",
 }: {
   segments: ChartSegment[];
   label: string;
+  totalLabel?: string;
+  emptyLabel?: string;
 }) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = 34;
   const circumference = 2 * Math.PI * radius;
   const gap = total > 0 ? 2 : 0;
   let offset = 0;
+
+  if (total === 0) return <ChartEmpty label={emptyLabel} />;
 
   return (
     <div className="flex items-center gap-5">
@@ -92,7 +106,7 @@ export function DonutChart({
           viewBox="0 0 80 80"
           className="size-full -rotate-90"
           role="img"
-          aria-label={`${label}: ${total} total`}
+          aria-label={`${label}: ${total} ${totalLabel}`}
         >
           <circle
             cx="40"
@@ -127,7 +141,7 @@ export function DonutChart({
           <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums">
             {total}
           </span>
-          <span className="text-[11px] text-muted-foreground">total</span>
+          <span className="text-[11px] text-muted-foreground">{totalLabel}</span>
         </div>
       </div>
       <ul className="min-w-0 flex-1 space-y-2.5">
@@ -153,11 +167,16 @@ export function BarChart({
   values,
   labels,
   format,
+  emptyLabel = "Nothing in this range.",
 }: {
   values: number[];
   labels: string[];
   format: (value: number) => string;
+  emptyLabel?: string;
 }) {
+  if (values.every((value) => value === 0)) {
+    return <ChartEmpty label={emptyLabel} />;
+  }
   const max = Math.max(1, ...values);
   const peak = Math.max(0, ...values);
   const summary = values
@@ -186,7 +205,7 @@ export function BarChart({
           >
             <div
               className={cn(
-                "w-full max-w-10 rounded-t-md transition-[opacity,background-color] duration-150 hover:opacity-75",
+                "w-full max-w-10 rounded-t-md transition-[opacity,background-color] duration-150 ease-out-expo fine-hover:opacity-80 motion-reduce:transition-none",
                 value === peak && peak > 0 ? "bg-primary" : "bg-primary/65",
               )}
               style={{ height: `${Math.max(2, (value / max) * 100)}%` }}
@@ -204,11 +223,16 @@ export function AreaChart({
   values,
   labels,
   format,
+  emptyLabel = "Nothing in this range.",
 }: {
   values: number[];
   labels: string[];
   format: (value: number) => string;
+  emptyLabel?: string;
 }) {
+  if (values.every((value) => value === 0)) {
+    return <ChartEmpty label={emptyLabel} />;
+  }
   const width = 300;
   const height = 96;
   const max = Math.max(1, ...values);
@@ -388,24 +412,22 @@ export function StackedBar({
 export function HorizontalBars({
   rows,
   format,
+  emptyLabel = "Nothing in this range.",
 }: {
-  rows: { label: string; value: number }[];
+  rows: { id?: string; label: string; value: number }[];
   format: (value: number) => string;
+  emptyLabel?: string;
 }) {
   const max = Math.max(1, ...rows.map((row) => row.value));
-  if (rows.length === 0) {
-    return (
-      <p className="flex h-28 items-center justify-center rounded-lg border border-dashed border-border/70 text-sm text-muted-foreground">
-        No data yet.
-      </p>
-    );
+  if (rows.length === 0 || rows.every((row) => row.value === 0)) {
+    return <ChartEmpty label={emptyLabel} />;
   }
 
   return (
     <ul className="flex flex-col gap-3.5">
       {rows.map((row) => (
         <li
-          key={row.label}
+          key={row.id ?? row.label}
           className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5"
         >
           <span className="truncate text-sm">{row.label}</span>
@@ -414,7 +436,7 @@ export function HorizontalBars({
           </span>
           <div className="col-span-2 h-2 overflow-hidden rounded-full bg-muted">
             <div
-              className="h-full rounded-full bg-linear-to-r from-primary/65 to-primary"
+              className="h-full rounded-full bg-primary"
               style={{ width: `${(row.value / max) * 100}%` }}
             />
           </div>

@@ -29,6 +29,7 @@ import {
   confirmAvatarUploadSchema,
 } from "../schemas/widget";
 import {
+  crmDashboardOpportunityRangeSchema,
   crmOpportunityListResultSchema,
   crmOpportunityQuerySchema,
   saveFullCrmOpportunitySchema,
@@ -436,6 +437,28 @@ export const crmContract = {
     )
     .input(crmOpportunityQuerySchema.optional())
     .output(crmOpportunityListResultSchema),
+  listDashboardOpportunities: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/crm/dashboard/opportunities",
+        summary: "List opportunity reporting data for a date range",
+        tags: ["CRM"],
+      }),
+    )
+    .input(crmDashboardOpportunityRangeSchema)
+    .output(
+      z.array(
+        crmOpportunitySchema.pick({
+          status: true,
+          stageName: true,
+          amount: true,
+          source: true,
+          createdAt: true,
+        }),
+      ),
+    ),
   createOpportunity: oc
     .errors(crmOpportunityErrors)
     .meta(

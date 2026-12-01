@@ -34,6 +34,12 @@ export const updateMemberRoleSchema = z.object({
   role: assignableMemberRoleSchema,
 });
 
+export const updateMemberProfileSchema = z.object({
+  memberId: z.string().optional(),
+  name: z.string().trim().min(1).max(120).optional(),
+  avatarKey: z.string().nullable().optional(),
+});
+
 export const removeMemberSchema = z.object({ memberId: z.string() });
 
 export const acceptInvitationSchema = z.object({

@@ -25,7 +25,8 @@ export function ConflictWarning({
           <span
             role="img"
             aria-label={label}
-            className={`flex size-7 shrink-0 items-center justify-center rounded-md text-destructive outline-none ${className ?? ""}`}
+            tabIndex={0}
+            className={`flex size-7 shrink-0 items-center justify-center rounded-md text-destructive outline-none transition-colors duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none ${className ?? ""}`}
           />
         }
       >
@@ -57,7 +58,8 @@ export function GapWarning({
           <span
             role="img"
             aria-label={label}
-            className={`flex size-7 shrink-0 items-center justify-center rounded-md text-warning outline-none ${className ?? ""}`}
+            tabIndex={0}
+            className={`flex size-7 shrink-0 items-center justify-center rounded-md text-warning outline-none transition-colors duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none ${className ?? ""}`}
           />
         }
       >

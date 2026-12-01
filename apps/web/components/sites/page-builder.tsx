@@ -91,6 +91,7 @@ function SortableBlock({
   const {
     attributes,
     listeners,
+    setActivatorNodeRef,
     setNodeRef,
     transform,
     transition,
@@ -122,21 +123,22 @@ function SortableBlock({
       )}
     >
       <button
+        ref={setActivatorNodeRef}
         type="button"
         aria-label={t("builder.moveBlock", {
           name: t(`builder.block.${block.type}`),
         })}
-        className="absolute top-1 -left-1 cursor-grab rounded p-0.5 text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing"
+        className="absolute start-0 top-1 grid size-6 cursor-grab touch-none place-items-center rounded bg-background text-muted-foreground transition-opacity duration-150 ease-out-expo group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:ring-3 focus-visible:ring-ring/50 active:cursor-grabbing motion-reduce:transition-none pointer-fine:opacity-0"
         {...attributes}
         {...listeners}
       >
         <GripVerticalIcon className="size-4" />
       </button>
-      {render(block)}
+      <div className="pointer-coarse:pt-10">{render(block)}</div>
       <Button
         size="icon"
         variant="ghost"
-        className="absolute top-1 right-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+        className="absolute end-1 top-1 transition-opacity duration-150 ease-out-expo group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none pointer-fine:opacity-0"
         aria-label={t("builder.deleteBlock", {
           name: t(`builder.block.${block.type}`),
         })}
@@ -310,7 +312,11 @@ export function PageBuilder({
         return (
           <a
             href={match?.[1] ?? "#"}
-            className="inline-block rounded bg-blue-600 px-4 py-2 text-sm text-white"
+            className="inline-block rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground"
+            style={{
+              color: block.settings["color"] || undefined,
+              background: block.settings["background"] || undefined,
+            }}
           >
             {match?.[2] ?? block.content}
           </a>
@@ -858,7 +864,7 @@ export function PageBuilder({
                 const copy = {
                   ...active,
                   id: newId(),
-                  name: `${active.name} copy`,
+                  name: t("builder.pageCopy", { name: active.name }),
                   slug: nextAvailableSiteSlug(`${active.slug}-copy`, pages),
                 };
                 setPages([...pages, copy]);

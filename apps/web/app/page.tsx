@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <main className="relative flex h-dvh flex-col items-center overflow-hidden bg-black px-[clamp(14px,3vw,32px)] py-[clamp(16px,2.4vh,28px)] text-white">
-      <BackgroundVideo />
+    <main className="relative isolate flex min-h-dvh flex-col items-center gap-y-4 bg-black px-[clamp(14px,3vw,32px)] py-[clamp(16px,2.4vh,28px)] text-white">
       <SiteHeader />
       <Hero />
       <Stats />
+      <BackgroundVideo className="self-end" />
     </main>
   );
 }

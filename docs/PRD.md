@@ -45,6 +45,13 @@ The main idea is **an AI agent that knows its limits**. Every message is classif
 
 ### Non-goals (v1)
 
+> **Scope update (Dec 1, 2026).** Several items below were later added as sanctioned addenda
+> (PRD §13–14, TECH-STACK §17–21): teams/roles, multi-workspace, billing, async channels,
+> website crawling/auto-refresh, public-site rate limits, booking notes/meeting types, and a
+> localized UI. They are shipped and documented in those sections. The bullets below describe
+> the *original* support product scope and are retained for history; treat the addenda as the
+> authority where they conflict.
+
 - Team features: inviting members, roles, permissions, removing members. Every workspace has exactly one member, the owner. The data model still separates workspaces from members, so v2 can add teams without reshaping data
 - More than one workspace per owner (no workspace switcher)
 - Identified visitors (passing a logged-in customer's name or email into the widget)
@@ -278,7 +285,9 @@ Priority: **P0** = required for v1. **P2** = later.
 
 ### 7.6 Abuse protection
 
-v1 deliberately has **no rate limits, usage caps, or knowledge base quotas**. All AI costs are paid by the platform operator (Youssef), and that risk is accepted. The only barrier to sign-up is email verification. The agent's defense against wasted tokens is the classifier: off-topic messages never reach retrieval or the answer model.
+v1 deliberately has **no rate limits, usage caps, or knowledge base quotas** on the AI path. All AI costs are paid by the platform operator (Youssef), and that risk is accepted. The only barrier to sign-up is email verification. The agent's defense against wasted tokens is the classifier: off-topic messages never reach retrieval or the answer model.
+
+> **Scope update (Dec 1, 2026).** Public-facing surfaces added later (Sites submissions, page views, tracking pixel) do use a shared rate-limit bucket (`packages/db/src/rate-limit.ts`, `apps/web/lib/sites/rate-limit.ts`) to protect against abuse. This does not change the "no AI quota" rule above.
 
 Safety limits do exist. They stop inputs from breaking the system, not from costing money.
 

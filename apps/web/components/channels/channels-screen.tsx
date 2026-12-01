@@ -12,6 +12,7 @@ import {
   Input,
   Switch,
 } from "@systemcraft/design-system/components";
+import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import {
   SettingsRow,
@@ -48,9 +49,9 @@ function CredentialField({
       </label>
       <Input
         id={`channel-${field.name}`}
-        type={disabled ? "password" : "text"}
+        type={field.secret ? "password" : "text"}
         autoComplete="off"
-        placeholder={disabled ? "••••••••" : field.placeholder}
+        placeholder={disabled && field.secret ? "••••••••" : field.placeholder}
         value={disabled ? "" : value}
         onChange={(event) => onChange(event.target.value)}
         disabled={disabled}
@@ -65,10 +66,6 @@ function CredentialField({
 
 function ChannelForm({
   channel,
-  title,
-  description,
-  configLabel,
-  configDescription,
   fields,
   account,
   connect,
@@ -77,10 +74,6 @@ function ChannelForm({
   pending,
 }: {
   channel: Channel;
-  title: string;
-  description: string;
-  configLabel: string;
-  configDescription: string;
   fields: readonly Field[];
   account?: ChannelAccount;
   connect: (credentials: ChannelCredentials) => void;
@@ -88,9 +81,11 @@ function ChannelForm({
   disconnect: () => void;
   pending: boolean;
 }) {
+  const t = useTranslations("channels");
   const [values, setValues] = useState<Values>({});
   const [error, setError] = useState<string | null>(null);
   const formId = `channel-form-${channel}`;
+  const title = t(`${channel}.title`);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -99,14 +94,14 @@ function ChannelForm({
     try {
       connect(credentials as ChannelCredentials);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not connect");
+      setError(cause instanceof Error ? cause.message : t("saveFailed"));
     }
   }
 
   return (
     <SettingsSection
       title={title}
-      description={description}
+      description={t(`${channel}.description`)}
       action={
         <Button
           type="submit"
@@ -115,45 +110,48 @@ function ChannelForm({
           disabled={pending || !!account}
           className="shrink-0"
         >
-          {account ? "Connected" : "Connect"}
+          {account ? t("connected") : t("connect")}
         </Button>
       }
     >
-      <SettingsRow label={configLabel} description={configDescription}>
+      <SettingsRow
+        label={t(`${channel}.configLabel`)}
+        description={t(`${channel}.configDescription`)}
+      >
         <div className="flex items-center justify-end gap-3">
           {account ? (
             <Badge variant="outline">
-              {account.enabled ? "Active" : "Paused"}
+              {account.enabled ? t("active") : t("paused")}
             </Badge>
           ) : null}
-          <span className="text-sm text-muted-foreground">Enabled</span>
+          <span className="text-sm text-muted-foreground">{t("enabled")}</span>
           <Switch
             checked={account?.enabled ?? false}
             onCheckedChange={setEnabled}
             disabled={!account || pending}
-            aria-label={`${title} enabled`}
+            aria-label={t("enabledLabel", { name: title })}
           />
         </div>
       </SettingsRow>
       {account ? (
         <>
           <SettingsRow
-            label="Webhook URL"
-            description="Use this in your provider's app settings."
+            label={t("webhookUrl")}
+            description={t("webhookUrlHelp")}
           >
             <code className="block rounded-md bg-muted px-3 py-2 text-xs break-all">
               {account.webhookUrl}
             </code>
           </SettingsRow>
           <SettingsRow
-            label="Verify token"
-            description="Configured (not shown for security). Delete and reconnect to change it."
+            label={t("verifyToken")}
+            description={t("verifyTokenHelp")}
           >
-            <Badge variant="outline">Set</Badge>
+            <Badge variant="outline">{t("set")}</Badge>
           </SettingsRow>
           <SettingsRow
-            label="Disconnect"
-            description="Removes the saved credentials. Messages can no longer reach this channel."
+            label={t("disconnect")}
+            description={t("disconnectHelp")}
           >
             <Button
               type="button"
@@ -162,7 +160,7 @@ function ChannelForm({
               disabled={pending}
               onClick={disconnect}
             >
-              Disconnect {title}
+              {t("disconnectAction", { name: title })}
             </Button>
           </SettingsRow>
         </>
@@ -188,7 +186,7 @@ function ChannelForm({
           {account?.warning ? (
             <p
               role="status"
-              className="rounded-md bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400"
+              className="rounded-md bg-warning/10 px-3 py-2 text-sm text-warning-text"
             >
               {account.warning}
             </p>
@@ -200,6 +198,7 @@ function ChannelForm({
 }
 
 export function ChannelsScreen() {
+  const t = useTranslations("channels");
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(orpc.channels.list.queryOptions());
   const accounts = new Map(
@@ -232,36 +231,27 @@ export function ChannelsScreen() {
     <div className="flex flex-col gap-8 px-4 py-6 lg:px-6 lg:py-8">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-2xl font-semibold tracking-[-0.03em]">
-          Channels
+          {t("title")}
         </h1>
-        <p className="text-sm text-muted-foreground">
-          Let visitors reach you where they already are. Replies from you and
-          the agent go back through the same channel.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("description")}</p>
       </header>
       {error ? (
         <p
           role="alert"
           className="rounded-lg bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
-          {error instanceof Error
-            ? error.message
-            : "Could not save the channel. Try again."}
+          {error instanceof Error ? error.message : t("saveFailed")}
         </p>
       ) : null}
       <ChannelForm
         channel="telegram"
-        title="Telegram"
-        description="The bot your visitors talk to on Telegram. Their messages and your replies stay in the same chat."
-        configLabel="Bot"
-        configDescription="Create a bot with @BotFather in Telegram and paste its token here."
         fields={[
           {
             name: "botToken",
-            label: "Bot token",
+            label: t("telegram.botToken"),
             secret: true,
-            placeholder: "123456789:AA...",
-            help: "The token is verified with Telegram when you save, so a wrong one is refused here rather than failing silently later.",
+            placeholder: t("telegram.botTokenPlaceholder"),
+            help: t("telegram.botTokenHelp"),
           },
         ]}
         account={accounts.get("telegram")}
@@ -277,20 +267,24 @@ export function ChannelsScreen() {
       />
       <ChannelForm
         channel="whatsapp"
-        title="WhatsApp"
-        description="The WhatsApp Business number visitors message. Replies from you and the agent go back to the same conversation."
-        configLabel="Phone number"
-        configDescription="Use the phone number id, access token, app secret and verify token from your Meta app."
         fields={[
-          { name: "phoneNumberId", label: "Phone number id" },
+          { name: "phoneNumberId", label: t("whatsapp.phoneNumberId") },
           {
             name: "accessToken",
-            label: "Access token",
+            label: t("whatsapp.accessToken"),
             secret: true,
-            help: "Checked with Meta when you save so a wrong value is caught right away.",
+            help: t("whatsapp.accessTokenHelp"),
           },
-          { name: "appSecret", label: "App secret", secret: true },
-          { name: "verifyToken", label: "Verify token", secret: true },
+          {
+            name: "appSecret",
+            label: t("whatsapp.appSecret"),
+            secret: true,
+          },
+          {
+            name: "verifyToken",
+            label: t("whatsapp.verifyToken"),
+            secret: true,
+          },
         ]}
         account={accounts.get("whatsapp")}
         connect={connect}
@@ -305,20 +299,24 @@ export function ChannelsScreen() {
       />
       <ChannelForm
         channel="messenger"
-        title="Messenger"
-        description="The Facebook Page visitors message. Replies from you and the agent go back to the same conversation."
-        configLabel="Page"
-        configDescription="Create a Meta app for your Page and paste its credentials here."
         fields={[
-          { name: "pageId", label: "Page id" },
+          { name: "pageId", label: t("messenger.pageId") },
           {
             name: "pageAccessToken",
-            label: "Page access token",
+            label: t("messenger.pageAccessToken"),
             secret: true,
-            help: "Checked with Meta when you save so a wrong value is caught right away.",
+            help: t("messenger.pageAccessTokenHelp"),
           },
-          { name: "appSecret", label: "App secret", secret: true },
-          { name: "verifyToken", label: "Verify token", secret: true },
+          {
+            name: "appSecret",
+            label: t("messenger.appSecret"),
+            secret: true,
+          },
+          {
+            name: "verifyToken",
+            label: t("messenger.verifyToken"),
+            secret: true,
+          },
         ]}
         account={accounts.get("messenger")}
         connect={connect}
@@ -333,17 +331,13 @@ export function ChannelsScreen() {
       />
       <ChannelForm
         channel="sms"
-        title="SMS"
-        description="The Twilio number visitors text. Replies and photos go back to the same phone conversation."
-        configLabel="Phone number"
-        configDescription="Use a Twilio phone number and its account credentials. Point the number's messaging webhook at the URL below."
         fields={[
-          { name: "accountSid", label: "Account SID" },
-          { name: "authToken", label: "Auth token", secret: true },
+          { name: "accountSid", label: t("sms.accountSid") },
+          { name: "authToken", label: t("sms.authToken"), secret: true },
           {
             name: "fromNumber",
-            label: "Twilio number",
-            placeholder: "+15551234567",
+            label: t("sms.fromNumber"),
+            placeholder: t("sms.fromNumberPlaceholder"),
           },
         ]}
         account={accounts.get("sms")}
@@ -356,18 +350,18 @@ export function ChannelsScreen() {
       />
       <ChannelForm
         channel="email"
-        title="Email"
-        description="The support address visitors email. Replies go back in the same subject thread."
-        configLabel="Inbox"
-        configDescription="Use a Resend API key, your verified sending address, and the webhook secret. Subscribe to email.received in Resend."
         fields={[
-          { name: "apiKey", label: "API key", secret: true },
+          { name: "apiKey", label: t("email.apiKey"), secret: true },
           {
             name: "fromEmail",
-            label: "Support address",
-            placeholder: "support@example.com",
+            label: t("email.fromEmail"),
+            placeholder: t("email.fromEmailPlaceholder"),
           },
-          { name: "webhookSecret", label: "Webhook secret", secret: true },
+          {
+            name: "webhookSecret",
+            label: t("email.webhookSecret"),
+            secret: true,
+          },
         ]}
         account={accounts.get("email")}
         connect={connect}

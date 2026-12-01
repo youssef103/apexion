@@ -73,6 +73,7 @@
     "ascending": "تصاعدي",
     "assignee": "المسؤول",
     "associatedContacts": "جهات الاتصال المرتبطة",
+    "searchContacts": "بحث في جهات الاتصال…",
     "associatedObjects": "الكائنات المرتبطة",
     "atRiskOpportunities": "الفرص المعرضة للخطر",
     "auditDetailsFor": "تفاصيل التدقيق لـ {entity}",

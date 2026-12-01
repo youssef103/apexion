@@ -44,7 +44,7 @@ const SKIPPED_PROCEDURES = new Set(["submit", "recordPageView"]);
 
 /** Mirrors `gateWrites` in the router so annotations match enforcement. */
 const DESTRUCTIVE_VERB =
-  /^(delete|remove|trash|revoke|empty|archive|disconnect|clear)/;
+  /^(delete|remove|trash|revoke|empty|archive|disconnect|clear|merge|cancel)/;
 
 export type UnknownRecord = Record<string, unknown>;
 

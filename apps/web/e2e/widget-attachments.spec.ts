@@ -72,4 +72,46 @@ test.describe("widget attachments", () => {
     const body = (await response.json()) as { json: { code?: string } };
     expect(body.json.code).toBe("VISITOR_UNAUTHORIZED");
   });
+
+  test("rejects another visitor's uploaded attachment key in the same workspace", async ({
+    request,
+  }) => {
+    const widget = await widgetId(request);
+    const firstToken = await startVisitor(request, widget);
+    const secondToken = await startVisitor(request, widget);
+    // Visitor one uploads a file; visitor two must not be able to attach it.
+    const upload = await request.post("/rpc/widget/createAttachmentUpload", {
+      headers: {
+        authorization: `Bearer ${firstToken}`,
+        origin: "http://localhost:4000",
+      },
+      data: {
+        json: { name: "secret.pdf", mime: "application/pdf", size: 10 },
+      },
+    });
+    expect(upload.ok(), await upload.text()).toBeTruthy();
+    const { key } = ((await upload.json()) as { json: { key: string } }).json;
+
+    const response = await request.post("/rpc/widget/sendMessage", {
+      headers: {
+        authorization: `Bearer ${secondToken}`,
+        origin: "http://localhost:4000",
+      },
+      data: {
+        json: {
+          body: "hi",
+          attachments: [
+            {
+              key,
+              name: "secret.pdf",
+              mime: "application/pdf",
+              size: 10,
+            },
+          ],
+        },
+      },
+    });
+    const body = (await response.json()) as { json: { code?: string } };
+    expect(body.json.code).toBe("VISITOR_UNAUTHORIZED");
+  });
 });

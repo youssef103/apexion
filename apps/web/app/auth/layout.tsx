@@ -22,11 +22,11 @@ export default function AuthLayout({ children }: LayoutProps<"/auth">) {
           </span>
           systemcraft
         </Link>
-        <div className="flex flex-1 items-center justify-center py-6">
+        <main className="flex flex-1 items-center justify-center py-6">
           <div className="w-full max-w-[400px] animate-reveal rounded-2xl border border-white/10 bg-background px-[clamp(20px,6vw,36px)] py-[clamp(28px,6vw,40px)] shadow-sheet [animation-delay:0.1s] motion-reduce:animate-none">
             <Providers>{children}</Providers>
           </div>
-        </div>
+        </main>
       </div>
       <AuthShowcase />
     </div>

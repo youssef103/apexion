@@ -14,7 +14,7 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test": "node --test src/schemas/lead-capture.test.ts src/schemas/knowledge-settings.test.ts src/knowledge-conflicts.test.ts src/schemas/source.test.ts src/schemas/appointments.test.ts src/schemas/crm.test.ts src/schemas/crm-entities.test.ts src/schemas/crm-opportunities.test.ts src/schemas/features.test.ts src/schemas/media.test.ts src/schemas/marketing.test.ts src/schemas/capabilities.test.ts src/schemas/notification.test.ts src/schemas/mcp.test.ts src/workflows.test.ts src/workflow-conditions.test.ts src/custom-code.test.ts src/schemas/workflow-groups.test.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

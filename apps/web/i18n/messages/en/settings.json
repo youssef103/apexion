@@ -93,7 +93,11 @@
         "daDk": "Danish",
         "deDe": "German",
         "frFr": "French"
-      }
+      },
+      "yourProfile": "Your profile",
+      "yourName": "Your name",
+      "saveProfile": "Save name",
+      "profileSaveFailed": "Couldn't save your profile. Try again."
     },
     "users": {
       "title": "Users",

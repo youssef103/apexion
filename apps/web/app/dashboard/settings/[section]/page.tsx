@@ -48,6 +48,7 @@ export default async function SettingsSectionPage({
   if (section === "company") {
     const queryClient = getQueryClient();
     await queryClient.prefetchQuery(orpcServer.workspace.get.queryOptions());
+    await queryClient.prefetchQuery(orpcServer.owner.getCurrent.queryOptions());
     return (
       <HydrationBoundary state={dehydrate(queryClient)}>
         <CompanySettingsScreen />

@@ -158,8 +158,18 @@ export type SaveFullCrmOpportunityInput = z.infer<
 
 export const crmOpportunityQuerySchema = crmListQuerySchema.extend({
   pipelineId: z.string().uuid().optional(),
+  createdSince: z.iso.datetime().optional(),
 });
 export type CrmOpportunityQuery = z.infer<typeof crmOpportunityQuerySchema>;
+
+export const MAX_DASHBOARD_RANGE_DAYS = 90;
+
+export const crmDashboardOpportunityRangeSchema = z
+  .object({ createdSince: z.iso.datetime(), createdBefore: z.iso.datetime() })
+  .refine(({ createdSince, createdBefore }) => {
+    const duration = Date.parse(createdBefore) - Date.parse(createdSince);
+    return duration > 0 && duration <= MAX_DASHBOARD_RANGE_DAYS * 86_400_000;
+  }, `Choose a range of up to ${MAX_DASHBOARD_RANGE_DAYS} days.`);
 
 export const crmOpportunityListResultSchema = z.object({
   opportunities: z.array(crmOpportunitySchema),

@@ -110,10 +110,10 @@ export function MediaStorageScreen() {
   const sourceLabels: Record<MediaSource, string> = {
     all: t("common.all"),
     myMedia: t("screen.myMedia"),
-    backgrounds: "Backgrounds",
-    unsplash: "Unsplash",
-    pixabay: "Pixabay",
-    canva: "Canva",
+    backgrounds: t("screen.sourceBackgrounds"),
+    unsplash: t("screen.sourceUnsplash"),
+    pixabay: t("screen.sourcePixabay"),
+    canva: t("screen.sourceCanva"),
   };
   const sortLabels: Record<MediaSort, string> = {
     nameAsc: t("screen.sortNameAsc"),
@@ -1182,7 +1182,7 @@ export function MediaStorageScreen() {
                             </TableCell>
                             <TableCell>
                               <button
-                                className="text-sm font-medium hover:underline"
+                                className="rounded-sm text-sm font-medium outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                                 onClick={() => setPreview(file)}
                               >
                                 {file.name}

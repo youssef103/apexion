@@ -155,11 +155,11 @@ function BaseCard({
     (source) => source.knowledgeBaseId === base.id,
   );
   return (
-    <li className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-shadow hover:shadow-soft">
+    <li className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-[box-shadow] duration-150 ease-out-expo hover:shadow-soft motion-reduce:transition-none">
       <div className="flex items-start justify-between gap-2">
         <Link
           href={baseHref(base.id)}
-          className="min-w-0 rounded-sm text-base font-semibold tracking-[-0.01em] underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="min-w-0 rounded-sm text-base font-semibold tracking-[-0.01em] underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {base.name}
         </Link>

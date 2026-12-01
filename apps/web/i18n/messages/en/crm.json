@@ -2,7 +2,7 @@
   "crm": {
     "aCompanyNameColumn": "A company-name column",
     "aSmartListRemembersThisTableSViewAndAppliesItWithOneClic": "A smart list remembers this table's view and applies it with one click.",
-    "abandon": "Abandon",
+    "abandon": "Abandoned",
     "access": "Access",
     "action": "Action",
     "actionLabel": "Action label",
@@ -73,6 +73,7 @@
     "ascending": "Ascending",
     "assignee": "Assignee",
     "associatedContacts": "Associated contacts",
+    "searchContacts": "Search contacts…",
     "associatedObjects": "Associated objects",
     "atRiskOpportunities": "At-risk opportunities",
     "auditDetailsFor": "Audit details for {entity}",

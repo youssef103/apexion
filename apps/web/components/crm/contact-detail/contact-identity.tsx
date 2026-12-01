@@ -939,7 +939,7 @@ function IdentityTabButton({
       disabled={disabled}
       onClick={() => onSelect(tab)}
       className={
-        "flex-1 px-3 py-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset motion-reduce:transition-none " +
+        "flex-1 px-3 py-2 text-sm transition-colors duration-150 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset motion-reduce:transition-none " +
         (isActive
           ? "border-b-2 border-brand font-medium text-foreground"
           : "border-b-2 border-transparent text-muted-foreground hover:text-foreground")

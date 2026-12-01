@@ -407,7 +407,8 @@ export function NavMain() {
                 const collapsible =
                   item.href === routes.sites ||
                   item.href === routes.marketing ||
-                  item.href === routes.settings;
+                  item.href === routes.settings ||
+                  item.href === routes.settingsTags;
                 const expanded = !collapsible
                   ? true
                   : (openSections[item.href] ?? active);
@@ -416,32 +417,29 @@ export function NavMain() {
                     <SidebarMenuButton
                       tooltip={title}
                       isActive={active}
-                      className="h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! data-active:bg-brand/10 [&_svg]:size-5 data-active:[&_svg]:text-brand group-data-[collapsible=icon]:[&>span:last-child]:sr-only"
+                      className="h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! data-active:bg-brand/10 [&_svg]:size-5 data-active:[&_svg]:text-brand group-data-[collapsible=icon]:[&_[data-nav-label]]:sr-only"
                       render={
-                        <Link
-                          href={localizedHref(href, locale)}
-                          aria-current={active ? "page" : undefined}
-                          onClick={() => {
-                            if (!collapsible) return;
-                            setOpenSections((current) => ({
-                              ...current,
-                              [item.href]: true,
-                            }));
-                            requestAnimationFrame(() => {
-                              document
-                                .querySelector(
-                                  `[data-nav-section="${item.href}"]`,
-                                )
-                                ?.scrollIntoView({ block: "nearest" });
-                            });
-                          }}
-                        />
+                        collapsible ? undefined : (
+                          <Link
+                            href={localizedHref(href, locale)}
+                            aria-current={active ? "page" : undefined}
+                          />
+                        )
+                      }
+                      onClick={
+                        collapsible
+                          ? () =>
+                              setOpenSections((current) => ({
+                                ...current,
+                                [item.href]: !(openSections[item.href] ?? active),
+                              }))
+                          : undefined
                       }
                     >
                       <item.icon />
-                      <span>{title}</span>
+                      <span data-nav-label>{title}</span>
                       {item.showUnreadCount && unreadCount > 0 ? (
-                        <Badge className="ms-auto px-1.5 tabular-nums">
+                        <Badge className="ms-auto px-1.5 tabular-nums group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:-end-0.5 group-data-[collapsible=icon]:-top-0.5 group-data-[collapsible=icon]:ms-0">
                           {unreadCount}
                         </Badge>
                       ) : null}

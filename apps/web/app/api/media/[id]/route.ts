@@ -1,11 +1,11 @@
 import {
   findMembershipByUserId,
-  getDb,
   getMediaFile,
-  getWorkspace,
+  getWorkspaceFeatures,
 } from "@systemcraft/db";
+import { ForbiddenError } from "@systemcraft/shared";
 import { auth } from "@/lib/auth/server";
-import { resolveTenantSession } from "@/lib/orpc/procedures";
+import { resolveWorkspaceTenant } from "@/lib/orpc/procedures";
 import { isMediaFileKey, readMediaBytes } from "@/lib/storage/media-files";
 
 export const runtime = "nodejs";
@@ -49,17 +49,12 @@ async function workspaceFor(
   request: Request,
   userId: string,
 ): Promise<string | null> {
-  const tenant = await resolveTenantSession(request.headers, userId);
-  const workspaceId = tenant?.session.workspaceId;
-  if (workspaceId && (await getWorkspace(workspaceId))) {
-    if (tenant.session.agencyId) {
-      const link = await getDb()
-        .orm.public.Workspace.select("agencyId")
-        .where({ id: workspaceId })
-        .first();
-      if (link?.agencyId !== tenant.session.agencyId) return null;
-    }
-    return workspaceId;
+  try {
+    const tenant = await resolveWorkspaceTenant(request.headers, userId);
+    if (tenant) return tenant.workspaceId;
+  } catch (error) {
+    if (error instanceof ForbiddenError) return null;
+    throw error;
   }
   const membership = await findMembershipByUserId(userId);
   return membership?.workspace.id ?? null;
@@ -92,7 +87,9 @@ export async function GET(
     return new Response("Unauthorized", { status: 401 });
   }
   const workspaceId = await workspaceFor(request, data.user.id);
-  if (!workspaceId) return new Response("Not found", { status: 404 });
+  if (!workspaceId || !(await getWorkspaceFeatures(workspaceId)).mediaStorage) {
+    return new Response("Not found", { status: 404 });
+  }
 
   const file = await getMediaFile(workspaceId, id);
   if (!file || !isMediaFileKey(workspaceId, file.storageKey)) {

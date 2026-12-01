@@ -31,6 +31,12 @@
     "otherSettings": "Other settings",
     "collapseSection": "Collapse {title}",
     "expandSection": "Expand {title}",
+    "theme": {
+      "button": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    },
     "siteArea": {
       "funnels": "Funnels",
       "websites": "Websites",

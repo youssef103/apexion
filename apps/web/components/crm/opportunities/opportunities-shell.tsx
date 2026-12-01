@@ -1,5 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -68,11 +69,12 @@ export function OpportunitiesShell({
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`-mb-px border-b-2 pt-1 pb-2.5 text-sm transition-colors ${
+                className={cn(
+                  "-mb-px border-b-2 pt-1 pb-2.5 text-sm outline-none transition-[color,border-color] duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
                   active
                     ? "border-brand text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
+                    : "border-transparent text-muted-foreground hover:text-foreground",
+                )}
               >
                 {tab.title}
               </Link>

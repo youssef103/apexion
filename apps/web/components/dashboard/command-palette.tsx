@@ -7,12 +7,15 @@ import {
   SearchIcon,
   Settings2Icon,
   UsersIcon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type RefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
+  Button,
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -37,9 +40,11 @@ type Result = { label: string; href: string; group: string; icon: LucideIcon };
 export function CommandPalette({
   open,
   onOpenChange,
+  searchTrigger,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  searchTrigger: RefObject<HTMLButtonElement | null>;
 }) {
   const t = useTranslations("nav");
   const locale = useLocale();
@@ -55,7 +60,7 @@ export function CommandPalette({
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        onOpenChange(!open);
+        if (!event.repeat) onOpenChange(!open);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -138,23 +143,36 @@ export function CommandPalette({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl overflow-hidden p-0">
+      <DialogContent
+        finalFocus={searchTrigger}
+        showCloseButton={false}
+        overlayClassName="data-open:animate-none data-closed:animate-none"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl data-open:animate-none data-closed:animate-none"
+      >
         <DialogHeader className="sr-only">
           <DialogTitle>{t("search")}</DialogTitle>
           <DialogDescription>{t("searchHint")}</DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2 border-b px-4">
-          <SearchIcon className="size-4 text-muted-foreground" />
+        <div className="flex shrink-0 items-center gap-2 border-b px-4">
+          <SearchIcon
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
           <Input
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            aria-label={t("search")}
             placeholder={t("search")}
-            className="h-12 border-0 bg-transparent shadow-none focus-visible:ring-0"
+            className="h-12 min-w-0 border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
-          <kbd className="rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-            ESC
-          </kbd>
+          <DialogClose
+            render={
+              <Button variant="ghost" size="icon-sm" aria-label={t("close")} />
+            }
+          >
+            <XIcon aria-hidden="true" />
+          </DialogClose>
         </div>
         <div className="max-h-96 overflow-y-auto p-2">
           <p className="px-2 py-1 text-xs text-muted-foreground">
@@ -170,7 +188,7 @@ export function CommandPalette({
                 key={result.href}
                 href={result.href}
                 onClick={() => onOpenChange(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-muted"
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150 ease-out-expo outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
               >
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
                   <result.icon className="size-4" />
@@ -181,7 +199,10 @@ export function CommandPalette({
                 <span className="truncate text-xs text-muted-foreground">
                   {result.group}
                 </span>
-                <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                <ArrowRightIcon
+                  className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                  aria-hidden="true"
+                />
               </Link>
             ))
           )}
@@ -189,9 +210,6 @@ export function CommandPalette({
         <div className="flex items-center gap-4 border-t px-4 py-2 text-xs text-muted-foreground">
           <span>
             <kbd className="rounded border px-1 py-0.5">↵</kbd> {t("navigate")}
-          </span>
-          <span>
-            <kbd className="rounded border px-1 py-0.5">⌘</kbd> {t("open")}
           </span>
           <span>
             <kbd className="rounded border px-1 py-0.5">ESC</kbd> {t("close")}

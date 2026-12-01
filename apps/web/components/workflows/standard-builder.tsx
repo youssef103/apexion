@@ -299,7 +299,7 @@ export function StandardBuilder({
                     >
                       <Trash2Icon className="size-3.5" />
                     </TooltipTrigger>
-                    <TooltipContent>Delete</TooltipContent>
+                    <TooltipContent>{t("delete")}</TooltipContent>
                   </Tooltip>
                   <span className="ml-auto flex items-center gap-1 text-xs text-primary">
                     <BarChart3Icon className="size-3.5" /> Stats

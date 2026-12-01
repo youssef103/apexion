@@ -558,7 +558,7 @@ export function WorkflowsScreen() {
             />
             <DialogFooter>
               <Button variant="outline" onClick={() => setFolderOpen(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button
                 disabled={!folderName.trim() || createFolder.isPending}
@@ -574,19 +574,19 @@ export function WorkflowsScreen() {
           <DialogContent className="max-h-[90dvh] w-[calc(100vw-2rem)] overflow-y-auto p-0 sm:max-w-4xl">
             <div className="relative">
               <div className="flex flex-col items-center px-8 pt-10 pb-6 text-center">
-                <span className="flex size-10 items-center justify-center rounded-full bg-violet-500/10 text-violet-600">
+                <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
                   <SparklesIcon className="size-5" />
                 </span>
-                <h2 className="mt-3 text-lg font-semibold">
+                <DialogTitle className="mt-3 text-lg font-semibold">
                   {t("ai.whatToAutomate")}
-                </h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">
+                </DialogTitle>
+                <DialogDescription className="mt-1">
                   {t("ai.chatToBuild")}
-                </p>
+                </DialogDescription>
               </div>
 
-              <div className="relative px-10 pb-3">
-                <div className="rounded-2xl border bg-background p-5 shadow-sm transition-all focus-within:border-primary focus-within:shadow-md">
+              <div className="relative px-4 pb-3 sm:px-10">
+                <div className="rounded-2xl border bg-background p-5 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out-expo focus-within:border-primary focus-within:shadow-md motion-reduce:transition-none">
                   <Textarea
                     value={prompt}
                     onChange={(event) => setPrompt(event.target.value)}
@@ -607,7 +607,7 @@ export function WorkflowsScreen() {
                     </Button>
                     <Button
                       size="icon"
-                      className="size-8 rounded-full bg-linear-to-br from-violet-500 to-fuchsia-500 text-white shadow-md transition-transform hover:scale-105 disabled:opacity-50"
+                      className="size-8 rounded-full shadow-md"
                       aria-label={t("ai.build")}
                       title={t("ai.build")}
                       disabled={!prompt.trim() || buildWithAi.isPending}
@@ -619,9 +619,9 @@ export function WorkflowsScreen() {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-sky-100 via-violet-100/60 to-transparent dark:from-sky-950/40 dark:via-violet-950/30 dark:to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-muted/40" />
 
-              <div className="relative flex flex-wrap items-center justify-center gap-3 px-8 pt-8 pb-10">
+              <div className="relative flex flex-wrap items-center justify-center gap-2 px-4 pt-6 pb-8 sm:gap-3 sm:px-8 sm:pt-8 sm:pb-10">
                 {[
                   t("ai.chipNurturing"),
                   t("ai.chipForm"),
@@ -638,7 +638,7 @@ export function WorkflowsScreen() {
                           : `Build a ${chip.toLowerCase()} workflow`,
                       )
                     }
-                    className="rounded-full border bg-background px-4 py-2 text-sm text-muted-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:border-primary hover:text-foreground motion-reduce:transform-none"
+                    className="rounded-full border bg-background px-4 py-2 text-sm text-muted-foreground shadow-sm outline-none transition-colors duration-150 ease-out-expo hover:border-primary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     {chip}
                   </button>

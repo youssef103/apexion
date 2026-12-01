@@ -184,11 +184,12 @@ export function WorkflowBuilder({ id }: { id: string }) {
       });
     },
   });
+  const retryRunAsync = retryRun.mutateAsync;
   const onRetryRun = useCallback(
     async (runId: string) => {
-      await retryRun.mutateAsync(runId);
+      await retryRunAsync(runId);
     },
-    [retryRun.mutateAsync],
+    [retryRunAsync],
   );
   const onRetryFailedStep = useCallback(
     async (stepId: string) => {

@@ -242,6 +242,26 @@ export async function resolveTenantSession(
   return { token, session };
 }
 
+export async function resolveWorkspaceTenant(headers: Headers, userId: string) {
+  const resolved = await resolveTenantSession(headers, userId);
+  const session = resolved?.session;
+  const workspaceId = session?.workspaceId;
+  if (!session || !workspaceId || !(await getWorkspace(workspaceId)))
+    return null;
+
+  if (session.agencyId) {
+    const link = await getDb()
+      .orm.public.Workspace.select("agencyId")
+      .where({ id: workspaceId })
+      .first();
+    if (link?.agencyId !== session.agencyId) throw new ForbiddenError();
+  }
+
+  const capabilities = await capabilitiesForTenantSession(session, userId);
+  if (!capabilities.includes("workspaces.access")) throw new ForbiddenError();
+  return { session, workspaceId, capabilities };
+}
+
 async function selectAgencyId(
   userId: string,
   headers: Headers,
@@ -492,37 +512,20 @@ export const ownerProcedure = verifiedProcedure.use(
     // An explicit, still-valid tenant session wins over the caller's own
     // membership, so an agency operator who also owns a workspace lands in the
     // location they selected instead of their personal one.
-    const resolved = await resolveTenantSession(
+    const resolved = await resolveWorkspaceTenant(
       context.headers,
       context.user.id,
     );
     let injected: OwnerContext;
-    if (
-      resolved?.session.workspaceId &&
-      (await getWorkspace(resolved.session.workspaceId))
-    ) {
-      const workspaceId = resolved.session.workspaceId;
-      if (resolved.session.agencyId) {
-        const link = await getDb()
-          .orm.public.Workspace.select("agencyId")
-          .where({ id: workspaceId })
-          .first();
-        if (link?.agencyId !== resolved.session.agencyId) {
-          throw new ForbiddenError();
-        }
-      }
-      const capabilities = await capabilitiesForTenantSession(
-        resolved.session,
-        context.user.id,
-      );
-      if (capabilities.length === 0) throw new ForbiddenError();
+    if (resolved) {
+      const { workspaceId, capabilities } = resolved;
       const member = await findMemberInWorkspace(workspaceId, context.user.id);
       injected = {
         member: member ?? {
           id: context.user.id,
           workspaceId,
           userId: context.user.id,
-          role: capabilities.includes("workspaces.access") ? "admin" : "member",
+          role: "admin",
           name: context.user.name,
           avatarUrl: context.user.image,
           avatarKey: null,

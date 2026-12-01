@@ -1,5 +1,14 @@
 @custom-variant dark (&:is(.dark *));
 
+/* Decorative hover lifts only. Touch keeps the press, not a stuck hover. */
+@custom-variant fine-hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -17,6 +26,7 @@
   --color-sticky-foreground: var(--sticky-foreground);
   --color-sticky-muted: var(--sticky-muted);
   --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
   --color-ink: var(--ink);
   --color-ink-hover: var(--ink-hover);
   --color-ink-foreground: var(--ink-foreground);
@@ -213,6 +223,7 @@
   --sticky-foreground: #1f2937;
   --sticky-muted: #6b7280;
   --warning: #b45309;
+  --warning-text: #78350f;
   --ink: #28282a;
   --ink-hover: #323234;
   --ink-foreground: #c8c8c8;
@@ -243,6 +254,7 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
   --warning: #fbbf24;
+  --warning-text: #fde68a;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -267,5 +279,17 @@
   }
   html {
     @apply font-sans;
+  }
+  :where(input, textarea, [contenteditable="true"]) {
+    caret-color: var(--foreground);
+  }
+  a {
+    text-underline-offset: 0.18em;
+  }
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: -2px;
+    }
   }
 }

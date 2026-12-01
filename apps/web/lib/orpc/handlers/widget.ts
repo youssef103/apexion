@@ -42,11 +42,11 @@ import { looksLikeBookingRequest } from "@/lib/widget/booking-intent";
 import { signRealtimeToken } from "@/lib/realtime/token";
 import { profileImageUrl } from "@/lib/storage/public-url";
 import {
-  attachmentKey,
-  findForeignAttachmentKey,
   isAttachmentKey,
+  isVisitorAttachmentKey,
   presignAttachmentDownload,
   presignAttachmentUpload,
+  visitorAttachmentKey,
 } from "@/lib/storage/attachments";
 import { captureVisitorDetails, webUrlOrNull } from "@/lib/visitor/details";
 import {
@@ -260,14 +260,15 @@ export const sendMessage = visitorProcedure.widget.sendMessage.handler(
   async ({ context, input, errors }) => {
     const { workspaceId } = context;
     assertFeature(context.workspaceFeatures, "inbox");
-    if (
-      findForeignAttachmentKey(
-        workspaceId,
-        (input.attachments ?? []).map((attachment) => attachment.key),
-      ) !== null
-    ) {
-      throw errors.VISITOR_UNAUTHORIZED();
-    }
+    const foreignKey = (input.attachments ?? []).find(
+      (attachment) =>
+        !isVisitorAttachmentKey(
+          workspaceId,
+          context.visitor.id,
+          attachment.key,
+        ),
+    );
+    if (foreignKey) throw errors.VISITOR_UNAUTHORIZED();
     const settings = await loadSettings(workspaceId, context.widgetId);
     const agentEnabled =
       context.workspaceFeatures.agent &&
@@ -442,8 +443,14 @@ export const createAttachmentUpload =
   visitorProcedure.widget.createAttachmentUpload.handler(
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, "inbox");
-      const key = attachmentKey(context.workspaceId, input.name);
-      if (!isAttachmentKey(context.workspaceId, key)) {
+      const key = visitorAttachmentKey(
+        context.workspaceId,
+        context.visitor.id,
+        input.name,
+      );
+      if (
+        !isVisitorAttachmentKey(context.workspaceId, context.visitor.id, key)
+      ) {
         throw new Error("Invalid attachment key");
       }
       const upload = await presignAttachmentUpload(key, input.mime, input.size);

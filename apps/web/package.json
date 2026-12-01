@@ -10,12 +10,12 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "node scripts/check-i18n-parity.mjs",
-    "test:mcp": "node --test --import ./lib/mcp/register-test-loader.mjs lib/mcp/*.test.ts",
+    "test:mcp": "node --test --import ./scripts/test-setup.mjs \"lib/mcp/*.test.ts\"",
     "embed:build": "esbuild embed/loader.ts --bundle --minify --format=iife --target=es2019 --outfile=public/embed.js",
     "embed:watch": "pnpm embed:build --watch",
     "storage:cors": "node --env-file=.env.local scripts/configure-storage-cors.mts",
     "widget-test": "node scripts/widget-test-server.mjs",
-    "test": "node --experimental-test-module-mocks --test --import ./scripts/test-setup.mjs lib/agent/*.test.ts lib/voice/catalog.test.ts lib/voice/adapters.test.ts lib/channels/providers.test.ts lib/google-calendar/oauth.test.ts lib/google-calendar/client.test.ts lib/google-calendar/connection.test.ts lib/booking/availability.test.ts lib/booking/self-service-token.test.ts lib/booking/self-service-url.test.ts lib/booking/lifecycle.test.ts lib/booking/db-lock.test.ts lib/booking/service-transitions.test.ts lib/booking/owner-service.test.ts lib/booking/google-calendar-adapter.test.ts lib/widget/booking-intent.test.ts lib/workflows/dispatch.test.ts components/workflows/workflow-run-status.test.ts components/workflows/workflow-navigation-guard.test.ts lib/appointments/calendar.test.ts lib/sites/rate-limit.test.ts lib/sites/domain-verification.test.ts lib/security/content-security-policy.test.ts lib/http/read-bounded-body.test.ts lib/media/folder-tree.test.ts lib/media/import-url.test.ts lib/media/share-token.test.ts lib/media/preview-kind.test.ts lib/media/upload-mime.test.ts lib/knowledge/connectors/connectors.test.ts lib/knowledge/gap-isolation.test.ts",
+    "test": "node --experimental-test-module-mocks --test --import ./scripts/test-setup.mjs \"lib/**/*.test.ts\" \"components/**/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -64,7 +64,6 @@
     "react-dom": "19.2.8",
     "react-hook-form": "^7.89.0",
     "react-resizable-panels": "^4.14.1",
-    "shadcn": "4.23.1",
     "sonner": "^2.0.8",
     "streamdown": "2.8.1",
     "temporal-polyfill": "1.0.5",
@@ -82,6 +81,7 @@
     "@types/react-dom": "^19",
     "@types/ua-parser-js": "0.7.39",
     "esbuild": "0.28.2",
+    "shadcn": "4.23.1",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

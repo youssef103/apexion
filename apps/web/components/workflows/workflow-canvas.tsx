@@ -230,7 +230,7 @@ function GroupNode({
               if (event.key === "Enter") finishEditing(true);
               if (event.key === "Escape") finishEditing(false);
             }}
-            className="min-w-0 flex-1 rounded-md bg-background px-2 py-1 text-xs font-semibold ring-offset-background outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-w-0 flex-1 rounded-md bg-background px-2 py-1 text-xs font-semibold ring-offset-background outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           />
         ) : (
           <span
@@ -450,7 +450,7 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
         </>
       ) : null}
       {collaborators.length > 0 ? (
-        <span className="absolute -top-8 left-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-medium text-white">
+        <span className="absolute -top-8 left-0 rounded-full bg-warning px-1.5 py-0.5 text-[9px] font-medium text-black">
           {collaborators[0]!.name}
         </span>
       ) : null}

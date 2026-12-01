@@ -78,6 +78,7 @@ import {
   EmptyState,
   SectionCard,
   StatTile,
+  sitesPressClass,
   useSiteAreaLabel,
   useSiteAreaSingular,
 } from "./sites-ui";
@@ -182,11 +183,15 @@ function CreateDialog({
                     type="button"
                     disabled={option.disabled}
                     onClick={() => setSource(option.value)}
-                    className={`rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                    aria-pressed={source === option.value}
+                    className={cn(
+                      sitesPressClass,
+                      "rounded-lg border px-3 py-2 text-left text-sm",
                       source === option.value
                         ? "border-primary bg-muted"
-                        : "hover:bg-muted"
-                    } ${option.disabled ? "cursor-not-allowed opacity-50" : ""}`}
+                        : "hover:bg-muted",
+                      option.disabled && "cursor-not-allowed opacity-50",
+                    )}
                   >
                     {option.label}
                   </button>
@@ -447,7 +452,8 @@ function ListShell({
                 }}
                 aria-current={view === value ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-medium transition-colors duration-150",
+                  sitesPressClass,
+                  "rounded-md px-2.5 py-1 text-xs font-medium",
                   view === value
                     ? "bg-background text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",

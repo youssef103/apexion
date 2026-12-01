@@ -5,14 +5,16 @@ import {
   matchQuery,
 } from "@tanstack/react-query";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { MediaStorageScreen } from "@/components/media/media-storage-screen";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 
-export const metadata: Metadata = {
-  title: "Media storage · systemcraft",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("media");
+  return { title: `${t("screen.title")} · systemcraft` };
+}
 
 export default async function MediaStoragePage() {
   await requireFeature("mediaStorage");

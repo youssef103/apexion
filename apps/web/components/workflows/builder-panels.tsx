@@ -154,7 +154,6 @@ export function AddPanel({
     setExpanded(category);
     window.setTimeout(() => {
       groupRefs.current[category]?.scrollIntoView({
-        behavior: "smooth",
         block: "start",
       });
     }, 30);
@@ -163,7 +162,7 @@ export function AddPanel({
   return (
     <aside
       className={cn(
-        "flex h-full shrink-0 flex-col border-l bg-background shadow-sm transition-all",
+        "flex h-full shrink-0 flex-col border-s bg-background shadow-sm",
         maximized ? "w-full max-w-3xl" : "w-[min(380px,80vw)]",
       )}
       aria-label={mode === "trigger" ? "Add trigger" : "Add action"}
@@ -601,7 +600,7 @@ function ConfigShell({
 
 function UpperLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold tracking-normal text-muted-foreground uppercase">
+    <p className="text-xs font-semibold text-muted-foreground">
       {children}
     </p>
   );

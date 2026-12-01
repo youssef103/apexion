@@ -2,6 +2,7 @@
   "notifications": {
     "title": "Notifications",
     "description": "Updates from your workspace.",
+    "filtersLabel": "Filter notifications",
     "filters": {
       "all": "All",
       "unread": "Unread",
@@ -36,6 +37,7 @@
       "body": "A conversation was closed."
     },
     "loadFailed": "We couldn't load your notifications.",
+    "loadFailedHint": "Try again in a moment.",
     "loadMore": "Load more",
     "loadingMore": "Loading more…"
   }

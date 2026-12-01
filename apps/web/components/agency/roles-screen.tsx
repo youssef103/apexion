@@ -1,6 +1,7 @@
 "use client";
 
 import { safe } from "@orpc/client";
+import { useTranslations } from "next-intl";
 import {
   useMutation,
   useQuery,
@@ -93,6 +94,7 @@ function RoleCard({
 
 /** Built-in roles, custom agency roles and the feature-default summary. */
 export function RolesScreen() {
+  const t = useTranslations("common");
   const queryClient = useQueryClient();
   const { data: current } = useSuspenseQuery(
     orpc.owner.getCurrent.queryOptions(),
@@ -330,7 +332,7 @@ export function RolesScreen() {
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
             <Button
               disabled={!name.trim() || save.isPending}
               onClick={() => save.mutate()}

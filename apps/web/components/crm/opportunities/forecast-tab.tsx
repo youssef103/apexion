@@ -69,7 +69,7 @@ const STATUS_LABELS = (
   open: t("open"),
   won: t("won"),
   lost: t("lost"),
-  abandon: "Abandoned",
+  abandon: t("abandon"),
 });
 
 function formatMoney(amount: number, currency: string): string {
