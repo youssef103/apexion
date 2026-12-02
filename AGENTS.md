@@ -51,6 +51,7 @@ Run from the repo root (pnpm 10, Node 24):
 | `pnpm realtime:deploy:dev`                              | Deploy the dev Worker (`systemcraft-realtime-dev`); needed whenever real-time event schemas change |
 | `pnpm functions:plan:dev` / `pnpm functions:deploy:dev` | Dry-run / deploy `neon.ts` (the `jobs` function and its triggers) to the Neon `development` branch |
 | `pnpm build`                                            | Production build of the web app                                                                    |
+| `pnpm clean`                                            | Delete the Next build output when the dev cache fills the disk; stop `pnpm dev` first              |
 | `pnpm typecheck`                                        | Type check every package                                                                           |
 | `pnpm lint`                                             | ESLint every package                                                                               |
 | `pnpm format` / `pnpm format:check`                     | Prettier write / check                                                                             |

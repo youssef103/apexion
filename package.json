@@ -20,7 +20,8 @@
     "i18n:check": "pnpm --filter @systemcraft/web i18n:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:sites": "node --experimental-strip-types --test packages/shared/src/sites.test.ts"
+    "test:sites": "node --experimental-strip-types --test packages/shared/src/sites.test.ts",
+    "clean": "node scripts/clean-next.mjs"
   },
   "devDependencies": {
     "@neon/config": "1.14.8",
