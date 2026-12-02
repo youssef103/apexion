@@ -25,6 +25,7 @@ import {
   crmCompanyFieldDescriptors,
   type CrmFieldKind,
 } from "@/lib/crm/contact-filter";
+import { companyColumnLabel } from "./smart-lists/export-contacts";
 import { routes } from "@/lib/routes";
 import { CompanyDrawer } from "./company-drawer";
 import { formatDate } from "./format";
@@ -90,14 +91,15 @@ const COLUMN_WIDTHS: Record<string, string | undefined> = {
 
 const COMPANY_FIELDS = crmCompanyFieldDescriptors();
 
-const COMPANY_FILTER_FIELDS: TableFilterDescriptor[] = COMPANY_FIELDS.map(
-  (field) => ({
+const COMPANY_FILTER_FIELDS = (
+  t: (key: string) => string,
+): TableFilterDescriptor[] =>
+  COMPANY_FIELDS.map((field) => ({
     field: field.id,
-    label: field.label,
+    label: companyColumnLabel(field.id, t),
     kind: TABLE_FIELD_KINDS[field.kind],
-    group: field.group,
-  }),
-);
+    group: COLUMN_GROUPS(t)[field.id],
+  }));
 
 const COMPANY_COLUMN_METAS = (t: (key: string) => string) =>
   COMPANY_FIELDS.map((field) => ({
@@ -132,7 +134,7 @@ const companyColumns = (
   COMPANY_FIELDS.map((field) => {
     const base = {
       id: field.id,
-      label: field.label,
+      label: companyColumnLabel(field.id, t),
       kind: TABLE_FIELD_KINDS[field.kind],
       width: COLUMN_WIDTHS[field.id],
       group: COLUMN_GROUPS(t)[field.id],
@@ -295,7 +297,7 @@ export function CompaniesTab() {
               setSort(next);
               setPage(1);
             }}
-            fieldDescriptors={COMPANY_FILTER_FIELDS}
+            fieldDescriptors={COMPANY_FILTER_FIELDS(t)}
           />
         }
         countLabel={t("label", { total: total })}
@@ -381,7 +383,7 @@ export function CompaniesTab() {
           setFilters(next);
           setPage(1);
         }}
-        fieldDescriptors={COMPANY_FILTER_FIELDS}
+        fieldDescriptors={COMPANY_FILTER_FIELDS(t)}
       />
       <ColumnsManager
         open={columnsOpen}

@@ -64,7 +64,7 @@ export async function detectDuplicatePairs(
     .include("emails", (emails) =>
       emails.select("value", "position").orderBy((e) => e.position.asc()),
     )
-    .where({ workspaceId })
+    .where({ workspaceId, deletedAt: null })
     .all();
   const byEmail = new Map<string, string[]>();
   const byNameCompany = new Map<string, string[]>();
@@ -257,7 +257,7 @@ async function readMergeContact(
     "type",
     "timeZone",
   )
-    .where({ id, workspaceId })
+    .where({ id, workspaceId, deletedAt: null })
     .first();
   if (!row) return null;
   return {

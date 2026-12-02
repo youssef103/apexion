@@ -82,7 +82,12 @@ export function SortPopover({
             className="w-full"
             aria-label={t("sortField")}
           >
-            <SelectValue placeholder={t("pickAField")} />
+            <SelectValue placeholder={t("pickAField")}>
+              {(value: unknown) =>
+                sortableFields.find((descriptor) => descriptor.field === value)
+                  ?.label ?? ""
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {sortableFields.map((descriptor) => (

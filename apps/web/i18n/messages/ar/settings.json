@@ -243,7 +243,9 @@
       "actions": {
         "created": "تم الإنشاء",
         "updated": "تم التعديل",
-        "deleted": "تم الحذف"
+        "deleted": "تم الحذف",
+        "merged": "مدمج",
+        "restored": "استُعيد"
       }
     },
     "billing": {

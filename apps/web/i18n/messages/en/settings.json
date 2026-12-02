@@ -243,7 +243,9 @@
       "actions": {
         "created": "Created",
         "updated": "Updated",
-        "deleted": "Deleted"
+        "deleted": "Deleted",
+        "merged": "Merged",
+        "restored": "Restored"
       }
     },
     "billing": {

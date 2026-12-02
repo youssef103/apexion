@@ -2,9 +2,8 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { EllipsisIcon, LogOutIcon } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import {
   Avatar,
@@ -26,7 +25,6 @@ import {
 
 import { safe } from "@orpc/client";
 import { authRequest } from "@/components/auth/auth-error";
-import { localizedHref } from "@/i18n/links";
 import { authClient } from "@/lib/auth/client";
 import { client, orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
@@ -48,7 +46,6 @@ export function NavUser({
   variant?: "sidebar" | "header";
 }) {
   const t = useTranslations("dashboard");
-  const locale = useLocale();
   const { isMobile } = useSidebar();
   const router = useRouter();
   const {

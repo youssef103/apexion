@@ -5,6 +5,7 @@ import {
   ArrowLeftRightIcon,
   PencilIcon,
   PlusIcon,
+  RotateCcwIcon,
   Trash2Icon,
 } from "lucide-react";
 import { useState } from "react";
@@ -20,6 +21,7 @@ const ACTION_ICONS: Record<CrmAuditAction, typeof PlusIcon> = {
   edited: PencilIcon,
   deleted: Trash2Icon,
   merged: ArrowLeftRightIcon,
+  restored: RotateCcwIcon,
 };
 
 const ENTITY_TYPE_LABELS = (

@@ -9,10 +9,7 @@ import {
   billingStatusResultSchema,
   checkoutSessionSchema,
 } from "../schemas/billing";
-import {
-  BillingNoCustomerError,
-  BillingNotConfiguredError,
-} from "./billing";
+import { BillingNoCustomerError, BillingNotConfiguredError } from "./billing";
 
 const billingErrors = {
   ...ownerErrors,

@@ -43,17 +43,21 @@ export type ReportListQuery = {
 /** List rows also carry the creator's name, resolved in this workspace. */
 export type ReportListRecord = ReportDataRecord & { createdByName: string };
 
-export type ReportData = { kind: "numeric"; value: number } | {
-  kind: "series";
-  points: { label: string; value: number }[];
-} | {
-  kind: "breakdown";
-  segments: { label: string; value: number; color?: string }[];
-} | {
-  kind: "rows";
-  columns: string[];
-  rows: Record<string, string | number | null>[];
-};
+export type ReportData =
+  | { kind: "numeric"; value: number }
+  | {
+      kind: "series";
+      points: { label: string; value: number }[];
+    }
+  | {
+      kind: "breakdown";
+      segments: { label: string; value: number; color?: string }[];
+    }
+  | {
+      kind: "rows";
+      columns: string[];
+      rows: Record<string, string | number | null>[];
+    };
 
 const reportFields = [
   "id",
@@ -184,7 +188,8 @@ export async function listReports(
     : reports;
 
   const sort = query.sort ?? "createdAt";
-  const direction = query.direction ??
+  const direction =
+    query.direction ??
     (sort === "reportName" || sort === "createdBy" ? "asc" : "desc");
   const order = direction === "asc" ? 1 : -1;
   const sorted = [...matching].sort((a, b) => {
@@ -344,8 +349,10 @@ function inRange(value: Dated, range: Bounds): boolean {
   if (!value) return false;
   const at = Date.parse(value.toString());
   if (!Number.isFinite(at)) return false;
-  return (range.from === null || at >= range.from) &&
-    (range.to === null || at <= range.to);
+  return (
+    (range.from === null || at >= range.from) &&
+    (range.to === null || at <= range.to)
+  );
 }
 
 /** Unknown metrics yield an explicit empty result, never a fabricated figure. */
@@ -382,9 +389,12 @@ export async function getReportData(
     case "contacts_count": {
       const contacts = await getDb()
         .orm.public.CrmContact.select("createdAt")
-        .where({ workspaceId })
+        .where({ workspaceId, deletedAt: null })
         .all();
-      return { kind: "numeric", value: contacts.filter((row) => inRange(row.createdAt, range)).length };
+      return {
+        kind: "numeric",
+        value: contacts.filter((row) => inRange(row.createdAt, range)).length,
+      };
     }
     case "opportunities_open":
     case "opportunities_won":
@@ -427,12 +437,14 @@ export async function getReportData(
         case "conversion_rate":
           return {
             kind: "numeric",
-            value: rows.length === 0
-              ? 0
-              : Math.round(
-                  (rows.filter((row) => row.status === "won").length /
-                    rows.length) * 1000,
-                ) / 10,
+            value:
+              rows.length === 0
+                ? 0
+                : Math.round(
+                    (rows.filter((row) => row.status === "won").length /
+                      rows.length) *
+                      1000,
+                  ) / 10,
           };
         case "funnel":
           return {
@@ -488,11 +500,12 @@ export async function getReportData(
           buckets.set("No due date", (buckets.get("No due date") ?? 0) + 1);
         } else {
           const due = new Date(task.dueAt.toString());
-          const label = due.getTime() < now
-            ? "Overdue"
-            : due.toISOString().slice(0, 10) === today
-              ? "Due today"
-              : "Upcoming";
+          const label =
+            due.getTime() < now
+              ? "Overdue"
+              : due.toISOString().slice(0, 10) === today
+                ? "Due today"
+                : "Upcoming";
           buckets.set(label, (buckets.get(label) ?? 0) + 1);
         }
       }
@@ -568,7 +581,8 @@ export async function getReportData(
           },
           {
             metric: "Average duration (seconds)",
-            value: rows.length === 0 ? 0 : Math.round(durationSum / rows.length),
+            value:
+              rows.length === 0 ? 0 : Math.round(durationSum / rows.length),
           },
           {
             metric: "Workflow enrollments",
@@ -588,7 +602,7 @@ export async function getReportData(
     case "leads_by_source": {
       const contacts = await getDb()
         .orm.public.CrmContact.select("source", "createdAt")
-        .where({ workspaceId })
+        .where({ workspaceId, deletedAt: null })
         .all();
       return labelCounts(
         contacts
@@ -610,8 +624,9 @@ export async function getReportData(
       const labels = events
         .filter((row) => inRange(row.createdAt, range))
         .map((row) => row.type);
-      const submitted = submissions.filter((row) => inRange(row.createdAt, range))
-        .length;
+      const submitted = submissions.filter((row) =>
+        inRange(row.createdAt, range),
+      ).length;
       const result = labelCounts(labels);
       if (submitted > 0) {
         result.segments.push({ label: "form_submission", value: submitted });

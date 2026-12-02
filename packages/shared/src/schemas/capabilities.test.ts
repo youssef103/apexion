@@ -18,7 +18,11 @@ test("the owner has every capability outside platform management", () => {
     (capability) => capability !== "platform.manage",
   );
   assert.deepEqual(
-    new Set(builtInCapabilities.owner.filter((capability) => capability !== "platform.manage")),
+    new Set(
+      builtInCapabilities.owner.filter(
+        (capability) => capability !== "platform.manage",
+      ),
+    ),
     new Set(withoutPlatform),
   );
   assert.ok(!builtInCapabilities.admin.includes("platform.manage"));
@@ -44,8 +48,8 @@ test("the admin excludes agency, billing and platform management", () => {
 });
 
 test("the member only has conversations and reports", () => {
-  assert.deepEqual(new Set(builtInCapabilities.member), new Set([
-    "conversations.manage",
-    "reports.view",
-  ]));
+  assert.deepEqual(
+    new Set(builtInCapabilities.member),
+    new Set(["conversations.manage", "reports.view"]),
+  );
 });

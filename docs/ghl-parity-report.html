@@ -1,201 +1,538 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Settings parity report — systemcraft vs GoHighLevel</title>
-<style>
-  :root { --bg:#f7f8fa; --card:#fff; --ink:#17202a; --muted:#5d6b7a; --line:#dfe4ea; --good:#16794c; --warn:#9a6700; --bad:#b42318; --info:#1d4ed8; }
-  * { box-sizing:border-box }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
-  header { background:#111827; color:white; padding:28px 32px }
-  header h1 { margin:0 0 6px; font-size:26px }
-  header p { margin:0; color:#cbd5e1 }
-  main { max-width:1180px; margin:0 auto; padding:28px 20px 60px }
-  .summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:24px }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px }
-  .stat b { display:block; font-size:24px }
-  .stat span { color:var(--muted); font-size:13px }
-  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:18px }
-  h2 { margin:0 0 12px; font-size:19px }
-  h3 { margin:18px 0 8px; font-size:16px }
-  table { width:100%; border-collapse:collapse; font-size:14px }
-  th,td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top }
-  th { color:var(--muted); font-weight:600; width:190px }
-  .badge { display:inline-block; border-radius:999px; padding:2px 9px; font-size:12px; font-weight:600; white-space:nowrap }
-  .good { background:#dcfce7; color:var(--good) }
-  .warn { background:#fef3c7; color:var(--warn) }
-  .bad { background:#fee2e2; color:var(--bad) }
-  .info { background:#dbeafe; color:var(--info) }
-  ul { margin:6px 0 0 18px; padding:0 }
-  li { margin:3px 0 }
-  .evidence { color:var(--muted); font-size:12px }
-  code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px }
-  .note { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px 14px; margin:12px 0 }
-</style>
-</head>
-<body>
-<header>
-  <h1>Settings parity report</h1>
-  <p>systemcraft <span aria-hidden="true">→</span> GoHighLevel · feature-by-feature verification with Playwright MCP · 2026-11-26</p>
-</header>
-<main>
-  <div class="summary">
-    <div class="stat"><b>14</b><span>Settings sections compared</span></div>
-    <div class="stat"><b>7</b><span>Working or near-equivalent</span></div>
-    <div class="stat"><b>6</b><span>Materially different / partial</span></div>
-    <div class="stat"><b>1</b><span>Blocked on credentials</span></div>
-    <div class="stat"><b>0</b><span>Runtime crashes observed</span></div>
-  </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Settings parity report — systemcraft vs GoHighLevel</title>
+    <style>
+      :root {
+        --bg: #f7f8fa;
+        --card: #fff;
+        --ink: #17202a;
+        --muted: #5d6b7a;
+        --line: #dfe4ea;
+        --good: #16794c;
+        --warn: #9a6700;
+        --bad: #b42318;
+        --info: #1d4ed8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      header {
+        background: #111827;
+        color: white;
+        padding: 28px 32px;
+      }
+      header h1 {
+        margin: 0 0 6px;
+        font-size: 26px;
+      }
+      header p {
+        margin: 0;
+        color: #cbd5e1;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 20px 60px;
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .stat {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .stat b {
+        display: block;
+        font-size: 24px;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      section {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px 20px;
+        margin-bottom: 18px;
+      }
+      h2 {
+        margin: 0 0 12px;
+        font-size: 19px;
+      }
+      h3 {
+        margin: 18px 0 8px;
+        font-size: 16px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        width: 190px;
+      }
+      .badge {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 2px 9px;
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .good {
+        background: #dcfce7;
+        color: var(--good);
+      }
+      .warn {
+        background: #fef3c7;
+        color: var(--warn);
+      }
+      .bad {
+        background: #fee2e2;
+        color: var(--bad);
+      }
+      .info {
+        background: #dbeafe;
+        color: var(--info);
+      }
+      ul {
+        margin: 6px 0 0 18px;
+        padding: 0;
+      }
+      li {
+        margin: 3px 0;
+      }
+      .evidence {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      code {
+        background: #f1f5f9;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 12px;
+      }
+      .note {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin: 12px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Settings parity report</h1>
+      <p>
+        systemcraft <span aria-hidden="true">→</span> GoHighLevel ·
+        feature-by-feature verification with Playwright MCP · 2026-11-26
+      </p>
+    </header>
+    <main>
+      <div class="summary">
+        <div class="stat"><b>14</b><span>Settings sections compared</span></div>
+        <div class="stat"><b>7</b><span>Working or near-equivalent</span></div>
+        <div class="stat">
+          <b>6</b><span>Materially different / partial</span>
+        </div>
+        <div class="stat"><b>1</b><span>Blocked on credentials</span></div>
+        <div class="stat"><b>0</b><span>Runtime crashes observed</span></div>
+      </div>
 
-  <section>
-    <h2>How this was verified</h2>
-    <p>Two browser tabs were driven with Playwright MCP: one logged into <code>localhost:3000</code>, one logged into the GoHighLevel location <code>jPszeEcYKPXeqB8e6TFR</code>. Each of the 14 settings sections was navigated individually on both platforms, with structured snapshots saved under <code>.playwright-mcp/compare/</code> and two screenshots for the Business Profile comparison.</p>
-    <p class="evidence">Evidence: <code>app-*.json</code> / <code>ghl-*.json</code> per section, <code>app-company.png</code>, <code>ghl-company.png</code>.</p>
-    <div class="note">GHL renders through a single-page shell; several captures initially showed only the loading skeleton. Those sections were re-navigated with an explicit wait for their section marker before comparison.</div>
-  </section>
+      <section>
+        <h2>How this was verified</h2>
+        <p>
+          Two browser tabs were driven with Playwright MCP: one logged into
+          <code>localhost:3000</code>, one logged into the GoHighLevel location
+          <code>jPszeEcYKPXeqB8e6TFR</code>. Each of the 14 settings sections
+          was navigated individually on both platforms, with structured
+          snapshots saved under <code>.playwright-mcp/compare/</code> and two
+          screenshots for the Business Profile comparison.
+        </p>
+        <p class="evidence">
+          Evidence: <code>app-*.json</code> / <code>ghl-*.json</code> per
+          section, <code>app-company.png</code>, <code>ghl-company.png</code>.
+        </p>
+        <div class="note">
+          GHL renders through a single-page shell; several captures initially
+          showed only the loading skeleton. Those sections were re-navigated
+          with an explicit wait for their section marker before comparison.
+        </div>
+      </section>
 
-  <section>
-    <h2>Section-by-section result</h2>
-    <table>
-      <thead><tr><th>Section</th><th>Status</th><th>Working</th><th>Missing / different / failed</th><th>Improvement or next step</th></tr></thead>
-      <tbody>
-        <tr>
-          <th>Business profile</th>
-          <td><span class="badge good">Working</span></td>
-          <td>Two-card GHL layout, logo upload, location ID copy, friendly/legal name, email, phone, domain, registration number, website, niche, currency, full address, country/time zone/language selects, per-card Update, persistence, audit.</td>
-          <td>Logo is stored as a data URL rather than object storage; no "Add Domain" multi-domain flow; fewer country/time-zone options than GHL; no per-field help icons.</td>
-          <td>Move logo to object storage; add multi-domain and help text; widen option lists.</td>
-        </tr>
-        <tr>
-          <th>Billing</th>
-          <td><span class="badge bad">Blocked</span></td>
-          <td>Status screen correctly reports "not configured" when Stripe keys are absent; no fake data; checkout/portal and signature-verified webhook code exists.</td>
-          <td>Cannot verify live plan, payment method, subscriptions, invoices or wallet without Stripe keys and a registered webhook endpoint.</td>
-          <td>Add Stripe test keys + price ID, register <code>/api/stripe/webhook</code>, then run a test-mode checkout round-trip.</td>
-        </tr>
-        <tr>
-          <th>Users</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>Member list, owner/admin/member roles, invite dialog, role change, removal with confirmation, search and role filter (added during this comparison), audit entries.</td>
-          <td>GHL shows email, phone, user type and id columns plus a permission matrix; our table shows name/email/role only. No in-app invitation-acceptance page. Invite email not sent during testing (no recipient approved).</td>
-          <td>Add phone/type/id columns, permission editor, and an accept-invitation route.</td>
-        </tr>
-        <tr>
-          <th>Calendars</th>
-          <td><span class="badge warn">Different</span></td>
-          <td>Booking calendars, preferences, availability, appointment types, Google Calendar connection status, upcoming appointments.</td>
-          <td>GHL has Meetings / Services / Rentals / Connections top tabs, calendar groups, calendar types, custom URL, meeting location and a richer edit page. Ours has three local tabs and links into Appointments.</td>
-          <td>Add Services/Rentals/Connections tabs and calendar group/type editors.</td>
-        </tr>
-        <tr>
-          <th>Email services</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>Real support inbox channel connect/disconnect; sending-domain tab present.</td>
-          <td>GHL has Email services, Reply &amp; Forward, Email Analytics, Risk Assessment, Bounce Classification, Postmaster Tools, Advanced Settings, dedicated domain/IP and daily sending limits. Our sending-domain tab is read-only.</td>
-          <td>Wire Resend domain verification, sending limits and health events; add the missing tabs.</td>
-        </tr>
-        <tr>
-          <th>Phone system</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>Phone numbers list, buy-number flow via Twilio, provider configuration summary, real voice AI link.</td>
-          <td>GHL has Regulatory Bundles, Messaging, Voice, Trust Center and Additional Settings with Number Pools, Verified Caller IDs and Port-In Numbers. Ours has Phone numbers + Provider configuration only.</td>
-          <td>Add regulatory/messaging/trust tabs; surface number pools and caller IDs.</td>
-        </tr>
-        <tr>
-          <th>Custom fields</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>Field list, search, archived toggle, create/edit/archive/delete, live preview, validation.</td>
-          <td>GHL has object chips (Contact/Opportunity/Company), folders, column control, more field types and key copy. Ours is contact-only with no folders.</td>
-          <td>Extend backend to opportunity/company fields and add folders + column manager.</td>
-        </tr>
-        <tr>
-          <th>Custom values</th>
-          <td><span class="badge good">Working</span></td>
-          <td>Folders, search, folder filter, create/edit/delete values and folders, table, validation, audit events.</td>
-          <td>No consumer/insertion UI elsewhere in the product, so creating <code>business_hours</code> does not yet make it usable.</td>
-          <td>Add a custom-value picker in message composer/workflow fields.</td>
-        </tr>
-        <tr>
-          <th>Import data</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>CSV import method card, import history, search/status filter, details dialog, link to the existing working CSV wizard.</td>
-          <td>GHL also offers HubSpot import and "tell us which tool" feedback; our wizard lives in the CRM rather than inline in Settings.</td>
-          <td>Embed the wizard in Settings and add a HubSpot connector when approved.</td>
-        </tr>
-        <tr>
-          <th>External tracking</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>Enable switch, copyable JS snippet, real pixel endpoint, event capture with path/referrer, recent events table, custom header/footer code, save and audit.</td>
-          <td>GHL has Installation / Troubleshoot / Settings tabs, analytics page views, unique visitors and captured form submissions. Our events are relative-path telemetry only.</td>
-          <td>Add analytics dashboards and form-submission capture; add a troubleshoot tab.</td>
-        </tr>
-        <tr>
-          <th>Integrations</th>
-          <td><span class="badge warn">Different</span></td>
-          <td>Real Google Calendar and Google Drive status with connect/reconnect; links to channels, marketing, agent, billing, private integrations.</td>
-          <td>GHL shows a large searchable card grid of providers with direct Connect/Manage (Facebook, Instagram, LinkedIn, TikTok, Xero, QuickBooks, Slack, Canva, Stripe, PayPal…). Ours is a curated set of links, not a per-provider OAuth catalog.</td>
-          <td>Build a provider registry with status and per-provider OAuth adapters.</td>
-        </tr>
-        <tr>
-          <th>Private integrations</th>
-          <td><span class="badge warn">Different</span></td>
-          <td>Create dialog with details → scopes step, searchable scope catalog (35 read/write scopes), select-all, expiry date, token shown once, masked preview, revoke with confirmation, audit, read-only external API with scope and expiry enforcement (verified by curl: 200 / 403 / 401).</td>
-          <td>GHL offers 183 scopes and token rotation (now or in 7 days) with a security-risk confirmation. Ours has no rotation and no security confirmation dialog.</td>
-          <td>Add rotation with grace period, expand scope catalog to more product areas, and add the sensitive-scope confirmation.</td>
-        </tr>
-        <tr>
-          <th>Tags</th>
-          <td><span class="badge warn">Partial</span></td>
-          <td>Tag list, search, create/edit/delete with colors, validation, audit.</td>
-          <td>GHL has tag categories ("Create category") and category filtering. Ours has no category entity.</td>
-          <td>Add tag categories and a category column/filter.</td>
-        </tr>
-        <tr>
-          <th>Audit logs</th>
-          <td><span class="badge good">Working</span></td>
-          <td>Search, module/action filters, date range, table with actor and details rows, refresh, CSV export, pagination; entries from custom values and settings mutations.</td>
-          <td>GHL's feed covers every product action. Our coverage is limited to the new settings writes; CRM has a separate audit trail. DB role does not enforce append-only.</td>
-          <td>Unify CRM and settings audit streams; enforce append-only at the database role.</td>
-        </tr>
-      </tbody>
-    </table>
-  </section>
+      <section>
+        <h2>Section-by-section result</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>Status</th>
+              <th>Working</th>
+              <th>Missing / different / failed</th>
+              <th>Improvement or next step</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>Business profile</th>
+              <td><span class="badge good">Working</span></td>
+              <td>
+                Two-card GHL layout, logo upload, location ID copy,
+                friendly/legal name, email, phone, domain, registration number,
+                website, niche, currency, full address, country/time
+                zone/language selects, per-card Update, persistence, audit.
+              </td>
+              <td>
+                Logo is stored as a data URL rather than object storage; no "Add
+                Domain" multi-domain flow; fewer country/time-zone options than
+                GHL; no per-field help icons.
+              </td>
+              <td>
+                Move logo to object storage; add multi-domain and help text;
+                widen option lists.
+              </td>
+            </tr>
+            <tr>
+              <th>Billing</th>
+              <td><span class="badge bad">Blocked</span></td>
+              <td>
+                Status screen correctly reports "not configured" when Stripe
+                keys are absent; no fake data; checkout/portal and
+                signature-verified webhook code exists.
+              </td>
+              <td>
+                Cannot verify live plan, payment method, subscriptions, invoices
+                or wallet without Stripe keys and a registered webhook endpoint.
+              </td>
+              <td>
+                Add Stripe test keys + price ID, register
+                <code>/api/stripe/webhook</code>, then run a test-mode checkout
+                round-trip.
+              </td>
+            </tr>
+            <tr>
+              <th>Users</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                Member list, owner/admin/member roles, invite dialog, role
+                change, removal with confirmation, search and role filter (added
+                during this comparison), audit entries.
+              </td>
+              <td>
+                GHL shows email, phone, user type and id columns plus a
+                permission matrix; our table shows name/email/role only. No
+                in-app invitation-acceptance page. Invite email not sent during
+                testing (no recipient approved).
+              </td>
+              <td>
+                Add phone/type/id columns, permission editor, and an
+                accept-invitation route.
+              </td>
+            </tr>
+            <tr>
+              <th>Calendars</th>
+              <td><span class="badge warn">Different</span></td>
+              <td>
+                Booking calendars, preferences, availability, appointment types,
+                Google Calendar connection status, upcoming appointments.
+              </td>
+              <td>
+                GHL has Meetings / Services / Rentals / Connections top tabs,
+                calendar groups, calendar types, custom URL, meeting location
+                and a richer edit page. Ours has three local tabs and links into
+                Appointments.
+              </td>
+              <td>
+                Add Services/Rentals/Connections tabs and calendar group/type
+                editors.
+              </td>
+            </tr>
+            <tr>
+              <th>Email services</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                Real support inbox channel connect/disconnect; sending-domain
+                tab present.
+              </td>
+              <td>
+                GHL has Email services, Reply &amp; Forward, Email Analytics,
+                Risk Assessment, Bounce Classification, Postmaster Tools,
+                Advanced Settings, dedicated domain/IP and daily sending limits.
+                Our sending-domain tab is read-only.
+              </td>
+              <td>
+                Wire Resend domain verification, sending limits and health
+                events; add the missing tabs.
+              </td>
+            </tr>
+            <tr>
+              <th>Phone system</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                Phone numbers list, buy-number flow via Twilio, provider
+                configuration summary, real voice AI link.
+              </td>
+              <td>
+                GHL has Regulatory Bundles, Messaging, Voice, Trust Center and
+                Additional Settings with Number Pools, Verified Caller IDs and
+                Port-In Numbers. Ours has Phone numbers + Provider configuration
+                only.
+              </td>
+              <td>
+                Add regulatory/messaging/trust tabs; surface number pools and
+                caller IDs.
+              </td>
+            </tr>
+            <tr>
+              <th>Custom fields</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                Field list, search, archived toggle, create/edit/archive/delete,
+                live preview, validation.
+              </td>
+              <td>
+                GHL has object chips (Contact/Opportunity/Company), folders,
+                column control, more field types and key copy. Ours is
+                contact-only with no folders.
+              </td>
+              <td>
+                Extend backend to opportunity/company fields and add folders +
+                column manager.
+              </td>
+            </tr>
+            <tr>
+              <th>Custom values</th>
+              <td><span class="badge good">Working</span></td>
+              <td>
+                Folders, search, folder filter, create/edit/delete values and
+                folders, table, validation, audit events.
+              </td>
+              <td>
+                No consumer/insertion UI elsewhere in the product, so creating
+                <code>business_hours</code> does not yet make it usable.
+              </td>
+              <td>
+                Add a custom-value picker in message composer/workflow fields.
+              </td>
+            </tr>
+            <tr>
+              <th>Import data</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                CSV import method card, import history, search/status filter,
+                details dialog, link to the existing working CSV wizard.
+              </td>
+              <td>
+                GHL also offers HubSpot import and "tell us which tool"
+                feedback; our wizard lives in the CRM rather than inline in
+                Settings.
+              </td>
+              <td>
+                Embed the wizard in Settings and add a HubSpot connector when
+                approved.
+              </td>
+            </tr>
+            <tr>
+              <th>External tracking</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                Enable switch, copyable JS snippet, real pixel endpoint, event
+                capture with path/referrer, recent events table, custom
+                header/footer code, save and audit.
+              </td>
+              <td>
+                GHL has Installation / Troubleshoot / Settings tabs, analytics
+                page views, unique visitors and captured form submissions. Our
+                events are relative-path telemetry only.
+              </td>
+              <td>
+                Add analytics dashboards and form-submission capture; add a
+                troubleshoot tab.
+              </td>
+            </tr>
+            <tr>
+              <th>Integrations</th>
+              <td><span class="badge warn">Different</span></td>
+              <td>
+                Real Google Calendar and Google Drive status with
+                connect/reconnect; links to channels, marketing, agent, billing,
+                private integrations.
+              </td>
+              <td>
+                GHL shows a large searchable card grid of providers with direct
+                Connect/Manage (Facebook, Instagram, LinkedIn, TikTok, Xero,
+                QuickBooks, Slack, Canva, Stripe, PayPal…). Ours is a curated
+                set of links, not a per-provider OAuth catalog.
+              </td>
+              <td>
+                Build a provider registry with status and per-provider OAuth
+                adapters.
+              </td>
+            </tr>
+            <tr>
+              <th>Private integrations</th>
+              <td><span class="badge warn">Different</span></td>
+              <td>
+                Create dialog with details → scopes step, searchable scope
+                catalog (35 read/write scopes), select-all, expiry date, token
+                shown once, masked preview, revoke with confirmation, audit,
+                read-only external API with scope and expiry enforcement
+                (verified by curl: 200 / 403 / 401).
+              </td>
+              <td>
+                GHL offers 183 scopes and token rotation (now or in 7 days) with
+                a security-risk confirmation. Ours has no rotation and no
+                security confirmation dialog.
+              </td>
+              <td>
+                Add rotation with grace period, expand scope catalog to more
+                product areas, and add the sensitive-scope confirmation.
+              </td>
+            </tr>
+            <tr>
+              <th>Tags</th>
+              <td><span class="badge warn">Partial</span></td>
+              <td>
+                Tag list, search, create/edit/delete with colors, validation,
+                audit.
+              </td>
+              <td>
+                GHL has tag categories ("Create category") and category
+                filtering. Ours has no category entity.
+              </td>
+              <td>Add tag categories and a category column/filter.</td>
+            </tr>
+            <tr>
+              <th>Audit logs</th>
+              <td><span class="badge good">Working</span></td>
+              <td>
+                Search, module/action filters, date range, table with actor and
+                details rows, refresh, CSV export, pagination; entries from
+                custom values and settings mutations.
+              </td>
+              <td>
+                GHL's feed covers every product action. Our coverage is limited
+                to the new settings writes; CRM has a separate audit trail. DB
+                role does not enforce append-only.
+              </td>
+              <td>
+                Unify CRM and settings audit streams; enforce append-only at the
+                database role.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
 
-  <section>
-    <h2>Failures observed</h2>
-    <ul>
-      <li>No runtime crash, server error or broken navigation was observed in our app across the 14 sections.</li>
-      <li>Billing cannot complete an end-to-end flow without Stripe credentials — this is a blocked dependency, not a code failure.</li>
-      <li>Some GHL pages initially responded with a 404 shell while their SPA loaded; after waiting for the section marker they rendered normally. This is a GHL delivery artifact, not a comparison failure.</li>
-    </ul>
-  </section>
+      <section>
+        <h2>Failures observed</h2>
+        <ul>
+          <li>
+            No runtime crash, server error or broken navigation was observed in
+            our app across the 14 sections.
+          </li>
+          <li>
+            Billing cannot complete an end-to-end flow without Stripe
+            credentials — this is a blocked dependency, not a code failure.
+          </li>
+          <li>
+            Some GHL pages initially responded with a 404 shell while their SPA
+            loaded; after waiting for the section marker they rendered normally.
+            This is a GHL delivery artifact, not a comparison failure.
+          </li>
+        </ul>
+      </section>
 
-  <section>
-    <h2>Fixes made during this comparison</h2>
-    <ul>
-      <li><strong>Users:</strong> added search by name/email/id and a User role filter with All / Owner / Admin / Member.</li>
-      <li><strong>Business profile:</strong> two-column GHL card layout with logo upload, location ID copy, branded domain, registration number, platform language, country/time-zone/currency/niche selects, and per-card Update buttons.</li>
-      <li><strong>Private integrations:</strong> scopes, expiry date, searchable scope picker, per-card security boundary on the API token, and curl-verified 200/403/401 behavior.</li>
-      <li><strong>Navigation:</strong> Sites, Marketing and Settings are collapsible sidebar sub-items; parent clicks expand and scroll to the sub-items; duplicate breadcrumbs and headings were removed; <code>/sites</code> and <code>/marketing</code> redirect to their first sections.</li>
-    </ul>
-  </section>
+      <section>
+        <h2>Fixes made during this comparison</h2>
+        <ul>
+          <li>
+            <strong>Users:</strong> added search by name/email/id and a User
+            role filter with All / Owner / Admin / Member.
+          </li>
+          <li>
+            <strong>Business profile:</strong> two-column GHL card layout with
+            logo upload, location ID copy, branded domain, registration number,
+            platform language, country/time-zone/currency/niche selects, and
+            per-card Update buttons.
+          </li>
+          <li>
+            <strong>Private integrations:</strong> scopes, expiry date,
+            searchable scope picker, per-card security boundary on the API
+            token, and curl-verified 200/403/401 behavior.
+          </li>
+          <li>
+            <strong>Navigation:</strong> Sites, Marketing and Settings are
+            collapsible sidebar sub-items; parent clicks expand and scroll to
+            the sub-items; duplicate breadcrumbs and headings were removed;
+            <code>/sites</code> and <code>/marketing</code> redirect to their
+            first sections.
+          </li>
+        </ul>
+      </section>
 
-  <section>
-    <h2>Priority order for the remaining gaps</h2>
-    <ol>
-      <li>Stripe test credentials + webhook registration, then verify billing end to end.</li>
-      <li>Users: permission matrix, phone/type/id columns, invitation-acceptance route.</li>
-      <li>Email services and Phone system: domain verification/sending health, messaging, regulatory and trust tabs.</li>
-      <li>Integrations provider registry with real OAuth adapters.</li>
-      <li>Calendars: groups, types and Services/Rentals/Connections.</li>
-      <li>Private integration token rotation and sensitive-scope confirmation.</li>
-      <li>Tag categories, custom-field folders/objects, tracking analytics and form capture, HubSpot import.</li>
-      <li>Unified append-only audit stream.</li>
-    </ol>
-  </section>
+      <section>
+        <h2>Priority order for the remaining gaps</h2>
+        <ol>
+          <li>
+            Stripe test credentials + webhook registration, then verify billing
+            end to end.
+          </li>
+          <li>
+            Users: permission matrix, phone/type/id columns,
+            invitation-acceptance route.
+          </li>
+          <li>
+            Email services and Phone system: domain verification/sending health,
+            messaging, regulatory and trust tabs.
+          </li>
+          <li>Integrations provider registry with real OAuth adapters.</li>
+          <li>Calendars: groups, types and Services/Rentals/Connections.</li>
+          <li>
+            Private integration token rotation and sensitive-scope confirmation.
+          </li>
+          <li>
+            Tag categories, custom-field folders/objects, tracking analytics and
+            form capture, HubSpot import.
+          </li>
+          <li>Unified append-only audit stream.</li>
+        </ol>
+      </section>
 
-  <p class="evidence">Generated from Playwright MCP evidence in <code>.playwright-mcp/compare/</code>. No push, deploy or real provider purchase was performed.</p>
-</main>
-</body>
+      <p class="evidence">
+        Generated from Playwright MCP evidence in
+        <code>.playwright-mcp/compare/</code>. No push, deploy or real provider
+        purchase was performed.
+      </p>
+    </main>
+  </body>
 </html>

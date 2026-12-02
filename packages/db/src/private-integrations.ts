@@ -102,7 +102,9 @@ export async function createPrivateIntegration(
       tokenHash: hashPrivateIntegrationToken(token),
       tokenPreview: `${token.slice(0, 10)}…${token.slice(-4)}`,
       scopes: input.scopes,
-      expiresAt: input.expiresAt ? Temporal.Instant.from(input.expiresAt) : null,
+      expiresAt: input.expiresAt
+        ? Temporal.Instant.from(input.expiresAt)
+        : null,
       createdByName: asVarchar<200>(input.createdByName),
     });
   return { integration: toRecord(row as IntegrationRow), token };
@@ -125,22 +127,27 @@ export async function revokePrivateIntegration(
  * globally unique, so a token from another workspace can never resolve here;
  * there is no plaintext token to compare against a tenant-scoped column.
  */
-export async function verifyPrivateIntegrationToken(
-  token: string,
-): Promise<{
+export async function verifyPrivateIntegrationToken(token: string): Promise<{
   workspaceId: string;
   integrationId: string;
   scopes: string[];
 } | null> {
   const tokenHash = hashPrivateIntegrationToken(token);
   const row = await getDb()
-    .orm.public.PrivateIntegration.select("id", "workspaceId", "scopes", "expiresAt")
+    .orm.public.PrivateIntegration.select(
+      "id",
+      "workspaceId",
+      "scopes",
+      "expiresAt",
+    )
     .where({ tokenHash })
     .first();
   if (!row) return null;
   if (row.expiresAt) {
     const expiresAt = Temporal.Instant.from(row.expiresAt.toString());
-    if (Temporal.Now.instant().epochMilliseconds >= expiresAt.epochMilliseconds) {
+    if (
+      Temporal.Now.instant().epochMilliseconds >= expiresAt.epochMilliseconds
+    ) {
       return null;
     }
   }

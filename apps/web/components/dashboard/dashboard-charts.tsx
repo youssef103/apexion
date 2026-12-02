@@ -141,7 +141,9 @@ export function DonutChart({
           <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums">
             {total}
           </span>
-          <span className="text-[11px] text-muted-foreground">{totalLabel}</span>
+          <span className="text-[11px] text-muted-foreground">
+            {totalLabel}
+          </span>
         </div>
       </div>
       <ul className="min-w-0 flex-1 space-y-2.5">
@@ -205,7 +207,7 @@ export function BarChart({
           >
             <div
               className={cn(
-                "w-full max-w-10 rounded-t-md transition-[opacity,background-color] duration-150 ease-out-expo fine-hover:opacity-80 motion-reduce:transition-none",
+                "w-full max-w-10 rounded-t-md transition-[opacity,background-color] duration-150 ease-out-expo motion-reduce:transition-none fine-hover:opacity-80",
                 value === peak && peak > 0 ? "bg-primary" : "bg-primary/65",
               )}
               style={{ height: `${Math.max(2, (value / max) * 100)}%` }}

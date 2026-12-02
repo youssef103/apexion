@@ -600,9 +600,7 @@ function ConfigShell({
 
 function UpperLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-xs font-semibold text-muted-foreground">
-      {children}
-    </p>
+    <p className="text-xs font-semibold text-muted-foreground">{children}</p>
   );
 }
 

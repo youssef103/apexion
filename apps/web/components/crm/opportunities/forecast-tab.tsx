@@ -130,7 +130,14 @@ export default function ForecastTab() {
             }
           >
             <SelectTrigger className="w-52" aria-label={t("pipeline")}>
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  value === ALL_PIPELINES
+                    ? t("allPipelines")
+                    : (pipelines.find((pipeline) => pipeline.id === value)
+                        ?.name ?? t("allPipelines"))
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL_PIPELINES}>{t("allPipelines")}</SelectItem>
@@ -148,7 +155,11 @@ export default function ForecastTab() {
             }}
           >
             <SelectTrigger className="w-40" aria-label={t("groupBy")}>
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  value === "risk" ? t("groupByRiskLevel") : t("groupByStatus")
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="status">{t("groupByStatus")}</SelectItem>
@@ -509,9 +520,12 @@ function RiskSettingsButton({
   const t = useTranslations("crm");
   return (
     <p className="text-xs text-muted-foreground">
-      High risk: {settings.riskHighSlips} slips or {settings.riskHighDays} days
-      · medium risk: {settings.riskMediumSlips} slips or{" "}
-      {settings.riskMediumDays} days.{" "}
+      {t("riskSummary", {
+        highSlips: settings.riskHighSlips,
+        highDays: settings.riskHighDays,
+        mediumSlips: settings.riskMediumSlips,
+        mediumDays: settings.riskMediumDays,
+      })}{" "}
       <Button
         type="button"
         variant="link"
@@ -686,7 +700,7 @@ function RiskSettingsForm({
               aria-hidden
             />
           ) : null}
-          Save settings
+          {t("saveSettings")}
         </Button>
       </DialogFooter>
     </DialogContent>

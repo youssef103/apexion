@@ -2,14 +2,11 @@ import {
   CRM_OPPORTUNITY_STATUSES,
   crmOpportunitySchema,
   type CrmOpportunity,
+  type CrmOpportunityStatus,
   type CrmPipeline,
   type CrmSmartListFilter,
 } from "@systemcraft/shared";
-import type {
-  TableFilterDescriptor,
-  TableFieldOption,
-  TableFilters,
-} from "../table-kit";
+import type { TableFilterDescriptor, TableFilters } from "../table-kit";
 
 export type OpportunityColumnMeta = {
   id: string;
@@ -54,6 +51,10 @@ export const OPPORTUNITY_CORE_COLUMNS: readonly OpportunityColumnMeta[] = [
   { id: "updatedAt", label: "Updated", kind: "date", group: "Activity" },
 ];
 
+/**
+ * The first-run list view. "Updated" is one click away in Manage fields: with
+ * both activity dates shown, the standard laptop width clips the last column.
+ */
 export const OPPORTUNITY_DEFAULT_COLUMN_IDS = [
   "title",
   "primaryContactName",
@@ -63,20 +64,97 @@ export const OPPORTUNITY_DEFAULT_COLUMN_IDS = [
   "status",
   "tags",
   "createdAt",
-  "updatedAt",
 ] as const;
 
 export const CUSTOM_COLUMN_PREFIX = "custom:";
 
+export type Translate = (key: string) => string;
+
+/** Catalog keys for the core column labels, resolved at render time. */
+const OPPORTUNITY_COLUMN_LABEL_KEYS: Record<string, string> = {
+  title: "opportunity",
+  companyName: "company",
+  primaryContactName: "primaryContact",
+  stageName: "stage",
+  status: "status",
+  amount: "amount",
+  probability: "probability",
+  expectedCloseDate: "expectedCloseDate",
+  primaryEmail: "email",
+  primaryPhone: "phone",
+  businessName: "businessName",
+  source: "source",
+  lostReason: "lostReason",
+  notes: "notes",
+  tags: "tags",
+  createdAt: "created",
+  updatedAt: "updated",
+};
+
+/** Catalog keys for the shared group labels. */
+const OPPORTUNITY_GROUP_KEYS: Record<string, string> = {
+  Opportunity: "opportunity",
+  Pipeline: "pipeline",
+  Details: "details",
+  Tags: "tags",
+  Activity: "activity",
+  "Custom fields": "customFields",
+};
+
+const OPPORTUNITY_STATUS_KEYS: Record<CrmOpportunityStatus, string> = {
+  open: "open",
+  won: "won",
+  lost: "lost",
+  abandon: "abandon",
+};
+
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+/** A status's catalog label; without a translator it falls back to capitalized. */
+export function opportunityStatusLabel(
+  status: CrmOpportunityStatus,
+  translate?: Translate,
+): string {
+  return translate
+    ? translate(OPPORTUNITY_STATUS_KEYS[status])
+    : capitalize(status);
+}
+
+/**
+ * A column's catalog label. Custom fields keep their owner-authored name, the
+ * same rule the contacts table and exports use.
+ */
+export function opportunityColumnLabel(
+  columnId: string,
+  customFields: readonly { id: string; name: string }[],
+  translate?: Translate,
+): string {
+  if (!columnId.startsWith(CUSTOM_COLUMN_PREFIX)) {
+    const meta = OPPORTUNITY_CORE_COLUMNS.find(
+      (column) => column.id === columnId,
+    );
+    if (!meta) return columnId;
+    const key = OPPORTUNITY_COLUMN_LABEL_KEYS[meta.id];
+    return key && translate ? translate(key) : meta.label;
+  }
+  const fieldId = columnId.slice(CUSTOM_COLUMN_PREFIX.length);
+  return customFields.find((field) => field.id === fieldId)?.name ?? columnId;
+}
+
+/** A shared group's catalog label, e.g. "Pipeline" or "Custom fields". */
+export function opportunityGroupLabel(
+  group: string,
+  translate?: Translate,
+): string {
+  const key = OPPORTUNITY_GROUP_KEYS[group];
+  return key && translate ? translate(key) : group;
+}
+
 export function customColumnId(fieldId: string): string {
   return `${CUSTOM_COLUMN_PREFIX}${fieldId}`;
 }
-
-const STATUS_OPTIONS: readonly TableFieldOption[] =
-  CRM_OPPORTUNITY_STATUSES.map((status) => ({
-    value: status,
-    label: status.charAt(0).toUpperCase() + status.slice(1),
-  }));
 
 /** Fields the list handler can actually filter and sort on. */
 const FILTERABLE_FIELD_IDS = new Set([
@@ -102,10 +180,12 @@ export function opportunityFieldDescriptors({
   pipelines,
   tags,
   customFields,
+  translate,
 }: {
   pipelines: readonly CrmPipeline[];
   tags: readonly { id: string; name: string }[];
   customFields: readonly { id: string; name: string }[];
+  translate?: Translate;
 }): TableFilterDescriptor[] {
   const stages = new Map<string, string>();
   for (const pipeline of pipelines) {
@@ -118,12 +198,15 @@ export function opportunityFieldDescriptors({
       FILTERABLE_FIELD_IDS.has(column.id),
     ).map((column) => ({
       field: column.id,
-      label: column.label,
+      label: opportunityColumnLabel(column.id, customFields, translate),
       kind: column.kind,
-      group: column.group,
+      group: opportunityGroupLabel(column.group, translate),
       options:
         column.id === "status"
-          ? [...STATUS_OPTIONS]
+          ? CRM_OPPORTUNITY_STATUSES.map((status) => ({
+              value: status,
+              label: opportunityStatusLabel(status, translate),
+            }))
           : column.id === "stageName"
             ? [...stages.values()].map((name) => ({ value: name, label: name }))
             : column.id === "tags"
@@ -134,7 +217,7 @@ export function opportunityFieldDescriptors({
       field: customColumnId(field.id),
       label: field.name,
       kind: "text" as const,
-      group: "Custom fields",
+      group: opportunityGroupLabel("Custom fields", translate),
     })),
   ];
 }

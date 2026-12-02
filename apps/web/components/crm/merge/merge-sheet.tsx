@@ -73,16 +73,17 @@ const MERGE_FIELD_LABELS = (
 });
 
 const CONTACT_TYPE_LABELS: Record<CrmContactType, string> = {
-  lead: "Lead",
-  customer: "Customer",
-  prospect: "Prospect",
-  partner: "Partner",
-  vendor: "Vendor",
+  lead: "contactTypeLead",
+  customer: "contactTypeCustomer",
+  prospect: "contactTypeProspect",
+  partner: "contactTypePartner",
+  vendor: "contactTypeVendor",
 };
 
 function fieldValue(
   field: MergeField,
   contact: CrmContact,
+  translate: (key: string) => string,
 ): string | undefined {
   switch (field) {
     case "name":
@@ -96,7 +97,9 @@ function fieldValue(
     case "source":
       return contact.source ?? undefined;
     case "type":
-      return contact.type ? CONTACT_TYPE_LABELS[contact.type] : undefined;
+      return contact.type
+        ? translate(CONTACT_TYPE_LABELS[contact.type])
+        : undefined;
     case "timeZone":
       return contact.timeZone ?? undefined;
     default: {
@@ -161,7 +164,14 @@ export function MergeSheet({
       return merged;
     },
     onSuccess: () => {
-      toast(t("contactsMerged"));
+      // Name both records so an irreversible act ends with closure, not a
+      // generic "done" toast.
+      toast(
+        t("contactsMergedSummary", {
+          survivorName: survivor.name,
+          loserName: loser.name,
+        }),
+      );
       onMerged();
       onOpenChange(false);
     },
@@ -185,8 +195,7 @@ export function MergeSheet({
         <SheetHeader className="border-b">
           <SheetTitle>{t("mergeContacts")}</SheetTitle>
           <SheetDescription>
-            Pick the value each field keeps. {loser.name}&apos;s record is
-            deleted when the merge completes.
+            {t("mergeSheetDescription", { loserName: loser.name })}
           </SheetDescription>
         </SheetHeader>
         <ScrollArea className="min-h-0 flex-1">
@@ -226,7 +235,9 @@ export function MergeSheet({
                     {MERGE_FIELD_LABELS(t)[field]}
                   </span>
                   <RadioGroup
-                    aria-label={`${MERGE_FIELD_LABELS(t)[field]}: which value to keep`}
+                    aria-label={t("mergeFieldAriaLabel", {
+                      field: MERGE_FIELD_LABELS(t)[field],
+                    })}
                     value={picks[field]}
                     onValueChange={(next) => {
                       if (next === "survivor" || next === "loser") {
@@ -238,12 +249,12 @@ export function MergeSheet({
                     <PickOption
                       id={`merge-${field}-survivor`}
                       side="survivor"
-                      value={fieldValue(field, survivor)}
+                      value={fieldValue(field, survivor, t)}
                     />
                     <PickOption
                       id={`merge-${field}-loser`}
                       side="loser"
-                      value={fieldValue(field, loser)}
+                      value={fieldValue(field, loser, t)}
                     />
                   </RadioGroup>
                 </div>
@@ -255,13 +266,15 @@ export function MergeSheet({
               </span>
               <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                 <li>
-                  Emails ({survivor.emails.length} + {loser.emails.length}) and
-                  phones ({survivor.phones.length} + {loser.phones.length}) are
-                  kept together, duplicates removed.
+                  {t("mergeFoldsEmailsAndPhones", {
+                    emails: survivor.emails.length + loser.emails.length,
+                    phones: survivor.phones.length + loser.phones.length,
+                  })}
                 </li>
                 <li>
-                  Tags ({survivor.tags.length} + {loser.tags.length}) combine
-                  from both records.
+                  {t("mergeFoldsTags", {
+                    tags: survivor.tags.length + loser.tags.length,
+                  })}
                 </li>
                 <li>
                   {t("notesTasksAndOpportunitiesMoveToTheRecordThatStays")}
@@ -309,11 +322,11 @@ export function MergeSheet({
             </DialogTitle>
             <DialogDescription className="break-words">
               <span className="font-medium text-foreground">{loser.name}</span>{" "}
-              will be merged into{" "}
+              {t("mergeConfirmInto")}{" "}
               <span className="font-medium text-foreground">
                 {survivor.name}
               </span>{" "}
-              and its record will be deleted. This can&apos;t be undone.
+              {t("mergeConfirmRecordDeleted")}
             </DialogDescription>
           </DialogHeader>
           {merge.isError ? (
@@ -333,6 +346,7 @@ export function MergeSheet({
             </DialogClose>
             <Button
               type="button"
+              variant="destructive"
               disabled={merge.isPending}
               onClick={() => merge.mutate()}
             >

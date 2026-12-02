@@ -70,7 +70,7 @@ export function OpportunitiesShell({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "-mb-px border-b-2 pt-1 pb-2.5 text-sm outline-none transition-[color,border-color] duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                  "-mb-px border-b-2 pt-1 pb-2.5 text-sm transition-[color,border-color] duration-150 ease-out-expo outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
                   active
                     ? "border-brand text-foreground"
                     : "border-transparent text-muted-foreground hover:text-foreground",

@@ -14,6 +14,7 @@ import {
   listSources,
   markSourceFailed,
   prepareLinkRefresh,
+  setBaseSuggestedQuestions,
   type KnowledgeSettingsRecord,
   updateKnowledgeSettings,
   updateTextSource,
@@ -277,6 +278,13 @@ export const deleteSource = ownerProcedure.knowledge.deleteSource.handler(
     }
     if (deleted.storageKey) {
       await deleteUploadQuietly(deleted.storageKey);
+    }
+    if (deleted.knowledgeBaseId) {
+      await setBaseSuggestedQuestions(
+        context.workspaceId,
+        deleted.knowledgeBaseId,
+        [],
+      );
     }
     await publishSourceDeleted(context.workspaceId, deleted.id);
     after(() => requestSuggestedQuestions(context.workspaceId));

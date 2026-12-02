@@ -26,7 +26,9 @@ export const updateAgencyMemberRoleSchema = z.object({
   memberId: z.string().min(1),
   role: assignableAgencyRoleSchema,
 });
-export const removeAgencyMemberSchema = z.object({ memberId: z.string().min(1) });
+export const removeAgencyMemberSchema = z.object({
+  memberId: z.string().min(1),
+});
 export const selectAgencySchema = z.object({ agencyId: z.string().min(1) });
 
 export const agenciesContract = {
@@ -100,9 +102,7 @@ export const agenciesContract = {
     .output(
       z.object({
         members: z.array(agencyMemberSchema),
-        owner: z
-          .object({ userId: z.string(), name: z.string() })
-          .nullable(),
+        owner: z.object({ userId: z.string(), name: z.string() }).nullable(),
       }),
     ),
   inviteMember: oc
@@ -177,9 +177,7 @@ export const platformContract = {
         tags: ["Platform"],
       }),
     )
-    .output(
-      z.array(z.object({ userId: z.string(), createdAt: z.string() })),
-    ),
+    .output(z.array(z.object({ userId: z.string(), createdAt: z.string() }))),
   setAdmin: oc
     .errors(ownerErrors)
     .meta(
@@ -224,7 +222,12 @@ export const platformContract = {
         tags: ["Platform"],
       }),
     )
-    .input(z.object({ agencyId: z.string().min(1), reason: z.string().trim().max(200).optional() }))
+    .input(
+      z.object({
+        agencyId: z.string().min(1),
+        reason: z.string().trim().max(200).optional(),
+      }),
+    )
     .output(z.object({ ok: z.literal(true) })),
   suspendWorkspace: oc
     .errors(ownerErrors)
@@ -236,6 +239,11 @@ export const platformContract = {
         tags: ["Platform"],
       }),
     )
-    .input(z.object({ workspaceId: z.string().min(1), reason: z.string().trim().max(200).optional() }))
+    .input(
+      z.object({
+        workspaceId: z.string().min(1),
+        reason: z.string().trim().max(200).optional(),
+      }),
+    )
     .output(z.object({ ok: z.literal(true) })),
 };

@@ -18,6 +18,7 @@ export const CRM_AUDIT_ACTIONS = [
   "edited",
   "deleted",
   "merged",
+  "restored",
 ] as const;
 export const crmAuditActionSchema = z.enum(CRM_AUDIT_ACTIONS);
 export type CrmAuditAction = z.infer<typeof crmAuditActionSchema>;

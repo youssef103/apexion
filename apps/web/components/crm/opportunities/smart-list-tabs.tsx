@@ -43,6 +43,7 @@ import {
 import { client, orpc } from "@/lib/orpc/client";
 import { crmOpportunitySmartListRoute, routes } from "@/lib/routes";
 import { crmErrorMessage } from "../crm-errors";
+import { OverflowTabsMenu, ViewTab, splitViewTabs } from "../view-tabs";
 import type {
   OpportunityView,
   OpportunityViewSnapshot,
@@ -124,6 +125,14 @@ export function OpportunitySmartListTabs({
     onSaveOpenChange(open);
   };
 
+  const listLabel = (list: CrmOpportunitySmartList) =>
+    list.isDefault ? t("default", { name: list.name }) : list.name;
+
+  const { visible: visibleLists, overflow: overflowLists } = splitViewTabs(
+    data.smartLists,
+    activeId,
+  );
+
   const saveActive = async () => {
     setSaving(true);
     const error = await onSaveActive();
@@ -132,24 +141,36 @@ export function OpportunitySmartListTabs({
   };
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       <ViewTab
         label={t("all")}
         active={activeId === null}
-        onClick={() => select(null)}
+        onSelect={() => select(null)}
       />
-      {data.smartLists.map((list) => (
+      {visibleLists.map((list) => (
         <ViewTab
           key={list.id}
-          label={list.isDefault ? t("default", { name: list.name }) : list.name}
+          label={listLabel(list)}
           active={list.id === activeId}
-          onClick={() => select(list)}
+          onSelect={() => select(list)}
         />
       ))}
+      {overflowLists.length > 0 && (
+        <OverflowTabsMenu
+          entries={overflowLists.map((list) => ({
+            id: list.id,
+            label: listLabel(list),
+          }))}
+          onSelect={(id) => {
+            const list = data.smartLists.find((entry) => entry.id === id);
+            if (list) select(list);
+          }}
+        />
+      )}
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 gap-1 rounded-full px-2.5 text-muted-foreground"
+        className="h-8 gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
         onClick={() => openDrawer(true)}
       >
         <PlusIcon className="size-3.5" />
@@ -184,28 +205,6 @@ export function OpportunitySmartListTabs({
         }}
       />
     </div>
-  );
-}
-
-function ViewTab({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-pressed={active}
-      className="h-7 max-w-48 rounded-full px-2.5 text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
-      onClick={onClick}
-    >
-      <span className="truncate">{label}</span>
-    </Button>
   );
 }
 
@@ -324,7 +323,11 @@ function NewViewDrawer({
               }}
             >
               <SelectTrigger id="opportunity-view-type" className="w-full">
-                <SelectValue />
+                <SelectValue>
+                  {(value: unknown) =>
+                    value === "board" ? t("board") : t("list")
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="list">{t("list")}</SelectItem>

@@ -14,8 +14,10 @@ import {
   IconButton,
   Input,
   Select,
+  SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
   Table,
   TableBody,
   TableCell,
@@ -28,7 +30,7 @@ import {
 } from "@systemcraft/design-system/components";
 import type { CrmAuditAction, CrmAuditEvent } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
-import { formatDate } from "./format";
+import { formatDateTime } from "./format";
 
 const ACTION_LABEL = (
   t: (key: string) => string,
@@ -37,6 +39,7 @@ const ACTION_LABEL = (
   edited: t("updated"),
   deleted: t("deleted"),
   merged: t("merged"),
+  restored: t("restored"),
 });
 
 const PAGE_SIZE = 20;
@@ -180,6 +183,26 @@ export function AuditLogsScreen() {
               }}
             >
               <SelectTrigger aria-label={t("module")} className="w-36">
+                <SelectValue>
+                  {(value: unknown) => {
+                    switch (value) {
+                      case "contact":
+                        return t("contacts");
+                      case "company":
+                        return t("companies");
+                      case "opportunity":
+                        return t("opportunities");
+                      case "task":
+                        return t("tasks");
+                      case "note":
+                        return t("notes");
+                      default:
+                        return t("allModules");
+                    }
+                  }}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
                 <SelectItem value="all">{t("allModules")}</SelectItem>
                 <SelectItem value="contact">{t("contacts")}</SelectItem>
                 <SelectItem value="company">{t("companies")}</SelectItem>
@@ -188,7 +211,7 @@ export function AuditLogsScreen() {
                 </SelectItem>
                 <SelectItem value="task">{t("tasks")}</SelectItem>
                 <SelectItem value="note">{t("notes")}</SelectItem>
-              </SelectTrigger>
+              </SelectContent>
             </Select>
             <Select
               value={action}
@@ -198,12 +221,22 @@ export function AuditLogsScreen() {
               }}
             >
               <SelectTrigger aria-label={t("action")} className="w-36">
+                <SelectValue>
+                  {(value: unknown) =>
+                    typeof value === "string" && value !== "all"
+                      ? (ACTION_LABEL(t)[value as CrmAuditAction] ??
+                        t("allActions"))
+                      : t("allActions")
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
                 <SelectItem value="all">{t("allActions")}</SelectItem>
                 <SelectItem value="created">{t("created")}</SelectItem>
                 <SelectItem value="edited">{t("updated")}</SelectItem>
                 <SelectItem value="deleted">{t("deleted")}</SelectItem>
                 <SelectItem value="merged">{t("merged")}</SelectItem>
-              </SelectTrigger>
+              </SelectContent>
             </Select>
             <Input
               type="date"
@@ -304,7 +337,7 @@ function AuditRow({ event }: { event: CrmAuditEvent }) {
             <span className="text-xs text-muted-foreground">{t("member")}</span>
           </div>
         </TableCell>
-        <TableCell>{formatDate(event.createdAt)}</TableCell>
+        <TableCell>{formatDateTime(event.createdAt)}</TableCell>
         <TableCell>
           <IconButton
             label={t("auditDetailsFor", { entity: event.entityLabel })}

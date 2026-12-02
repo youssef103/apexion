@@ -23,7 +23,9 @@ export function FileThumbnail({
   const [imageFailed, setImageFailed] = useState(false);
   const kind = inlinePreviewKind(file);
   const frame =
-    variant === "tile" ? "size-full object-cover" : "size-10 rounded object-cover";
+    variant === "tile"
+      ? "size-full object-cover"
+      : "size-10 rounded object-cover";
 
   if (kind === "image" && !imageFailed) {
     return (

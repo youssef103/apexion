@@ -7,6 +7,7 @@ import {
   BriefcaseIcon,
   CalendarDaysIcon,
   ChevronRightIcon,
+  ClockIcon,
   MessageCircleMoreIcon,
   PanelsTopLeftIcon,
   HouseIcon,
@@ -181,12 +182,24 @@ export const navGroups: readonly NavGroup[] = [
         icon: UsersIcon,
         flag: "contacts",
         // Active on the contacts tab, its sub-tabs, and contact detail pages —
-        // everything under /dashboard/crm except the opportunity routes.
+        // everything under /dashboard/crm except the opportunity routes and
+        // pages with their own item (audit logs).
         isActive: (pathname) =>
           pathname === routes.crm ||
           (pathname.startsWith(`${routes.crm}/`) &&
             pathname !== routes.crmPipeline &&
+            pathname !== routes.crmAuditLogs &&
             !pathname.startsWith(routes.crmOpportunities)),
+      },
+      {
+        titleKey: "auditLogs",
+        href: routes.crmAuditLogs,
+        icon: ClockIcon,
+        flag: "contacts",
+        // Mirrors the page's server-side gate (requireCapability), so the
+        // link never points somewhere the session can't open.
+        capability: "settings.manage",
+        isActive: (pathname) => pathname === routes.crmAuditLogs,
       },
     ],
   },
@@ -417,7 +430,7 @@ export function NavMain() {
                     <SidebarMenuButton
                       tooltip={title}
                       isActive={active}
-                      className="h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! data-active:bg-brand/10 [&_svg]:size-5 data-active:[&_svg]:text-brand group-data-[collapsible=icon]:[&_[data-nav-label]]:sr-only"
+                      className="h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! data-active:bg-brand/10 group-data-[collapsible=icon]:[&_[data-nav-label]]:sr-only [&_svg]:size-5 data-active:[&_svg]:text-brand"
                       render={
                         collapsible ? undefined : (
                           <Link
@@ -431,7 +444,9 @@ export function NavMain() {
                           ? () =>
                               setOpenSections((current) => ({
                                 ...current,
-                                [item.href]: !(openSections[item.href] ?? active),
+                                [item.href]: !(
+                                  openSections[item.href] ?? active
+                                ),
                               }))
                           : undefined
                       }

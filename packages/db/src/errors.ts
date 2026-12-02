@@ -125,6 +125,30 @@ export class TaskNotFoundError extends Error {
   }
 }
 
+/** The referenced task board doesn't exist in this workspace. */
+export class TaskBoardNotFoundError extends Error {
+  constructor() {
+    super("The task board doesn't exist in this workspace.");
+    this.name = "TaskBoardNotFoundError";
+  }
+}
+
+/** Deleting it would leave the workspace without any task board. */
+export class LastTaskBoardError extends Error {
+  constructor() {
+    super("This is the last task board; keep at least one.");
+    this.name = "LastTaskBoardError";
+  }
+}
+
+/** Deleting it would leave a board without any column. */
+export class LastTaskColumnError extends Error {
+  constructor() {
+    super("A task board needs at least one column.");
+    this.name = "LastTaskColumnError";
+  }
+}
+
 /** One of the task's contacts doesn't exist in this workspace. */
 export class TaskContactNotFoundError extends Error {
   constructor() {

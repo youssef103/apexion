@@ -48,6 +48,8 @@ export type CrmTableProps<Row> = {
   stickyHeader?: boolean;
   /** Empty-state slot; defaults to a generic "no results" panel. */
   empty?: ReactNode;
+  /** A failed fetch renders this instead of the rows or the empty state. */
+  error?: ReactNode;
   /** Footer slot, typically the pagination. */
   footer?: ReactNode;
   className?: string;
@@ -69,6 +71,7 @@ export function CrmTable<Row>({
   loading = false,
   stickyHeader = false,
   empty,
+  error,
   footer,
   className,
 }: CrmTableProps<Row>) {
@@ -146,6 +149,7 @@ export function CrmTable<Row>({
               {columns.map((column) => {
                 const direction =
                   sort?.field === column.id ? sort.direction : null;
+                const end = column.align === "end";
                 const sortable =
                   onSortChange !== undefined &&
                   (column.sortable ?? column.kind !== "tags");
@@ -159,13 +163,16 @@ export function CrmTable<Row>({
                           ? "ascending"
                           : "descending"
                     }
-                    className={column.width}
+                    className={cn(column.width, end && "text-end")}
                   >
                     {sortable ? (
                       <button
                         type="button"
                         onClick={() => cycleSort(column.id)}
-                        className="-ms-1 flex items-center gap-1 rounded-md py-0.5 pe-1 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                        className={cn(
+                          "group flex items-center gap-1 rounded-md py-0.5 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                          end ? "-me-1 justify-end ps-1" : "-ms-1 pe-1",
+                        )}
                       >
                         {column.label}
                         {direction === "asc" ? (
@@ -173,7 +180,9 @@ export function CrmTable<Row>({
                         ) : direction === "desc" ? (
                           <ArrowDownIcon className="size-3.5" />
                         ) : (
-                          <ArrowUpDownIcon className="size-3.5 text-muted-foreground/60" />
+                          // Quiet until pointed at, so an unsorted header
+                          // doesn't shout sort on all ten columns.
+                          <ArrowUpDownIcon className="size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
                         )}
                       </button>
                     ) : (
@@ -185,7 +194,13 @@ export function CrmTable<Row>({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {loading ? (
+            {error ? (
+              <tr>
+                <td colSpan={columnCount} className="p-0">
+                  {error}
+                </td>
+              </tr>
+            ) : loading ? (
               Array.from({ length: SKELETON_ROW_COUNT }, (_, index) => (
                 <TableRow key={index}>
                   {selectable && (
@@ -243,7 +258,13 @@ export function CrmTable<Row>({
                       </TableCell>
                     )}
                     {columns.map((column) => (
-                      <TableCell key={column.id} className={column.width}>
+                      <TableCell
+                        key={column.id}
+                        className={cn(
+                          column.width,
+                          column.align === "end" && "text-end",
+                        )}
+                      >
                         {column.cell(row)}
                       </TableCell>
                     ))}

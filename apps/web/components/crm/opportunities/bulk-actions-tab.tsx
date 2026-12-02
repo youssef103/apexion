@@ -244,7 +244,14 @@ export default function BulkActionsTab() {
             }}
           >
             <SelectTrigger className="w-36" aria-label={t("status")}>
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  value === "all"
+                    ? t("allStatuses")
+                    : (STATUS_LABELS(t)[value as BulkStatus] ??
+                      String(value ?? ""))
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("allStatuses")}</SelectItem>
@@ -271,7 +278,14 @@ export default function BulkActionsTab() {
             }}
           >
             <SelectTrigger className="w-40" aria-label={t("action")}>
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  value === "all"
+                    ? t("allActions")
+                    : (ACTION_LABELS(t)[value as BulkAction] ??
+                      String(value ?? ""))
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("allActions")}</SelectItem>

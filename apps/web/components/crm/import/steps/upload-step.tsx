@@ -166,7 +166,12 @@ export function UploadStep({
           }}
         >
           <SelectTrigger aria-label={t("importMode")} className="w-64">
-            <SelectValue />
+            <SelectValue>
+              {(value) =>
+                MODE_OPTIONS(t).find((option) => option.value === value)
+                  ?.label ?? String(value ?? "")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {MODE_OPTIONS(t).map((option) => (

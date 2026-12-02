@@ -26,6 +26,10 @@
     "react-resizable-panels": "^4.14.1",
     "sonner": "^2.0.8"
   },
+  "peerDependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
   "devDependencies": {
     "@types/react": "^19",
     "@types/react-dom": "^19",

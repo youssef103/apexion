@@ -251,6 +251,9 @@ export {
   StageNotFoundError,
   TagExistsError,
   TagNotFoundError,
+  LastTaskBoardError,
+  LastTaskColumnError,
+  TaskBoardNotFoundError,
   TaskContactNotFoundError,
   TaskNotFoundError,
   isForeignKeyViolation,
@@ -281,6 +284,7 @@ export {
   getCrmSettings,
   listCompanies,
   listContacts,
+  restoreContact,
   listDashboardOpportunities,
   listOpportunities,
   updateCompany,
@@ -332,16 +336,33 @@ export {
 } from "./custom-fields";
 export {
   createTask,
+  createTaskBoard,
+  createTaskColumn,
   deleteTask,
+  deleteTaskBoard,
+  deleteTaskColumn,
   getTask,
+  listTaskBoards,
   listTasks,
+  renameTaskBoard,
+  renameTaskColumn,
+  reorderTaskColumns,
+  listTaskActivities,
+  createTaskComment,
+  createTaskCustomerMessage,
+  failTaskActivity,
+  setTaskColumn,
   setTaskDone,
   updateTask,
+  type CrmTaskBoardValue,
+  type CrmTaskColumnValue,
+  type CrmTaskPriorityValue,
   type CrmTaskRecord,
   type CrmTaskSave,
   type CrmTaskStatusValue,
   type CrmTaskUpdate,
   type CrmTaskViewValue,
+  type CrmTaskActivityValue,
 } from "./tasks";
 export {
   createNote,
@@ -779,10 +800,7 @@ export {
   type NotificationTypeValue,
 } from "./notifications";
 export { isNotificationRecipient } from "./notification-recipients.ts";
-export {
-  consumeRateLimit,
-  type RateLimitDecision,
-} from "./rate-limit";
+export { consumeRateLimit, type RateLimitDecision } from "./rate-limit";
 export {
   createMcpToken,
   hashMcpToken,

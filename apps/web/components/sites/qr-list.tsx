@@ -251,9 +251,7 @@ export function QrList() {
                   <TableCell>
                     <Badge variant="secondary">
                       <LinkIcon className="size-3" />
-                      {t(
-                        `qr.typeLabel.${docById.get(item.id)?.type ?? "url"}`,
-                      )}
+                      {t(`qr.typeLabel.${docById.get(item.id)?.type ?? "url"}`)}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">

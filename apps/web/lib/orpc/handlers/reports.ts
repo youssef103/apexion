@@ -136,11 +136,8 @@ export const list = ownerProcedure.reports.list.handler(
       reports: reports.map((row) => ({
         id: row.id,
         name: row.name,
-        frequency: parseOr(
-          scheduleConfigSchema,
-          row.schedule,
-          DEFAULT_SCHEDULE,
-        ).frequency,
+        frequency: parseOr(scheduleConfigSchema, row.schedule, DEFAULT_SCHEDULE)
+          .frequency,
         createdAt: row.createdAt,
         createdBy: row.createdBy,
         createdByName: row.createdByName,

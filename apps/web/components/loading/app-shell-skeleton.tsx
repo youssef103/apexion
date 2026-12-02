@@ -1,6 +1,10 @@
 import type { CSSProperties } from "react";
 import { Skeleton } from "@systemcraft/design-system/ui/skeleton";
-import { LoadingRegion, SkeletonHeading, SkeletonTable } from "./loading-layouts";
+import {
+  LoadingRegion,
+  SkeletonHeading,
+  SkeletonTable,
+} from "./loading-layouts";
 
 const NAV_ROWS = [4, 3, 2] as const;
 

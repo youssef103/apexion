@@ -49,11 +49,11 @@ export function BulkBar({
     <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 px-4 py-2.5 shadow-soft backdrop-blur-sm">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2">
         <span aria-live="polite" className="text-sm font-medium">
-          Selected: {selectedCount}
+          {t("selectedCount", { count: selectedCount })}
         </span>
         {canSelectAll && (
           <Button variant="ghost" size="sm" onClick={onSelectAll}>
-            Select all: {totalCount}
+            {t("selectAllCount", { count: totalCount })}
           </Button>
         )}
         <div className="ms-auto flex flex-wrap items-center gap-1.5">

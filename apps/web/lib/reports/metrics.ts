@@ -143,7 +143,9 @@ function fulfilled<T>(result: PromiseSettledResult<T>): T | null {
 
 async function loadReportMetrics(): Promise<Record<string, ReportDataResult>> {
   const to = new Date().toISOString().slice(0, 10);
-  const from = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  const from = new Date(Date.now() - 30 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   const entries = await Promise.all(
     Object.entries(metricByWidget).map(async ([widgetKey, metric]) => {
       try {
@@ -298,7 +300,11 @@ export function formatReportDate(value: string): string {
   }).format(date);
 }
 
-function withinDays(value: string | null | undefined, days: number, now: Date): boolean {
+function withinDays(
+  value: string | null | undefined,
+  days: number,
+  now: Date,
+): boolean {
   if (!value) return false;
   const time = Date.parse(value);
   if (Number.isNaN(time)) return false;
@@ -360,7 +366,10 @@ export function computeWidgetData(
     case "contacts.new-contacts":
       return contacts === null
         ? null
-        : numeric(contacts.filter((contact) => withinDays(contact.createdAt, 30, now)).length);
+        : numeric(
+            contacts.filter((contact) => withinDays(contact.createdAt, 30, now))
+              .length,
+          );
 
     case "contacts.by-source":
       return countBy(contacts, (contact) => contact.source ?? "Unknown");
@@ -387,7 +396,9 @@ export function computeWidgetData(
       return toRows(
         ["visitor", "type", "start"],
         appointments
-          .filter((appointment) => Date.parse(appointment.start) >= now.getTime())
+          .filter(
+            (appointment) => Date.parse(appointment.start) >= now.getTime(),
+          )
           .sort((a, b) => a.start.localeCompare(b.start))
           .slice(0, 8)
           .map((appointment) => ({
@@ -400,14 +411,19 @@ export function computeWidgetData(
     case "opportunities.open-count":
       return opportunities === null
         ? null
-        : numeric(opportunities.filter((opportunity) => opportunity.status === "open").length);
+        : numeric(
+            opportunities.filter((opportunity) => opportunity.status === "open")
+              .length,
+          );
 
     case "opportunities.pipeline-value":
       return opportunities === null
         ? null
         : numeric(
             sumBy(
-              opportunities.filter((opportunity) => opportunity.status === "open"),
+              opportunities.filter(
+                (opportunity) => opportunity.status === "open",
+              ),
               (opportunity) => opportunity.amount ?? 0,
             ) ?? 0,
           );
@@ -430,7 +446,9 @@ export function computeWidgetData(
     case "emails.addresses":
       return contacts === null
         ? null
-        : numeric(contacts.filter((contact) => contact.emails.length > 0).length);
+        : numeric(
+            contacts.filter((contact) => contact.emails.length > 0).length,
+          );
 
     case "conversations.by-state":
       return countBy(conversations, (conversation) => conversation.state);
@@ -463,7 +481,10 @@ export function computeWidgetData(
     case "analytics.traffic-by-device": {
       if (funnels === null && websites === null) return null;
       const totals = new Map<string, number>();
-      for (const entry of [...(funnels?.devices ?? []), ...(websites?.devices ?? [])]) {
+      for (const entry of [
+        ...(funnels?.devices ?? []),
+        ...(websites?.devices ?? []),
+      ]) {
         totals.set(entry.label, (totals.get(entry.label) ?? 0) + entry.count);
       }
       return {

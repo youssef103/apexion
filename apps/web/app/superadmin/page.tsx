@@ -34,7 +34,9 @@ export default async function SuperadminPage() {
   const queryClient = getQueryClient();
   await Promise.all([
     queryClient.prefetchQuery(orpcServer.platform.listAgencies.queryOptions()),
-    queryClient.prefetchQuery(orpcServer.platform.listWorkspaces.queryOptions()),
+    queryClient.prefetchQuery(
+      orpcServer.platform.listWorkspaces.queryOptions(),
+    ),
     queryClient.prefetchQuery(orpcServer.tenant.getSession.queryOptions()),
   ]);
 

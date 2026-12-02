@@ -1,0 +1,128 @@
+[
+  {
+    "id": "dropCheckConstraint.crm_audit_events.crm_audit_events_action_check_fe4e7e7c",
+    "label": "Drop check constraint \"crm_audit_events_action_check_fe4e7e7c\" on \"crm_audit_events\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "crm_audit_events_action_check_fe4e7e7c",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_audit_events_action_check_fe4e7e7c\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_action_check_fe4e7e7c",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"crm_audit_events_action_check_fe4e7e7c\"",
+        "sql": "ALTER TABLE \"public\".\"crm_audit_events\" DROP CONSTRAINT \"crm_audit_events_action_check_fe4e7e7c\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_audit_events_action_check_fe4e7e7c\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_action_check_fe4e7e7c",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.crm_contacts.deleted_at",
+    "label": "Add column \"deleted_at\" to \"crm_contacts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "deleted_at",
+        "table": "crm_contacts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"deleted_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "deleted_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"deleted_at\"",
+        "sql": "ALTER TABLE \"public\".\"crm_contacts\" ADD COLUMN \"deleted_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"deleted_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_contacts",
+          "deleted_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.crm_audit_events.crm_audit_events_action_check_dfd4d8e4",
+    "label": "Add check constraint \"crm_audit_events_action_check_dfd4d8e4\" on \"crm_audit_events\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "crm_audit_events_action_check_dfd4d8e4",
+        "table": "crm_audit_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_audit_events_action_check_dfd4d8e4\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_action_check_dfd4d8e4",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"crm_audit_events_action_check_dfd4d8e4\"",
+        "sql": "ALTER TABLE \"public\".\"crm_audit_events\" ADD CONSTRAINT \"crm_audit_events_action_check_dfd4d8e4\" CHECK (\"action\" IN ('created', 'edited', 'deleted', 'merged', 'restored'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_audit_events_action_check_dfd4d8e4\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_audit_events_action_check_dfd4d8e4",
+          "public",
+          "\"public\".\"crm_audit_events\""
+        ]
+      }
+    ]
+  }
+]

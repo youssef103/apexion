@@ -1,28 +1,17 @@
 import type { CrmOpportunity, CrmOpportunityQuery } from "@systemcraft/shared";
 import { client } from "@/lib/orpc/client";
 import { formatDate } from "../format";
+import { formatMoney } from "../opportunity-form";
 import {
   CUSTOM_COLUMN_PREFIX,
-  OPPORTUNITY_CORE_COLUMNS,
+  opportunityColumnLabel,
+  opportunityStatusLabel,
   toOpportunity,
+  type Translate,
 } from "./opportunity-filters";
 
 const OPPORTUNITIES_EXPORT_PAGE_SIZE = 100;
 export const OPPORTUNITIES_EXPORT_MAX_ROWS = 1000;
-
-function opportunityColumnLabel(
-  columnId: string,
-  customFields: readonly { id: string; name: string }[],
-): string {
-  if (!columnId.startsWith(CUSTOM_COLUMN_PREFIX)) {
-    return (
-      OPPORTUNITY_CORE_COLUMNS.find((column) => column.id === columnId)
-        ?.label ?? columnId
-    );
-  }
-  const fieldId = columnId.slice(CUSTOM_COLUMN_PREFIX.length);
-  return customFields.find((field) => field.id === fieldId)?.name ?? columnId;
-}
 
 function stripHtml(html: string): string {
   return html
@@ -31,11 +20,13 @@ function stripHtml(html: string): string {
     .trim();
 }
 
-/** A plain-text value for one CSV cell; "" when the cell is empty. */
+/** A plain-text value for one CSV cell, matching what the table shows; "" when empty. */
 function opportunityCellText(
   opportunity: CrmOpportunity,
   columnId: string,
   tagNames: ReadonlyMap<string, string>,
+  currency: string,
+  translate?: Translate,
 ): string {
   switch (columnId) {
     case "title":
@@ -47,18 +38,20 @@ function opportunityCellText(
     case "stageName":
       return opportunity.stageName;
     case "status":
-      return opportunity.status;
+      return opportunityStatusLabel(opportunity.status, translate);
     case "amount":
       return opportunity.amount === undefined || opportunity.amount === null
         ? ""
-        : String(opportunity.amount);
+        : formatMoney(opportunity.amount, currency);
     case "probability":
       return opportunity.probability === undefined ||
         opportunity.probability === null
         ? ""
-        : String(opportunity.probability);
+        : `${opportunity.probability}%`;
     case "expectedCloseDate":
-      return opportunity.expectedCloseDate ?? "";
+      return opportunity.expectedCloseDate
+        ? formatDate(opportunity.expectedCloseDate)
+        : "";
     case "primaryEmail":
       return opportunity.primaryEmail ?? "";
     case "primaryPhone":
@@ -102,12 +95,18 @@ export async function exportOpportunitiesCsv({
   columns,
   customFields,
   tags,
+  currency,
+  translate,
   filename = "opportunities.csv",
 }: {
   query: CrmOpportunityQuery;
   columns: readonly string[];
   customFields: readonly { id: string; name: string }[];
   tags: readonly { id: string; name: string }[];
+  /** Formats the amount column the way the table does. */
+  currency: string;
+  /** Localizes the CSV headers and status cells when provided. */
+  translate?: Translate;
   filename?: string;
 }): Promise<{ rows: number; capped: boolean }> {
   const pages = Math.ceil(
@@ -130,10 +129,20 @@ export async function exportOpportunitiesCsv({
   const tagNames = new Map(tags.map((tag) => [tag.id, tag.name]));
 
   const lines = [
-    columns.map((column) => opportunityColumnLabel(column, customFields)),
+    columns.map((column) =>
+      opportunityColumnLabel(column, customFields, translate),
+    ),
     ...rows.map((opportunity) =>
       columns.map((column) =>
-        csvField(opportunityCellText(opportunity, column, tagNames)),
+        csvField(
+          opportunityCellText(
+            opportunity,
+            column,
+            tagNames,
+            currency,
+            translate,
+          ),
+        ),
       ),
     ),
   ];

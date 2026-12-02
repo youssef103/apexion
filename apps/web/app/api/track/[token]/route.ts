@@ -39,7 +39,10 @@ export async function GET(
   }
 
   const url = new URL(request.url);
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const forwarded = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
   const writer = `${token}:${forwarded || "unknown"}`;
   const limited = await checkSharedLimit({
     key: `track:${writer}`,

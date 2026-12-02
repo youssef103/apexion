@@ -1182,7 +1182,7 @@ export function MediaStorageScreen() {
                             </TableCell>
                             <TableCell>
                               <button
-                                className="rounded-sm text-sm font-medium outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                                className="rounded-sm text-sm font-medium transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                                 onClick={() => setPreview(file)}
                               >
                                 {file.name}

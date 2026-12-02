@@ -1,4 +1,4 @@
-import type { CrmTaskStatus } from "@systemcraft/shared";
+import type { CrmTaskPriority, CrmTaskStatus } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
 
 export const taskStatusLabels = (
@@ -9,6 +9,16 @@ export const taskStatusLabels = (
   due_today: t("dueToday"),
   upcoming: t("upcoming"),
   no_due_date: t("noDueDate"),
+});
+
+export const taskPriorityLabels = (
+  t: (key: string) => string,
+): Record<CrmTaskPriority, string> => ({
+  none: t("priorityNone"),
+  low: t("priorityLow"),
+  medium: t("priorityMedium"),
+  high: t("priorityHigh"),
+  urgent: t("priorityUrgent"),
 });
 
 const TASK_DOT_CLASS: Record<CrmTaskStatus, string> = {

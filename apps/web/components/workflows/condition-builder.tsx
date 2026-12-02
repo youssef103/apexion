@@ -206,9 +206,7 @@ export function ConditionBuilder({
       </Field>
 
       <div>
-        <p className="text-xs font-semibold text-muted-foreground">
-          Branches
-        </p>
+        <p className="text-xs font-semibold text-muted-foreground">Branches</p>
         <div className="mt-2 space-y-3">
           {current.branches.map((branch, branchIndex) => {
             const isCollapsed = collapsed[branch.id] ?? false;

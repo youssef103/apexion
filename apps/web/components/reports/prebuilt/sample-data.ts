@@ -173,7 +173,10 @@ function buildCampaign(
   const ctr = (clicks / impressions) * 100;
   const cpc = 0.65 + ((seed * 13) % 90) / 100;
   const cost = Math.round(clicks * cpc * 100) / 100;
-  const leads = Math.max(1, Math.round(clicks * (0.02 + ((seed * 5) % 9) / 1_000)));
+  const leads = Math.max(
+    1,
+    Math.round(clicks * (0.02 + ((seed * 5) % 9) / 1_000)),
+  );
   const sales = Math.max(
     0,
     Math.round(leads * (0.12 + ((seed * 3) % 11) / 100)),
@@ -271,7 +274,11 @@ export function attributionSeries(
   revision = 0,
 ): { values: number[]; labels: string[] } {
   const config = ATTRIBUTION_BASE[model][metric];
-  const points = dailySeries(config.seed + revision, config.base, config.spread);
+  const points = dailySeries(
+    config.seed + revision,
+    config.base,
+    config.spread,
+  );
 
   if (granularity === "day") {
     const recent = points.slice(-14);

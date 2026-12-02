@@ -7,6 +7,7 @@ import {
   type CrmSmartListSort,
 } from "@systemcraft/shared";
 import { client } from "@/lib/orpc/client";
+import { crmCompanyFieldDescriptors } from "@/lib/crm/contact-filter";
 import { formatDate } from "../format";
 
 /** Column metadata the contacts table, the export, and the smart lists share. */
@@ -37,6 +38,71 @@ export const CONTACT_CORE_COLUMNS: readonly ContactColumnMeta[] = [
 
 const CUSTOM_COLUMN_PREFIX = "custom:";
 
+/** Catalog keys for the core column labels, resolved at render time. */
+const CONTACT_COLUMN_LABEL_KEYS: Record<string, string> = {
+  name: "name",
+  phone: "phone",
+  email: "email",
+  companyName: "company",
+  type: "type",
+  timeZone: "timeZone",
+  source: "source",
+  dateOfBirth: "dateOfBirth",
+  tags: "tags",
+  createdAt: "added",
+};
+
+/** Catalog keys for the shared group labels; filters rename System to Activity. */
+const COLUMN_GROUP_KEYS: Record<string, string> = {
+  Contact: "contact",
+  Details: "details",
+  Tags: "tags",
+  System: "system",
+  Activity: "activity",
+};
+
+const CONTACT_TYPE_LABEL_KEYS: Record<string, string> = {
+  lead: "contactTypeLead",
+  customer: "contactTypeCustomer",
+  prospect: "contactTypeProspect",
+  partner: "contactTypePartner",
+  vendor: "contactTypeVendor",
+};
+
+export type Translate = (key: string) => string;
+
+/** A contact type's catalog label; an unknown value falls back to capitalized. */
+export function contactTypeLabel(type: string, translate?: Translate): string {
+  const key = CONTACT_TYPE_LABEL_KEYS[type];
+  if (key && translate) return translate(key);
+  return capitalize(type);
+}
+
+/** The company column's catalog label; ids match `CrmCompany` fields. */
+export function companyColumnLabel(
+  columnId: string,
+  translate: Translate,
+): string {
+  const meta = crmCompanyFieldDescriptors().find(
+    (column) => column.id === columnId,
+  );
+  const key = meta ? COMPANY_COLUMN_LABEL_KEYS[meta.id] : undefined;
+  return key ? translate(key) : (meta?.label ?? columnId);
+}
+
+const COMPANY_COLUMN_LABEL_KEYS: Record<string, string> = {
+  name: "name",
+  domain: "domain",
+  phone: "phone",
+  email: "email",
+  street: "street",
+  city: "city",
+  state: "state",
+  country: "country",
+  postalCode: "postalCode",
+  createdAt: "created",
+};
+
 export function customColumnId(fieldId: string): string {
   return `${CUSTOM_COLUMN_PREFIX}${fieldId}`;
 }
@@ -46,7 +112,11 @@ function capitalize(value: string): string {
 }
 
 /** The plain-text value of one column for a contact; "" when the cell is empty. */
-export function contactCellText(contact: CrmContact, columnId: string): string {
+export function contactCellText(
+  contact: CrmContact,
+  columnId: string,
+  translate?: Translate,
+): string {
   switch (columnId) {
     case "name":
       return contact.name;
@@ -57,7 +127,7 @@ export function contactCellText(contact: CrmContact, columnId: string): string {
     case "companyName":
       return contact.companyName ?? "";
     case "type":
-      return contact.type ? capitalize(contact.type) : "";
+      return contact.type ? contactTypeLabel(contact.type, translate) : "";
     case "timeZone":
       return contact.timeZone ?? "";
     case "source":
@@ -84,16 +154,23 @@ export function contactCellText(contact: CrmContact, columnId: string): string {
 export function contactColumnLabel(
   columnId: string,
   customFields: readonly CrmCustomField[],
+  translate?: Translate,
 ): string {
   if (!columnId.startsWith(CUSTOM_COLUMN_PREFIX)) {
-    return (
-      CONTACT_CORE_COLUMNS.find((column) => column.id === columnId)?.label ??
-      columnId
-    );
+    const meta = CONTACT_CORE_COLUMNS.find((column) => column.id === columnId);
+    if (!meta) return columnId;
+    const key = CONTACT_COLUMN_LABEL_KEYS[meta.id];
+    return key && translate ? translate(key) : meta.label;
   }
   const fieldId = columnId.slice(CUSTOM_COLUMN_PREFIX.length);
   const field = customFields.find((entry) => entry.id === fieldId);
   return field ? field.name : columnId;
+}
+
+/** A field-descriptor group's catalog label; filters show System as Activity. */
+export function contactGroupLabel(group: string, translate: Translate): string {
+  const key = COLUMN_GROUP_KEYS[group];
+  return key ? translate(key) : group;
 }
 
 const CONTACTS_EXPORT_PAGE_SIZE = 100;
@@ -116,6 +193,7 @@ export async function exportContactsCsv({
   columns,
   customFields,
   filename = "contacts.csv",
+  translate,
 }: {
   search?: string;
   filters: CrmSmartListFilter;
@@ -123,6 +201,8 @@ export async function exportContactsCsv({
   columns: readonly string[];
   customFields: readonly CrmCustomField[];
   filename?: string;
+  /** Localizes the CSV headers and the type cells when provided. */
+  translate?: Translate;
 }): Promise<{ rows: number; capped: boolean }> {
   const pages = Math.ceil(CONTACTS_EXPORT_MAX_ROWS / CONTACTS_EXPORT_PAGE_SIZE);
   const contacts: CrmContact[] = [];
@@ -143,9 +223,13 @@ export async function exportContactsCsv({
   const capped = rows.length < total;
 
   const lines = [
-    columns.map((column) => contactColumnLabel(column, customFields)),
+    columns.map((column) =>
+      contactColumnLabel(column, customFields, translate),
+    ),
     ...rows.map((contact) =>
-      columns.map((column) => csvField(contactCellText(contact, column))),
+      columns.map((column) =>
+        csvField(contactCellText(contact, column, translate)),
+      ),
     ),
   ];
   const csv = `${lines.map((line) => line.join(",")).join("\r\n")}\r\n`;

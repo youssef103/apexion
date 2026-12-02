@@ -3,9 +3,18 @@ import { test } from "node:test";
 import { inlinePreviewKind } from "./preview-kind.ts";
 
 test("images, video, audio, and pdf use their own preview", () => {
-  assert.equal(inlinePreviewKind({ mime: "image/png", name: "a.png" }), "image");
-  assert.equal(inlinePreviewKind({ mime: "video/mp4", name: "a.mp4" }), "video");
-  assert.equal(inlinePreviewKind({ mime: "audio/mpeg", name: "a.mp3" }), "audio");
+  assert.equal(
+    inlinePreviewKind({ mime: "image/png", name: "a.png" }),
+    "image",
+  );
+  assert.equal(
+    inlinePreviewKind({ mime: "video/mp4", name: "a.mp4" }),
+    "video",
+  );
+  assert.equal(
+    inlinePreviewKind({ mime: "audio/mpeg", name: "a.mp3" }),
+    "audio",
+  );
   assert.equal(
     inlinePreviewKind({ mime: "application/pdf", name: "notes.pdf" }),
     "pdf",

@@ -3,6 +3,7 @@ import {
   completeSourceIngest,
   failSourceIngest,
   getKnowledgeSettings,
+  setBaseSuggestedQuestions,
   type IngestClaim,
   type KnowledgeSettingsRecord,
 } from "@systemcraft/db";
@@ -195,6 +196,13 @@ export async function ingestSource(
   if (!claim) {
     logInfo("ingest.gone", { workspaceId, sourceId });
     return;
+  }
+  if (claim.source.knowledgeBaseId) {
+    await setBaseSuggestedQuestions(
+      workspaceId,
+      claim.source.knowledgeBaseId,
+      [],
+    );
   }
   await publishSourceUpdated(workspaceId, claim.source);
   const started = Date.now();

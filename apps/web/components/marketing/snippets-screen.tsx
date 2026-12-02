@@ -567,7 +567,7 @@ export function SnippetsScreen() {
             type="button"
             onClick={() => setTab(entry.value)}
             className={cn(
-              "border-b-2 px-1 pb-2.5 text-sm font-medium outline-none transition-[color,border-color] duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+              "border-b-2 px-1 pb-2.5 text-sm font-medium transition-[color,border-color] duration-150 ease-out-expo outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
               tab === entry.value
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground",
@@ -696,7 +696,7 @@ export function SnippetsScreen() {
                     <TableCell>
                       <button
                         type="button"
-                        className="rounded-sm text-sm font-medium outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                        className="rounded-sm text-sm font-medium transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                         onClick={() =>
                           setEditor({
                             snippet,

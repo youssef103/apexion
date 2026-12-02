@@ -34,6 +34,7 @@ import {
   ChevronDownIcon,
   DownloadIcon,
   EllipsisVerticalIcon,
+  HandshakeIcon,
   ListIcon,
   MessageCircleIcon,
   PencilIcon,
@@ -114,7 +115,10 @@ import {
 import {
   OPPORTUNITY_CORE_COLUMNS,
   customColumnId,
+  opportunityColumnLabel,
   opportunityFieldDescriptors,
+  opportunityGroupLabel,
+  opportunityStatusLabel,
   toOpportunity,
 } from "./opportunity-filters";
 import {
@@ -161,13 +165,14 @@ const BULK_ACTION_LABELS = (
 const STATUS_LABELS = (
   t: (key: string) => string,
 ): Record<CrmOpportunityStatus, string> => ({
-  open: t("open"),
-  won: t("won"),
-  lost: t("lost"),
-  abandon: t("abandon"),
+  open: opportunityStatusLabel("open", t),
+  won: opportunityStatusLabel("won", t),
+  lost: opportunityStatusLabel("lost", t),
+  abandon: opportunityStatusLabel("abandon", t),
 });
 
-const CARD_STATUS_COLORS: Record<CrmOpportunityStatus, string> = {
+/** Status keeps one color per meaning in both the table and the board. */
+const STATUS_TONES: Record<CrmOpportunityStatus, string> = {
   open: "border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-200",
   won: "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
   lost: "border-rose-300 bg-rose-50 text-rose-800 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-200",
@@ -340,18 +345,20 @@ export function OpportunitiesTab({
         pipelines,
         tags,
         customFields,
+        translate: t,
       }),
-    [pipelines, tags, customFields],
+    [pipelines, tags, customFields, t],
   );
 
   const allColumns = useMemo<TableColumn<CrmOpportunity>[]>(
     () => [
       ...OPPORTUNITY_CORE_COLUMNS.map((meta) => ({
         id: meta.id,
-        label: meta.label,
+        label: opportunityColumnLabel(meta.id, customFields, t),
         kind: meta.kind,
-        group: meta.group,
+        group: opportunityGroupLabel(meta.group, t),
         width: COLUMN_WIDTHS[meta.id],
+        align: meta.kind === "number" ? ("end" as const) : undefined,
         sortable: meta.id !== "notes" && meta.id !== "tags",
         cell: (opportunity: CrmOpportunity) =>
           renderCell(opportunity, meta.id, tagNames, settings.currency, t),
@@ -483,9 +490,9 @@ export function OpportunitiesTab({
     );
     return {
       ...view.snapshot,
-      summary: `${conditions} filter${conditions === 1 ? "" : "s"} · ${
+      summary: `${t("filtersAppliedCount", { count: conditions })} · ${
         view.viewType === "board" ? t("board") : t("list")
-      } layout · ${view.visibleColumnIds.length} fields`,
+      } · ${t("fieldsSelectedCount", { count: view.visibleColumnIds.length })}`,
     };
   };
 
@@ -528,6 +535,8 @@ export function OpportunitiesTab({
         columns: view.visibleColumnIds,
         customFields,
         tags,
+        currency: settings.currency,
+        translate: t,
         filename: `${view.activeList ? filenameSlug(view.activeList.name) : "opportunities"}.csv`,
       });
       if (result.capped) {
@@ -584,7 +593,7 @@ export function OpportunitiesTab({
 
   const menuItems = [
     {
-      label: exporting ? "Exporting…" : t("exportCsv"),
+      label: exporting ? t("exporting") : t("exportCsv"),
       icon: <DownloadIcon aria-hidden />,
       disabled: exporting,
       onSelect: () => void exportView(),
@@ -782,7 +791,8 @@ export function OpportunitiesTab({
           }}
           onRowClick={openEdit}
           loading={loading}
-          empty={
+          stickyHeader
+          error={
             isError ? (
               <LoadError
                 message={crmErrorMessage(
@@ -791,19 +801,20 @@ export function OpportunitiesTab({
                 )}
                 onRetry={() => void refetch()}
               />
-            ) : (
-              <Empty className="py-16">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <SquareKanbanIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>{t("noOpportunitiesYet")}</EmptyTitle>
-                  <EmptyDescription>
-                    {t("addADealOrChangeTheFiltersToSeeOpportunitiesHere")}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            )
+            ) : null
+          }
+          empty={
+            <Empty className="py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <SquareKanbanIcon />
+                </EmptyMedia>
+                <EmptyTitle>{t("noOpportunitiesYet")}</EmptyTitle>
+                <EmptyDescription>
+                  {t("addADealOrChangeTheFiltersToSeeOpportunitiesHere")}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           }
           footer={
             <TablePagination
@@ -841,7 +852,7 @@ export function OpportunitiesTab({
           onDragCancel={handleDragCancel}
           onDragEnd={handleDragEnd}
         >
-          <div className="-mx-1 min-h-136 flex-1 overflow-x-auto px-1 pb-2">
+          <div className="-mx-1 mt-3 min-h-136 flex-1 overflow-x-auto px-1 pb-2">
             <div className="flex h-full min-w-max gap-3">
               {boardStages.map((stage) => (
                 <BoardColumn
@@ -1001,10 +1012,28 @@ function renderCell(
       <span className="block truncate font-medium">{opportunity.title}</span>
     );
   }
+  if (columnId === "primaryContactName") {
+    const name = opportunity.primaryContactName;
+    if (!name) return DASH;
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden
+          className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[10px] font-medium"
+        >
+          {name.slice(0, 1).toUpperCase()}
+        </span>
+        <span className="truncate">{name}</span>
+      </span>
+    );
+  }
   if (columnId === "status") {
     return (
-      <Badge variant={opportunity.status === "open" ? "outline" : "secondary"}>
-        {STATUS_LABELS(t)[opportunity.status]}
+      <Badge
+        variant="outline"
+        className={cn("px-1.5 py-0 text-xs", STATUS_TONES[opportunity.status])}
+      >
+        {opportunityStatusLabel(opportunity.status, t)}
       </Badge>
     );
   }
@@ -1039,9 +1068,9 @@ function renderCell(
   }
   if (columnId === "notes") {
     return opportunity.notes ? (
-      <span className="line-clamp-2 text-sm">
+      <div className="line-clamp-2 text-sm">
         <RichTextContent html={opportunity.notes} />
-      </span>
+      </div>
     ) : (
       DASH
     );
@@ -1058,8 +1087,6 @@ function plainCellText(
   switch (columnId) {
     case "companyName":
       return opportunity.companyName;
-    case "primaryContactName":
-      return opportunity.primaryContactName ?? "";
     case "stageName":
       return opportunity.stageName;
     case "expectedCloseDate":
@@ -1239,103 +1266,150 @@ function BoardColumn({
     (sum, opportunity) => sum + (opportunity.amount ?? 0),
     0,
   );
+  const panelId = `stage-panel-${stage.id}`;
 
   return (
     <section
       ref={setNodeRef}
       aria-label={t("stageTmpl", { name: stage.name })}
       style={{ width: collapsed ? 56 : width }}
-      className={cn(
-        "relative flex h-full shrink-0 flex-col rounded-xl bg-muted/40 ring-1 ring-foreground/10 transition-[box-shadow,background-color] duration-200 motion-reduce:transition-none",
-        (isOver || dropTarget) && "bg-primary/5 ring-2 ring-primary/60",
-      )}
+      className="relative flex h-full shrink-0 flex-col"
     >
-      <header className="flex shrink-0 items-center gap-2 px-3 py-2.5">
-        {collapsed ? (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("expand", { name: stage.name })}
-            onClick={onToggleCollapse}
+      <div
+        className={cn(
+          "flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-muted/30 ring-1 ring-foreground/10 transition-[box-shadow,background-color] duration-200 motion-reduce:transition-none",
+          (isOver || dropTarget) && "bg-primary/5 ring-2 ring-primary/60",
+        )}
+      >
+        <header
+          className={cn(
+            "relative flex shrink-0 items-center gap-2 border-b border-foreground/5 bg-muted py-2.5",
+            collapsed ? "px-3" : "ps-3 pe-8",
+          )}
+        >
+          <div
+            className={cn(
+              "relative flex min-w-0 flex-1 items-center gap-2",
+              collapsed && "justify-center",
+            )}
           >
-            <ChevronDownIcon />
-          </Button>
+            {collapsed ? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-expanded={false}
+                aria-controls={panelId}
+                aria-label={t("expand", { name: stage.name })}
+                onClick={onToggleCollapse}
+              >
+                <ChevronDownIcon />
+              </Button>
+            ) : (
+              <>
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-base font-semibold tracking-[-0.01em]">
+                    {stage.name}
+                  </h3>
+                  <p className="mt-0.5 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                    <HandshakeIcon className="size-3.5 shrink-0" aria-hidden />
+                    <span className="shrink-0 font-medium text-foreground tabular-nums">
+                      {formatMoney(total, currency)}
+                    </span>
+                    <span aria-hidden className="shrink-0">
+                      ·
+                    </span>
+                    <span className="truncate tabular-nums">
+                      {t("opportunit", { total: opportunities.length })}
+                    </span>
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-expanded
+                  aria-controls={panelId}
+                  className="shrink-0 rounded-full"
+                  aria-label={t("collapse", { name: stage.name })}
+                  onClick={onToggleCollapse}
+                >
+                  <ChevronDownIcon />
+                </Button>
+              </>
+            )}
+          </div>
+          {collapsed ? null : (
+            <ResizeHandle
+              onResize={onResize}
+              stageName={stage.name}
+              value={width}
+              className="absolute end-0 top-1/2 -translate-y-1/2"
+            />
+          )}
+        </header>
+        {collapsed ? (
+          <div
+            id={panelId}
+            className="flex min-h-0 flex-1 flex-col items-center pt-2"
+          >
+            <p className="text-xs text-muted-foreground [writing-mode:vertical-rl]">
+              {stage.name} · {opportunities.length}
+            </p>
+          </div>
         ) : (
           <>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("collapse", { name: stage.name })}
-              onClick={onToggleCollapse}
+            <div
+              id={panelId}
+              className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2"
             >
-              <ChevronDownIcon />
-            </Button>
-            <h3 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.01em]">
-              {stage.name}
-            </h3>
-            <Badge variant="outline" className="tabular-nums">
-              {opportunities.length}
-            </Badge>
-            <ResizeHandle onResize={onResize} stageName={stage.name} />
-          </>
-        )}
-      </header>
-      {collapsed ? (
-        <p className="flex flex-1 items-start justify-center pt-2 text-xs text-muted-foreground [writing-mode:vertical-rl]">
-          {stage.name} · {opportunities.length}
-        </p>
-      ) : (
-        <>
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-3 pb-2">
-            {opportunities.length === 0 ? (
-              <p
+              {opportunities.length === 0 ? (
+                <p
+                  className={cn(
+                    "flex flex-1 items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground transition-colors",
+                    dropTarget &&
+                      "border-primary/60 bg-primary/10 text-foreground",
+                  )}
+                >
+                  {dropTarget
+                    ? t("moveHere", { name: stage.name })
+                    : t("dropOpportunitiesHere")}
+                </p>
+              ) : null}
+              {opportunities.map((opportunity) => (
+                <OpportunityCard
+                  key={opportunity.id}
+                  opportunity={opportunity}
+                  currency={currency}
+                  onOpen={() => onOpen(opportunity)}
+                  onEdit={() => onEdit(opportunity)}
+                />
+              ))}
+            </div>
+            {dragging ? (
+              <div
                 className={cn(
-                  "flex flex-1 items-center justify-center rounded-lg border border-dashed px-3 py-4 text-center text-xs text-muted-foreground transition-colors",
-                  dropTarget &&
-                    "border-primary/60 bg-primary/10 text-foreground",
+                  "flex h-9 shrink-0 items-center justify-center border-t border-dashed text-[11px] font-medium transition-colors",
+                  dropTone(stage.name),
+                  dropTarget && "opacity-100",
                 )}
               >
-                {dropTarget
-                  ? t("moveHere", { name: stage.name })
-                  : t("dropOpportunitiesHere")}
-              </p>
+                {dropTarget ? t("moveHere", { name: stage.name }) : stage.name}
+              </div>
             ) : null}
-            {opportunities.map((opportunity) => (
-              <OpportunityCard
-                key={opportunity.id}
-                opportunity={opportunity}
-                currency={currency}
-                onOpen={() => onOpen(opportunity)}
-                onEdit={() => onEdit(opportunity)}
-              />
-            ))}
-          </div>
-          {dragging ? (
-            <div
-              className={cn(
-                "flex h-9 shrink-0 items-center justify-center border-t border-dashed text-[11px] font-medium transition-colors",
-                dropTone(stage.name),
-                dropTarget && "opacity-100",
-              )}
-            >
-              {dropTarget ? t("moveHere", { name: stage.name }) : stage.name}
-            </div>
-          ) : null}
-          <footer className="flex shrink-0 items-center justify-between gap-2 border-t px-3 py-2">
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {formatMoney(total, currency)}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("addOpportunityTo", { name: stage.name })}
-              onClick={onCreate}
-            >
-              <PlusIcon />
-            </Button>
-          </footer>
-        </>
-      )}
+            <footer className="shrink-0 border-t px-3 py-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-center"
+                aria-label={t("addOpportunityTo", { name: stage.name })}
+                onClick={onCreate}
+              >
+                <PlusIcon data-icon="inline-start" aria-hidden />
+                {t("addOpportunity")}
+              </Button>
+            </footer>
+          </>
+        )}
+      </div>
     </section>
   );
 }
@@ -1343,9 +1417,13 @@ function BoardColumn({
 function ResizeHandle({
   onResize,
   stageName,
+  value,
+  className,
 }: {
   onResize: (delta: number) => void;
   stageName: string;
+  value: number;
+  className?: string;
 }) {
   const t = useTranslations("crm");
   return (
@@ -1353,8 +1431,14 @@ function ResizeHandle({
       role="separator"
       aria-label={t("resizeColumn", { name: stageName })}
       aria-orientation="vertical"
+      aria-valuenow={value}
+      aria-valuemin={200}
+      aria-valuemax={560}
       tabIndex={0}
-      className="h-5 w-1 shrink-0 cursor-col-resize rounded-full bg-border transition-colors hover:bg-primary/50 focus-visible:bg-primary focus-visible:outline-none"
+      className={cn(
+        "group/handle flex h-10 w-6 shrink-0 cursor-col-resize touch-none items-center justify-center rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset",
+        className,
+      )}
       onPointerDown={(event) => {
         event.preventDefault();
         const startX = event.clientX;
@@ -1371,7 +1455,12 @@ function ResizeHandle({
         if (event.key === "ArrowLeft") onResize(-16);
         if (event.key === "ArrowRight") onResize(16);
       }}
-    />
+    >
+      <span
+        aria-hidden
+        className="h-5 w-1 rounded-full bg-foreground/15 transition-colors duration-150 group-hover/handle:bg-primary/70 group-focus-visible/handle:bg-primary"
+      />
+    </div>
   );
 }
 
@@ -1445,7 +1534,7 @@ function OpportunityCardBody({
                 type="button"
                 aria-haspopup="dialog"
                 onClick={onOpen}
-                className="block min-h-6 max-w-full cursor-pointer truncate rounded-sm text-start underline-offset-4 outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                className="block min-h-6 max-w-full cursor-pointer truncate rounded-sm text-start underline-offset-4 transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
               >
                 {opportunity.title}
               </button>
@@ -1511,7 +1600,7 @@ function OpportunityCardBody({
             variant="outline"
             className={cn(
               "px-1.5 py-0 text-xs",
-              CARD_STATUS_COLORS[opportunity.status],
+              STATUS_TONES[opportunity.status],
             )}
           >
             {STATUS_LABELS(t)[opportunity.status]}
@@ -1690,7 +1779,13 @@ function BulkActionDialog({
               }}
             >
               <SelectTrigger id="bulk-action-select" className="w-full">
-                <SelectValue />
+                <SelectValue>
+                  {(value: unknown) =>
+                    value
+                      ? BULK_ACTION_LABELS(t)[value as CrmBulkJobAction]
+                      : ""
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {CRM_BULK_JOB_ACTIONS.map((option) => (
@@ -1709,7 +1804,11 @@ function BulkActionDialog({
                 onValueChange={(value) => setStageId(value ?? "")}
               >
                 <SelectTrigger id="bulk-stage" className="w-full">
-                  <SelectValue placeholder={t("pickAStage")} />
+                  <SelectValue placeholder={t("pickAStage")}>
+                    {(value: unknown) =>
+                      stages.find((stage) => stage.id === value)?.name ?? ""
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {stages.map((stage) => (
@@ -1731,7 +1830,13 @@ function BulkActionDialog({
                 }}
               >
                 <SelectTrigger id="bulk-status" className="w-full">
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: unknown) =>
+                      value
+                        ? STATUS_LABELS(t)[value as CrmOpportunityStatus]
+                        : ""
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {CRM_OPPORTUNITY_STATUSES.map((option) => (
@@ -1751,7 +1856,11 @@ function BulkActionDialog({
                 onValueChange={(value) => setTagId(value ?? "")}
               >
                 <SelectTrigger id="bulk-tag" className="w-full">
-                  <SelectValue placeholder={t("pickATag")} />
+                  <SelectValue placeholder={t("pickATag")}>
+                    {(value: unknown) =>
+                      tags.find((tag) => tag.id === value)?.name ?? ""
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {tags.map((tag) => (

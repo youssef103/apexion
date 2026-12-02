@@ -60,6 +60,20 @@ import {
   crmTaskListQuerySchema,
   saveCrmTaskSchema,
   setCrmTaskDoneInputSchema,
+  setCrmTaskColumnInputSchema,
+  createCrmTaskBoardSchema,
+  renameCrmTaskBoardSchema,
+  deleteCrmTaskBoardSchema,
+  createCrmTaskColumnSchema,
+  renameCrmTaskColumnSchema,
+  deleteCrmTaskColumnSchema,
+  crmTaskBoardListSchema,
+  crmTaskBoardSchema,
+  crmTaskColumnSchema,
+  reorderCrmTaskColumnsSchema,
+  crmTaskActivitySchema,
+  createCrmTaskCommentSchema,
+  sendCrmTaskMessageSchema,
 } from "../schemas/crm-tasks";
 import {
   createCrmNoteSchema,
@@ -310,6 +324,20 @@ export const crmContract = {
     )
     .input(crmIdInput)
     .output(crmDeleteResultSchema),
+  restoreContact: oc
+    .errors(crmContactErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/{id}/restore",
+        summary: "Restore a deleted contact",
+        description:
+          "Clears the delete tombstone; the record returns to every list.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(crmIdInput)
+    .output(crmContactSchema),
   getContact: oc
     .errors(crmContactErrors)
     .meta(
@@ -715,6 +743,20 @@ export const crmContract = {
     )
     .input(setCrmTaskDoneInputSchema)
     .output(crmTaskSchema),
+  setTaskColumn: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/crm/tasks/{id}/column",
+        summary: "Move a task to another board column",
+        description:
+          "Entering a terminal column stamps `doneAt`; leaving one clears the timestamp.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(setCrmTaskColumnInputSchema)
+    .output(crmTaskSchema),
   deleteTask: oc
     .errors(ownerErrors)
     .meta(
@@ -728,6 +770,144 @@ export const crmContract = {
     )
     .input(crmIdInput)
     .output(crmDeleteResultSchema),
+
+  // -- Task boards ----------------------------------------------------------
+  listTaskBoards: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/crm/task-boards",
+        summary: "List the workspace's task boards with their columns",
+        tags: ["CRM"],
+      }),
+    )
+    .output(crmTaskBoardListSchema),
+  createTaskBoard: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/task-boards",
+        summary: "Create a task board with default columns",
+        tags: ["CRM"],
+      }),
+    )
+    .input(createCrmTaskBoardSchema)
+    .output(crmTaskBoardSchema),
+  renameTaskBoard: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/crm/task-boards/{id}",
+        summary: "Rename a task board",
+        tags: ["CRM"],
+      }),
+    )
+    .input(renameCrmTaskBoardSchema)
+    .output(crmTaskBoardSchema),
+  deleteTaskBoard: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "DELETE",
+        path: "/crm/task-boards/{id}",
+        summary: "Delete a task board, moving its tasks to another board",
+        tags: ["CRM"],
+      }),
+    )
+    .input(deleteCrmTaskBoardSchema)
+    .output(crmDeleteResultSchema),
+
+  // -- Task board columns -----------------------------------------------------
+  createTaskColumn: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/task-columns",
+        summary: "Add a column to a task board",
+        tags: ["CRM"],
+      }),
+    )
+    .input(createCrmTaskColumnSchema)
+    .output(crmTaskColumnSchema),
+  renameTaskColumn: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/crm/task-columns/{id}",
+        summary: "Rename a task board column",
+        tags: ["CRM"],
+      }),
+    )
+    .input(renameCrmTaskColumnSchema)
+    .output(crmDeleteResultSchema),
+  deleteTaskColumn: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "DELETE",
+        path: "/crm/task-columns/{id}",
+        summary:
+          "Delete a column, moving its tasks to the board's first remaining column",
+        tags: ["CRM"],
+      }),
+    )
+    .input(deleteCrmTaskColumnSchema)
+    .output(crmDeleteResultSchema),
+  reorderTaskColumns: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/crm/task-boards/{boardId}/columns/reorder",
+        summary: "Reorder the columns on a task board",
+        description:
+          "The id list is the complete ordered set; positions are renumbered from left to right.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(reorderCrmTaskColumnsSchema)
+    .output(crmTaskBoardSchema),
+  listTaskActivities: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/crm/tasks/{taskId}/activities",
+        summary: "List task activity",
+        tags: ["CRM"],
+      }),
+    )
+    .input(z.object({ taskId: z.string().uuid() }))
+    .output(z.object({ activities: z.array(crmTaskActivitySchema) })),
+  createTaskComment: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/tasks/{taskId}/comments",
+        summary: "Add an internal task comment",
+        tags: ["CRM"],
+      }),
+    )
+    .input(createCrmTaskCommentSchema)
+    .output(crmTaskActivitySchema),
+  sendTaskMessage: oc
+    .errors(crmTaskErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/tasks/{taskId}/messages",
+        summary: "Send a customer task message",
+        tags: ["CRM"],
+      }),
+    )
+    .input(sendCrmTaskMessageSchema)
+    .output(crmTaskActivitySchema),
 
   // -- Notes ----------------------------------------------------------------
 

@@ -49,7 +49,7 @@ The main idea is **an AI agent that knows its limits**. Every message is classif
 > (PRD §13–14, TECH-STACK §17–21): teams/roles, multi-workspace, billing, async channels,
 > website crawling/auto-refresh, public-site rate limits, booking notes/meeting types, and a
 > localized UI. They are shipped and documented in those sections. The bullets below describe
-> the *original* support product scope and are retained for history; treat the addenda as the
+> the _original_ support product scope and are retained for history; treat the addenda as the
 > authority where they conflict.
 
 - Team features: inviting members, roles, permissions, removing members. Every workspace has exactly one member, the owner. The data model still separates workspaces from members, so v2 can add teams without reshaping data

@@ -159,7 +159,11 @@ function PermissionsEditor({
           }}
         >
           <SelectTrigger className="w-32" aria-label={t("ownerAccessLevel")}>
-            <SelectValue />
+            <SelectValue>
+              {(value: unknown) =>
+                ACCESS_LABELS(t)[value as AccessLevel] ?? String(value ?? "")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {CRM_ACCESS_LEVELS.map((level) => (

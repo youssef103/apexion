@@ -285,14 +285,13 @@ export type CrmSettingsUpdate = {
  * title snapshot.
  */
 type AuditMeta =
-  | { actorId: string | null; actorName?: string | null }
-  | undefined;
+  { actorId: string | null; actorName?: string | null } | undefined;
 
 function auditInput(
   entityType: "company" | "contact" | "opportunity",
   entityId: string,
   entityLabel: string,
-  action: "created" | "edited" | "deleted",
+  action: "created" | "edited" | "deleted" | "restored",
   audit: AuditMeta,
   summary?: string | null,
 ): CrmAuditEventInput {
@@ -653,7 +652,7 @@ async function assertRelatedRows(
   // A present null clears the relation; only a real id has to belong here.
   if (checks.contactId) {
     const contact = await tx.orm.public.CrmContact.select("id")
-      .where({ id: checks.contactId, workspaceId })
+      .where({ id: checks.contactId, workspaceId, deletedAt: null })
       .first();
     if (!contact) throw new ContactNotFoundError();
   }
@@ -690,7 +689,11 @@ async function assertRelatedRows(
     async (ids) =>
       tx.orm.public.CrmContact.select("id")
         .where((contact) =>
-          and(contact.workspaceId.eq(workspaceId), contact.id.in([...ids])),
+          and(
+            contact.workspaceId.eq(workspaceId),
+            contact.id.in([...ids]),
+            contact.deletedAt.isNull(),
+          ),
         )
         .all(),
     () => new ContactNotFoundError(),
@@ -900,7 +903,7 @@ export async function listContacts(
     .include("phones", (phones) =>
       phones.select("id", "value", "position").orderBy((p) => p.position.asc()),
     )
-    .where({ workspaceId })
+    .where({ workspaceId, deletedAt: null })
     .orderBy((c) => c.createdAt.asc())
     .all();
   const [tagsByContact, valuesByContact] = await Promise.all([
@@ -1084,18 +1087,18 @@ export async function deleteContact(
   id: string,
   audit?: { actorId: string | null; actorName?: string | null },
 ): Promise<CrmContactRecord | null> {
-  // One delete is enough: the tag, task, note, custom-value, email, and
-  // phone join tables all cascade on the contact's id, inside the one
-  // statement.
+  // Soft delete: the row and its joined data stay put behind a tombstone so
+  // a bulk delete can be undone; every list path filters the tombstone out.
+  // The merge flow removes its loser row directly instead.
   const row = await readContactFull(workspaceId, id);
   if (!row) return null;
-  const deleted = await getDb().transaction(async (tx) => {
+  await getDb().transaction(async (tx) => {
     const label = await tx.orm.public.CrmContact.select("name")
       .where({ id, workspaceId })
       .first();
     const deleted = await tx.orm.public.CrmContact.select("id")
       .where({ id, workspaceId })
-      .delete();
+      .update({ deletedAt: Temporal.Instant.from(new Date().toISOString()) });
     if (!deleted) return null;
     if (label && audit) {
       await recordAuditEvent(
@@ -1106,7 +1109,35 @@ export async function deleteContact(
     }
     return deleted;
   });
-  return deleted ? row : null;
+  return row;
+}
+
+/** Clears a delete tombstone. `null` when the contact is absent. */
+export async function restoreContact(
+  workspaceId: string,
+  id: string,
+  audit?: { actorId: string | null; actorName?: string | null },
+): Promise<CrmContactRecord | null> {
+  const row = await readContactFull(workspaceId, id);
+  if (!row) return null;
+  await getDb().transaction(async (tx) => {
+    const label = await tx.orm.public.CrmContact.select("name")
+      .where({ id, workspaceId })
+      .first();
+    const restored = await tx.orm.public.CrmContact.select("id")
+      .where({ id, workspaceId })
+      .update({ deletedAt: null });
+    if (!restored) return null;
+    if (label && audit) {
+      await recordAuditEvent(
+        tx,
+        workspaceId,
+        auditInput("contact", id, label.name, "restored", audit),
+      );
+    }
+    return restored;
+  });
+  return row;
 }
 
 /**

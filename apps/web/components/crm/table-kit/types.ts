@@ -34,6 +34,8 @@ export type TableColumn<Row> = {
   kind: TableFieldKind;
   /** Tailwind width class, e.g. "w-48"; leave unset for a flexible column. */
   width?: string;
+  /** Header and cell alignment; numbers read best end-aligned. Default: start. */
+  align?: "start" | "end";
   /** Renders the cell for one row. */
   cell: (row: Row) => ReactNode;
   /** Default: true for text, number, date, and select kinds (tags default off). */

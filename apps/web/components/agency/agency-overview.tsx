@@ -54,7 +54,9 @@ const inviteSchema = z.object({
 function roleLabel(member: AgencyMember, roles: readonly CustomRole[]): string {
   if (member.builtInRole === "owner") return "Owner";
   if (member.roleId) {
-    return roles.find((role) => role.id === member.roleId)?.name ?? "Custom role";
+    return (
+      roles.find((role) => role.id === member.roleId)?.name ?? "Custom role"
+    );
   }
   return member.builtInRole === "admin" ? "Admin" : "Member";
 }
@@ -183,13 +185,8 @@ export function AgencyOverview() {
   });
 
   const changeRole = useMutation({
-    mutationFn: async (input: {
-      memberId: string;
-      role: AssignableRole;
-    }) => {
-      const [failure] = await safe(
-        client.agency.updateMemberRole(input),
-      );
+    mutationFn: async (input: { memberId: string; role: AssignableRole }) => {
+      const [failure] = await safe(client.agency.updateMemberRole(input));
       if (failure) throw failure;
     },
     onSuccess: async () => {
@@ -229,7 +226,8 @@ export function AgencyOverview() {
           <div>
             <h2 className="text-sm font-medium">Locations</h2>
             <p className="text-xs text-muted-foreground">
-              {workspaces.length} {workspaces.length === 1 ? "location" : "locations"}
+              {workspaces.length}{" "}
+              {workspaces.length === 1 ? "location" : "locations"}
             </p>
           </div>
           {canCreate ? (
@@ -342,7 +340,9 @@ export function AgencyOverview() {
                     variant="ghost"
                     aria-label={`Remove ${member.name} from the agency`}
                     onClick={() => {
-                      if (window.confirm(`Remove ${member.name} from the agency?`)) {
+                      if (
+                        window.confirm(`Remove ${member.name} from the agency?`)
+                      ) {
                         removeMember.mutate(member.id);
                       }
                     }}
@@ -370,7 +370,9 @@ export function AgencyOverview() {
             />
           </Field>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("cancel")}
+            </DialogClose>
             <Button
               disabled={!workspaceName.trim() || createWorkspace.isPending}
               onClick={() => createWorkspace.mutate()}
@@ -413,8 +415,8 @@ export function AgencyOverview() {
               >
                 <SelectTrigger className="w-full">
                   <span>
-                    {roleOptions.find((item) => item.value === inviteRole)?.label ??
-                      "Member"}
+                    {roleOptions.find((item) => item.value === inviteRole)
+                      ?.label ?? "Member"}
                   </span>
                 </SelectTrigger>
                 <SelectContent>
@@ -428,9 +430,15 @@ export function AgencyOverview() {
             </Field>
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("cancel")}
+            </DialogClose>
             <Button
-              disabled={!inviteUserId.trim() || !inviteName.trim() || inviteMember.isPending}
+              disabled={
+                !inviteUserId.trim() ||
+                !inviteName.trim() ||
+                inviteMember.isPending
+              }
               onClick={() => inviteMember.mutate()}
             >
               {inviteMember.isPending ? "Adding…" : "Add member"}

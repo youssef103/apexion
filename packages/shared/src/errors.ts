@@ -221,6 +221,15 @@ export const CrmCustomFieldNotFoundError = error("NOT_FOUND", {
 export const CrmTaskNotFoundError = error("NOT_FOUND", {
   message: "This task doesn't exist.",
 });
+export const CrmTaskBoardNotFoundError = error("NOT_FOUND", {
+  message: "This task board doesn't exist.",
+});
+export const CrmTaskBoardLastError = error("CONFLICT", {
+  message: "This is the last task board. Keep at least one.",
+});
+export const CrmTaskColumnLastError = error("CONFLICT", {
+  message: "A task board needs at least one column.",
+});
 export const CrmNoteNotFoundError = error("NOT_FOUND", {
   message: "This note doesn't exist.",
 });
@@ -299,6 +308,9 @@ export const crmCustomFieldErrors = {
 export const crmTaskErrors = {
   ...crmContactErrors,
   [CrmTaskNotFoundError.code]: CrmTaskNotFoundError,
+  // Board and column writes can reject removing the last board or column;
+  // both surface under the shared CONFLICT code.
+  [CrmTaskColumnLastError.code]: CrmTaskColumnLastError,
 };
 
 export const crmNoteErrors = {

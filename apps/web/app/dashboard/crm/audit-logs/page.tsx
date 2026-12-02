@@ -8,6 +8,7 @@ import {
 import { AuditLogsScreen } from "@/components/crm/audit-logs-screen";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
+import { requireCapability } from "@/lib/features/require-capability";
 import { requireFeature } from "@/lib/features/require-feature";
 
 export async function generateMetadata() {
@@ -16,7 +17,10 @@ export async function generateMetadata() {
 }
 
 export default async function AuditLogsPage() {
+  // The trail is workspace-wide sensitive data, so it needs the same
+  // permission as the settings audit-logs section, not just the feature flag.
   await requireFeature("contacts");
+  await requireCapability("settings.manage");
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery(
     orpcServer.crm.listAuditEvents.queryOptions(),

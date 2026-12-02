@@ -121,10 +121,7 @@ export async function listAgenciesForUser(
       .orm.public.Agency.select(...agencyFields)
       .where({ ownerUserId: userId })
       .all(),
-    getDb()
-      .orm.public.AgencyMember.select("agencyId")
-      .where({ userId })
-      .all(),
+    getDb().orm.public.AgencyMember.select("agencyId").where({ userId }).all(),
   ]);
   const ids = [
     ...new Set([

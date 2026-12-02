@@ -1,8 +1,7 @@
 export const WEBHOOK_BODY_MAX_BYTES = 256 * 1024;
 
 export type BoundedBody =
-  | { ok: true; bytes: Uint8Array }
-  | { ok: false; reason: "too_large" };
+  { ok: true; bytes: Uint8Array } | { ok: false; reason: "too_large" };
 
 /**
  * Reads a request body up to `maxBytes`, then cancels the stream. Declared

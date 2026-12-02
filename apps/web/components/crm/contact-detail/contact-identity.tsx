@@ -88,6 +88,11 @@ export function ContactIdentity({ contact }: { contact: CrmContact }) {
     data: { tags },
   } = useSuspenseQuery(orpc.crm.listTags.queryOptions());
   const ownerQuery = useQuery(orpc.owner.getCurrent.queryOptions());
+  // The audit trail is workspace-wide sensitive data; the link matches the
+  // page's gate (settings.manage) so it never points somewhere forbidden.
+  const canSeeAuditLogs =
+    ownerQuery.data?.isSuperadmin === true ||
+    (ownerQuery.data?.capabilities.includes("settings.manage") ?? false);
 
   const activeFields = useMemo(
     () => activeCustomFields(customFields),
@@ -550,15 +555,17 @@ export function ContactIdentity({ contact }: { contact: CrmContact }) {
           Created on {formatDate(contact.createdAt)} · Updated{" "}
           {formatDate(contact.updatedAt)}
         </p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          nativeButton={false}
-          render={<Link href={routes.crmAuditLogs} />}
-        >
-          {t("auditLogs75aip")}
-        </Button>
+        {canSeeAuditLogs ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            nativeButton={false}
+            render={<Link href={routes.crmAuditLogs} />}
+          >
+            {t("auditLogs75aip")}
+          </Button>
+        ) : null}
       </div>
       <Dialog
         open={confirmOpen}

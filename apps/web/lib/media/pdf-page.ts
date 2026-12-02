@@ -82,7 +82,11 @@ export function pdfPageUrl(
   return pending;
 }
 
-async function render(id: string, page: number, width: number): Promise<string> {
+async function render(
+  id: string,
+  page: number,
+  width: number,
+): Promise<string> {
   await takeSlot();
   try {
     const loaded = await loadPdf(id);

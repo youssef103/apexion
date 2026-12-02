@@ -195,7 +195,7 @@ export function ColumnsManager({
         </div>
         <SheetFooter className="flex-row items-center gap-2 border-t px-4 py-3">
           <span className="me-auto text-sm text-muted-foreground">
-            {draft.size} of {allColumns.length} fields
+            {t("fieldsCount", { count: draft.size, total: allColumns.length })}
           </span>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t("cancel")}

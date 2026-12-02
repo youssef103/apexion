@@ -75,10 +75,7 @@ export function SmartListsManager() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4 px-0.5">
-        <p className="text-sm text-muted-foreground">
-          {t("savedTableViewsForTheContactsTab")}
-        </p>
+      <div className="flex items-center justify-end gap-4 px-0.5">
         <p className="text-sm text-muted-foreground">
           {smartLists.length} smart list{smartLists.length === 1 ? "" : "s"}
         </p>
@@ -230,6 +227,7 @@ function SmartListRow({
         columns: list.columns,
         customFields,
         filename: `${slugOf(list.name)}.csv`,
+        translate: t,
       });
     } catch {
       setError(t("theViewCouldnTBeExportedTryAgain"));
@@ -321,7 +319,9 @@ function SmartListRow({
       <span className="flex flex-wrap items-baseline gap-x-3 ps-1 text-xs text-muted-foreground">
         <span>
           {t("filters")} {conditions} applied ·{" "}
-          {list.sort ? t("sortBy", { label: sortLabelOf(list) }) : t("noSort")}{" "}
+          {list.sort
+            ? t("sortBy", { label: sortLabelOf(list, t) })
+            : t("noSort")}{" "}
           · Fields {list.columns.length} selected
         </span>
       </span>
@@ -341,9 +341,12 @@ function SmartListRow({
   );
 }
 
-function sortLabelOf(list: CrmSmartList): string {
+function sortLabelOf(
+  list: CrmSmartList,
+  translate: (key: string) => string,
+): string {
   if (!list.sort) return "";
-  return contactColumnLabel(list.sort.field, []);
+  return contactColumnLabel(list.sort.field, [], translate);
 }
 
 function slugOf(name: string): string {

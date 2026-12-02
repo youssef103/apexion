@@ -471,7 +471,9 @@ export function PreviewDialog({
           >
             <ChevronRightIcon className="rtl:scale-x-[-1]" />
           </Button>
-          <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{file.name}</h2>
+          <h2 className="min-w-0 flex-1 truncate text-base font-semibold">
+            {file.name}
+          </h2>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -501,15 +503,23 @@ export function PreviewDialog({
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t("dialogs.zoomIn")}
-                    onClick={() => setZoom((value) => Math.min(400, value + 25))}
+                    onClick={() =>
+                      setZoom((value) => Math.min(400, value + 25))
+                    }
                   >
                     <PlusIcon />
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => setZoom(100)}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setZoom(100)}
+                  >
                     {t("dialogs.fit")}
                   </Button>
                 </div>
-                <p className="text-xs text-muted-foreground">{t("dialogs.escToClose")}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t("dialogs.escToClose")}
+                </p>
               </div>
             ) : null}
             <div className="min-h-0 flex-1 overflow-auto p-6">

@@ -5,7 +5,8 @@ import { asVarchar, asVarcharOrNull } from "./varchar";
 export type CrmAuditEntityTypeValue =
   "contact" | "company" | "opportunity" | "task" | "note";
 
-export type CrmAuditActionValue = "created" | "edited" | "deleted" | "merged";
+export type CrmAuditActionValue =
+  "created" | "edited" | "deleted" | "merged" | "restored";
 
 export type CrmAuditEventRecord = {
   id: string;

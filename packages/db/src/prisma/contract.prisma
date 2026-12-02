@@ -124,6 +124,8 @@ model Workspace {
   crmTags          CrmTag[]
   crmCustomFields  CrmCustomField[]
   crmTasks         CrmTask[]
+  crmTaskBoards    CrmTaskBoard[]
+  crmTaskActivities CrmTaskActivity[]
   crmNotes         CrmNote[]
   crmAuditEvents   CrmAuditEvent[]
   crmSmartLists    CrmSmartList[]
@@ -218,6 +220,7 @@ model Member {
   crmPipelinePermissions CrmPipelinePermission[]
   crmBulkJobs      CrmBulkJob[]
   crmTasks         CrmTask[]
+  crmTaskActivities CrmTaskActivity[]
   crmAuditEvents   CrmAuditEvent[]
   crmImportRuns    CrmImportRun[]
   notifications    Notification[]
@@ -1010,6 +1013,9 @@ model CrmContact {
   dndInbound  Boolean    @default(false) @map("dnd_inbound")
   createdAt   DateTime   @default(now()) @map("created_at")
   updatedAt   temporal.updatedAt() @map("updated_at")
+  // Tombstone for undoable deletes: null while the contact is live, set at
+  // delete time, cleared on restore. Hard deletes (merge) still remove rows.
+  deletedAt   DateTime?  @map("deleted_at")
 
   workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   company   CrmCompany?   @relation(fields: [companyId], references: [id], onDelete: SetNull)
@@ -1021,6 +1027,7 @@ model CrmContact {
   tags         CrmContactTag[]
   customValues CrmCustomValue[]
   taskContacts CrmTaskContact[]
+  taskActivities CrmTaskActivity[]
   noteContacts CrmNoteContact[]
   conversations Conversation[]
 
@@ -1316,6 +1323,31 @@ enum CrmCustomFieldType {
   Select = "select"
 }
 
+// Urgency for ordering tasks; none sorts after every ranked priority.
+enum CrmTaskPriority {
+  @@type("pg/text@1")
+  None   = "none"
+  Low    = "low"
+  Medium = "medium"
+  High   = "high"
+  Urgent = "urgent"
+}
+
+enum CrmTaskActivityKind {
+  InternalComment = "internal_comment"
+  CustomerMessage = "customer_message"
+}
+
+enum CrmTaskActivityChannel {
+  Email = "email"
+  Sms = "sms"
+}
+
+enum CrmTaskActivityStatus {
+  Sent = "sent"
+  Failed = "failed"
+}
+
 model CrmTag {
   id          Uuid        @id @default(uuid(7))
   workspaceId Uuid        @map("workspace_id")
@@ -1327,6 +1359,7 @@ model CrmTag {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   contacts  CrmContactTag[]
   opportunities CrmOpportunityTag[]
+  tasks CrmTaskTag[]
 
   @@unique([workspaceId, name])
   @@index([workspaceId])
@@ -1394,16 +1427,84 @@ model CrmTask {
   dueAt       DateTime?  @map("due_at")
   // Null while the task is open; completion is a timestamp, not a boolean.
   doneAt      DateTime?  @map("done_at")
+  // The board and column the task sits in; null until the default board is
+  // ensured, which adopts unplaced tasks by `doneAt`.
+  boardId     Uuid?      @map("board_id")
+  columnId    Uuid?      @map("column_id")
+  // Urgency for ordering within a column.
+  priority    CrmTaskPriority @default(None)
   assigneeId  Uuid?      @map("assignee_id")
   createdAt   DateTime   @default(now()) @map("created_at")
   updatedAt   temporal.updatedAt() @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   assignee  Member?   @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  board     CrmTaskBoard?  @relation(fields: [boardId], references: [id], onDelete: SetNull)
+  column    CrmTaskColumn? @relation(fields: [columnId], references: [id], onDelete: SetNull)
   contacts  CrmTaskContact[]
+  tags      CrmTaskTag[]
+  activities CrmTaskActivity[]
 
   @@index([workspaceId, dueAt])
+  @@index([workspaceId, columnId])
   @@map("crm_tasks")
+}
+
+model CrmTaskActivity {
+  id          Uuid                    @id @default(uuid(7))
+  workspaceId Uuid                    @map("workspace_id")
+  taskId      Uuid                    @map("task_id")
+  contactId   Uuid?                   @map("contact_id")
+  authorId    Uuid?                   @map("author_id")
+  kind        CrmTaskActivityKind
+  channel     CrmTaskActivityChannel?
+  status      CrmTaskActivityStatus   @default(Sent)
+  body        String
+  error       VarChar(500)?
+  createdAt   DateTime                @default(now()) @map("created_at")
+
+  workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  task      CrmTask     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  contact   CrmContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  author    Member?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, taskId, createdAt], map: "crm_task_activity_task_idx")
+  @@map("crm_task_activities")
+}
+
+// A named task board; workspaces get a default one on first read.
+model CrmTaskBoard {
+  id          Uuid   @id @default(uuid(7))
+  workspaceId Uuid   @map("workspace_id")
+  name        VarChar(120)
+  position    Int    @default(0)
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  columns   CrmTaskColumn[]
+  tasks     CrmTask[]
+
+  @@unique([workspaceId, position])
+  @@index([workspaceId])
+  @@map("crm_task_boards")
+}
+
+// One column on a task board. Moving a task into a terminal column stamps
+// doneAt; leaving it clears the timestamp.
+model CrmTaskColumn {
+  id       Uuid    @id @default(uuid(7))
+  boardId  Uuid    @map("board_id")
+  name     VarChar(60)
+  position Int     @default(0)
+  terminal Boolean @default(false)
+
+  board CrmTaskBoard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  tasks CrmTask[]
+
+  @@unique([boardId, position])
+  @@index([boardId])
+  @@map("crm_task_columns")
 }
 
 // Which contact a task covers; rows vanish with either side.
@@ -1418,6 +1519,20 @@ model CrmTaskContact {
   @@index([contactId])
   @@index([taskId])
   @@map("crm_task_contacts")
+}
+
+// Which workspace tags a task carries.
+model CrmTaskTag {
+  taskId Uuid @map("task_id")
+  tagId  Uuid @map("tag_id")
+
+  task CrmTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tag  CrmTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@index([tagId])
+  @@index([taskId])
+  @@map("crm_task_tags")
 }
 
 model CrmNote {
@@ -1462,10 +1577,11 @@ enum CrmAuditEntityType {
 
 enum CrmAuditAction {
   @@type("pg/text@1")
-  Created = "created"
-  Edited  = "edited"
-  Deleted = "deleted"
-  Merged  = "merged"
+  Created  = "created"
+  Edited   = "edited"
+  Deleted  = "deleted"
+  Merged   = "merged"
+  Restored = "restored"
 }
 
 /// Fixed-window counters shared across server instances. Keys are opaque.

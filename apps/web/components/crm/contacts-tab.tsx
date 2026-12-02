@@ -16,8 +16,10 @@ import {
   Settings2Icon,
   TagIcon,
   Trash2Icon,
+  SearchXIcon,
+  UsersIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Avatar,
   AvatarFallback,
@@ -30,10 +32,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
   Field,
   FieldError,
   FieldLabel,
+  Toaster,
 } from "@systemcraft/design-system/components";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { Checkbox } from "@systemcraft/design-system/ui/checkbox";
 import { Input } from "@systemcraft/design-system/ui/input";
 import { ScrollArea } from "@systemcraft/design-system/ui/scroll-area";
@@ -64,9 +75,13 @@ import {
   CONTACTS_EXPORT_MAX_ROWS,
   CONTACT_CORE_COLUMNS,
   contactCellText,
+  contactColumnLabel,
+  contactGroupLabel,
+  contactTypeLabel,
   customColumnId,
   exportContactsCsv,
 } from "./smart-lists/export-contacts";
+import { initialsOf } from "./merge/contact-mini-card";
 import {
   SmartListTabs,
   type SaveViewDraft,
@@ -127,13 +142,63 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   // variant can't keep the previous rows visible while a new filter/sort/page
   // fetch is in flight (it omits `placeholderData`), so every view change
   // would suspend the whole tab.
-  const { data, isFetching, isPlaceholderData } = useQuery({
+  const { data, isFetching, isPlaceholderData, error, refetch } = useQuery({
     ...orpc.crm.listContacts.queryOptions({ input: view.queryInput }),
     placeholderData: keepPreviousData,
   });
   const contacts = useMemo(() => data?.contacts ?? [], [data]);
   const total = data?.total ?? 0;
   const pageCount = data?.pageCount ?? 1;
+
+  // A failed fetch must never read as "no results": the table renders a
+  // retry state instead of its empty panel (same pattern as the duplicates
+  // screen's scan error).
+  const errorContent =
+    error !== null && error !== undefined ? (
+      <Empty className="py-16">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <SearchXIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("couldnTLoadYourContacts")}</EmptyTitle>
+          <EmptyDescription>{t("tryLoadingThemAgain")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="outline" onClick={() => void refetch()}>
+            {t("tryAgain")}
+          </Button>
+        </EmptyContent>
+      </Empty>
+    ) : null;
+
+  const hasNarrowers =
+    view.filters.groups.some((group) => group.conditions.length > 0) ||
+    view.search !== "";
+  const emptyContent = (
+    <Empty className="py-16">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <UsersIcon />
+        </EmptyMedia>
+        <EmptyTitle>{t("noResults")}</EmptyTitle>
+        <EmptyDescription>{t("noRowsMatchTheCurrentView")}</EmptyDescription>
+      </EmptyHeader>
+      {hasNarrowers ? (
+        <EmptyContent>
+          <Button
+            variant="outline"
+            onClick={() => {
+              view.setFilters({ groups: [] });
+              view.setSearch("");
+              view.setPage(1);
+            }}
+          >
+            {t("clearAllFilters")}
+          </Button>
+        </EmptyContent>
+      ) : null}
+    </Empty>
+  );
 
   // Everything bulk actions need about the selected rows: the rows the table
   // fetched, kept by id so off-page selections still resolve.
@@ -167,6 +232,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   const [sortOpen, setSortOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
+  const [saveDraft, setSaveDraft] = useState<SaveViewDraft | null>(null);
   const [bulkDialog, setBulkDialog] = useState<
     "addTags" | "removeTags" | "delete" | null
   >(null);
@@ -181,11 +247,11 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
     () => [
       ...CONTACT_CORE_COLUMNS.map((meta) => ({
         id: meta.id,
-        label: meta.label,
+        label: contactColumnLabel(meta.id, customFields, t),
         kind: meta.kind,
-        group: meta.group,
+        group: contactGroupLabel(meta.group, t),
         width: COLUMN_WIDTHS[meta.id],
-        cell: (contact: CrmContact) => renderCell(meta.id, contact),
+        cell: (contact: CrmContact) => renderCell(meta.id, contact, t),
       })),
       ...customFields.map((field) => ({
         id: customColumnId(field.id),
@@ -194,7 +260,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
         group: t("customFields"),
         width: "w-40",
         cell: (contact: CrmContact) =>
-          renderCell(customColumnId(field.id), contact),
+          renderCell(customColumnId(field.id), contact, t),
       })),
     ],
     [customFields, t],
@@ -210,7 +276,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   const fieldDescriptors = useMemo<TableFilterDescriptor[]>(() => {
     const typeOptions = CRM_CONTACT_TYPES.map((type) => ({
       value: type,
-      label: capitalize(type),
+      label: contactTypeLabel(type, t),
     }));
     const tagOptions = tags.map((tag) => ({
       value: tag.name,
@@ -219,10 +285,15 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
     const customById = new Map(customFields.map((field) => [field.id, field]));
     return crmContactFieldDescriptors(customFields).map((descriptor) => ({
       field: descriptor.id,
-      label: descriptor.label,
+      label: descriptor.id.startsWith("custom:")
+        ? descriptor.label
+        : contactColumnLabel(descriptor.id, customFields, t),
       kind: descriptor.kind === "tag" ? "tags" : descriptor.kind,
-      group:
-        descriptor.group === t("system") ? t("activity") : descriptor.group,
+      group: descriptor.id.startsWith("custom:")
+        ? t("customFields")
+        : descriptor.group === "System"
+          ? t("activity")
+          : contactGroupLabel(descriptor.group, t),
       options:
         descriptor.id === "type"
           ? typeOptions
@@ -241,7 +312,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
 
   // -- Smart list saving --------------------------------------------------------
 
-  const captureDraft = (): SaveViewDraft => {
+  const captureDraft = useCallback((): SaveViewDraft => {
     const conditions = view.filters.groups.reduce(
       (count, group) => count + group.conditions.length,
       0,
@@ -255,16 +326,24 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
       filters: view.filters,
       sort: view.sort,
       columns: [...view.visibleColumnIds],
-      summary: `Filters ${conditions} applied · ${
+      summary: `${t("filtersAppliedCount", { count: conditions })} · ${
         sortLabel ? t("sortBy", { label: sortLabel }) : t("noSort")
-      } · Fields ${view.visibleColumnIds.length} selected`,
+      } · ${t("fieldsSelectedCount", { count: view.visibleColumnIds.length })}`,
     };
+  }, [view.filters, view.sort, view.visibleColumnIds, fieldDescriptors, t]);
+
+  // One opener for every entry into the save drawer ("+ Add" and the Save
+  // button): opening always captures the current view, so the draft can
+  // never go stale or missing.
+  const handleSaveOpenChange = (open: boolean) => {
+    if (open) setSaveDraft(captureDraft());
+    setSaveOpen(open);
   };
 
   const saveActiveView = async () => {
     const activeList = view.activeList;
     if (!activeList) {
-      setSaveOpen(true);
+      handleSaveOpenChange(true);
       return;
     }
     setNotice(null);
@@ -301,6 +380,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
         filename: `${
           view.activeList ? filenameSlug(view.activeList.name) : "contacts"
         }.csv`,
+        translate: t,
       });
       if (result.capped) {
         setNotice(
@@ -395,7 +475,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
 
   const kebabItems = [
     {
-      label: exporting ? "Exporting…" : t("exportCsv"),
+      label: exporting ? t("exporting") : t("exportCsv"),
       icon: <DownloadIcon aria-hidden />,
       disabled: exporting,
       onSelect: () => void exportView(),
@@ -453,7 +533,15 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   ) : null;
 
   return (
-    <section aria-label={t("contacts")} className="flex flex-col gap-3">
+    <section
+      aria-label={t("contacts")}
+      className={cn(
+        "flex flex-col gap-3",
+        // The fixed BulkBar covers the page bottom; keep the pagination and
+        // the last rows reachable while a selection is active.
+        view.selectedIds.length > 0 && "pb-24",
+      )}
+    >
       <TableToolbar
         view={
           <span className="flex min-w-0 flex-wrap items-center gap-2">
@@ -461,8 +549,8 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
               activeId={view.activeListId}
               onSelect={view.applyList}
               saveOpen={saveOpen}
-              onSaveOpenChange={setSaveOpen}
-              captureDraft={captureDraft}
+              onSaveOpenChange={handleSaveOpenChange}
+              draft={saveDraft}
             />
             {unsavedBadge}
           </span>
@@ -516,6 +604,9 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
         }}
         onRowClick={(contact) => router.push(crmContactRoute(contact.id))}
         loading={isPlaceholderData && isFetching}
+        stickyHeader
+        error={errorContent}
+        empty={emptyContent}
         footer={
           <TablePagination
             page={view.page}
@@ -587,8 +678,10 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
           if (!open) setBulkDialog(null);
         }}
         onDeleted={afterBulkChange}
+        onNotice={setNotice}
       />
       <ContactDrawer open={adding} onOpenChange={setAdding} />
+      <Toaster position="top-center" />
     </section>
   );
 }
@@ -598,7 +691,11 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
 
 const DASH = <span className="text-muted-foreground">—</span>;
 
-function renderCell(columnId: string, contact: CrmContact) {
+function renderCell(
+  columnId: string,
+  contact: CrmContact,
+  translate: (key: string) => string,
+) {
   if (columnId === "name") {
     return (
       <span className="flex items-center gap-2">
@@ -621,7 +718,7 @@ function renderCell(columnId: string, contact: CrmContact) {
       </span>
     );
   }
-  const text = contactCellText(contact, columnId);
+  const text = contactCellText(contact, columnId, translate);
   if (text === "") return DASH;
   return <span className="block truncate">{text}</span>;
 }
@@ -640,17 +737,6 @@ function TagChip({ tag }: { tag: CrmTag }) {
       {tag.name}
     </span>
   );
-}
-
-function initialsOf(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return `${parts[0]?.charAt(0) ?? ""}${
-    parts[1]?.charAt(0) ?? ""
-  }`.toUpperCase();
-}
-
-function capitalize(value: string): string {
-  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function filenameSlug(name: string): string {
@@ -817,7 +903,7 @@ function TagBulkDialog({
           <DialogDescription>
             {mode === "add"
               ? t("everySelectedContactKeepsItsOtherTags")
-              : "Only the chosen tags are removed; the rest stay."}
+              : t("onlyTheChosenTagsAreRemovedTheRestStay")}
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-56">
@@ -866,8 +952,7 @@ function TagBulkDialog({
         )}
         {skipped > 0 && (
           <p className="text-sm text-muted-foreground">
-            {skipped} of the selected contacts aren&apos;t loaded and will be
-            skipped.
+            {t("skippedNotLoaded", { count: skipped })}
           </p>
         )}
         {error !== null && <FieldError>{error}</FieldError>}
@@ -876,7 +961,7 @@ function TagBulkDialog({
             {t("cancel")}
           </DialogClose>
           <Button disabled={working || !canApply} onClick={() => void apply()}>
-            {working ? "Applying…" : mode === "add" ? t("add") : t("remove")}
+            {working ? t("applying") : mode === "add" ? t("add") : t("remove")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -893,42 +978,59 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
 // ---------------------------------------------------------------------------
 // Delete dialog
 
+/** Undo stays available for this long after a bulk delete completes. */
+const BULK_DELETE_UNDO_MS = 10_000;
+
 function DeleteContactsDialog({
   open,
   selectedIds,
   onOpenChange,
   onDeleted,
+  onNotice,
 }: {
   open: boolean;
   selectedIds: readonly string[];
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
+  /** Surfaces the partial-failure outcome on the page, not inside the dialog. */
+  onNotice: (message: string) => void;
 }) {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const pending = useRef<Promise<unknown>>(Promise.resolve());
 
-  const handleOpenChange = (next: boolean) => {
-    if (!next) setError(null);
-    onOpenChange(next);
+  const handleOpenChange = onOpenChange;
+
+  const restore = async (ids: readonly string[]) => {
+    let restored = 0;
+    for (const id of ids) {
+      const [restoreError] = await safe(client.crm.restoreContact({ id }));
+      if (restoreError) continue;
+      restored += 1;
+    }
+    void queryClient.invalidateQueries({
+      queryKey: orpc.crm.listContacts.key(),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: orpc.crm.listOpportunities.key(),
+    });
+    toast.success(t("contactsRestored", { count: restored }));
   };
 
   const remove = async () => {
     setWorking(true);
-    setError(null);
     const ids = [...selectedIds];
     const previous = pending.current.catch(() => undefined);
     const request = previous.then(async () => {
-      let deleted = 0;
       let failed = 0;
+      const deletedIds: string[] = [];
       for (const id of ids) {
         const [deleteError] = await safe(client.crm.deleteContact({ id }));
         if (deleteError) failed += 1;
-        else deleted += 1;
+        else deletedIds.push(id);
       }
-      return { deleted, failed };
+      return { failed, deletedIds };
     });
     pending.current = request;
     try {
@@ -939,17 +1041,27 @@ function DeleteContactsDialog({
       void queryClient.invalidateQueries({
         queryKey: orpc.crm.listOpportunities.key(),
       });
+      // Rows are already gone, so the dialog never stays open over a
+      // half-deleted world; the outcome lands on the page instead.
+      onDeleted();
+      handleOpenChange(false);
       if (result.failed > 0) {
-        setError(
-          t("deletedCouldnTBeDeleted", {
-            deleted: result.deleted,
+        onNotice(
+          t("deletedWithFailures", {
+            deleted: result.deletedIds.length,
             failed: result.failed,
           }),
         );
         return;
       }
-      onDeleted();
-      handleOpenChange(false);
+      // The deletes are tombstones: one undo brings every record back.
+      toast.success(t("contactsDeleted", { count: result.deletedIds.length }), {
+        duration: BULK_DELETE_UNDO_MS,
+        action: {
+          label: t("undo"),
+          onClick: () => void restore(result.deletedIds),
+        },
+      });
     } finally {
       if (pending.current === request) pending.current = Promise.resolve();
       setWorking(false);
@@ -961,14 +1073,12 @@ function DeleteContactsDialog({
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>
-            {t("delete")} {selectedIds.length} contact
-            {selectedIds.length === 1 ? "" : "s"}?
+            {t("deleteContactsConfirm", { count: selectedIds.length })}
           </DialogTitle>
           <DialogDescription>
-            {t("thisPermanentlyRemovesTheSelectedContacts")}
+            {t("deleteContactsDescription")}
           </DialogDescription>
         </DialogHeader>
-        {error !== null && <FieldError>{error}</FieldError>}
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>
             {t("cancel")}
@@ -978,7 +1088,7 @@ function DeleteContactsDialog({
             disabled={working}
             onClick={() => void remove()}
           >
-            {working ? "Deleting…" : t("delete")}
+            {working ? t("deleting") : t("delete")}
           </Button>
         </DialogFooter>
       </DialogContent>

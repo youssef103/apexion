@@ -24,10 +24,13 @@ test("requestCrawlDiscovery rejects untrusted jobs responses", async (t) => {
   globalThis.fetch = (async (input, init) => {
     requestedUrl = String(input);
     redirect = init?.redirect;
-    return new Response(JSON.stringify({ urls: [{ url: "javascript:alert(1)" }] }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ urls: [{ url: "javascript:alert(1)" }] }),
+      {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   }) as typeof fetch;
 
   const urls = await requestCrawlDiscovery(

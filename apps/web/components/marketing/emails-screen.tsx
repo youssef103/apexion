@@ -909,7 +909,7 @@ export function EmailsScreen() {
                           <TableCell>
                             <button
                               type="button"
-                              className="rounded-sm font-medium outline-none transition-colors duration-150 ease-out-expo hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                              className="rounded-sm font-medium transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                               onClick={() => openEditor(campaign, "design")}
                             >
                               {campaign.name}
@@ -1904,7 +1904,7 @@ export function EmailsScreen() {
                     type="button"
                     onClick={() => setLibraryCategory(category)}
                     className={cn(
-                      "rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                      "rounded-md px-2 py-1.5 text-left text-sm transition-colors duration-150 ease-out-expo outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
                       libraryCategory === category
                         ? "bg-primary/10 font-medium text-primary"
                         : "text-muted-foreground hover:bg-muted",
@@ -1930,7 +1930,7 @@ export function EmailsScreen() {
                     type="button"
                     onClick={() => setLibraryCategory(category)}
                     className={cn(
-                      "rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors duration-150 ease-out-expo focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
+                      "rounded-md px-2 py-1.5 text-left text-sm transition-colors duration-150 ease-out-expo outline-none focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none",
                       libraryCategory === category
                         ? "bg-primary/10 font-medium text-primary"
                         : "text-muted-foreground hover:bg-muted",
@@ -1960,7 +1960,7 @@ export function EmailsScreen() {
                     key={tag}
                     type="button"
                     onClick={() => setLibrarySearch(tag)}
-                    className="rounded-full border px-3 py-1 text-xs text-muted-foreground outline-none transition-colors duration-150 ease-out-expo hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                    className="rounded-full border px-3 py-1 text-xs text-muted-foreground transition-colors duration-150 ease-out-expo outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                   >
                     {tag}
                   </button>

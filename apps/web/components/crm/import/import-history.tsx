@@ -74,7 +74,12 @@ export function ImportHistory() {
             aria-label={t("filterByStatus")}
             className="w-40"
           >
-            <SelectValue />
+            <SelectValue>
+              {(value: unknown) =>
+                STATUS_OPTIONS(t).find((option) => option.value === value)
+                  ?.label ?? t("allStatuses")
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {STATUS_OPTIONS(t).map((option) => (

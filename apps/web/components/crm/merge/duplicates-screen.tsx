@@ -95,8 +95,8 @@ export function DuplicatesScreen() {
   };
 
   return (
-    <div className="@container mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="@container mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6 lg:px-6 lg:py-8">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex max-w-2xl flex-col gap-1.5">
           <h1 className="font-display text-3xl tracking-[-0.04em]">
             {t("manageDuplicates")}
@@ -145,8 +145,7 @@ export function DuplicatesScreen() {
             </EmptyMedia>
             <EmptyTitle>{t("noDuplicateContactsFound")}</EmptyTitle>
             <EmptyDescription>
-              Two contacts count as the same person when they share a primary
-              email, or share both a name and a company.
+              {t("duplicatesMatchRule")}
               {scan.data && scan.data.total > scan.data.contacts.length
                 ? t("onlyTheFirstContactsWereChecked", {
                     count: scan.data.contacts.length,
@@ -163,10 +162,10 @@ export function DuplicatesScreen() {
       ) : (
         <section
           aria-label={t("duplicateCandidates")}
-          className="flex flex-col gap-3"
+          className="flex shrink-0 flex-col gap-3"
         >
           <p className="text-sm text-muted-foreground">
-            Checked the primary email and the name + company of every contact
+            {t("duplicatesScanLine")}
             {scan.data && scan.data.total > scan.data.contacts.length
               ? t("firstOf", {
                   count: scan.data.contacts.length,
@@ -222,7 +221,7 @@ function DuplicatePairCard({
           ))}
         </div>
         <Button type="button" variant="outline" size="sm" onClick={onMerge}>
-          {t("merge")}
+          {t("reviewMerge")}
         </Button>
       </div>
       <div className="grid gap-2 sm:grid-cols-2">

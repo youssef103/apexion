@@ -17,13 +17,7 @@ type TextState =
   | { status: "error" }
   | { status: "too-large" };
 
-export function FilePreview({
-  file,
-  zoom,
-}: {
-  file: MediaFile;
-  zoom: number;
-}) {
+export function FilePreview({ file, zoom }: { file: MediaFile; zoom: number }) {
   const t = useTranslations("media");
   const kind = inlinePreviewKind(file);
   const scale = zoom / 100;
@@ -40,7 +34,8 @@ export function FilePreview({
         setText({ status: "ready", text: await response.text() });
       })
       .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
         setText({ status: "error" });
       });
     return () => controller.abort();
@@ -72,7 +67,9 @@ export function FilePreview({
   }
 
   if (kind === "audio") {
-    return <audio src={file.downloadUrl} controls className="w-full max-w-md" />;
+    return (
+      <audio src={file.downloadUrl} controls className="w-full max-w-md" />
+    );
   }
 
   if (kind === "pdf") {
@@ -81,13 +78,25 @@ export function FilePreview({
 
   if (kind === "text" || kind === "markdown") {
     if (tooLarge || text.status === "too-large") {
-      return <p className="text-sm text-muted-foreground">{t("dialogs.previewTooLarge")}</p>;
+      return (
+        <p className="text-sm text-muted-foreground">
+          {t("dialogs.previewTooLarge")}
+        </p>
+      );
     }
     if (text.status === "loading" || text.status === "idle") {
-      return <p className="text-sm text-muted-foreground">{t("dialogs.previewLoading")}</p>;
+      return (
+        <p className="text-sm text-muted-foreground">
+          {t("dialogs.previewLoading")}
+        </p>
+      );
     }
     if (text.status === "error") {
-      return <p className="text-sm text-muted-foreground">{t("dialogs.previewFailed")}</p>;
+      return (
+        <p className="text-sm text-muted-foreground">
+          {t("dialogs.previewFailed")}
+        </p>
+      );
     }
     return (
       <div
@@ -114,7 +123,11 @@ export function FilePreview({
 function PdfPage({ file }: { file: MediaFile }) {
   const t = useTranslations("media");
   if (file.size > 20_000_000) {
-    return <p className="text-sm text-muted-foreground">{t("dialogs.previewTooLarge")}</p>;
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("dialogs.previewTooLarge")}
+      </p>
+    );
   }
   return (
     <iframe

@@ -279,7 +279,7 @@ function CreateBoardDialog({
               type="button"
               disabled={busy}
               onClick={() => void create(preset)}
-              className="flex flex-col items-center gap-2 rounded-lg border p-2 text-left outline-none transition-colors duration-150 ease-out-expo hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 motion-reduce:transition-none"
+              className="flex flex-col items-center gap-2 rounded-lg border p-2 text-left transition-colors duration-150 ease-out-expo outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 motion-reduce:transition-none"
             >
               <div className="h-24 w-full overflow-hidden rounded-md border bg-card">
                 <Swatches colors={PRESET_SWATCHES[preset]} />
@@ -706,7 +706,7 @@ export function BrandBoardsScreen() {
                   >
                     <button
                       type="button"
-                      className="h-28 w-full overflow-hidden rounded-md border text-left outline-none transition-colors duration-150 ease-out-expo hover:border-muted-foreground/60 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                      className="h-28 w-full overflow-hidden rounded-md border text-left transition-colors duration-150 ease-out-expo outline-none hover:border-muted-foreground/60 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                       onClick={() => setEditing(board)}
                       aria-label={t("common.editItem", { name: board.name })}
                     >

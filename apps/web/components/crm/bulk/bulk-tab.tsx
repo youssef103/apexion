@@ -113,10 +113,7 @@ export function BulkTab() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <p className="text-sm text-muted-foreground">
-          {t("bulkImportsOfYourCrmRecordsMostRecentFirst")}
-        </p>
+      <div className="flex flex-wrap items-center justify-end gap-2 px-0.5">
         <span className="flex items-center gap-2">
           <Select
             value={range}
@@ -129,7 +126,12 @@ export function BulkTab() {
               className="w-36"
               aria-label={t("dateRange")}
             >
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  DATE_RANGE_LABELS(t)[value as DateRange] ??
+                  String(value ?? "")
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {DATE_RANGES.map((option) => (
@@ -146,7 +148,14 @@ export function BulkTab() {
             }}
           >
             <SelectTrigger size="sm" className="w-44" aria-label={t("status")}>
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  value === "all"
+                    ? t("allStatuses")
+                    : (STATUS_LABELS(t)[value as CrmImportStatus] ??
+                      String(value ?? ""))
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">{t("allStatuses")}</SelectItem>
@@ -179,7 +188,7 @@ export function BulkTab() {
                       <EmptyMedia variant="icon">
                         <InboxIcon />
                       </EmptyMedia>
-                      <EmptyTitle>{t("noBulkActionsFound")}</EmptyTitle>
+                      <EmptyTitle>{t("noImportsYet")}</EmptyTitle>
                       <EmptyDescription>
                         {t(
                           "importACsvOfContactsCompaniesOrOpportunitiesAndItWillSho",

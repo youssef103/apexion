@@ -191,15 +191,17 @@ export function CompanySettingsScreen() {
   const [profileName, setProfileName] = useState(viewer.owner.name);
   const profileSave = useMutation({
     mutationFn: async (name: string) => {
-      const [error, saved] = await safe(
-        client.users.updateProfile({ name }),
-      );
+      const [error, saved] = await safe(client.users.updateProfile({ name }));
       if (error) throw error;
       return saved;
     },
     onSuccess: (saved) => {
-      queryClient.setQueryData(orpc.owner.getCurrent.queryKey(), (current: CurrentOwner | undefined) =>
-        current ? { ...current, owner: { ...current.owner, name: saved.name } } : current,
+      queryClient.setQueryData(
+        orpc.owner.getCurrent.queryKey(),
+        (current: CurrentOwner | undefined) =>
+          current
+            ? { ...current, owner: { ...current.owner, name: saved.name } }
+            : current,
       );
     },
   });
@@ -292,10 +294,14 @@ export function CompanySettingsScreen() {
           </div>
           <Button
             type="button"
-            disabled={profileSave.isPending || profileName.trim() === viewer.owner.name}
+            disabled={
+              profileSave.isPending || profileName.trim() === viewer.owner.name
+            }
             onClick={() => profileSave.mutate(profileName)}
           >
-            {profileSave.isPending ? t("company.saving") : t("company.saveProfile")}
+            {profileSave.isPending
+              ? t("company.saving")
+              : t("company.saveProfile")}
           </Button>
         </div>
         {profileSave.isError ? (
@@ -317,7 +323,7 @@ export function CompanySettingsScreen() {
                 onClick={() =>
                   void navigator.clipboard.writeText(viewer.workspace.id)
                 }
-                className="rounded p-1 outline-none transition-colors duration-150 ease-out-expo hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
+                className="rounded p-1 transition-colors duration-150 ease-out-expo outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
               >
                 <CopyIcon className="size-3.5" />
               </button>

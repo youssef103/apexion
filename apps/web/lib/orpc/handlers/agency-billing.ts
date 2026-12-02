@@ -15,10 +15,7 @@ import {
   type BillingOwner,
 } from "./billing";
 
-const managedProcedure = requireCapability(
-  agencyProcedure,
-  "billing.manage",
-);
+const managedProcedure = requireCapability(agencyProcedure, "billing.manage");
 
 /** A location is only billable if it belongs to the selected agency. */
 async function ownerFor(

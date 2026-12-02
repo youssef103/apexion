@@ -101,10 +101,7 @@ function StatusBadge({
       return (
         <Badge
           variant="outline"
-          className={cn(
-            "border-transparent bg-warning/15 text-warning",
-            enter,
-          )}
+          className={cn("border-transparent bg-warning/15 text-warning", enter)}
         >
           <Loader2Icon className="animate-spin" aria-hidden />
           Processing

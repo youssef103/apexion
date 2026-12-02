@@ -38,7 +38,11 @@ export function mediaUploadMime(file: {
   type: string;
 }): MediaMime | null {
   const declared = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
-  if (declared && declared !== "application/octet-stream" && allowed(declared)) {
+  if (
+    declared &&
+    declared !== "application/octet-stream" &&
+    allowed(declared)
+  ) {
     return declared;
   }
   const extension = file.name.split(".").pop()?.toLowerCase() ?? "";

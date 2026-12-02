@@ -6,7 +6,11 @@ import {
   recordAdminAudit,
   updateCustomRole,
 } from "@systemcraft/db";
-import { ForbiddenError, type Capability, type CustomRole } from "@systemcraft/shared";
+import {
+  ForbiddenError,
+  type Capability,
+  type CustomRole,
+} from "@systemcraft/shared";
 import { agencyProcedure, requireCapability } from "../procedures";
 
 function toRole(value: unknown): CustomRole {
@@ -58,7 +62,8 @@ export const update = managed.roles.update.handler(
       (role) => role.id === input.roleId,
     );
     if (!existing) throw new ForbiddenError();
-    const capabilities: Capability[] = input.capabilities ?? toRole(existing).capabilities;
+    const capabilities: Capability[] =
+      input.capabilities ?? toRole(existing).capabilities;
     const role = await updateCustomRole(context.agencyId, input.roleId, {
       name: input.name ?? existing.name,
       capabilities: [...capabilities],

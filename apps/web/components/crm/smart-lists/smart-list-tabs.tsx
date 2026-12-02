@@ -28,6 +28,7 @@ import { Input } from "@systemcraft/design-system/ui/input";
 import { client, orpc } from "@/lib/orpc/client";
 import { crmSmartListRoute, routes } from "@/lib/routes";
 import { crmErrorMessage } from "../crm-errors";
+import { OverflowTabsMenu, ViewTab, splitViewTabs } from "../view-tabs";
 
 /** What a "save view" captures, ready for `createSmartList`. */
 export type SaveViewDraft = {
@@ -43,9 +44,10 @@ export type SmartListTabsProps = {
   onSelect: (list: CrmSmartList | null) => void;
   /** Whether the save drawer is open; the parent owns it so any "Save" opens it. */
   saveOpen: boolean;
+  /** Opening the drawer captures the current view, so both entry points share one snapshot. */
   onSaveOpenChange: (open: boolean) => void;
-  /** Captures the current view when the drawer opens. */
-  captureDraft: () => SaveViewDraft;
+  /** The current view as captured when the drawer opened; owned by the parent. */
+  draft: SaveViewDraft | null;
 };
 
 /**
@@ -57,12 +59,11 @@ export function SmartListTabs({
   onSelect,
   saveOpen,
   onSaveOpenChange,
-  captureDraft,
+  draft,
 }: SmartListTabsProps) {
   const t = useTranslations("crm");
   const { data } = useSuspenseQuery(orpc.crm.listSmartLists.queryOptions());
   const router = useRouter();
-  const [draft, setDraft] = useState<SaveViewDraft | null>(null);
 
   const openList = (list: CrmSmartList | null) => {
     // Local state gives instant feedback; the URL keeps the view shareable.
@@ -70,31 +71,51 @@ export function SmartListTabs({
     router.push(list ? crmSmartListRoute(list.id) : routes.crm);
   };
 
-  const openDrawer = (open: boolean) => {
-    if (open) setDraft(captureDraft());
-    onSaveOpenChange(open);
-  };
+  const smartLists = data.smartLists;
+  // The rail stays short: beyond three lists the rest collapse into a "…"
+  // menu, keeping "All" and "+ Add" one click away. The list you are on is
+  // always a tab, even when it would otherwise sort into the menu.
+  const { visible: visibleLists, overflow: overflowLists } = splitViewTabs(
+    smartLists,
+    activeId,
+  );
 
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
-      <ViewTab
-        label={t("all")}
-        active={activeId === null}
-        onClick={() => openList(null)}
-      />
-      {data.smartLists.map((list) => (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-1 rounded-lg bg-muted p-1">
         <ViewTab
-          key={list.id}
-          label={list.name}
-          active={list.id === activeId}
-          onClick={() => openList(list)}
+          label={t("all")}
+          active={activeId === null}
+          onSelect={() => openList(null)}
         />
-      ))}
+        {visibleLists.map((list) => (
+          <ViewTab
+            key={list.id}
+            label={list.name}
+            active={list.id === activeId}
+            onSelect={() => openList(list)}
+          />
+        ))}
+        {overflowLists.length > 0 && (
+          <span className="ms-1 border-s border-foreground/10 ps-1">
+            <OverflowTabsMenu
+              entries={overflowLists.map((list) => ({
+                id: list.id,
+                label: list.name,
+              }))}
+              onSelect={(id) => {
+                const list = smartLists.find((entry) => entry.id === id);
+                if (list) openList(list);
+              }}
+            />
+          </span>
+        )}
+      </div>
       <Button
         variant="ghost"
         size="sm"
-        className="h-7 gap-1 rounded-full px-2.5 text-muted-foreground"
-        onClick={() => openDrawer(true)}
+        className="ms-1 h-8 gap-1.5 rounded-lg border-s border-foreground/10 ps-3 text-sm text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground motion-reduce:transition-none"
+        onClick={() => onSaveOpenChange(true)}
       >
         <PlusIcon className="size-3.5" />
 
@@ -102,33 +123,11 @@ export function SmartListTabs({
       </Button>
       <SaveViewDrawer
         open={saveOpen}
-        onOpenChange={openDrawer}
+        onOpenChange={onSaveOpenChange}
         draft={draft}
         onCreated={openList}
       />
     </div>
-  );
-}
-
-function ViewTab({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      aria-pressed={active}
-      className="h-7 max-w-48 rounded-full px-2.5 text-muted-foreground aria-pressed:bg-muted aria-pressed:text-foreground"
-      onClick={onClick}
-    >
-      <span className="truncate">{label}</span>
-    </Button>
   );
 }
 
@@ -174,16 +173,35 @@ function SaveViewDrawer({
       );
       return;
     }
+    // Navigating to the new list's URL remounts the table before the
+    // invalidated query refetches; seed the cache so the fresh mount finds
+    // the list and applies it instead of falling back to the all view.
+    queryClient.setQueryData(orpc.crm.listSmartLists.queryKey(), (current) =>
+      current
+        ? { smartLists: [...current.smartLists, created] }
+        : { smartLists: [created] },
+    );
     void queryClient.invalidateQueries({
       queryKey: orpc.crm.listSmartLists.key(),
     });
     setCreating(false);
+    setName("");
     onCreated(created);
     onOpenChange(false);
   };
 
+  // Clearing on close means a reopen starts blank instead of reusing the
+  // previous name and error.
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setName("");
+      setError(null);
+    }
+    onOpenChange(next);
+  };
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent className="w-full gap-0 sm:max-w-sm">
         <SheetHeader className="border-b px-4 py-4">
           <SheetTitle>{t("saveAsSmartList")}</SheetTitle>

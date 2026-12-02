@@ -638,7 +638,7 @@ export function WorkflowsScreen() {
                           : `Build a ${chip.toLowerCase()} workflow`,
                       )
                     }
-                    className="rounded-full border bg-background px-4 py-2 text-sm text-muted-foreground shadow-sm outline-none transition-colors duration-150 ease-out-expo hover:border-primary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="rounded-full border bg-background px-4 py-2 text-sm text-muted-foreground shadow-sm transition-colors duration-150 ease-out-expo outline-none hover:border-primary hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     {chip}
                   </button>

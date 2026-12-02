@@ -162,10 +162,7 @@ function GapRow({
         </span>
       </div>
       {gap.status === "needs_answers" ? (
-        <Badge
-          variant="outline"
-          className="border-warning/40 text-warning"
-        >
+        <Badge variant="outline" className="border-warning/40 text-warning">
           Needs answers
         </Badge>
       ) : (

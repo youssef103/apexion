@@ -56,7 +56,10 @@ export const getSession = verifiedProcedure.tenant.getSession.handler(
       : null;
     const agency = session.agencyId ? await getAgency(session.agencyId) : null;
     return {
-      kind: session.kind === "agency" ? ("agency" as const) : ("workspace" as const),
+      kind:
+        session.kind === "agency"
+          ? ("agency" as const)
+          : ("workspace" as const),
       actorName: context.user.name,
       workspaceName: workspace?.name ?? null,
       agencyName: agency?.name ?? null,
@@ -67,55 +70,56 @@ export const getSession = verifiedProcedure.tenant.getSession.handler(
   },
 );
 
-export const enterWorkspace = tenantEntryProcedure.tenant.enterWorkspace.handler(
-  async ({ context, input }) => {
-    const workspace = await getDb()
-      .orm.public.Workspace.select("id", "name", "agencyId")
-      .where({ id: input.workspaceId })
-      .first();
-    if (!workspace) throw new ForbiddenError();
-    const selectedAgencyId =
-      (context as { agencyId?: string | null }).agencyId ?? null;
-    if (!context.isSuperadmin && workspace.agencyId !== selectedAgencyId) {
-      throw new ForbiddenError();
-    }
-    const agencyId = selectedAgencyId ?? workspace.agencyId ?? null;
-    const signed = await signTenantSession({
-      userId: context.user.id,
-      kind: "workspace",
-      workspaceId: workspace.id,
-      agencyId,
-      reason: input.reason ?? null,
-    });
-    await createTenantSession({
-      token: signed.token,
-      userId: context.user.id,
-      kind: "workspace",
-      workspaceId: workspace.id,
-      agencyId,
-      reason: input.reason ?? null,
-      expiresAt: signed.expiresAt.toISOString(),
-    });
-    await audit(
-      context,
-      "tenant.session.start",
-      "workspace",
-      workspace.id,
-      input.reason
-        ? `Entered ${workspace.name}: ${input.reason}`
-        : `Entered ${workspace.name}.`,
-    );
-    await setTenantSessionCookie(signed.token);
-    return {
-      kind: "workspace" as const,
-      workspaceId: workspace.id,
-      agencyId,
-      expiresAt: signed.expiresAt.toISOString(),
-      impersonating: true as const,
-      capabilities: [...context.capabilities],
-    };
-  },
-);
+export const enterWorkspace =
+  tenantEntryProcedure.tenant.enterWorkspace.handler(
+    async ({ context, input }) => {
+      const workspace = await getDb()
+        .orm.public.Workspace.select("id", "name", "agencyId")
+        .where({ id: input.workspaceId })
+        .first();
+      if (!workspace) throw new ForbiddenError();
+      const selectedAgencyId =
+        (context as { agencyId?: string | null }).agencyId ?? null;
+      if (!context.isSuperadmin && workspace.agencyId !== selectedAgencyId) {
+        throw new ForbiddenError();
+      }
+      const agencyId = selectedAgencyId ?? workspace.agencyId ?? null;
+      const signed = await signTenantSession({
+        userId: context.user.id,
+        kind: "workspace",
+        workspaceId: workspace.id,
+        agencyId,
+        reason: input.reason ?? null,
+      });
+      await createTenantSession({
+        token: signed.token,
+        userId: context.user.id,
+        kind: "workspace",
+        workspaceId: workspace.id,
+        agencyId,
+        reason: input.reason ?? null,
+        expiresAt: signed.expiresAt.toISOString(),
+      });
+      await audit(
+        context,
+        "tenant.session.start",
+        "workspace",
+        workspace.id,
+        input.reason
+          ? `Entered ${workspace.name}: ${input.reason}`
+          : `Entered ${workspace.name}.`,
+      );
+      await setTenantSessionCookie(signed.token);
+      return {
+        kind: "workspace" as const,
+        workspaceId: workspace.id,
+        agencyId,
+        expiresAt: signed.expiresAt.toISOString(),
+        impersonating: true as const,
+        capabilities: [...context.capabilities],
+      };
+    },
+  );
 
 export const enterAgency = superadminProcedure.tenant.enterAgency.handler(
   async ({ context, input }) => {
@@ -163,7 +167,11 @@ export const exit = verifiedProcedure.tenant.exit.handler(
       const hash = hashTenantSession(token);
       const record = await findTenantSessionByHash(hash);
       const session = record as unknown as EndableSession | null;
-      if (session && session.userId === context.user.id && session.endedAt == null) {
+      if (
+        session &&
+        session.userId === context.user.id &&
+        session.endedAt == null
+      ) {
         await endTenantSession(hash);
         await audit(
           context,

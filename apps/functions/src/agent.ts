@@ -1,7 +1,4 @@
-import {
-  findMembershipByUserId,
-  searchChunks,
-} from "@systemcraft/db";
+import { findMembershipByUserId, searchChunks } from "@systemcraft/db";
 import {
   AGENT_MODELS,
   RETRIEVAL_CONTEXT_SIMILARITY,
@@ -55,7 +52,9 @@ const agent = {
     const userId = await authenticatedUserId(request);
     if (!userId) return json({ error: "unauthorized" }, 401);
 
-    const parsed = requestSchema.safeParse(await request.json().catch(() => null));
+    const parsed = requestSchema.safeParse(
+      await request.json().catch(() => null),
+    );
     if (!parsed.success) return json({ error: "invalid_body" }, 400);
 
     // workspaceId comes from the verified user, never from the request.

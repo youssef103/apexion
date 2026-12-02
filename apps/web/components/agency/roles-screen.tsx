@@ -207,7 +207,13 @@ export function RolesScreen() {
           {(["owner", "admin", "member"] as const).map((role) => (
             <RoleCard
               key={role}
-              name={role === "owner" ? "Owner" : role === "admin" ? "Admin" : "Member"}
+              name={
+                role === "owner"
+                  ? "Owner"
+                  : role === "admin"
+                    ? "Admin"
+                    : "Member"
+              }
               description={
                 role === "owner"
                   ? "Runs the agency. This role can't be changed."
@@ -332,7 +338,9 @@ export function RolesScreen() {
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
           </div>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>{t("cancel")}</DialogClose>
+            <DialogClose render={<Button variant="outline" />}>
+              {t("cancel")}
+            </DialogClose>
             <Button
               disabled={!name.trim() || save.isPending}
               onClick={() => save.mutate()}

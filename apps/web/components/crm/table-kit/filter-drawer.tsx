@@ -56,7 +56,7 @@ const OPERATORS_BY_KIND: Record<
 const OPERATOR_LABELS = (
   t: (key: string) => string,
 ): Record<TableFilterOperator, string> => ({
-  is: "Is",
+  is: t("is"),
   is_not: t("isNot"),
   is_empty: t("isEmpty"),
   is_not_empty: t("isNotEmpty"),
@@ -318,7 +318,12 @@ function FilterConditionRow({
               className="shrink-0"
               aria-label={t("operator")}
             >
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  OPERATOR_LABELS(t)[value as TableFilterOperator] ??
+                  String(value ?? "")
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {operators.map((operator) => (

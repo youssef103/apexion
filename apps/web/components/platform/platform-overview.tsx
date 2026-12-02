@@ -44,7 +44,11 @@ export function PlatformOverview() {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="text-sm text-muted-foreground" role="alert" aria-live="polite">
+      <p
+        className="text-sm text-muted-foreground"
+        role="alert"
+        aria-live="polite"
+      >
         {error}
       </p>
 

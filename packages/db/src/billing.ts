@@ -70,8 +70,7 @@ function toStatus(value: string): BillingStatusValue {
 function toRecord(row: SubscriptionRow): BillingSubscriptionRecord {
   const ownerType: BillingOwnerType =
     row.ownerType === "agency" ? "agency" : "workspace";
-  const ownerId =
-    ownerType === "agency" ? row.agencyId : row.workspaceId;
+  const ownerId = ownerType === "agency" ? row.agencyId : row.workspaceId;
   if (!ownerId) {
     throw new Error(`Billing subscription ${row.id} has no ${ownerType} owner`);
   }

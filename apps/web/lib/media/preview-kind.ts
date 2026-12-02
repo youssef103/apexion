@@ -1,13 +1,7 @@
 export const TEXT_PREVIEW_MAX_BYTES = 1_000_000;
 
 export type InlinePreview =
-  | "image"
-  | "video"
-  | "audio"
-  | "pdf"
-  | "markdown"
-  | "text"
-  | "none";
+  "image" | "video" | "audio" | "pdf" | "markdown" | "text" | "none";
 
 const TEXT_EXTENSIONS = new Set([
   "txt",

@@ -127,7 +127,14 @@ export function MapStep({
                   })}
                   className="w-56 shrink-0"
                 >
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: unknown) =>
+                      value
+                        ? (fields.find((field) => field.id === value)?.label ??
+                          "")
+                        : t("skipColumn")
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">{t("skipColumn")}</SelectItem>

@@ -22,7 +22,11 @@ import {
   removeMember as removeNeonMember,
   updateMemberRole as updateNeonMemberRole,
 } from "@/lib/auth/organization";
-import { managerProcedure, ownerProcedure, verifiedProcedure } from "../procedures";
+import {
+  managerProcedure,
+  ownerProcedure,
+  verifiedProcedure,
+} from "../procedures";
 
 async function requireOrg(workspaceId: string): Promise<string> {
   const workspace = await getWorkspace(workspaceId);
@@ -139,7 +143,9 @@ export const updateProfile = ownerProcedure.users.updateProfile.handler(
       memberId,
       {
         ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.avatarKey !== undefined ? { avatarKey: input.avatarKey } : {}),
+        ...(input.avatarKey !== undefined
+          ? { avatarKey: input.avatarKey }
+          : {}),
       },
     );
     if (!updated) throw new ForbiddenError();

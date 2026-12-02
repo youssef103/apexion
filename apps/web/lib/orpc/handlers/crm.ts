@@ -208,7 +208,7 @@ export const deleteCompany = ownerProcedure.crm.deleteCompany.handler(
     try {
       const deleted = await crmDb.deleteCompany(context.workspaceId, input.id, {
         actorId: context.membershipId,
-      actorName: context.member.name,
+        actorName: context.member.name,
       });
       if (!deleted) throw new CrmCompanyNotFoundError();
     } catch (error) {
@@ -341,6 +341,18 @@ export const deleteContact = ownerProcedure.crm.deleteContact.handler(
     });
     if (!deleted) throw new CrmContactNotFoundError();
     return { success: true as const };
+  },
+);
+
+export const restoreContact = ownerProcedure.crm.restoreContact.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "contacts");
+    const restored = await crmDb.restoreContact(context.workspaceId, input.id, {
+      actorId: context.membershipId,
+      actorName: context.member.name,
+    });
+    if (!restored) throw new CrmContactNotFoundError();
+    return restored;
   },
 );
 

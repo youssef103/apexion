@@ -42,7 +42,9 @@ export async function setPlatformAdmin(
       .where({ userId })
       .first();
     if (!existing) {
-      await getDb().orm.public.PlatformAdmin.select("userId").create({ userId });
+      await getDb()
+        .orm.public.PlatformAdmin.select("userId")
+        .create({ userId });
     }
     return;
   }

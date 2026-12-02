@@ -70,7 +70,9 @@ type OwnerCandidate = {
 };
 
 /** Metadata may live on the event object, its parent subscription, or the subscription itself. */
-function metadataFrom(eventObject: Record<string, unknown>): Record<string, unknown> | null {
+function metadataFrom(
+  eventObject: Record<string, unknown>,
+): Record<string, unknown> | null {
   const direct = object(eventObject["metadata"]);
   // Stripe invoices always carry an empty metadata object; prefer nested
   // subscription metadata when the direct object has no owner information.
@@ -82,7 +84,9 @@ function metadataFrom(eventObject: Record<string, unknown>): Record<string, unkn
   if (hasOwner(direct)) return direct;
 
   const parent = object(eventObject["parent"]);
-  const subscriptionDetails = parent ? object(parent["subscription_details"]) : null;
+  const subscriptionDetails = parent
+    ? object(parent["subscription_details"])
+    : null;
   const parentMetadata = subscriptionDetails
     ? object(subscriptionDetails["metadata"])
     : null;
@@ -162,8 +166,7 @@ async function resolveOwner(
   if (customerId) {
     const known = await findBillingSubscriptionByCustomerId(customerId);
     if (known) {
-      return known.ownerType === "agency" ||
-        known.ownerType === "workspace"
+      return known.ownerType === "agency" || known.ownerType === "workspace"
         ? { ownerType: known.ownerType, ownerId: known.ownerId }
         : null;
     }

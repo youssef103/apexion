@@ -160,7 +160,12 @@ export function CustomFieldForm({
                   }}
                 >
                   <SelectTrigger id="custom-field-type">
-                    <SelectValue />
+                    <SelectValue>
+                      {(value: unknown) =>
+                        TYPE_LABELS(t)[value as CrmCustomFieldType] ??
+                        String(value ?? "")
+                      }
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {CRM_CUSTOM_FIELD_TYPES.map((item) => (

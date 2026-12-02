@@ -55,3 +55,11 @@ packages/db/src/prisma/contract.json
 apps/web/e2e/.auth/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# local preview + one-off agent scripts (generated, not source)
+.preview-apps/
+apps/web/.impeccable-*.mjs
+
+# local screenshots from visual checks (generated, not source)
+/screenshots/
+/*.png

@@ -761,7 +761,13 @@ function PipelineForm({
             }}
           >
             <SelectTrigger id="pipeline-colors" className="w-full">
-              <SelectValue />
+              <SelectValue>
+                {(value: unknown) =>
+                  displayColorLabels(t)[
+                    value as SaveCrmPipelineInput["displayColors"]
+                  ] ?? String(value ?? "")
+                }
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {(
@@ -1013,7 +1019,12 @@ function DeletePipelineDialog({
               onValueChange={(value) => setStageId(value ?? undefined)}
             >
               <SelectTrigger id="delete-target-stage" className="w-full">
-                <SelectValue />
+                <SelectValue>
+                  {(value: unknown) =>
+                    targetStages.find((stage) => stage.id === value)?.label ??
+                    ""
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {targetStages.map((stage) => (

@@ -79,8 +79,8 @@ export const listAgencies = superadminProcedure.platform.listAgencies.handler(
   },
 );
 
-export const listWorkspaces = superadminProcedure.platform.listWorkspaces.handler(
-  async () => {
+export const listWorkspaces =
+  superadminProcedure.platform.listWorkspaces.handler(async () => {
     const rows = await getDb()
       .orm.public.Workspace.select("id", "name", "agencyId")
       .all();
@@ -89,8 +89,7 @@ export const listWorkspaces = superadminProcedure.platform.listWorkspaces.handle
       name: row.name,
       agencyId: row.agencyId ?? null,
     }));
-  },
-);
+  });
 
 // Suspension is an audited platform action until a status column exists.
 export const suspendAgency = superadminProcedure.platform.suspendAgency.handler(
