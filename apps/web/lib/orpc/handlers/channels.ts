@@ -4,11 +4,16 @@ import {
   getChannelAccount,
   listChannelAccounts,
   setChannelAccountEnabled,
+  setChannelAccountWarning,
   upsertChannelAccount,
   type ChannelAccountRecord,
   type ChannelValue,
 } from "@systemcraft/db";
 import type { ChannelAccount } from "@systemcraft/shared";
+import {
+  ChannelNotConnectedError,
+  ChannelRejectedError,
+} from "@systemcraft/shared";
 import { after } from "next/server";
 import { assertFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
@@ -45,7 +50,7 @@ function webhookUrl(workspaceId: string, channel: ChannelValue): string {
 function toAccount(
   workspaceId: string,
   record: ChannelAccountRecord,
-  warning: string | null = null,
+  warning: string | null = record.warning,
 ): ChannelAccount {
   return {
     id: record.id,
@@ -81,9 +86,9 @@ export const connect = ownerProcedure.channels.connect.handler(
       case "telegram": {
         const bot = await telegramGetMe(credentials.botToken);
         if (!bot) {
-          throw new Error(
-            "Telegram rejected that bot token. Check it and try again.",
-          );
+          throw new ChannelRejectedError({
+            data: { channel: "telegram", reason: "token" },
+          });
         }
         const webhookSecret =
           credentials.webhookSecret ?? telegramWebhookSecret();
@@ -98,9 +103,9 @@ export const connect = ownerProcedure.channels.connect.handler(
           accessToken: credentials.accessToken,
         });
         if (!owned) {
-          throw new Error(
-            "That phone number isn't reachable with this access token.",
-          );
+          throw new ChannelRejectedError({
+            data: { channel: "whatsapp", reason: "ownership" },
+          });
         }
         break;
       }
@@ -111,7 +116,9 @@ export const connect = ownerProcedure.channels.connect.handler(
           accessToken: credentials.pageAccessToken,
         });
         if (!owned) {
-          throw new Error("That Page isn't reachable with this access token.");
+          throw new ChannelRejectedError({
+            data: { channel: "messenger", reason: "ownership" },
+          });
         }
         break;
       }
@@ -151,6 +158,12 @@ export const connect = ownerProcedure.channels.connect.handler(
         }
       }
     }
+    // Saved above; the notice survives a reload because it is part of the row.
+    await setChannelAccountWarning(
+      context.workspaceId,
+      credentials.channel,
+      warning,
+    );
     return toAccount(context.workspaceId, record, warning);
   },
 );
@@ -164,7 +177,7 @@ export const setEnabled = ownerProcedure.channels.setEnabled.handler(
       input.enabled,
     );
     if (!record) {
-      throw new Error("Connect this channel before turning it on or off.");
+      throw new ChannelNotConnectedError();
     }
     return toAccount(context.workspaceId, record);
   },

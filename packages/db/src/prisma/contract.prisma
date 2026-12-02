@@ -433,6 +433,9 @@ model ChannelAccount {
   /// encryptSecret(JSON of bot token / app secret / verify token).
   credentials        Jsonb
   enabled            Boolean  @default(true)
+  /// Why setup is incomplete after a connect that saved credentials but failed
+  /// a follow-up step (Telegram webhook registration). Null when the channel is clean.
+  warning            String?
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          temporal.updatedAt() @map("updated_at")
 

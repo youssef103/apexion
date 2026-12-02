@@ -19,6 +19,8 @@ export type ChannelAccountRecord = {
   identifier: string;
   credentials: StoredCredentials;
   enabled: boolean;
+  /** Why setup is incomplete after a connect that saved credentials. */
+  warning: string | null;
 };
 
 const accountFields = [
@@ -28,6 +30,7 @@ const accountFields = [
   "identifier",
   "credentials",
   "enabled",
+  "warning",
 ] as const;
 
 type AccountRow = {
@@ -37,6 +40,7 @@ type AccountRow = {
   identifier: string;
   credentials: StoredCredentials;
   enabled: boolean;
+  warning: string | null;
 };
 
 function toAccount(row: AccountRow): ChannelAccountRecord {
@@ -47,6 +51,7 @@ function toAccount(row: AccountRow): ChannelAccountRecord {
     identifier: row.identifier,
     credentials: row.credentials,
     enabled: row.enabled,
+    warning: row.warning,
   };
 }
 
@@ -113,7 +118,8 @@ export async function upsertChannelAccount(
       "This channel account is already connected to another workspace",
     );
   }
-  const payload = { identifier, credentials, enabled: true };
+  // Reconnecting replaces the old credentials, so an old warning no longer applies.
+  const payload = { identifier, credentials, enabled: true, warning: null };
   const existing = await getChannelAccount(workspaceId, channel);
   if (existing) {
     const row = await getDb()
@@ -136,6 +142,18 @@ export async function upsertChannelAccount(
       .update(payload);
     return toAccount(row as AccountRow);
   }
+}
+
+/** Records why a saved channel still needs setup, or clears the notice. */
+export async function setChannelAccountWarning(
+  workspaceId: string,
+  channel: ChannelValue,
+  warning: string | null,
+): Promise<void> {
+  await getDb()
+    .orm.public.ChannelAccount.select("id")
+    .where({ workspaceId, channel })
+    .update({ warning });
 }
 
 /** Everything needed to send one saved message back through its channel. */

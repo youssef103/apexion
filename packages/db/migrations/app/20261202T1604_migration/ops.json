@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.channel_accounts.warning",
+    "label": "Add column \"warning\" to \"channel_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "warning",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"warning\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "channel_accounts",
+          "warning"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"warning\"",
+        "sql": "ALTER TABLE \"public\".\"channel_accounts\" ADD COLUMN \"warning\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"warning\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "channel_accounts",
+          "warning"
+        ]
+      }
+    ]
+  }
+]

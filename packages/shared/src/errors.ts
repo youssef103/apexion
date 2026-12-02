@@ -144,6 +144,25 @@ export const createUploadErrors = {
   [FeatureDisabledError.code]: FeatureDisabledError,
 };
 
+/** The messaging provider refused the credentials the owner pasted. */
+export const ChannelRejectedError = error("UNPROCESSABLE_CONTENT", {
+  message: "The provider rejected those credentials.",
+  data: z.object({
+    channel: z.string(),
+    reason: z.enum(["token", "ownership"]),
+  }),
+});
+/** Turning a channel on or off needs a connected account first. */
+export const ChannelNotConnectedError = error("PRECONDITION_FAILED", {
+  message: "Connect this channel before turning it on or off.",
+});
+
+export const channelErrors = {
+  ...ownerErrors,
+  [ChannelRejectedError.code]: ChannelRejectedError,
+  [ChannelNotConnectedError.code]: ChannelNotConnectedError,
+};
+
 export const appointmentTypeErrors = {
   ...ownerErrors,
   [AppointmentTypeNotFoundError.code]: AppointmentTypeNotFoundError,

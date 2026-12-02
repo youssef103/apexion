@@ -49,6 +49,7 @@ export {
   outboundMessageContext,
   claimMessageDelivery,
   setChannelAccountEnabled,
+  setChannelAccountWarning,
   setConversationThread,
   upsertChannelAccount,
   type ChannelAccountRecord,

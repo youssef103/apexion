@@ -1,7 +1,7 @@
 import { oc } from "@orpc/contract";
 import { openapi } from "@orpc/openapi";
 import * as z from "zod";
-import { ownerErrors } from "../errors";
+import { channelErrors, ownerErrors } from "../errors";
 import {
   attachmentUploadSchema,
   channelAccountSchema,
@@ -23,7 +23,7 @@ export const channelsContract = {
     )
     .output(z.object({ accounts: z.array(channelAccountSchema) })),
   connect: oc
-    .errors(ownerErrors)
+    .errors(channelErrors)
     .meta(
       openapi({
         method: "PUT",
@@ -37,7 +37,7 @@ export const channelsContract = {
     .input(channelCredentialsSchema)
     .output(channelAccountSchema),
   setEnabled: oc
-    .errors(ownerErrors)
+    .errors(channelErrors)
     .meta(
       openapi({
         method: "PATCH",
