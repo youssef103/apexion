@@ -10,8 +10,7 @@ const LABELS: Record<Channel, string> = {
   email: "Email",
 };
 
-/** Shown only for channel conversations; the widget is the default surface. */
+/** Every conversation shows where it came from; the widget is a channel too. */
 export function ChannelBadge({ channel }: { channel: Channel }) {
-  if (channel === "widget") return null;
   return <Badge variant="outline">{LABELS[channel]}</Badge>;
 }
