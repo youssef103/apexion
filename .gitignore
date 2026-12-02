@@ -59,7 +59,14 @@ apps/web/playwright-report/
 # local preview + one-off agent scripts (generated, not source)
 .preview-apps/
 apps/web/.impeccable-*.mjs
+apps/web/scripts/impeccable-*.mjs
+apps/web/scripts/.*.mjs
+/scripts-tmp-*.mjs
+/smart-list-state.yml
 
-# local screenshots from visual checks (generated, not source)
+# local screenshots and browser-run artifacts (generated, not source)
 /screenshots/
+/output/
 /*.png
+.playwright-cli/
+.playwright/
