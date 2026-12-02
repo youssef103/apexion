@@ -126,6 +126,22 @@ type PostRow = {
   updatedAt: { toString(): string };
 };
 
+function toCapabilities(value: unknown): SocialCapabilitiesRecord {
+  const raw =
+    typeof value === "object" && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  // Older rows stored short keys (`schedule`, `post`); both shapes read here so
+  // the contract's shape is the only thing that leaves this boundary.
+  return {
+    supportsSchedule:
+      raw["supportsSchedule"] === true || raw["schedule"] === true,
+    supportsMedia: raw["supportsMedia"] === true || raw["media"] === true,
+    supportsInsights:
+      raw["supportsInsights"] === true || raw["insights"] === true,
+  };
+}
+
 function toAccountRecord(row: AccountRow): MarketingSocialAccountRecord {
   return {
     id: row.id,
@@ -134,7 +150,7 @@ function toAccountRecord(row: AccountRow): MarketingSocialAccountRecord {
     externalId: row.externalId,
     name: row.name,
     status: row.status,
-    capabilities: row.capabilities as SocialCapabilitiesRecord,
+    capabilities: toCapabilities(row.capabilities),
     createdAt: row.createdAt.toString(),
     updatedAt: row.updatedAt.toString(),
   };
