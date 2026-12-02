@@ -6,6 +6,7 @@ export function SettingsSection({
   id,
   title,
   description,
+  icon,
   action,
   children,
   className,
@@ -13,6 +14,7 @@ export function SettingsSection({
   id?: string;
   title: string;
   description?: ReactNode;
+  icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -25,17 +27,27 @@ export function SettingsSection({
       aria-labelledby={titleId}
       className={cn("flex scroll-mt-6 flex-col gap-3", className)}
     >
-      <header className="flex items-end justify-between gap-4 px-0.5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <h2
-            id={titleId}
-            className="text-base font-semibold tracking-[-0.01em]"
-          >
-            {title}
-          </h2>
-          {description ? (
-            <p className="text-sm text-muted-foreground">{description}</p>
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-0.5">
+        <div className="flex min-w-0 items-start gap-2.5">
+          {icon ? (
+            <span
+              aria-hidden
+              className="mt-[3px] shrink-0 text-muted-foreground [&_svg]:size-[18px]"
+            >
+              {icon}
+            </span>
           ) : null}
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2
+              id={titleId}
+              className="text-base font-semibold tracking-[-0.01em]"
+            >
+              {title}
+            </h2>
+            {description ? (
+              <p className="text-sm text-muted-foreground">{description}</p>
+            ) : null}
+          </div>
         </div>
         {action}
       </header>

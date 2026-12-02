@@ -33,6 +33,8 @@ export function FileThumbnail({
       <img
         src={file.downloadUrl}
         alt=""
+        loading="lazy"
+        decoding="async"
         className={frame}
         onError={() => setImageFailed(true)}
       />

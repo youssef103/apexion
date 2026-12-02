@@ -17,15 +17,6 @@ export type Stat = {
   label: string;
 };
 
-export function getNavLinks(t: Translator): NavLink[] {
-  return [
-    { label: t("nav.dashboard"), href: "/" },
-    { label: t("nav.product"), href: "#product" },
-    { label: t("nav.howItWorks"), href: "#how-it-works" },
-    { label: t("nav.contact"), href: "#contact" },
-  ];
-}
-
 export function getSignIn(t: Translator): NavLink {
   return { label: t("signIn"), href: "/auth/sign-in" };
 }

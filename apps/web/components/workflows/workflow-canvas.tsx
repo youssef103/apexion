@@ -378,7 +378,7 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
             <span
               role={isFailed ? "alert" : "status"}
               className={cn(
-                "animate-enter rounded-full px-1.5 py-0.5 text-[9px] font-medium motion-reduce:animate-none",
+                "animate-enter rounded-full px-1.5 py-0.5 text-[10px] font-medium motion-reduce:animate-none",
                 status === "waiting" && "bg-primary/10 text-primary",
                 status === "failed" && "bg-destructive/10 text-destructive",
               )}
@@ -450,7 +450,7 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
         </>
       ) : null}
       {collaborators.length > 0 ? (
-        <span className="absolute -top-8 left-0 rounded-full bg-warning px-1.5 py-0.5 text-[9px] font-medium text-black">
+        <span className="absolute -top-8 left-0 rounded-full bg-warning px-1.5 py-0.5 text-[10px] font-medium text-black">
           {collaborators[0]!.name}
         </span>
       ) : null}

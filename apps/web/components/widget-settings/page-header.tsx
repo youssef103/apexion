@@ -16,7 +16,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="flex max-w-xl flex-col gap-1.5">
-        <h1 className="font-display text-3xl tracking-[-0.04em]">
+        <h1 className="font-display text-2xl tracking-[-0.03em]">
           {t("settings.title")}
         </h1>
         <p className="text-sm text-muted-foreground">

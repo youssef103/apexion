@@ -647,6 +647,8 @@ export function ReportBuilder({
                   <img
                     src={draft.pageProperties.coverImageUrl}
                     alt={t("builder.reportCover")}
+                    loading="lazy"
+                    decoding="async"
                     className="max-h-64 w-full rounded-lg object-cover"
                   />
                 ) : null}

@@ -169,7 +169,7 @@ function StatusBadge({
       return (
         <Badge
           variant="outline"
-          className="border-transparent bg-amber-500/15 text-amber-700 dark:text-amber-300"
+          className="border-transparent bg-amber-500/15 text-warning-text"
         >
           {t("appointment.pending")}
         </Badge>

@@ -47,21 +47,16 @@ import {
 } from "@systemcraft/design-system/components";
 import type { MarketingAdCampaign } from "@systemcraft/shared";
 import {
-  ChartColumnIncreasingIcon,
-  ChartNoAxesCombinedIcon,
   CircleAlertIcon,
   EllipsisIcon,
   GlobeIcon,
-  LayersIcon,
   Link2Icon,
   MegaphoneIcon,
   PencilIcon,
   PlusIcon,
   RefreshCwIcon,
   RocketIcon,
-  TargetIcon,
   TrashIcon,
-  TrendingUpIcon,
   UsersRoundIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -81,40 +76,6 @@ const PLATFORM_LABELS: Record<AdPlatform, string> = {
   google: "Google",
   linkedin: "LinkedIn",
 };
-
-const getFeatures = (t: (key: string) => string) =>
-  [
-    {
-      title: t("ads.feature1Title"),
-      description: t("ads.feature1Description"),
-      icon: MegaphoneIcon,
-    },
-    {
-      title: t("ads.feature2Title"),
-      description: t("ads.feature2Description"),
-      icon: LayersIcon,
-    },
-    {
-      title: t("ads.feature3Title"),
-      description: t("ads.feature3Description"),
-      icon: ChartColumnIncreasingIcon,
-    },
-    {
-      title: t("ads.feature4Title"),
-      description: t("ads.feature4Description"),
-      icon: TargetIcon,
-    },
-    {
-      title: t("ads.feature5Title"),
-      description: t("ads.feature5Description"),
-      icon: ChartNoAxesCombinedIcon,
-    },
-    {
-      title: t("ads.feature6Title"),
-      description: t("ads.feature6Description"),
-      icon: TrendingUpIcon,
-    },
-  ] as const;
 
 function useReadableError() {
   const t = useTranslations("marketing");
@@ -172,7 +133,6 @@ function ErrorNote({ message }: { message: string }) {
 export function AdManagerScreen() {
   const t = useTranslations("marketing");
   const readableError = useReadableError();
-  const features = getFeatures(t);
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [connectPlatform, setConnectPlatform] = useState<AdPlatform | null>(
@@ -453,58 +413,36 @@ export function AdManagerScreen() {
 
   if (!statusQuery.data.activated) {
     return (
-      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-8 px-4 py-8 lg:px-6 lg:py-10">
+      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-8 lg:px-6 lg:py-10">
         {error ? <ErrorNote message={error} /> : null}
-        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-          <div className="flex max-w-2xl flex-col gap-2">
-            <h2 className="font-display text-2xl tracking-[-0.04em]">
-              {t("ads.welcome")}
-            </h2>
-            <p className="text-lg font-medium">{t("ads.tagline")}</p>
-            <ul className="flex flex-col gap-2 pt-1 text-sm text-muted-foreground">
-              <li>{t("ads.welcomeBullet1")}</li>
-              <li>{t("ads.welcomeBullet2")}</li>
-              <li>{t("ads.welcomeBullet3")}</li>
-            </ul>
-            <Button
-              className="mt-3 w-fit"
-              disabled={activate.isPending}
-              onClick={async () => {
-                setError(null);
-                try {
-                  await activate.mutateAsync();
-                  await refresh();
-                  toast.success(t("ads.activated"));
-                } catch (err) {
-                  setError(readableError(err));
-                }
-              }}
-            >
-              {activate.isPending ? (
-                <RefreshCwIcon className="size-4 animate-spin" />
-              ) : (
-                <RocketIcon className="size-4" />
-              )}
-              Activate Ads Manager
-            </Button>
-          </div>
-          <div className="hidden size-40 shrink-0 items-center justify-center rounded-full border lg:flex">
-            <GlobeIcon className="size-16 text-muted-foreground/40" />
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {features.map((feature) => (
-            <Card key={feature.title} className="flex flex-col gap-3 p-5">
-              <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-                <feature.icon className="size-5" />
-              </span>
-              <h3 className="text-sm font-semibold">{feature.title}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {feature.description}
-              </p>
-            </Card>
-          ))}
+        <div className="flex max-w-2xl flex-col gap-3">
+          <h2 className="font-display text-2xl tracking-[-0.03em]">
+            {t("ads.heading")}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {t("ads.subtitle")} {t("ads.noCampaignsDescription")}
+          </p>
+          <Button
+            className="mt-2 w-fit"
+            disabled={activate.isPending}
+            onClick={async () => {
+              setError(null);
+              try {
+                await activate.mutateAsync();
+                await refresh();
+                toast.success(t("ads.activated"));
+              } catch (err) {
+                setError(readableError(err));
+              }
+            }}
+          >
+            {activate.isPending ? (
+              <RefreshCwIcon className="size-4 animate-spin" />
+            ) : (
+              <RocketIcon className="size-4" />
+            )}
+            {t("ads.activate")}
+          </Button>
         </div>
       </div>
     );
@@ -516,7 +454,7 @@ export function AdManagerScreen() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl tracking-[-0.04em]">
+          <h2 className="font-display text-2xl tracking-[-0.03em]">
             {t("ads.heading")}
           </h2>
           <p className="text-sm text-muted-foreground">{t("ads.subtitle")}</p>

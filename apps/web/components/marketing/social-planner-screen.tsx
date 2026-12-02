@@ -468,18 +468,18 @@ export function SocialPlannerScreen() {
       {accounts.length === 0 ? (
         <div className="flex flex-col gap-10">
           <div className="flex flex-col items-center gap-3 pt-6 text-center">
-            <h2 className="font-display text-3xl tracking-[-0.04em]">
+            <h1 className="font-display text-2xl tracking-[-0.03em]">
               {t("social.heroTitle")}
-            </h2>
+            </h1>
             <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
               {t("social.heroSubtitle")}
             </p>
           </div>
 
           <div className="flex flex-col items-center gap-1 text-center">
-            <h3 className="text-lg font-semibold">
+            <h2 className="text-lg font-semibold">
               {t("social.connectAccountsTitle")}
-            </h3>
+            </h2>
             <p className="text-sm text-muted-foreground">
               {t("social.connectAccountsDescription")}
             </p>
@@ -507,9 +507,9 @@ export function SocialPlannerScreen() {
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <h2 className="font-display text-2xl tracking-[-0.04em]">
+              <h1 className="font-display text-2xl tracking-[-0.03em]">
                 {t("social.heading")}
-              </h2>
+              </h1>
               <p className="text-sm text-muted-foreground">
                 {t("social.subtitle")}
               </p>
@@ -542,7 +542,10 @@ export function SocialPlannerScreen() {
             </p>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {accounts.map((account) => (
-                <Card key={account.id} className="flex items-center gap-3 p-3">
+                <Card
+                  key={account.id}
+                  className="flex flex-row items-center gap-3 p-3"
+                >
                   <span className="flex size-9 items-center justify-center rounded-lg bg-muted">
                     <CameraIcon className="size-4" />
                   </span>
@@ -558,7 +561,7 @@ export function SocialPlannerScreen() {
                     variant="ghost"
                     size="icon-sm"
                     aria-label={t("common.disconnect")}
-                    className="text-destructive"
+                    className="text-muted-foreground hover:text-destructive"
                     onClick={async () => {
                       setError(null);
                       try {
@@ -580,9 +583,9 @@ export function SocialPlannerScreen() {
           {composerOpen ? (
             <Card className="flex flex-col gap-4 p-5">
               <div className="flex items-center justify-between">
-                <h3 className="text-base font-semibold">
+                <h2 className="text-base font-semibold">
                   {t("social.newPost")}
-                </h3>
+                </h2>
                 <Button
                   variant="ghost"
                   size="sm"
@@ -703,7 +706,7 @@ export function SocialPlannerScreen() {
 
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">{t("social.posts")}</h3>
+              <h2 className="text-base font-semibold">{t("social.posts")}</h2>
               <span className="text-sm text-muted-foreground">
                 {t("common.totalCount", { count: postsQuery.data.total })}
               </span>

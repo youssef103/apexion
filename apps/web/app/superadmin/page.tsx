@@ -43,7 +43,7 @@ export default async function SuperadminPage() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-12">
       <TenantBanner />
-      <h1 className="font-display text-3xl tracking-[-0.04em]">
+      <h1 className="font-display text-2xl tracking-[-0.03em]">
         Platform overview
       </h1>
       <p className="text-sm text-muted-foreground">

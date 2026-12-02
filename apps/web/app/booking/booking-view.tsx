@@ -52,9 +52,9 @@ export function BookingInvalid() {
   return (
     <main className="light flex min-h-svh items-center justify-center bg-background p-4 text-foreground">
       <div className="w-full max-w-[420px] rounded-2xl border bg-background px-6 py-8 shadow-sheet">
-        <p className="text-lg font-semibold">
+        <h1 className="text-lg font-semibold">
           This booking link is no longer valid.
-        </p>
+        </h1>
         <p className="mt-2 text-sm/relaxed text-muted-foreground">
           The appointment it opened may have been cancelled or changed. Check
           the Calendar invitation for the latest link.

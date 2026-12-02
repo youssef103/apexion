@@ -15,6 +15,12 @@ import {
 } from "@systemcraft/design-system/components";
 import { Switch } from "@systemcraft/design-system/components";
 import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@systemcraft/design-system/ui/tabs";
+import {
   Combobox,
   ComboboxContent,
   ComboboxEmpty,
@@ -815,11 +821,11 @@ function AgentTakeOverSection({ config }: ConfigViewProps) {
           label={t("takeover.businessHours")}
           description={t("takeover.businessHoursHint")}
         >
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 rounded-xl bg-muted/30 p-3 ring-1 ring-foreground/5">
             {currentDraft.rows.map((row) => (
               <div
                 key={row.day}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2 py-1 transition-colors duration-150 ease-out hover:bg-background/70"
               >
                 <Switch
                   id={`scheduleDay${row.day}`}
@@ -1234,14 +1240,14 @@ function ModelControls({ config }: ConfigViewProps) {
                     </span>
                     {availableModel.unavailableReason ===
                       "paid_plan_required" && (
-                      <span className="text-xs text-amber-700 dark:text-amber-400">
+                      <span className="text-xs text-warning-text">
                         {t("config.needsCredits")}
                       </span>
                     )}
                     {availableModel.unavailableReason &&
                       availableModel.unavailableReason !==
                         "paid_plan_required" && (
-                        <span className="text-xs text-amber-700 dark:text-amber-400">
+                        <span className="text-xs text-warning-text">
                           {t("config.unavailable")}
                         </span>
                       )}
@@ -1579,7 +1585,7 @@ function SaveActions({ config }: ConfigViewProps) {
         />
       </SettingsRow>
 
-      <div className="flex flex-wrap items-center gap-3 p-4 md:p-5">
+      <div className="flex flex-wrap items-center gap-3 bg-muted/15 p-4 md:p-5">
         <Button
           type="button"
           onClick={() => {
@@ -1692,54 +1698,93 @@ function AgentConfigView({ config }: ConfigViewProps) {
   const { derived } = config;
   const t = useTranslations("agentConfig");
   return (
-    <div className="flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
-      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <div className="flex max-w-xl flex-col gap-1.5">
-          <h1 className="text-2xl font-semibold tracking-[-0.03em]">
-            {t("title")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t("config.pageDescription")}
-          </p>
+    <div className="flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-6 lg:px-6 lg:py-8">
+      <header className="flex flex-wrap items-start justify-between gap-6">
+        <div className="flex max-w-2xl items-start gap-3">
+          <div className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15">
+            {derived.savedCustomIsIncomplete ? (
+              <TriangleAlertIcon className="size-4" aria-hidden="true" />
+            ) : (
+              <CheckCircle2Icon className="size-4" aria-hidden="true" />
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <h1 className="font-display text-2xl tracking-[-0.03em]">
+              {t("title")}
+            </h1>
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
+              {t("config.pageDescription")}
+            </p>
+          </div>
         </div>
-      </div>
+      </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl bg-card px-4 py-3 text-sm text-card-foreground ring-1 ring-foreground/10">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="font-medium">
-            {t("config.activeForNewVisitors")}
-          </span>
-          <span className="text-muted-foreground">
-            {derived.activeModelLabel}
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl bg-card px-4 py-4 text-sm text-card-foreground shadow-sm ring-1 ring-foreground/10 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary shadow-[0_0_0_3px] shadow-primary/10" />
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="font-medium">
+              {t("config.activeForNewVisitors")}
+            </span>
+            <span className="max-w-full min-w-0 truncate text-muted-foreground sm:max-w-[28rem]">
+              {derived.activeModelLabel}
+            </span>
+          </div>
           {derived.savedCustomIsIncomplete && (
-            <span className="text-destructive">
+            <span className="rounded-full bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
               {t("config.incompleteSetup")}
             </span>
           )}
         </div>
         {derived.hasChanges && (
-          <span role="status" className="shrink-0 text-muted-foreground">
+          <span
+            role="status"
+            className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+          >
             {t("voice.unsavedChanges")}
           </span>
         )}
       </div>
 
-      <AgentTakeOverSection config={config} />
+      <Tabs defaultValue="chat" className="gap-6">
+        <TabsList
+          variant="line"
+          className="w-full justify-start gap-6 rounded-none border-b p-0"
+        >
+          <TabsTrigger
+            value="chat"
+            className="flex-none rounded-none px-0 py-2.5"
+          >
+            {t("title")}
+          </TabsTrigger>
+          <TabsTrigger
+            value="voice"
+            className="flex-none rounded-none px-0 py-2.5"
+          >
+            {t("voice.title")}
+          </TabsTrigger>
+        </TabsList>
 
-      <SettingsSection
-        id="agent-config"
-        title={t("config.answerModel")}
-        description={t("config.answerModelHint")}
-      >
-        <ProviderRows config={config} />
-        <ModelRow config={config} />
-        <ReasoningEffortSection config={config} />
-        {derived.custom && <ConnectionTestRow config={config} />}
-        <SaveActions config={config} />
-      </SettingsSection>
+        <TabsContent value="chat" className="flex flex-col gap-8">
+          <AgentTakeOverSection config={config} />
 
-      <VoiceAiSection />
+          <SettingsSection
+            id="agent-config"
+            title={t("config.answerModel")}
+            description={t("config.answerModelHint")}
+          >
+            <ProviderRows config={config} />
+            <ModelRow config={config} />
+            <ReasoningEffortSection config={config} />
+            {derived.custom && <ConnectionTestRow config={config} />}
+            <SaveActions config={config} />
+          </SettingsSection>
+        </TabsContent>
+
+        <TabsContent value="voice" className="flex flex-col gap-8">
+          <VoiceAiSection />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

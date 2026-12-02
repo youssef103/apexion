@@ -34,13 +34,11 @@ import {
 import { orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
 import {
-  AreaChart,
   BarChart,
   DonutChart,
   HorizontalBars,
   RadialGauge,
   Sparkline,
-  type ChartSegment,
 } from "./dashboard-charts";
 import { FunnelCard } from "./funnel-card";
 
@@ -49,14 +47,6 @@ const currency = new Intl.NumberFormat(undefined, {
   currency: "USD",
   maximumFractionDigits: 0,
 });
-
-const palette = [
-  "var(--primary)",
-  "var(--series-1)",
-  "var(--series-2)",
-  "var(--series-3)",
-  "var(--series-4)",
-];
 
 function inWindow(value: string | null | undefined, start: Date, end: Date) {
   if (!value) return false;
@@ -255,13 +245,6 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
       ),
     [buckets, items],
   );
-  const cumulative = useMemo(
-    () =>
-      addedValue.map((_, index) =>
-        addedValue.slice(0, index + 1).reduce((sum, value) => sum + value, 0),
-      ),
-    [addedValue],
-  );
   const wonByPeriod = useMemo(
     () =>
       fillBuckets(
@@ -287,33 +270,6 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
     () => dashboardOpportunityStatusSegments(items, t),
     [items, t],
   );
-  const stageSegments = useMemo<ChartSegment[]>(() => {
-    const counts = new Map<string, number>();
-    for (const item of items) {
-      counts.set(item.stageName, (counts.get(item.stageName) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 5)
-      .map(([label, value], index) => ({
-        label,
-        value,
-        color: palette[index % palette.length]!,
-      }));
-  }, [items]);
-  const stageAmounts = useMemo(() => {
-    const amounts = new Map<string, number>();
-    for (const item of items) {
-      amounts.set(
-        item.stageName,
-        (amounts.get(item.stageName) ?? 0) + (item.amount ?? 0),
-      );
-    }
-    return [...amounts.entries()]
-      .map(([label, value]) => ({ label, value }))
-      .sort((a, b) => b.value - a.value)
-      .slice(0, 5);
-  }, [items]);
   const sourceRows = useMemo(() => {
     const counts = new Map<string | null, number>();
     for (const item of items) {
@@ -329,21 +285,6 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
       .sort((a, b) => b.value - a.value)
       .slice(0, 6);
   }, [items, t]);
-  const taskSegments = useMemo<ChartSegment[]>(
-    () => [
-      {
-        label: t("pending"),
-        value: pendingTasks.length,
-        color: "var(--primary)",
-      },
-      {
-        label: t("done"),
-        value: tasks.tasks.filter((task) => task.status === "done").length,
-        color: "var(--series-1)",
-      },
-    ],
-    [pendingTasks.length, tasks.tasks, t],
-  );
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-10 px-4 py-6 lg:px-6 lg:py-8">
@@ -444,49 +385,11 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
           title={t("performanceTitle")}
           description={t("performanceDescription")}
         />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Panel title={t("valueTitle")} description={t("valueDescription")}>
             <BarChart
               values={addedValue}
               labels={bucketLabels}
-              emptyLabel={empty}
-              format={(value) => currency.format(value)}
-            />
-          </Panel>
-          <Panel
-            title={t("cumulativeTitle")}
-            description={t("cumulativeDescription")}
-          >
-            <AreaChart
-              values={cumulative}
-              labels={bucketLabels}
-              emptyLabel={empty}
-              format={(value) => currency.format(value)}
-            />
-          </Panel>
-          <Panel title={t("stagesTitle")} description={t("stagesDescription")}>
-            <DonutChart
-              segments={stageSegments}
-              label={t("stagesTitle")}
-              totalLabel={t("total")}
-              emptyLabel={empty}
-            />
-          </Panel>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <SectionHeading
-          title={t("breakdownTitle")}
-          description={t("breakdownDescription")}
-        />
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <Panel
-            title={t("stageValueTitle")}
-            description={t("stageValueDescription")}
-          >
-            <HorizontalBars
-              rows={stageAmounts}
               emptyLabel={empty}
               format={(value) => currency.format(value)}
             />
@@ -507,6 +410,15 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
               </div>
             </div>
           </Panel>
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <SectionHeading
+          title={t("breakdownTitle")}
+          description={t("breakdownDescription")}
+        />
+        <div className="grid gap-4 xl:grid-cols-2">
           <Panel
             title={t("deadlinesTitle")}
             description={t("deadlinesDescription")}
@@ -518,15 +430,6 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
               format={(value) => t("taskCount", { count: value })}
             />
           </Panel>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4">
-        <SectionHeading
-          title={t("reportsTitle")}
-          description={t("reportsDescription")}
-        />
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Panel
             title={t("sourcesTitle")}
             description={t("sourcesDescription")}
@@ -535,17 +438,6 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
               rows={sourceRows}
               emptyLabel={empty}
               format={(value) => String(value)}
-            />
-          </Panel>
-          <Panel
-            title={t("taskStatusTitle")}
-            description={t("taskStatusDescription")}
-          >
-            <DonutChart
-              segments={taskSegments}
-              label={t("taskStatusTitle")}
-              totalLabel={t("total")}
-              emptyLabel={empty}
             />
           </Panel>
         </div>

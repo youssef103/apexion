@@ -14,7 +14,7 @@ export default function SitesError({
   const t = useTranslations("sites");
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 px-4 py-16">
-      <h1 className="font-display text-2xl tracking-[-0.04em]">
+      <h1 className="font-display text-2xl tracking-[-0.03em]">
         {t("error.title")}
       </h1>
       <p className="text-sm text-muted-foreground">

@@ -243,7 +243,7 @@ export function FeaturesScreen() {
   return (
     <div className="@container mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
       <div className="flex max-w-2xl flex-col gap-1.5">
-        <h1 className="font-display text-3xl tracking-[-0.04em]">Features</h1>
+        <h1 className="font-display text-2xl tracking-[-0.03em]">Features</h1>
         <p className="text-sm text-muted-foreground">
           Choose which features your workspace uses. Turning a feature off hides
           it everywhere — nothing is deleted.

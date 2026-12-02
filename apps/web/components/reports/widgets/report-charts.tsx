@@ -42,25 +42,34 @@ export function FunnelVisual({
         .join(", ")}`}
     >
       {visible.map((segment, index) => {
-        const width = Math.max(14, (segment.value / max) * 100);
+        const width = Math.max(2, (segment.value / max) * 100);
         const share = first > 0 ? Math.round((segment.value / first) * 100) : 0;
         return (
           <div
             key={`${segment.label}-${index}`}
-            className="flex w-full flex-col items-center gap-0.5"
+            className="flex w-full flex-col gap-1.5"
           >
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {segment.label} · {share}%
-            </span>
-            <div
-              className="flex h-8 items-center justify-center rounded-md text-xs font-medium text-primary-foreground tabular-nums"
-              style={{
-                width: `${width}%`,
-                backgroundColor:
-                  segment.color ?? funnelPalette[index % funnelPalette.length],
-              }}
-            >
-              {segment.value.toLocaleString()}
+            <div className="flex items-baseline justify-between gap-3 text-xs">
+              <span className="truncate text-muted-foreground">
+                {segment.label}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                <span className="font-medium text-foreground">
+                  {segment.value.toLocaleString()}
+                </span>
+                <span className="text-muted-foreground"> · {share}%</span>
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${width}%`,
+                  backgroundColor:
+                    segment.color ??
+                    funnelPalette[index % funnelPalette.length],
+                }}
+              />
             </div>
           </div>
         );

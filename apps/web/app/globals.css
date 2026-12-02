@@ -15,7 +15,7 @@
   --secondary: var(--muted);
   --accent: oklch(0.936 0 0);
   --border: oklch(0.886 0 0);
-  --input: oklch(0.75 0 0);
+  --input: oklch(0.62 0 0);
   --sidebar: oklch(0.953 0 0);
   --sidebar-accent: oklch(0.916 0 0);
   --sidebar-border: var(--border);
@@ -25,12 +25,12 @@
 
 .dark .dashboard-palette {
   --background: oklch(0.185 0 0);
-  --card: oklch(0.231 0 0);
+  --card: oklch(0.255 0 0);
   --muted: oklch(0.281 0 0);
   --muted-foreground: oklch(0.755 0 0);
   --accent: oklch(0.312 0 0);
   --border: oklch(0.337 0 0);
-  --input: oklch(0.474 0 0);
+  --input: oklch(0.55 0 0);
   --sidebar: oklch(0.157 0 0);
   --sidebar-accent: oklch(0.262 0 0);
 }

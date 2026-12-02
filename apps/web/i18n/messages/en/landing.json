@@ -2,17 +2,7 @@
   "landing": {
     "title": "Customer support that knows its limits",
     "description": "An AI agent that answers only from your knowledge base.",
-    "nav": {
-      "dashboard": "Dashboard",
-      "product": "Product",
-      "howItWorks": "How it works",
-      "contact": "Contact"
-    },
     "homeAriaLabel": "systemcraft home",
-    "mainNavAriaLabel": "Main",
-    "openMenu": "Open menu",
-    "closeMenu": "Close menu",
-    "menu": "Menu",
     "signIn": "Sign in",
     "dashboard": "Dashboard",
     "backgroundVideo": {

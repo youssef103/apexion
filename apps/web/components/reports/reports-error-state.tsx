@@ -29,7 +29,7 @@ export function ReportsErrorState({
   if (isNotFound(error)) {
     return (
       <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 px-4 py-16">
-        <h1 className="font-display text-2xl tracking-[-0.04em]">
+        <h1 className="font-display text-2xl tracking-[-0.03em]">
           {t("errors.notFound")}
         </h1>
         <p className="text-sm text-muted-foreground">
@@ -44,7 +44,7 @@ export function ReportsErrorState({
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-start gap-3 px-4 py-16">
-      <h1 className="font-display text-2xl tracking-[-0.04em]">
+      <h1 className="font-display text-2xl tracking-[-0.03em]">
         {t("icu.notFoundContext", { context: resolvedContext })}
       </h1>
       <p className="text-sm text-muted-foreground">

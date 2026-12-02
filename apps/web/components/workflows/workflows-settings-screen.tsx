@@ -180,8 +180,11 @@ export function WorkflowsSettingsScreen() {
             />
             <div className="grid gap-3 px-5 py-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel>{t("settings.pauseFrom")}</FieldLabel>
+                <FieldLabel htmlFor="workflow-pause-from">
+                  {t("settings.pauseFrom")}
+                </FieldLabel>
                 <Input
+                  id="workflow-pause-from"
                   type="date"
                   value={settings.pauseFrom ?? ""}
                   onChange={(event) =>
@@ -190,8 +193,11 @@ export function WorkflowsSettingsScreen() {
                 />
               </Field>
               <Field>
-                <FieldLabel>{t("settings.pauseTo")}</FieldLabel>
+                <FieldLabel htmlFor="workflow-pause-to">
+                  {t("settings.pauseTo")}
+                </FieldLabel>
                 <Input
+                  id="workflow-pause-to"
                   type="date"
                   value={settings.pauseTo ?? ""}
                   onChange={(event) =>

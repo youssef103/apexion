@@ -538,7 +538,7 @@ export function MediaStorageScreen() {
             >
               <ArrowLeftIcon className="size-4" /> {t("screen.backToMedia")}
             </Button>
-            <h1 className="mt-3 font-display text-3xl tracking-[-0.04em]">
+            <h1 className="mt-3 font-display text-2xl tracking-[-0.03em]">
               {t("screen.trash")}
             </h1>
           </div>
@@ -639,7 +639,7 @@ export function MediaStorageScreen() {
         <>
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex flex-col gap-1">
-              <h1 className="font-display text-3xl tracking-[-0.04em]">
+              <h1 className="font-display text-2xl tracking-[-0.03em]">
                 {t("screen.title")}
               </h1>
               <p className="text-sm text-muted-foreground">

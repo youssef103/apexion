@@ -329,6 +329,8 @@ export function PageBuilder({
           <img
             src={url}
             alt={block.content || t("builder.imageFallback")}
+            loading="lazy"
+            decoding="async"
             className="max-w-full"
           />
         ) : (

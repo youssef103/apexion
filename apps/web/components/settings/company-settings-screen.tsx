@@ -266,9 +266,9 @@ export function CompanySettingsScreen() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-3xl tracking-[-0.04em]">
+        <h1 className="font-display text-2xl tracking-[-0.03em]">
           {t("company.title")}
-        </h2>
+        </h1>
         <p className="text-sm text-muted-foreground">
           {t("company.description")}
         </p>
@@ -277,9 +277,9 @@ export function CompanySettingsScreen() {
 
       <Card className="flex flex-col gap-5 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <h3 className="text-base font-semibold">
+          <h2 className="text-base font-semibold">
             {t("company.yourProfile")}
-          </h3>
+          </h2>
         </div>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
@@ -312,9 +312,9 @@ export function CompanySettingsScreen() {
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Card className="flex flex-col gap-5 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("company.generalInformation")}
-            </h3>
+            </h2>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               {t("company.locationId")}
               <button
@@ -463,11 +463,14 @@ export function CompanySettingsScreen() {
               name="businessNiche"
               render={({ field }) => (
                 <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">
+                  <label
+                    className="text-sm font-medium"
+                    htmlFor="profile-niche"
+                  >
                     {t("company.niche")}
-                  </span>
+                  </label>
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
+                    <SelectTrigger id="profile-niche">
                       <SelectValue placeholder={t("company.chooseOne")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -486,11 +489,14 @@ export function CompanySettingsScreen() {
               name="currency"
               render={({ field }) => (
                 <div className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">
+                  <label
+                    className="text-sm font-medium"
+                    htmlFor="profile-currency"
+                  >
                     {t("company.currency")}
-                  </span>
+                  </label>
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger>
+                    <SelectTrigger id="profile-currency">
                       <SelectValue placeholder={t("company.chooseOne")} />
                     </SelectTrigger>
                     <SelectContent>
@@ -515,9 +521,9 @@ export function CompanySettingsScreen() {
 
         <Card className="flex flex-col gap-5 p-5">
           <div className="flex items-center justify-between border-b pb-3">
-            <h3 className="text-base font-semibold">
+            <h2 className="text-base font-semibold">
               {t("company.addressTitle")}
-            </h3>
+            </h2>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -557,11 +563,14 @@ export function CompanySettingsScreen() {
             name="addressCountry"
             render={({ field }) => (
               <div className="flex flex-col gap-1">
-                <span className="text-sm font-medium">
+                <label
+                  className="text-sm font-medium"
+                  htmlFor="profile-country"
+                >
                   {t("company.country")}
-                </span>
+                </label>
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger id="profile-country">
                     <SelectValue placeholder={t("company.chooseOne")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -581,11 +590,14 @@ export function CompanySettingsScreen() {
             name="timeZone"
             render={({ field }) => (
               <div className="flex flex-col gap-1">
-                <span className="text-sm font-medium">
+                <label
+                  className="text-sm font-medium"
+                  htmlFor="profile-timezone"
+                >
                   {t("company.timeZone")}
-                </span>
+                </label>
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger id="profile-timezone">
                     <SelectValue placeholder={t("company.chooseOne")} />
                   </SelectTrigger>
                   <SelectContent>
@@ -605,11 +617,14 @@ export function CompanySettingsScreen() {
             name="platformLanguage"
             render={({ field }) => (
               <div className="flex flex-col gap-1">
-                <span className="text-sm font-medium">
+                <label
+                  className="text-sm font-medium"
+                  htmlFor="profile-language"
+                >
                   {t("company.language")}
-                </span>
+                </label>
                 <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
+                  <SelectTrigger id="profile-language">
                     <SelectValue placeholder={t("company.chooseOne")} />
                   </SelectTrigger>
                   <SelectContent>

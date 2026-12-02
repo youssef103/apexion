@@ -14,7 +14,7 @@ export default function PortalSettingsPage() {
   const { data } = useSuspenseQuery(orpc.portal.me.queryOptions());
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="font-display text-3xl tracking-[-0.04em]">
+      <h1 className="font-display text-2xl tracking-[-0.03em]">
         Account settings
       </h1>
       <Card className="p-5">

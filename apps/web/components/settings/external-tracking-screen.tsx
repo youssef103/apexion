@@ -50,9 +50,9 @@ export function ExternalTrackingScreen() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <h2 className="font-display text-3xl tracking-[-0.04em]">
+        <h1 className="font-display text-2xl tracking-[-0.03em]">
           {t("externalTracking.title")}
-        </h2>
+        </h1>
         <p className="text-sm text-muted-foreground">
           {t("externalTracking.description")}
         </p>

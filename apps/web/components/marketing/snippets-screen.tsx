@@ -516,7 +516,7 @@ export function SnippetsScreen() {
       <Toaster position="top-center" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-display text-3xl tracking-[-0.04em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {t("snippets.heading")}
           </h1>
           <p className="text-sm text-muted-foreground">

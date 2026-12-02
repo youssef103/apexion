@@ -27,6 +27,7 @@ export async function TrustRow() {
           className={`size-(--trust-size) border border-ink-line bg-ink p-[5px] transition-transform duration-350 ease-out-expo after:hidden ${stack[i]} ${lift[i]}`}
         >
           <AvatarFallback
+            role="img"
             aria-label={logo.label}
             className="bg-white text-[calc(var(--trust-size)*0.34)] text-[#111] [&_svg]:size-[1em]"
           >

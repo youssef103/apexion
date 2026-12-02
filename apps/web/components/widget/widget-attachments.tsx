@@ -42,6 +42,8 @@ function AttachmentItem({ attachment }: { attachment: Attachment }) {
         <img
           src={data.url}
           alt={attachment.name}
+          loading="lazy"
+          decoding="async"
           className="size-24 bg-foreground/5 object-contain"
         />
       ) : (

@@ -29,26 +29,21 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  CalendarDaysIcon,
-  CheckIcon,
   ChevronDownIcon,
   DownloadIcon,
   EllipsisVerticalIcon,
   HandshakeIcon,
   ListIcon,
-  MessageCircleIcon,
   PencilIcon,
-  PhoneIcon,
   PlusIcon,
   RefreshCwIcon,
   Settings2Icon,
   SquareKanbanIcon,
   TagIcon,
   Trash2Icon,
-  UsersIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Badge,
   Button,
@@ -78,9 +73,6 @@ import {
   SelectTrigger,
   SelectValue,
   Toaster,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@systemcraft/design-system/components";
 import {
   CRM_BULK_JOB_ACTIONS,
@@ -1576,117 +1568,44 @@ function OpportunityCardBody({
           </div>
         ) : null}
       </div>
-      <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-xs">
-        <span className="text-muted-foreground">{t("contact4wm8e")}</span>
-        <span className="flex min-w-0 items-center gap-1">
-          <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium">
-            {(opportunity.primaryContactName ?? "?").slice(0, 1).toUpperCase()}
+      <div className="mt-3 flex items-end justify-between gap-3">
+        <div className="flex min-w-0 flex-col gap-1 text-xs">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs font-medium">
+              {(opportunity.primaryContactName ?? "?")
+                .slice(0, 1)
+                .toUpperCase()}
+            </span>
+            <span className="truncate">
+              {opportunity.primaryContactName ?? t("noPrimaryContact")}
+            </span>
           </span>
-          <span className="truncate">
-            {opportunity.primaryContactName ?? t("noPrimaryContact")}
+          {opportunity.expectedCloseDate ? (
+            <span className="truncate text-muted-foreground">
+              {t("expectedClose", { date: opportunity.expectedCloseDate })}
+            </span>
+          ) : null}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className="text-sm font-medium tabular-nums">
+            {opportunity.amount === undefined || opportunity.amount === null
+              ? "—"
+              : formatMoney(opportunity.amount, currency)}
           </span>
-        </span>
-        <span className="text-muted-foreground">{t("stage10jkt")}</span>
-        <span className="truncate">{opportunity.stageName}</span>
-        <span className="text-muted-foreground">{t("value1igt8")}</span>
-        <span className="font-medium tabular-nums">
-          {opportunity.amount === undefined || opportunity.amount === null
-            ? "—"
-            : formatMoney(opportunity.amount, currency)}
-        </span>
-        <span className="text-muted-foreground">{t("status1k6dj")}</span>
-        <span>
-          <Badge
-            variant="outline"
-            className={cn(
-              "px-1.5 py-0 text-xs",
-              STATUS_TONES[opportunity.status],
-            )}
-          >
-            {STATUS_LABELS(t)[opportunity.status]}
-          </Badge>
-        </span>
-        <span className="text-muted-foreground">{t("createdOn")}</span>
-        <span className="truncate">{formatDate(opportunity.createdAt)}</span>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-        <CardIcon
-          label={
-            opportunity.primaryPhone
-              ? t("call", {
-                  name: opportunity.primaryContactName ?? "primary contact",
-                  phone: opportunity.primaryPhone,
-                })
-              : t("noPrimaryPhoneOnFile")
-          }
-          icon={<PhoneIcon aria-hidden />}
-        />
-        <CardIcon
-          label={
-            opportunity.conversationId
-              ? t("openTheLinkedConversation")
-              : t("noConversationLinked")
-          }
-          icon={<MessageCircleIcon aria-hidden />}
-          badge={opportunity.conversationId ? 1 : undefined}
-        />
-        <CardIcon
-          label={t("tagTmpl", { count: opportunity.tagIds.length })}
-          icon={<TagIcon aria-hidden />}
-          badge={opportunity.tagIds.length || undefined}
-        />
-        <CardIcon
-          label={t("additionalContactTmpl", {
-            count: opportunity.contactIds.length,
-          })}
-          icon={<UsersIcon aria-hidden />}
-          badge={opportunity.contactIds.length || undefined}
-        />
-        <CardIcon
-          label={`Marked ${STATUS_LABELS(t)[opportunity.status].toLowerCase()}`}
-          icon={<CheckIcon aria-hidden />}
-        />
-        <CardIcon
-          label={
-            opportunity.expectedCloseDate
-              ? t("expectedClose", { date: opportunity.expectedCloseDate })
-              : t("noExpectedCloseDate")
-          }
-          icon={<CalendarDaysIcon aria-hidden />}
-        />
+          {opportunity.status === "open" ? null : (
+            <Badge
+              variant="outline"
+              className={cn(
+                "px-1.5 py-0 text-xs",
+                STATUS_TONES[opportunity.status],
+              )}
+            >
+              {STATUS_LABELS(t)[opportunity.status]}
+            </Badge>
+          )}
+        </div>
       </div>
     </>
-  );
-}
-
-function CardIcon({
-  label,
-  icon,
-  badge,
-}: {
-  label: string;
-  icon: ReactNode;
-  badge?: number;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            tabIndex={0}
-            className="inline-flex rounded p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5"
-          />
-        }
-      >
-        {icon}
-        {badge !== undefined && badge > 0 ? (
-          <Badge className="-ms-0.5 size-3.5 justify-center px-0 text-[8px] tabular-nums">
-            {badge}
-          </Badge>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
   );
 }
 

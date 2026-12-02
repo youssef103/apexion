@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import {
   Badge,
   ModeToggle,
-  Separator,
   SidebarTrigger,
 } from "@systemcraft/design-system/components";
 import { CommandPalette } from "@/components/dashboard/command-palette";
@@ -40,10 +39,6 @@ export function SiteHeader() {
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b">
       <div className="flex min-w-0 flex-1 items-center gap-1 px-3 sm:px-4 lg:gap-2 lg:px-5">
         <SidebarTrigger className="-ms-1 shrink-0 text-muted-foreground hover:text-foreground" />
-        <Separator
-          orientation="vertical"
-          className="mx-2 h-4 data-vertical:self-auto"
-        />
         <PageTitle />
         <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
           <button

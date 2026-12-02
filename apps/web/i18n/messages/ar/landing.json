@@ -2,17 +2,7 @@
   "landing": {
     "title": "دعم عملاء يعرف حدوده",
     "description": "وكيل ذكاء اصطناعي يجيب فقط من قاعدة المعرفة الخاصة بك.",
-    "nav": {
-      "dashboard": "لوحة التحكم",
-      "product": "المنتج",
-      "howItWorks": "كيف يعمل",
-      "contact": "تواصل معنا"
-    },
     "homeAriaLabel": "الصفحة الرئيسية لـ systemcraft",
-    "mainNavAriaLabel": "القائمة الرئيسية",
-    "openMenu": "فتح القائمة",
-    "closeMenu": "إغلاق القائمة",
-    "menu": "القائمة",
     "signIn": "تسجيل الدخول",
     "dashboard": "لوحة التحكم",
     "backgroundVideo": {

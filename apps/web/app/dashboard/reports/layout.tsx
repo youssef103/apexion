@@ -50,7 +50,7 @@ export default function ReportsLayout({ children }: { children: ReactNode }) {
       </div>
       <nav
         aria-label={t("layout.tabAria")}
-        className="-mb-2 flex flex-wrap gap-x-6 gap-y-2 border-b"
+        className="-mb-2 flex items-center gap-x-5 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {TABS.map((tab) => {
           const href = reportsTabRoute(tab.slug);
@@ -61,7 +61,7 @@ export default function ReportsLayout({ children }: { children: ReactNode }) {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "border-b-2 pb-3 text-sm font-medium whitespace-nowrap transition-colors",
+                "shrink-0 border-b-2 pb-3 text-[13px] font-medium whitespace-nowrap transition-colors",
                 active
                   ? "border-primary text-foreground"
                   : "border-transparent text-muted-foreground hover:text-foreground",

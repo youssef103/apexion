@@ -128,35 +128,37 @@ export function AgencySidebar(props: React.ComponentProps<typeof Sidebar>) {
                     {isSettings && settingsOpen ? (
                       <SidebarMenuSub>
                         {settingsGroups.map((group) => (
-                          <div key={group.key}>
+                          <SidebarMenuSubItem key={group.key} className="list-none">
                             <p className="px-2 py-1 text-xs text-muted-foreground">
                               {t(`agencySettingsGroup.${group.key}`)}
                             </p>
-                            {group.sections.map((section) => {
-                              const href = agencySettingsSectionRoute(
-                                section.slug,
-                              );
-                              const sectionActive = pathname === href;
-                              return (
-                                <SidebarMenuSubItem key={section.slug}>
-                                  <SidebarMenuSubButton
-                                    isActive={sectionActive}
-                                    render={
-                                      <Link
-                                        href={localizedHref(href, locale)}
-                                      />
-                                    }
-                                  >
-                                    <span className="truncate">
-                                      {t(
-                                        `agencySettingsSection.${section.slug}`,
-                                      )}
-                                    </span>
-                                  </SidebarMenuSubButton>
-                                </SidebarMenuSubItem>
-                              );
-                            })}
-                          </div>
+                            <ul className="flex flex-col gap-1">
+                              {group.sections.map((section) => {
+                                const href = agencySettingsSectionRoute(
+                                  section.slug,
+                                );
+                                const sectionActive = pathname === href;
+                                return (
+                                  <li key={section.slug}>
+                                    <SidebarMenuSubButton
+                                      isActive={sectionActive}
+                                      render={
+                                        <Link
+                                          href={localizedHref(href, locale)}
+                                        />
+                                      }
+                                    >
+                                      <span className="truncate">
+                                        {t(
+                                          `agencySettingsSection.${section.slug}`,
+                                        )}
+                                      </span>
+                                    </SidebarMenuSubButton>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </SidebarMenuSubItem>
                         ))}
                       </SidebarMenuSub>
                     ) : null}

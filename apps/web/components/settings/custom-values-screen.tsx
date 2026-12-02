@@ -136,9 +136,9 @@ export function CustomValuesScreen() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-1">
-        <h2 className="font-display text-3xl tracking-[-0.04em]">
+        <h1 className="font-display text-2xl tracking-[-0.03em]">
           {t("customValues.title")}
-        </h2>
+        </h1>
         <p className="text-sm text-muted-foreground">
           {t("customValues.description")}
         </p>

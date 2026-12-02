@@ -65,7 +65,7 @@ export function CrmScreen({
     <div className="@container mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col gap-6 overflow-y-auto px-4 py-6 lg:px-6 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex max-w-2xl flex-col gap-1.5">
-          <h1 className="font-display text-3xl tracking-[-0.04em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {meta.title}
           </h1>
           <p className="text-sm text-muted-foreground">{meta.description}</p>

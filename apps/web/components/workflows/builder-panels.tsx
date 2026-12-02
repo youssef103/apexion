@@ -392,7 +392,7 @@ export function AddPanel({
                                             {item.label}
                                             <Badge
                                               variant="outline"
-                                              className="ml-auto text-[9px]"
+                                              className="ml-auto text-[10px]"
                                             >
                                               Planned
                                             </Badge>
@@ -414,7 +414,7 @@ export function AddPanel({
                                             {item.label}
                                             <Badge
                                               variant="outline"
-                                              className="ml-auto text-[9px]"
+                                              className="ml-auto text-[10px]"
                                             >
                                               Planned
                                             </Badge>

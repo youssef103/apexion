@@ -227,7 +227,7 @@ function sourceMeta(source: Source): ReactNode {
       return (
         <>
           {ready}
-          <span className="block whitespace-normal text-amber-700 dark:text-amber-300">
+          <span className="block whitespace-normal text-warning-text">
             The new version couldn&apos;t be processed, so the previous one is
             still answering: {source.error}
           </span>

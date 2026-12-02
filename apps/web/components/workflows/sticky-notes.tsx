@@ -85,7 +85,7 @@ export function StickyNoteCard({
         style={{ backgroundColor: note.color }}
       >
         <div
-          className="nodrag nopan flex cursor-grab items-center justify-between rounded-t-md border-b border-black/10 px-2 py-0.5 text-[9px] text-sticky-foreground active:cursor-grabbing"
+          className="nodrag nopan flex cursor-grab items-center justify-between rounded-t-md border-b border-black/10 px-2 py-0.5 text-[10px] text-sticky-foreground active:cursor-grabbing"
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endDrag}
@@ -190,7 +190,7 @@ export function StickyPalette({
       <Button
         variant="outline"
         size="sm"
-        className="mt-1 h-auto px-1 py-0.5 text-[9px]"
+        className="mt-1 h-auto px-1 py-0.5 text-[10px]"
         onClick={onToggle}
       >
         <EyeOffIcon className="size-2.5" /> Hide notes

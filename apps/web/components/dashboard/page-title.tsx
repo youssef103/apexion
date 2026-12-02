@@ -8,6 +8,7 @@ import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { orpc } from "@/lib/orpc/client";
 import { marketingLandingRoute, routes, sitesLandingRoute } from "@/lib/routes";
+import { Separator } from "@systemcraft/design-system/components";
 
 type Crumb = { label: string; href?: string };
 
@@ -145,13 +146,22 @@ export function PageTitle() {
   const pathname = usePathname();
   const locale = useLocale();
   const queryClient = useQueryClient();
-  const crumbs = trailFor(pathname, queryClient);
+  // Only a real trail earns a breadcrumb; a page that repeats its own title adds noise.
+  const crumbs = trailFor(pathname, queryClient).filter(
+    (crumb) => crumb.href !== routes.dashboard,
+  );
+  if (crumbs.length < 2) return null;
 
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-[-0.01em]"
-    >
+    <>
+      <Separator
+        orientation="vertical"
+        className="mx-2 h-4 data-vertical:self-auto"
+      />
+      <nav
+        aria-label="Breadcrumb"
+        className="flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-[-0.01em]"
+      >
       {crumbs.map((crumb, index) => {
         const last = index === crumbs.length - 1;
         return (
@@ -186,6 +196,7 @@ export function PageTitle() {
           </span>
         );
       })}
-    </nav>
+      </nav>
+    </>
   );
 }

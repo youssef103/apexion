@@ -1208,7 +1208,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
           className="flex flex-wrap items-center gap-3 border-b bg-amber-500/10 px-4 py-2 text-xs"
           role="status"
         >
-          <span className="font-medium text-amber-700 dark:text-amber-300">
+          <span className="font-medium text-warning-text">
             {collaboration.conflict
               ? "This workflow was updated elsewhere. Your local changes were not overwritten."
               : "Updated elsewhere — refresh to see the latest version."}

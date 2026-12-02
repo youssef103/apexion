@@ -27,8 +27,6 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
-  CalendarIcon,
-  CheckIcon,
   EllipsisVerticalIcon,
   ListIcon,
   Loader2Icon,
@@ -38,7 +36,6 @@ import {
   SquareKanbanIcon,
   TagIcon,
   Trash2Icon,
-  UsersIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -71,9 +68,6 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
 } from "@systemcraft/design-system/components";
 import {
   DropdownMenu,
@@ -99,7 +93,6 @@ import type {
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { crmErrorMessage } from "../crm-errors";
-import { formatDate } from "../format";
 import { TaskDrawer } from "./task-drawer";
 import {
   formatTaskDue,
@@ -408,7 +401,7 @@ export function TasksTab() {
     <section aria-label={t("tasks")} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex max-w-2xl flex-col gap-1.5">
-          <h1 className="font-display text-3xl tracking-[-0.04em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {t("tasks")}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -1127,8 +1120,7 @@ function TaskCardBody({
           </div>
         ) : null}
       </div>
-      <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-xs">
-        <span className="text-muted-foreground">{t("contacts")}</span>
+      <div className="mt-3 flex flex-col gap-1.5 text-xs">
         <span className="flex min-w-0 items-center gap-1">
           {firstContact ? (
             <>
@@ -1146,84 +1138,27 @@ function TaskCardBody({
             <span className="text-muted-foreground">—</span>
           )}
         </span>
-        <span className="text-muted-foreground">{t("assignee")}</span>
-        <span className="truncate">{task.assigneeName ?? t("unassigned")}</span>
-        <span className="text-muted-foreground">{t("priority")}</span>
-        <span>
-          {task.priority === "none" ? (
-            <span className="text-muted-foreground">—</span>
-          ) : (
-            <Badge
-              variant="outline"
-              className={cn(
-                "px-1.5 py-0 text-xs",
-                TASK_PRIORITY_TONES[task.priority],
-              )}
-            >
-              {taskPriorityLabels(t)[task.priority]}
-            </Badge>
-          )}
+        <span className="flex min-w-0 items-center justify-between gap-2 text-muted-foreground">
+          <span className="truncate">{task.assigneeName ?? t("unassigned")}</span>
+          <span className="flex shrink-0 items-center gap-2">
+            {task.dueAt ? (
+              <span className="tabular-nums">{formatTaskDue(task.dueAt)}</span>
+            ) : null}
+            {task.priority === "none" ? null : (
+              <Badge
+                variant="outline"
+                className={cn(
+                  "px-1.5 py-0 text-xs",
+                  TASK_PRIORITY_TONES[task.priority],
+                )}
+              >
+                {taskPriorityLabels(t)[task.priority]}
+              </Badge>
+            )}
+          </span>
         </span>
-        <span className="text-muted-foreground">{t("due")}</span>
-        <span className="truncate tabular-nums">
-          {task.dueAt ? formatTaskDue(task.dueAt) : "—"}
-        </span>
-        <span className="text-muted-foreground">{t("createdOn")}</span>
-        <span className="truncate">{formatDate(task.createdAt)}</span>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-        <CardIcon
-          label={t("tagTmpl", { count: task.tagIds.length })}
-          icon={<TagIcon aria-hidden />}
-          badge={task.tagIds.length || undefined}
-        />
-        <CardIcon
-          label={t("contactTmpl", { total: task.contacts.length })}
-          icon={<UsersIcon aria-hidden />}
-          badge={task.contacts.length || undefined}
-        />
-        <CardIcon
-          label={task.columnName ?? t("toDo")}
-          icon={<CheckIcon aria-hidden />}
-        />
-        <CardIcon
-          label={task.dueAt ? formatTaskDue(task.dueAt) : t("noDueDate")}
-          icon={<CalendarIcon aria-hidden />}
-        />
       </div>
     </>
-  );
-}
-
-/** A quiet read-only icon in the card's footer row, like Opportunities. */
-function CardIcon({
-  label,
-  icon,
-  badge,
-}: {
-  label: string;
-  icon: ReactNode;
-  badge?: number;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <span
-            tabIndex={0}
-            className="inline-flex rounded p-0.5 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5"
-          />
-        }
-      >
-        {icon}
-        {badge !== undefined && badge > 0 ? (
-          <Badge className="-ms-0.5 size-3.5 justify-center px-0 text-[8px] tabular-nums">
-            {badge}
-          </Badge>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent side="top">{label}</TooltipContent>
-    </Tooltip>
   );
 }
 

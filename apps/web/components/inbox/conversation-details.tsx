@@ -86,9 +86,6 @@ export function ConversationDetails({
         <Row label="Language">
           {details.language ? languageName(details.language) : <Unknown />}
         </Row>
-        <Row label="Device">{deviceLabel(details.device)}</Row>
-        <Row label="Browser">{details.browser ?? <Unknown />}</Row>
-        <Row label="System">{details.os ?? <Unknown />}</Row>
         <Row label="Current page">
           {details.page ? (
             <a
@@ -103,23 +100,33 @@ export function ConversationDetails({
             <Unknown />
           )}
         </Row>
-        <Row label="Came from">
-          {details.referrer ? (
-            displayUrl(details.referrer)
-          ) : (
-            <span className="text-muted-foreground">Direct visit</span>
-          )}
-        </Row>
-        <Row label="First seen">
-          <RelativeTime iso={visitor.firstSeenAt} />
-        </Row>
-        <Row label="Last seen">
-          <RelativeTime iso={visitor.lastSeenAt} />
-        </Row>
-        <Row label="Visits">
-          <span className="tabular-nums">{details.visitCount}</span>
-        </Row>
       </Section>
+      <details className="group -mt-2">
+        <summary className="cursor-pointer list-none px-0.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+          Technical details
+        </summary>
+        <dl className="mt-2 divide-y">
+          <Row label="Device">{deviceLabel(details.device)}</Row>
+          <Row label="Browser">{details.browser ?? <Unknown />}</Row>
+          <Row label="System">{details.os ?? <Unknown />}</Row>
+          <Row label="Came from">
+            {details.referrer ? (
+              displayUrl(details.referrer)
+            ) : (
+              <span className="text-muted-foreground">Direct visit</span>
+            )}
+          </Row>
+          <Row label="First seen">
+            <RelativeTime iso={visitor.firstSeenAt} />
+          </Row>
+          <Row label="Last seen">
+            <RelativeTime iso={visitor.lastSeenAt} />
+          </Row>
+          <Row label="Visits">
+            <span className="tabular-nums">{details.visitCount}</span>
+          </Row>
+        </dl>
+      </details>
       {conversation.contactName ? (
         <Section title="Contact">
           <Row label="Name">{conversation.contactName}</Row>

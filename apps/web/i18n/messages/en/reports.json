@@ -121,18 +121,9 @@
       "duplicateDescription": "Copying a report into a different account isn't supported in this workspace. Use Clone to make a copy here instead."
     },
     "screen": {
-      "hero1": "Turn your data into insights that drive growth",
-      "hero2": "Create powerful reports to uncover trends, track performance, and make data-backed decisions, all in one place.",
-      "heroCta": "+ Create your first report",
-      "card1Title": "Build beautiful, multi-page reports",
-      "card1Description": "Arrange widgets across pages and make each report your own.",
-      "card2Title": "Share reports automatically",
-      "card2Description": "Set a schedule and send updates to the right people.",
-      "card3Title": "Turn data into smart insights",
-      "card3Description": "Bring your workspace data together in one clear view.",
-      "dashQuestion": "Looking to track key client metrics at a glance?",
-      "dashHint": "Try dashboards for real-time monitoring and instant visibility into your KPIs.",
-      "dashCta": "Explore dashboards →"
+      "emptyTitle": "No reports yet",
+      "emptyDescription": "Create a report to see how your work is performing over time.",
+      "emptyCta": "Create a report"
     },
     "new": {
       "heading": "New report",

@@ -608,7 +608,7 @@ export function EmailsScreen() {
     <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5 px-4 py-6 lg:px-6 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl tracking-[-0.04em]">
+          <h2 className="font-display text-2xl tracking-[-0.03em]">
             {t("emails.heading")}
           </h2>
           <p className="text-sm text-muted-foreground">

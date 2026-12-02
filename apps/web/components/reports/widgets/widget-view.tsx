@@ -311,6 +311,8 @@ export function WidgetView({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={safeImageSrc(widget.config.src) ?? ""}
+            loading="lazy"
+            decoding="async"
             alt={
               typeof widget.config.alt === "string"
                 ? widget.config.alt

@@ -12,7 +12,7 @@ export function PermissionDenied({
 }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-start gap-4 px-4 py-16">
-      <h1 className="font-display text-3xl tracking-[-0.04em]">{title}</h1>
+      <h1 className="font-display text-2xl tracking-[-0.03em]">{title}</h1>
       <p className="text-sm text-muted-foreground">{description}</p>
       <Button
         variant="outline"

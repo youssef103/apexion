@@ -26,6 +26,8 @@ export function MessageAttachments({
             <img
               src={attachmentUrl(attachment.key)}
               alt={attachment.name}
+              loading="lazy"
+              decoding="async"
               className="max-h-48 max-w-56 object-cover"
             />
           </a>
