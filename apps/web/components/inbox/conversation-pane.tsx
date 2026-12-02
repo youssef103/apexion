@@ -420,14 +420,14 @@ export function ConversationPane({
         status={room.status}
       />
       <ConversationBody
-        key={conversation.id}
+        key={`${conversation.id}-body`}
         detail={detail}
         failed={failed}
         onRetry={onRetry}
         room={room}
       />
       <Composer
-        key={conversation.id}
+        key={`${conversation.id}-composer`}
         conversation={conversation}
         onTyping={room.setTyping}
       />
