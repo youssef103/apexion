@@ -1,5 +1,24 @@
 {
   "inbox": {
-    "title": "Inbox"
+    "title": "Inbox",
+    "crmContact": {
+      "sectionTitle": "CRM contact",
+      "linkedNote": "Linked to this conversation",
+      "unlink": "Unlink",
+      "create": "Create contact",
+      "createHint": "Adds a new CRM contact from the visitor's details and links their conversations.",
+      "createFailed": "Couldn't create the contact. Try again.",
+      "created": "Contact created and linked.",
+      "duplicateTitle": "A contact with the same details already exists.",
+      "duplicateHint": "Link this conversation to the existing contact instead.",
+      "linkExisting": "Link",
+      "createAnyway": "Create a new contact anyway",
+      "linkLabel": "Link to a contact",
+      "searchAria": "Search contacts to link",
+      "searchPlaceholder": "Search contacts…",
+      "searchEmpty": "No matching contact.",
+      "linkHint": "The whole conversation will appear on the contact's page.",
+      "linkFailed": "Couldn't update the link. Try again."
+    }
   }
 }

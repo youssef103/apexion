@@ -816,6 +816,34 @@ export async function setConversationCrmContact(
   return row !== undefined;
 }
 
+/**
+ * Links every conversation of a visitor that isn't linked yet to a contact.
+ * Conversations already linked to another contact keep their link. Returns the
+ * ids it changed.
+ */
+export async function linkVisitorConversationsToContact(
+  workspaceId: string,
+  visitorId: string,
+  contactId: string,
+): Promise<string[]> {
+  const plan = getDb().raw.sql`
+    UPDATE conversations c
+    SET crm_contact_id = ${contactId}::uuid,
+        updated_at = GREATEST(clock_timestamp(), c.updated_at + interval '1 microsecond')
+    WHERE c.workspace_id = ${workspaceId}::uuid
+      AND c.visitor_id = ${visitorId}::uuid
+      AND c.crm_contact_id IS NULL
+      AND EXISTS (
+        SELECT 1 FROM crm_contacts ct
+        WHERE ct.id = ${contactId}::uuid AND ct.workspace_id = ${workspaceId}::uuid
+      )
+    RETURNING c.id`
+    .returnsRow({ id: { codecId: "pg/uuid@1" } })
+    .build();
+  const rows = await getDb().runtime().query(plan);
+  return rows.map((row) => row.id);
+}
+
 /** A contact's linked conversations, newest activity first. */
 export async function listContactConversations(
   workspaceId: string,

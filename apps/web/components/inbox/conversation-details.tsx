@@ -157,8 +157,10 @@ export function ConversationDetails({
         </Section>
       ) : null}
       <ConversationContactLink
+        key={conversation.id}
         conversationId={conversation.id}
         contactId={conversation.crmContactId ?? null}
+        contactName={conversation.contactName}
       />
       <Section title="Conversation">
         <Row label="State">

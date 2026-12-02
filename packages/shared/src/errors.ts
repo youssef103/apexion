@@ -36,6 +36,10 @@ export const ConversationConflictError = error("CONFLICT", {
   message: "This conversation changed. Refresh to see its current state.",
   data: z.object({ state: conversationStateSchema }),
 });
+/** The visitor never left contact details, so there's nothing to turn into a contact. */
+export const ConversationContactMissingError = error("PRECONDITION_FAILED", {
+  message: "This conversation has no contact details.",
+});
 export const SourceNotFoundError = error("NOT_FOUND", {
   message: "This source doesn't exist.",
 });

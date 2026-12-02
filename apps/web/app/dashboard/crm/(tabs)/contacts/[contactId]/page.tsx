@@ -13,6 +13,7 @@ import {
   fetchContactById,
 } from "@/components/crm/contact-detail/contact-data";
 import { ContactDetail } from "@/components/crm/contact-detail/contact-detail";
+import { InboxClockProvider } from "@/components/inbox/inbox-clock";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer, serverClient } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
@@ -20,6 +21,11 @@ import { getQueryClient } from "@/lib/query/client";
 export async function generateMetadata() {
   const t = await getTranslations("crm");
   return { title: t("contactSystemcraft") };
+}
+
+/** Mirrors the inbox layout: one server timestamp for hydration-safe relative times. */
+function requestTime(): number {
+  return Date.now();
 }
 
 export default async function ContactPage({
@@ -97,7 +103,9 @@ export default async function ContactPage({
     >
       <div className="mx-auto flex h-full min-h-0 w-full max-w-7xl flex-col overflow-hidden px-4 py-6 lg:px-6 lg:py-8">
         <Suspense fallback={<ContactDetailSkeleton />}>
-          <ContactDetail contactId={contactId} />
+          <InboxClockProvider initialNow={requestTime()}>
+            <ContactDetail contactId={contactId} />
+          </InboxClockProvider>
         </Suspense>
       </div>
     </HydrationBoundary>

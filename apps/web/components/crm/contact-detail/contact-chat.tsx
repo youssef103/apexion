@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { SafeStreamdown } from "@/components/chat/safe-streamdown";
 import {
   Button,
   Empty,
@@ -27,29 +26,22 @@ import {
   EmptyHeader,
   EmptyTitle,
   IconButton,
+  ScrollArea,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@systemcraft/design-system/components";
-import type {
-  ConversationDetail,
-  CrmNote,
-  Message,
-  Visitor,
-} from "@systemcraft/shared";
-import { MessageAttachments } from "@/components/inbox/message-attachments";
+import type { ConversationDetail, CrmNote } from "@systemcraft/shared";
+import { MessageThread } from "@/components/inbox/message-thread";
 import {
   conversationLabel,
   handoffReasonLabel,
   locationLabel,
-  systemEventLabel,
-  visitorLabel,
 } from "@/lib/inbox/format";
 import { client, orpc } from "@/lib/orpc/client";
 import { inboxRoute } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { crmErrorMessage } from "../crm-errors";
 import { formatDate } from "../format";
 import { RichTextContent } from "../rich-text/rich-text-editor";
@@ -179,13 +171,8 @@ function ConversationMeta({ detail }: { detail: ConversationDetail }) {
 
 function LinkedThread({ detail }: { detail: ConversationDetail }) {
   const t = useTranslations("crm");
-  const endRef = useRef<HTMLDivElement | null>(null);
-  const count = detail.messages.length;
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [count, detail.id]);
 
-  if (count === 0) {
+  if (detail.messages.length === 0) {
     return (
       <div className="flex min-h-0 flex-1 items-center justify-center p-4">
         <Empty className="bg-transparent ring-0">
@@ -201,103 +188,10 @@ function LinkedThread({ detail }: { detail: ConversationDetail }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-      {detail.messages.map((message) => (
-        <MessageBubble
-          key={message.id}
-          message={message}
-          visitor={detail.visitor}
-        />
-      ))}
-      <div ref={endRef} />
-    </div>
+    <ScrollArea className="min-h-0 flex-1">
+      <MessageThread conversation={detail} />
+    </ScrollArea>
   );
-}
-
-function MessageMarkdown({ body }: { body: string }) {
-  return (
-    <SafeStreamdown
-      mode="static"
-      controls={false}
-      className="space-y-2 wrap-anywhere [&_ol]:space-y-0.5 [&_ul]:space-y-0.5"
-    >
-      {body}
-    </SafeStreamdown>
-  );
-}
-
-function MessageBubble({
-  message,
-  visitor,
-}: {
-  message: Message;
-  visitor: Visitor;
-}) {
-  const t = useTranslations("crm");
-  switch (message.author) {
-    case "system": {
-      const label = systemEventLabel(message.event);
-      if (!label) return null;
-      return (
-        <p className="text-center text-[11px] text-muted-foreground">{label}</p>
-      );
-    }
-    case "internal":
-      return (
-        <article className="rounded-xl border border-warning/30 bg-warning/10 p-3">
-          <header className="mb-1.5 flex items-center gap-2 text-xs">
-            <span className="font-medium">{message.member.name}</span>
-            <span className="text-muted-foreground">
-              {t("internalComment")}
-            </span>
-            <span className="ms-auto text-muted-foreground">
-              {formatDate(message.createdAt)}
-            </span>
-          </header>
-          <div className="text-sm">
-            <MessageMarkdown body={message.body} />
-          </div>
-        </article>
-      );
-    case "visitor":
-    case "agent":
-    case "member": {
-      const label =
-        message.author === "visitor"
-          ? visitorLabel(visitor)
-          : message.author === "member"
-            ? message.member.name
-            : "Agent";
-      const own = message.author === "member";
-      return (
-        <article
-          className={cn(
-            "flex max-w-[85%] flex-col gap-1 rounded-xl px-3 py-2 text-sm",
-            own
-              ? "self-end rounded-tr-sm bg-primary text-primary-foreground"
-              : "self-start rounded-tl-sm bg-muted/60",
-            message.author === "agent" && "ring-1 ring-primary/45",
-          )}
-        >
-          <header className="flex items-center gap-2 text-[11px] text-muted-foreground">
-            <span className="font-medium text-foreground">{label}</span>
-            <span>{formatDate(message.createdAt)}</span>
-            {"declined" in message && message.declined ? (
-              <span>{t("declined")}</span>
-            ) : null}
-          </header>
-          <MessageMarkdown body={message.body} />
-          {"attachments" in message ? (
-            <MessageAttachments attachments={message.attachments} />
-          ) : null}
-        </article>
-      );
-    }
-    default: {
-      const unhandled: never = message;
-      throw new Error(`Unhandled message: ${String(unhandled)}`);
-    }
-  }
 }
 
 /** Fallback for contacts with no linked conversation: untitled notes as chat. */
@@ -373,7 +267,7 @@ function NotesChat({ contactId }: { contactId: string }) {
           messages.map((message: CrmNote) => (
             <article
               key={message.id}
-              className="flex max-w-[85%] flex-col gap-1 self-start rounded-xl rounded-tl-sm bg-muted/50 px-3 py-2"
+              className="flex max-w-[85%] flex-col gap-1 self-end rounded-xl rounded-tr-sm bg-muted px-3.5 py-2.5 text-sm wrap-anywhere"
             >
               <RichTextContent html={message.body ?? ""} />
               <p className="text-[11px] text-muted-foreground">

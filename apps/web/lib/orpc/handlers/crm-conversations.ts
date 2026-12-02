@@ -1,14 +1,21 @@
 import "server-only";
 import {
+  createContact,
   getConversationSummary,
+  linkVisitorConversationsToContact,
   listContactConversations as listLinkedConversations,
+  listContacts,
   readContactFull,
   setConversationCrmContact,
 } from "@systemcraft/db";
 import {
+  ConversationConflictError,
+  ConversationContactMissingError,
   ConversationNotFoundError,
   CrmContactNotFoundError,
 } from "@systemcraft/shared";
+import { findContactMatches } from "@/lib/crm/contact-match";
+import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
 import { assertAnyFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
 import { toConversationSummary } from "./conversation-mappers";
@@ -16,6 +23,7 @@ import { loadConversationDetail } from "./inbox";
 import { publishSavedChange } from "./realtime";
 
 const CONTACT_FEATURES = ["contacts", "inbox"] as const;
+const CONTACT_SOURCE = "Chat widget";
 
 async function requireContact(workspaceId: string, contactId: string) {
   const contact = await readContactFull(workspaceId, contactId);
@@ -115,3 +123,65 @@ export const unlinkConversation = ownerProcedure.crm.unlinkConversation.handler(
     return { success: true as const };
   },
 );
+
+export const createContactFromConversation =
+  ownerProcedure.crm.createContactFromConversation.handler(
+    async ({ context, input }) => {
+      assertAnyFeature(context.workspaceFeatures, CONTACT_FEATURES);
+      const conversation = await requireConversation(
+        context.workspaceId,
+        input.conversationId,
+      );
+      if (conversation.crmContactId) {
+        throw new ConversationConflictError({
+          data: { state: conversation.state },
+        });
+      }
+      const details = {
+        name: conversation.contactName,
+        email: conversation.contactEmail,
+        phone: conversation.contactPhone,
+      };
+      if (!details.name) throw new ConversationContactMissingError();
+
+      if (!input.force) {
+        const matches = findContactMatches(
+          await listContacts(context.workspaceId),
+          details,
+        );
+        if (matches.length > 0) return { created: null, matches };
+      }
+
+      const created = await createContact(
+        context.workspaceId,
+        {
+          companyId: null,
+          name: details.name,
+          emails: details.email ? [{ value: details.email }] : [],
+          phones: details.phone ? [{ value: details.phone }] : [],
+          source: CONTACT_SOURCE,
+        },
+        { actorId: context.membershipId, actorName: context.member.name },
+      );
+      const linkedIds = await linkVisitorConversationsToContact(
+        context.workspaceId,
+        conversation.visitor.id,
+        created.id,
+      );
+      for (const linkedId of linkedIds) {
+        await publishSavedChange({
+          workspaceId: context.workspaceId,
+          conversationId: linkedId,
+          messageIds: [],
+          stateChanged: false,
+        });
+      }
+      await dispatchWorkflowTriggers({
+        workspaceId: context.workspaceId,
+        triggerKind: "contactCreated",
+        contactKey: created.id,
+        contact: { name: created.name },
+      });
+      return { created, matches: [] };
+    },
+  );

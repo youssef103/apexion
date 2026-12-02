@@ -289,6 +289,8 @@ export const router = base.router({
       getLinkedConversation: crmConversations.getLinkedConversation,
       linkConversation: crmConversations.linkConversation,
       unlinkConversation: crmConversations.unlinkConversation,
+      createContactFromConversation:
+        crmConversations.createContactFromConversation,
       mergeContacts: crm.mergeContacts,
       createContactImageUpload: crm.createContactImageUpload,
       confirmContactImageUpload: crm.confirmContactImageUpload,

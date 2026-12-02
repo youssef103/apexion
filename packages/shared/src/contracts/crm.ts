@@ -14,6 +14,7 @@ import {
   crmStageErrors,
   crmTagErrors,
   crmTaskErrors,
+  ConversationContactMissingError,
   conversationErrors,
   CrmCustomFieldNotFoundError,
   ownerErrors,
@@ -413,6 +414,35 @@ export const crmContract = {
       }),
     )
     .output(crmDeleteResultSchema),
+  createContactFromConversation: oc
+    .errors({
+      ...crmContactErrors,
+      ...conversationErrors,
+      [ConversationContactMissingError.code]: ConversationContactMissingError,
+    })
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/from-conversation",
+        summary: "Create a CRM contact from an inbox conversation",
+        description:
+          "Creates a contact from the visitor's saved details and links every unlinked conversation of that visitor to it. When a contact already has the same email or phone, nothing is created and the existing contacts are returned instead, unless `force` is set.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(
+      z.object({
+        conversationId: z.string().uuid(),
+        /** Create a new contact even when existing ones match the details. */
+        force: z.boolean().optional(),
+      }),
+    )
+    .output(
+      z.object({
+        created: crmContactSchema.nullable(),
+        matches: z.array(crmContactSchema),
+      }),
+    ),
   mergeContacts: oc
     .errors(crmMergeErrors)
     .meta(

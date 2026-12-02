@@ -113,6 +113,7 @@ export {
   hasVisitorConversation,
   isAgentTurnCurrent,
   linkConversationToContact,
+  linkVisitorConversationsToContact,
   listConversationHistory,
   listContactConversations,
   listConversations,
