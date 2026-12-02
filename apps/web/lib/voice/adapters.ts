@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createOpenAI } from "@ai-sdk/openai";
-import { generateSpeech, transcribe } from "ai";
+import { createGateway, generateSpeech, transcribe } from "ai";
 import type { VoiceProvider } from "@systemcraft/shared";
 import { fetchAgentProvider } from "../agent/provider-fetch.ts";
 
@@ -69,6 +69,11 @@ function requireConfigured(
 
 // ---------------------------------------------------------------------------
 // Built-in provider definitions
+
+// Speech and transcription live on the gateway's own endpoints (/v4/ai/...),
+// so they need `gateway.speechModel`/`gateway.transcriptionModel`; passing a
+// bare model id would target the chat endpoints and 404.
+const audioGateway = createGateway();
 
 /** OpenAI-compatible endpoints already configured for text in AgentConfig. */
 const existingProvider: VoiceProviderDefinition = {
@@ -161,7 +166,7 @@ const elevenLabsProvider: VoiceProviderDefinition = {
       );
     }
     const result = await generateSpeech({
-      model: gatewayModel as Parameters<typeof generateSpeech>[0]["model"],
+      model: audioGateway.speechModel(gatewayModel),
       text: input.text,
       voice: input.voiceId,
       speed: input.speed,
@@ -171,9 +176,7 @@ const elevenLabsProvider: VoiceProviderDefinition = {
   },
   async transcribe(input) {
     const result = await transcribe({
-      model: "openai/gpt-4o-mini-transcribe" as Parameters<
-        typeof transcribe
-      >[0]["model"],
+      model: audioGateway.transcriptionModel("openai/gpt-4o-mini-transcribe"),
       audio: input.audio,
       maxRetries: 1,
     });

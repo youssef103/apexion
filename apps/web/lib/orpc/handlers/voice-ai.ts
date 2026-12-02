@@ -77,6 +77,15 @@ function assertAudioProvider(creds: { provider?: string }): void {
   }
 }
 
+/** AI Gateway answers audio calls with a billing error on creditless accounts. */
+function voiceFailureMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (/credit card|credits|billing|payment method/i.test(message)) {
+    return "Speech is off for this AI Gateway account: add a payment method in Vercel to turn on audio, then start the call again.";
+  }
+  return "The voice provider couldn't complete this turn. Check the speech settings and try again.";
+}
+
 type ConfigInput = Parameters<typeof upsertVoiceAiConfig>[1];
 function asJson(value: Record<string, unknown>): ConfigInput["actions"] {
   return value as unknown as ConfigInput["actions"];
@@ -507,15 +516,14 @@ export const webCallTurn = ownerProcedure.voiceAi.webCallTurn.handler(
         text: transcript,
         previousQuestion: input.history?.at(-1) ?? null,
       });
-    } catch {
+    } catch (error) {
+      console.error(`Voice turn failed for call ${call.id}`, error);
       await completeVoiceCall(context.workspaceId, call.id, {
         status: "failed",
         error: "The voice turn failed",
         expectedStatuses: [call.status],
       });
-      throw unconfigured(
-        "The voice provider couldn't complete this turn. Check the speech settings and try again.",
-      );
+      throw unconfigured(voiceFailureMessage(error));
     }
 
     let text = turn.text;

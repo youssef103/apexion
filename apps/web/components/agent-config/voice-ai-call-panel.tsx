@@ -303,13 +303,15 @@ export function PhoneNumberPanel() {
             }
           />
         </Field>
-        <Button
-          size="sm"
-          onClick={() => void buy()}
-          disabled={busy || !confirmed}
-        >
-          {busy ? t("phoneNumbers.buying") : t("phoneNumbers.buyNumber")}
-        </Button>
+        <div className="pb-2">
+          <Button
+            size="sm"
+            onClick={() => void buy()}
+            disabled={busy || !confirmed}
+          >
+            {busy ? t("phoneNumbers.buying") : t("phoneNumbers.buyNumber")}
+          </Button>
+        </div>
       </div>
       <div className="mt-3 flex items-center gap-2 text-sm">
         <Switch
@@ -399,17 +401,19 @@ export function OutboundPanel() {
             onChange={(event) => setTo(event.target.value)}
           />
         </Field>
-        <Button
-          size="sm"
-          disabled={
-            !hasNumber || call.isPending || !/^\+[1-9]\d{6,14}$/.test(to)
-          }
-          onClick={() => call.mutate(to)}
-        >
-          {call.isPending
-            ? t("outboundPanel.calling")
-            : t("outboundPanel.callNow")}
-        </Button>
+        <div className="pb-2">
+          <Button
+            size="sm"
+            disabled={
+              !hasNumber || call.isPending || !/^\+[1-9]\d{6,14}$/.test(to)
+            }
+            onClick={() => call.mutate(to)}
+          >
+            {call.isPending
+              ? t("outboundPanel.calling")
+              : t("outboundPanel.callNow")}
+          </Button>
+        </div>
       </div>
       {!hasNumber ? (
         <p className="mt-2 text-xs text-muted-foreground">

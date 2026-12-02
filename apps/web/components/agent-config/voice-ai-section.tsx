@@ -204,7 +204,7 @@ export function VoiceAiSection() {
           <Badge variant="outline">{draft.timezone}</Badge>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label={t("voice.agentName")}>
+          <Field label={t("voice.agentName")} description={"\u00a0"}>
             <Input
               value={draft.agentName}
               onChange={(event) => patch("agentName", event.target.value)}
