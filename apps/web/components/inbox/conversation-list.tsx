@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   Empty,
   EmptyContent,
@@ -114,6 +116,7 @@ export function ConversationList({
   /** Switches the inbox to its settings tab, scrolled to the install step. */
   onOpenSettings: () => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const router = useRouter();
   const conversations = useConversations();
   const now = useNow();
@@ -158,7 +161,7 @@ export function ConversationList({
       </div>
       <div className="flex shrink-0 flex-col gap-2.5 border-b px-3 pb-3">
         <Tabs value={filter} onValueChange={selectFilter}>
-          <TabsList className="h-9! w-full" aria-label="Filter by state">
+          <TabsList className="h-9! w-full" aria-label={tA11y("filterByState")}>
             {INBOX_FILTERS.map((option) => (
               <TabsTrigger key={option} value={option} className="px-1 text-xs">
                 {filterLabel(option)}
@@ -178,14 +181,14 @@ export function ConversationList({
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Search visitors and last messages"
-            aria-label="Search conversations"
+            aria-label={tA11y("searchConversations")}
             className="[&::-webkit-search-cancel-button]:hidden"
           />
           {search ? (
             <InputGroupAddon align="inline-end">
               <InputGroupButton
                 size="icon-xs"
-                aria-label="Clear search"
+                aria-label={tA11y("clearSearch")}
                 onClick={() => onSearchChange("")}
               >
                 <XIcon />

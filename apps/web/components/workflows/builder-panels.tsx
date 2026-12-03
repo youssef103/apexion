@@ -81,10 +81,13 @@ export function AddMenu({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger
-        render={<Button variant="outline" size="sm" aria-label="Add" />}
+        render={
+          <Button variant="outline" size="sm" aria-label={tA11y("add")} />
+        }
       >
         <PlusIcon className="size-3.5" /> {label}
       </DropdownMenuTrigger>
@@ -114,6 +117,7 @@ export function AddPanel({
   onSelect: (selection: NonNullable<AddSelection>) => void;
   onClose: () => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const [tab, setTab] = useState("list");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -184,7 +188,7 @@ export function AddPanel({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Close panel"
+          aria-label={tA11y("closePanel")}
           onClick={onClose}
         >
           <XIcon className="size-4" />
@@ -213,7 +217,7 @@ export function AddPanel({
                 variant="outline"
                 size="icon"
                 className="size-8"
-                aria-label="Jump to a category"
+                aria-label={tA11y("jumpToCategory")}
               />
             }
           >
@@ -476,6 +480,7 @@ function ConfigShell({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const tA11y = useTranslations("a11y");
   const t = useTranslations("workflows.canvas");
   return (
     <aside
@@ -487,7 +492,7 @@ function ConfigShell({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Back"
+          aria-label={tA11y("back")}
           onClick={onClose}
         >
           <ArrowLeftIcon className="size-4" />
@@ -500,7 +505,7 @@ function ConfigShell({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Learn more"
+          aria-label={tA11y("learnMore")}
           nativeButton={false}
           render={
             <a
@@ -516,7 +521,7 @@ function ConfigShell({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Close configuration"
+          aria-label={tA11y("closeConfiguration")}
           onClick={onClose}
         >
           <XIcon className="size-4" />
@@ -525,9 +530,12 @@ function ConfigShell({
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
         {onColorChange ? (
           <Field>
-            <FieldLabel>{t("nodeColor")}</FieldLabel>
+            <FieldLabel htmlFor="builderpanels-nodecolor">
+              {t("nodeColor")}
+            </FieldLabel>
             <div className="flex items-center gap-2">
               <input
+                id="builderpanels-nodecolor"
                 type="color"
                 aria-label={t("nodeColor")}
                 value={color ?? "#3b82f6"}
@@ -551,8 +559,11 @@ function ConfigShell({
         ) : null}
         {onTimeoutChange ? (
           <Field>
-            <FieldLabel>{t("executionTimeout")}</FieldLabel>
+            <FieldLabel htmlFor="builderpanels-executiontimeout">
+              {t("executionTimeout")}
+            </FieldLabel>
             <Input
+              id="builderpanels-executiontimeout"
               type="number"
               min={WORKFLOW_STEP_TIMEOUT.minimumMs / 1000}
               max={WORKFLOW_STEP_TIMEOUT.maximumMs / 1000}
@@ -611,6 +622,7 @@ function TagMultiselect({
   value: string[];
   onChange: (tags: string[]) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const [draft, setDraft] = useState("");
   return (
     <div className="rounded-md border p-2">
@@ -633,7 +645,7 @@ function TagMultiselect({
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Add a tag"
-          aria-label="Add a tag"
+          aria-label={tA11y("addTag")}
           className="h-8"
         />
         <Button
@@ -704,11 +716,14 @@ function SpecField({
       : [];
     return (
       <Field>
-        <FieldLabel>{spec.label}</FieldLabel>
+        <FieldLabel htmlFor={`builderpanels-${spec.key}-0`}>
+          {spec.label}
+        </FieldLabel>
         <div className="space-y-2">
           {rows.map((row, index) => (
             <div key={index} className="flex gap-2">
               <Input
+                id={`builderpanels-${spec.key}-${index}`}
                 value={row.key}
                 aria-label={`${spec.label} key ${index + 1}`}
                 onChange={(event) => {
@@ -742,12 +757,14 @@ function SpecField({
   if (spec.kind === "select") {
     return (
       <Field>
-        <FieldLabel>{spec.label}</FieldLabel>
+        <FieldLabel htmlFor={`builderpanels-${spec.key}`}>
+          {spec.label}
+        </FieldLabel>
         <Select
           value={String(value ?? spec.options?.[0] ?? "")}
           onValueChange={(next) => onChange(next ?? "")}
         >
-          <SelectTrigger>
+          <SelectTrigger id={`builderpanels-${spec.key}`}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -764,8 +781,11 @@ function SpecField({
   if (spec.kind === "textarea" || spec.kind === "richtext") {
     return (
       <Field>
-        <FieldLabel>{spec.label}</FieldLabel>
+        <FieldLabel htmlFor={`builderpanels-${spec.key}`}>
+          {spec.label}
+        </FieldLabel>
         <textarea
+          id={`builderpanels-${spec.key}`}
           value={String(value ?? "")}
           rows={4}
           aria-label={spec.label}
@@ -778,8 +798,11 @@ function SpecField({
   }
   return (
     <Field>
-      <FieldLabel>{spec.label}</FieldLabel>
+      <FieldLabel htmlFor={`builderpanels-${spec.key}`}>
+        {spec.label}
+      </FieldLabel>
       <Input
+        id={`builderpanels-${spec.key}`}
         type={
           spec.kind === "number"
             ? "number"
@@ -877,12 +900,14 @@ function AppointmentTypePicker({
   );
   return (
     <Field>
-      <FieldLabel>Appointment type</FieldLabel>
+      <FieldLabel htmlFor="builderpanels-appointmenttype">
+        Appointment type
+      </FieldLabel>
       <Select
         value={value}
         onValueChange={(next) => onSelect(String(next ?? ""))}
       >
-        <SelectTrigger>
+        <SelectTrigger id="builderpanels-appointmenttype">
           <SelectValue placeholder="Any type">
             {active.find((item) => item.id === value)?.title ??
               (value === "any" ? "Any type" : undefined)}
@@ -961,6 +986,7 @@ export function NodeConfigPanel({
   onSave,
   onClose,
 }: ConfigPanelProps) {
+  const tA11y = useTranslations("a11y");
   const colorProps = { color: node.color, onColorChange };
   const timeoutProps =
     node.type === "action"
@@ -1048,8 +1074,11 @@ export function NodeConfigPanel({
         onClose={onClose}
       >
         <Field>
-          <FieldLabel>Action name</FieldLabel>
+          <FieldLabel htmlFor="builderpanels-actionname">
+            Action name
+          </FieldLabel>
           <Input
+            id="builderpanels-actionname"
             value={node.name}
             onChange={(event) => onNameChange(event.target.value)}
           />
@@ -1062,8 +1091,11 @@ export function NodeConfigPanel({
           </div>
         </Field>
         <Field>
-          <FieldLabel>Time period</FieldLabel>
+          <FieldLabel htmlFor="builderpanels-timeperiod">
+            Time period
+          </FieldLabel>
           <Input
+            id="builderpanels-timeperiod"
             type="number"
             min={1}
             value={String(config["timePeriod"] ?? 1)}
@@ -1071,12 +1103,12 @@ export function NodeConfigPanel({
           />
         </Field>
         <Field>
-          <FieldLabel>Unit</FieldLabel>
+          <FieldLabel htmlFor="builderpanels-unit">Unit</FieldLabel>
           <Select
             value={String(config["unit"] ?? "days")}
             onValueChange={(value) => set("unit", value)}
           >
-            <SelectTrigger>
+            <SelectTrigger id="builderpanels-unit">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1093,7 +1125,7 @@ export function NodeConfigPanel({
           <Switch
             checked={Boolean(config["advanceWindow"])}
             onCheckedChange={(checked) => set("advanceWindow", checked)}
-            aria-label="Advance window"
+            aria-label={tA11y("advanceWindow")}
           />
         </div>
       </ConfigShell>
@@ -1162,7 +1194,7 @@ export function NodeConfigPanel({
           <Input
             value={webhookUrl ?? ""}
             readOnly
-            aria-label="Webhook URL"
+            aria-label={tA11y("webhookUrl")}
             className="font-mono text-xs"
           />
         </Field>
@@ -1184,8 +1216,9 @@ export function NodeConfigPanel({
       onClose={onClose}
     >
       <Field>
-        <FieldLabel>Step name</FieldLabel>
+        <FieldLabel htmlFor="builderpanels-stepname">Step name</FieldLabel>
         <Input
+          id="builderpanels-stepname"
           value={node.name}
           onChange={(event) => onNameChange(event.target.value)}
         />

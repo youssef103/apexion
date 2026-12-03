@@ -149,8 +149,11 @@ function CreateDialog({
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel>{t("common.name")}</FieldLabel>
+            <FieldLabel htmlFor="sitesareascreen-name">
+              {t("common.name")}
+            </FieldLabel>
             <Input
+              id="sitesareascreen-name"
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("create.namePlaceholder", { name: areaSingular })}
@@ -635,8 +638,11 @@ function ListShell({
             <DialogDescription>{t("folder.description")}</DialogDescription>
           </DialogHeader>
           <Field>
-            <FieldLabel>{t("folder.name")}</FieldLabel>
+            <FieldLabel htmlFor="sitesareascreen-name-2">
+              {t("folder.name")}
+            </FieldLabel>
             <Input
+              id="sitesareascreen-name-2"
               value={folderName}
               onChange={(event) => setFolderName(event.target.value)}
               autoFocus

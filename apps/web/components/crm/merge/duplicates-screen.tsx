@@ -236,6 +236,8 @@ function ScanSkeleton() {
   const t = useTranslations("crm");
   return (
     <div
+      role="status"
+      aria-busy
       aria-label={t("scanningForDuplicates")}
       className="flex flex-col gap-3"
     >

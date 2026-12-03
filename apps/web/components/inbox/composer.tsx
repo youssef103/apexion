@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   LoadingRegion,
   SkeletonRows,
@@ -70,6 +72,7 @@ export function Composer({
   conversation: ConversationSummary;
   onTyping?: (typing: boolean) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const { reply } = useConversationActions(conversation.id);
   const [draft, setDraft] = useState("");
   const [attachments, setAttachments] = useState<AttachmentInput[]>([]);
@@ -222,7 +225,7 @@ export function Composer({
           placeholder={
             closed ? "This conversation is closed" : "Reply to the visitor…"
           }
-          aria-label="Reply"
+          aria-label={tA11y("reply")}
           className="max-h-48 min-h-20"
         />
         <InputGroupAddon align="block-end" className="gap-3">
@@ -240,7 +243,7 @@ export function Composer({
                 <button
                   type="button"
                   onClick={() => setPicker("snippets")}
-                  aria-label="Insert a snippet"
+                  aria-label={tA11y("insertSnippet")}
                   title="Insert a snippet"
                   className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
@@ -251,7 +254,7 @@ export function Composer({
                 <button
                   type="button"
                   onClick={() => setPicker("links")}
-                  aria-label="Insert a trigger link"
+                  aria-label={tA11y("insertTriggerLink")}
                   title="Insert a trigger link"
                   className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
@@ -273,7 +276,7 @@ export function Composer({
                   className="sr-only"
                   onChange={onFiles}
                   disabled={uploading}
-                  aria-label="Attach an image or PDF"
+                  aria-label={tA11y("attachImageOrPdf")}
                 />
               </label>
               <InputGroupButton

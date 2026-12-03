@@ -310,8 +310,9 @@ export function RolesScreen() {
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <Field>
-              <FieldLabel>Role name</FieldLabel>
+              <FieldLabel htmlFor="rolesscreen-rolename">Role name</FieldLabel>
               <Input
+                id="rolesscreen-rolename"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Support lead"

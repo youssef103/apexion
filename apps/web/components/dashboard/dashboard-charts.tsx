@@ -85,11 +85,17 @@ export function DonutChart({
   label,
   totalLabel = "total",
   emptyLabel = "Nothing in this range.",
+  sizeClassName = "size-24",
+  stackedLegend = false,
+  centerValueClassName = "text-xl",
 }: {
   segments: ChartSegment[];
   label: string;
   totalLabel?: string;
   emptyLabel?: string;
+  sizeClassName?: string;
+  stackedLegend?: boolean;
+  centerValueClassName?: string;
 }) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
   const radius = 34;
@@ -100,8 +106,13 @@ export function DonutChart({
   if (total === 0) return <ChartEmpty label={emptyLabel} />;
 
   return (
-    <div className="flex items-center gap-5">
-      <div className="relative size-24 shrink-0">
+    <div
+      className={cn(
+        "flex items-center gap-5",
+        stackedLegend && "flex-col gap-6",
+      )}
+    >
+      <div className={cn("relative shrink-0", sizeClassName)}>
         <svg
           viewBox="0 0 80 80"
           className="size-full -rotate-90"
@@ -138,7 +149,12 @@ export function DonutChart({
             : null}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-xl font-semibold tracking-[-0.03em] tabular-nums">
+          <span
+            className={cn(
+              "font-semibold tracking-[-0.03em] tabular-nums",
+              centerValueClassName,
+            )}
+          >
             {total}
           </span>
           <span className="text-[11px] text-muted-foreground">
@@ -146,7 +162,14 @@ export function DonutChart({
           </span>
         </div>
       </div>
-      <ul className="min-w-0 flex-1 space-y-2.5">
+      <ul
+        className={cn(
+          "min-w-0 flex-1",
+          stackedLegend
+            ? "grid w-full grid-cols-2 gap-x-6 gap-y-3"
+            : "space-y-2.5",
+        )}
+      >
         {segments.map((segment) => (
           <li key={segment.label} className="flex items-center gap-2 text-xs">
             <span
@@ -170,11 +193,13 @@ export function BarChart({
   labels,
   format,
   emptyLabel = "Nothing in this range.",
+  heightClassName = "h-28",
 }: {
   values: number[];
   labels: string[];
   format: (value: number) => string;
   emptyLabel?: string;
+  heightClassName?: string;
 }) {
   if (values.every((value) => value === 0)) {
     return <ChartEmpty label={emptyLabel} />;
@@ -188,7 +213,10 @@ export function BarChart({
   return (
     <div className="flex flex-col gap-2.5">
       <div
-        className="relative flex h-28 items-end gap-2 border-b border-border/70 pb-1"
+        className={cn(
+          "relative flex items-end gap-2 border-b border-border/70 pb-1",
+          heightClassName,
+        )}
         role="img"
         aria-label={summary}
       >
@@ -360,9 +388,11 @@ export function RadialGauge({
 export function StackedBar({
   segments,
   label,
+  showLegend = true,
 }: {
   segments: ChartSegment[];
   label: string;
+  showLegend?: boolean;
 }) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
 
@@ -389,24 +419,26 @@ export function StackedBar({
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-2">
-        {segments.map((segment) => (
-          <li
-            key={segment.label}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground"
-          >
-            <span
-              className="size-2 rounded-full"
-              style={{ backgroundColor: segment.color }}
-              aria-hidden="true"
-            />
-            {segment.label}
-            <span className="font-medium text-foreground tabular-nums">
-              {segment.value}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {showLegend ? (
+        <ul className="flex flex-wrap gap-x-5 gap-y-2">
+          {segments.map((segment) => (
+            <li
+              key={segment.label}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground"
+            >
+              <span
+                className="size-2 rounded-full"
+                style={{ backgroundColor: segment.color }}
+                aria-hidden="true"
+              />
+              {segment.label}
+              <span className="font-medium text-foreground tabular-nums">
+                {segment.value}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }

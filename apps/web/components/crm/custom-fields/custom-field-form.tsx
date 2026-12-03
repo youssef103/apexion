@@ -251,9 +251,12 @@ export function CustomFieldForm({
             >
               <h3 className="text-sm font-medium">{t("livePreview")}</h3>
               <Field>
-                <FieldLabel>{t("fieldName")}</FieldLabel>
+                <FieldLabel htmlFor="customfieldform-fieldname">
+                  {t("fieldName")}
+                </FieldLabel>
                 {type === "select" ? (
                   <select
+                    id="customfieldform-fieldname"
                     className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                     disabled
                     value=""

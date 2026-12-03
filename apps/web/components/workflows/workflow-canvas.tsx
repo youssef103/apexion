@@ -561,6 +561,7 @@ function ActionEdge({
   labelBgStyle,
   data,
 }: EdgeProps<Edge<EdgeActionData>>) {
+  const tA11y = useTranslations("a11y");
   const isBranch = sourceHandleId === "branch" || sourceHandleId === "none";
   const pathMode = data?.path ?? "auto";
   const [edgePath, labelX, labelY] =
@@ -628,7 +629,7 @@ function ActionEdge({
         <EdgeLabelRenderer>
           <button
             type="button"
-            aria-label="Delete edge"
+            aria-label={tA11y("deleteEdge")}
             onClick={(event) => {
               event.stopPropagation();
               data.onDelete(id);
@@ -861,6 +862,7 @@ function CanvasInner({
   arrowStyle = "curved",
   onArrowStyleChange,
 }: CanvasProps) {
+  const tA11y = useTranslations("a11y");
   const t = useTranslations("workflows.canvas");
   const containerRef = useRef<HTMLDivElement>(null);
   const { zoomIn, zoomOut, fitView, screenToFlowPosition } = useReactFlow();
@@ -1162,7 +1164,7 @@ function CanvasInner({
           <div className="flex items-center gap-0.5 p-1">
             <button
               type="button"
-              aria-label="Select"
+              aria-label={tA11y("select")}
               title="Select"
               onClick={() => setSelectedEdgeId(null)}
               className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1171,7 +1173,7 @@ function CanvasInner({
             </button>
             <button
               type="button"
-              aria-label="Fit view"
+              aria-label={tA11y("fitView")}
               title="Fit view"
               onClick={() => void fitView({ padding: 0.2, duration: 250 })}
               className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1180,7 +1182,7 @@ function CanvasInner({
             </button>
             <button
               type="button"
-              aria-label="Zoom out"
+              aria-label={tA11y("zoomOut")}
               title="Zoom out"
               onClick={() => void zoomOut({ duration: 200 })}
               className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1189,7 +1191,7 @@ function CanvasInner({
             </button>
             <button
               type="button"
-              aria-label="Zoom in"
+              aria-label={tA11y("zoomIn")}
               title="Zoom in"
               onClick={() => void zoomIn({ duration: 200 })}
               className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -1198,7 +1200,7 @@ function CanvasInner({
             </button>
             <button
               type="button"
-              aria-label="Auto layout"
+              aria-label={tA11y("autoLayout")}
               title="Auto layout"
               onClick={onAutoLayout}
               className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"

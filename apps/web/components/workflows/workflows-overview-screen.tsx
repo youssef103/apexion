@@ -159,12 +159,14 @@ export function WorkflowsOverviewScreen() {
           <h2 className="text-sm font-medium">{t("overview.filterTitle")}</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Field>
-              <FieldLabel>{t("overview.filterType")}</FieldLabel>
+              <FieldLabel htmlFor="workflow-filter-type">
+                {t("overview.filterType")}
+              </FieldLabel>
               <Select
                 value={filterType}
                 onValueChange={(value) => setFilterType(value ?? filterType)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="workflow-filter-type">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -181,12 +183,14 @@ export function WorkflowsOverviewScreen() {
               </Select>
             </Field>
             <Field>
-              <FieldLabel>{t("overview.filterValue")}</FieldLabel>
+              <FieldLabel htmlFor="workflow-filter-value">
+                {t("overview.filterValue")}
+              </FieldLabel>
               <Select
                 value={filterValue}
                 onValueChange={(value) => setFilterValue(value ?? filterValue)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="workflow-filter-value">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -200,6 +204,7 @@ export function WorkflowsOverviewScreen() {
               <FieldLabel>{t("overview.from")}</FieldLabel>
               <Button
                 variant="outline"
+                aria-label={t("overview.selectFromDate")}
                 className="justify-start font-normal text-muted-foreground"
               >
                 {t("overview.selectDate")}
@@ -209,9 +214,10 @@ export function WorkflowsOverviewScreen() {
               <FieldLabel>{t("overview.to")}</FieldLabel>
               <Button
                 variant="outline"
+                aria-label={t("overview.selectToDate")}
                 className="justify-start font-normal text-muted-foreground"
               >
-                Select date
+                {t("overview.selectDate")}
               </Button>
             </Field>
           </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { safe } from "@orpc/client";
 import {
   useMutation,
@@ -74,6 +76,7 @@ function PanelShell({
   children: React.ReactNode;
   actions?: React.ReactNode;
 }) {
+  const tA11y = useTranslations("a11y");
   return (
     <aside
       className="flex h-full w-[min(380px,80vw)] shrink-0 flex-col border-l bg-background shadow-sm"
@@ -91,7 +94,7 @@ function PanelShell({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Close panel"
+          aria-label={tA11y("closePanel")}
           onClick={onClose}
         >
           <XIcon className="size-4" />
@@ -153,6 +156,7 @@ function NotesPanel({
   onClose,
   onSelectNode,
 }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const notes = document.notes;
   const [draft, setDraft] = useState("");
   const [target, setTarget] = useState<string | null>(null);
@@ -188,7 +192,7 @@ function NotesPanel({
               value={value}
               onChange={(event) => setValue(event.target.value.slice(0, 5000))}
               placeholder="Please Input"
-              aria-label="Workflow note"
+              aria-label={tA11y("workflowNote")}
             />
             <p className="mt-1 text-xs text-muted-foreground">
               {value.length} / 5000
@@ -255,7 +259,7 @@ function NotesPanel({
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Please Input"
-                  aria-label="Action note"
+                  aria-label={tA11y("actionNote")}
                 />
                 <Button
                   size="sm"
@@ -282,6 +286,7 @@ function ErrorsPanel({
   onSelectNode,
   runtimeErrors = [],
 }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const errors = useMemo(() => {
     const list: { nodeId: string; message: string }[] = [];
     if (!document.nodes.some((n) => n.type === "trigger")) {
@@ -333,7 +338,7 @@ function ErrorsPanel({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Hide errors"
+          aria-label={tA11y("hideErrors")}
         >
           <EyeOffIcon className="size-3.5" />
         </Button>
@@ -421,6 +426,7 @@ function StatsPanel({ document, onClose, onOpenLogs }: RailPanelsProps) {
 }
 
 function StickyPanel({ document, onDocumentChange, onClose }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const [visible, setVisible] = useState(true);
   const [color, setColor] = useState(STICKY_COLORS[0]!);
   const notes = document.stickyNotes;
@@ -486,7 +492,7 @@ function StickyPanel({ document, onDocumentChange, onClose }: RailPanelsProps) {
             >
               <textarea
                 value={note.text}
-                aria-label="Sticky note text"
+                aria-label={tA11y("stickyNoteText")}
                 onChange={(event) =>
                   onDocumentChange({
                     ...document,
@@ -500,7 +506,7 @@ function StickyPanel({ document, onDocumentChange, onClose }: RailPanelsProps) {
               />
               <button
                 type="button"
-                aria-label="Delete sticky note"
+                aria-label={tA11y("deleteStickyNote")}
                 onClick={() =>
                   onDocumentChange({
                     ...document,
@@ -525,6 +531,7 @@ function SwitcherPanel({
   dirty,
   onClose,
 }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const [search, setSearch] = useState("");
   const { data } = useSuspenseQuery(
     orpc.workflows.list.queryOptions({
@@ -544,7 +551,7 @@ function SwitcherPanel({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search Workflow name"
-          aria-label="Search Workflow name"
+          aria-label={tA11y("searchWorkflowName")}
           className="h-6 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
         />
       </div>
@@ -555,7 +562,7 @@ function SwitcherPanel({
         <div className="flex items-center gap-2">
           <span className="flex-1 text-sm font-medium">{workflowName}</span>
           <Badge variant="secondary">Draft</Badge>
-          <button type="button" aria-label="Workflow options">
+          <button type="button" aria-label={tA11y("workflowOptions")}>
             <MoreHorizontalIcon className="size-3.5 text-muted-foreground" />
           </button>
         </div>
@@ -596,6 +603,7 @@ function FindReplacePanel({
   onDocumentChange,
   onClose,
 }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const [find, setFind] = useState("");
   const [replace, setReplace] = useState("");
   const [index, setIndex] = useState(0);
@@ -675,7 +683,7 @@ function FindReplacePanel({
           setIndex(0);
         }}
         placeholder="Find"
-        aria-label="Find text"
+        aria-label={tA11y("findText")}
       />
       <p className="mt-4 text-xs font-medium text-muted-foreground">
         Replace custom value with
@@ -685,12 +693,12 @@ function FindReplacePanel({
           value={replace}
           onChange={(e) => setReplace(e.target.value)}
           placeholder="Replace with"
-          aria-label="Replace text"
+          aria-label={tA11y("replaceText")}
         />
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Clear replace"
+          aria-label={tA11y("clearReplace")}
           onClick={() => setReplace("")}
         >
           <XIcon className="size-3.5" />
@@ -746,6 +754,7 @@ function HistoryPanel({
   onClose,
   onDocumentChange,
 }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(
     orpc.workflows.history.queryOptions({ input: { id: workflowId } }),
@@ -813,7 +822,7 @@ function HistoryPanel({
               >
                 {version.status === "published" ? "Published" : "Draft"}
               </Badge>
-              <button type="button" aria-label="More actions">
+              <button type="button" aria-label={tA11y("moreActions")}>
                 <MoreHorizontalIcon className="size-3.5 text-muted-foreground" />
               </button>
             </div>
@@ -858,6 +867,7 @@ function HistoryPanel({
 }
 
 function AiPanel({ document, onClose }: RailPanelsProps) {
+  const tA11y = useTranslations("a11y");
   const [tab, setTab] = useState("build");
   const [prompt, setPrompt] = useState("");
   const [result, setResult] = useState<string | null>(null);
@@ -891,10 +901,10 @@ function AiPanel({ document, onClose }: RailPanelsProps) {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Describe changes to your workflow..."
-            aria-label="Describe changes to your workflow..."
+            aria-label={tA11y("describeWorkflowChanges")}
           />
           <div className="mt-2 flex justify-end gap-2">
-            <Button variant="ghost" size="icon" aria-label="Dictate">
+            <Button variant="ghost" size="icon" aria-label={tA11y("dictate")}>
               <SparklesIcon className="size-3.5" />
             </Button>
             <Button
@@ -945,7 +955,7 @@ function AiPanel({ document, onClose }: RailPanelsProps) {
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             placeholder="Ask a question..."
-            aria-label="Ask about this workflow"
+            aria-label={tA11y("askAboutWorkflow")}
           />
           <Button
             size="sm"

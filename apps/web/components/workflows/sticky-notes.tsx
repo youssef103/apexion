@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   Button,
   DropdownMenu,
@@ -46,6 +48,7 @@ export function StickyNoteCard({
   onUpdate: (id: string, patch: Record<string, unknown>) => void;
   onDelete: (id: string) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const drag = useRef<{
     pointerId: number;
     startX: number;
@@ -98,7 +101,7 @@ export function StickyNoteCard({
           id={`sticky-${note.id}`}
           value={note.text}
           placeholder="Write something ..."
-          aria-label="Sticky note text"
+          aria-label={tA11y("stickyNoteText")}
           onChange={(event) => onUpdate(note.id, { text: event.target.value })}
           className="h-24 w-full resize-none bg-transparent p-2 text-[11px] leading-snug text-sticky-foreground outline-none placeholder:text-sticky-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         />
@@ -107,7 +110,7 @@ export function StickyNoteCard({
         <button
           type="button"
           title="Duplicate note"
-          aria-label="Duplicate note"
+          aria-label={tA11y("duplicateNote")}
           onClick={() => onUpdate(note.id, { id: crypto.randomUUID() })}
           className="rounded p-0.5 text-muted-foreground hover:text-foreground"
         >
@@ -116,7 +119,7 @@ export function StickyNoteCard({
         <button
           type="button"
           title="Edit note"
-          aria-label="Edit note"
+          aria-label={tA11y("editNote")}
           onClick={() => document.getElementById(`sticky-${note.id}`)?.focus()}
           className="rounded p-0.5 text-muted-foreground hover:text-foreground"
         >
@@ -125,7 +128,7 @@ export function StickyNoteCard({
         <button
           type="button"
           title="Delete note"
-          aria-label="Delete note"
+          aria-label={tA11y("deleteNote")}
           onClick={() => onDelete(note.id)}
           className="rounded p-0.5 text-muted-foreground hover:text-destructive"
         >
@@ -136,7 +139,7 @@ export function StickyNoteCard({
             render={
               <button
                 type="button"
-                aria-label="Change note color"
+                aria-label={tA11y("changeNoteColor")}
                 className="rounded p-0.5 text-muted-foreground hover:text-foreground"
               />
             }

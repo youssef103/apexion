@@ -175,6 +175,7 @@ export function SocialPlannerScreen() {
     accessToken: "",
   });
   const [composerOpen, setComposerOpen] = useState(false);
+  const [showNetworkOptions, setShowNetworkOptions] = useState(false);
   const [draft, setDraft] = useState({
     accountId: "",
     content: "",
@@ -462,7 +463,7 @@ export function SocialPlannerScreen() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
       {error ? <ErrorNote message={error} /> : null}
 
       {accounts.length === 0 ? (
@@ -842,14 +843,28 @@ export function SocialPlannerScreen() {
           </div>
 
           <div className="flex flex-col gap-3">
-            <p className="text-sm text-muted-foreground">
-              {t("social.addAnotherNetwork")}
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {[...MAJOR_NETWORKS, ...OTHER_NETWORKS].map((network) =>
-                connectCard(network),
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground">
+                {t("social.addAnotherNetwork")}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowNetworkOptions((visible) => !visible)}
+              >
+                <PlusIcon className="size-4" />
+                {showNetworkOptions
+                  ? t("common.close")
+                  : t("social.addAnotherNetwork")}
+              </Button>
             </div>
+            {showNetworkOptions ? (
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {[...MAJOR_NETWORKS, ...OTHER_NETWORKS].map((network) =>
+                  connectCard(network),
+                )}
+              </div>
+            ) : null}
           </div>
         </>
       )}

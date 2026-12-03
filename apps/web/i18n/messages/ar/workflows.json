@@ -118,6 +118,8 @@
       "from": "من",
       "to": "إلى",
       "selectDate": "اختر تاريخًا",
+      "selectFromDate": "اختر تاريخ البدء",
+      "selectToDate": "اختر تاريخ الانتهاء",
       "attemptedEnrollments": "محاولات التسجيل",
       "matchedEnrollments": "التسجيلات المطابقة",
       "unmatchedEnrollments": "التسجيلات غير المطابقة"

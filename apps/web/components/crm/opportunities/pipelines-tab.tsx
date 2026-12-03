@@ -364,12 +364,25 @@ export default function PipelinesTab() {
                       }}
                     >
                       <TableCell>
-                        <span
+                        <button
+                          type="button"
                           draggable
                           onDragStart={() => setDraggingId(pipeline.id)}
                           onDragEnd={() => {
                             setDraggingId(null);
                             setDragOverId(null);
+                          }}
+                          onKeyDown={(event) => {
+                            const target =
+                              event.key === "ArrowUp"
+                                ? index - 1
+                                : event.key === "ArrowDown"
+                                  ? index + 1
+                                  : -1;
+                            if (target < 0 || target >= pipelines.length)
+                              return;
+                            event.preventDefault();
+                            moveTo(index, target);
                           }}
                           className="inline-flex cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
                           aria-label={t("dragToReorder", {
@@ -377,7 +390,7 @@ export default function PipelinesTab() {
                           })}
                         >
                           <GripVerticalIcon className="size-4" aria-hidden />
-                        </span>
+                        </button>
                       </TableCell>
                       <TableCell className="text-muted-foreground tabular-nums">
                         {index + 1}

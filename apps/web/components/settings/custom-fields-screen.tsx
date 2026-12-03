@@ -576,8 +576,11 @@ function CustomFieldDrawer({
                 {t("customFields.livePreview")}
               </h3>
               <Field>
-                <FieldLabel>{t("customFields.fieldName")}</FieldLabel>
+                <FieldLabel htmlFor="customfieldsscreen-fieldname">
+                  {t("customFields.fieldName")}
+                </FieldLabel>
                 <Input
+                  id="customfieldsscreen-fieldname"
                   disabled
                   type={
                     type === "date"

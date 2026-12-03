@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -18,6 +19,7 @@ export default async function PortalLayout({
 }: {
   children: ReactNode;
 }) {
+  const tA11y = await getTranslations("a11y");
   const queryClient = getQueryClient();
   let session;
   try {
@@ -44,7 +46,10 @@ export default async function PortalLayout({
                 </p>
                 <p className="text-xs text-muted-foreground">{session.email}</p>
               </div>
-              <nav aria-label="Client portal" className="flex flex-wrap gap-1">
+              <nav
+                aria-label={tA11y("clientPortal")}
+                className="flex flex-wrap gap-1"
+              >
                 {links.map((link) => (
                   <Link
                     key={link.href}

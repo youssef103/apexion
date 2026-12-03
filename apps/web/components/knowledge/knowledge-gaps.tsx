@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   knowledgeGapStatusSchema,
   type KnowledgeGapRecord,
@@ -66,6 +68,7 @@ function GapRow({
   gap: KnowledgeGapRecord;
   knowledgeBaseId: string;
 }) {
+  const tA11y = useTranslations("a11y");
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(gap.question);
@@ -118,7 +121,7 @@ function GapRow({
                   setDraft(gap.question);
                 }
               }}
-              aria-label="Edit question"
+              aria-label={tA11y("editQuestion")}
               autoFocus
               disabled={edit.isPending}
             />
@@ -262,6 +265,7 @@ export function KnowledgeGaps({
 }: {
   knowledgeBaseId: string;
 }) {
+  const tA11y = useTranslations("a11y");
   const gaps = useQuery(orpc.knowledgeParity.listGaps.queryOptions());
   const [filter, setFilter] = useState<GapFilter>("needs_answers");
   const [search, setSearch] = useState("");
@@ -334,7 +338,7 @@ export function KnowledgeGaps({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search questions"
-            aria-label="Search questions"
+            aria-label={tA11y("searchQuestions")}
             className="pl-8"
           />
         </div>

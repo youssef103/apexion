@@ -25,6 +25,7 @@ const namespaces = [
   "media",
   "appointments",
   "channels",
+  "a11y",
 ] as const;
 
 type Namespace = (typeof namespaces)[number];
@@ -50,6 +51,7 @@ const loaders: Record<Locale, Record<Namespace, Loader>> = {
     media: () => import("./messages/en/media.json"),
     appointments: () => import("./messages/en/appointments.json"),
     channels: () => import("./messages/en/channels.json"),
+    a11y: () => import("./messages/en/a11y.json"),
   },
   ar: {
     common: () => import("./messages/ar/common.json"),
@@ -70,6 +72,7 @@ const loaders: Record<Locale, Record<Namespace, Loader>> = {
     media: () => import("./messages/ar/media.json"),
     appointments: () => import("./messages/ar/appointments.json"),
     channels: () => import("./messages/ar/channels.json"),
+    a11y: () => import("./messages/ar/a11y.json"),
   },
 };
 

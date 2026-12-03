@@ -159,6 +159,7 @@ function defaultConfig(kind: string): Record<string, unknown> {
 }
 
 export function WorkflowBuilder({ id }: { id: string }) {
+  const tA11y = useTranslations("a11y");
   const locale = useLocale();
   const t = useTranslations("workflows");
   const queryClient = useQueryClient();
@@ -907,7 +908,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 variant="outline"
                 size="icon"
                 className="size-8"
-                aria-label="Open main menu"
+                aria-label={tA11y("openMainMenu")}
                 aria-expanded={mainMenuOpen}
               />
             }
@@ -926,7 +927,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
               setDirty(true);
               setStatus("idle");
             }}
-            aria-label="Workflow name"
+            aria-label={tA11y("workflowName")}
             className="max-w-md min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1 text-center text-sm font-medium hover:border-border focus:border-ring focus:outline-none"
           />
           <span className="text-xs text-muted-foreground">✎</span>
@@ -934,7 +935,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
         {collaboration.collaborators.length > 0 ? (
           <div
             className="flex items-center gap-1"
-            aria-label="Other people editing"
+            aria-label={tA11y("otherPeopleEditing")}
           >
             {collaboration.collaborators.map((person) => (
               <span
@@ -973,7 +974,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 variant="outline"
                 size="icon"
                 className="size-8"
-                aria-label="Recent changes"
+                aria-label={tA11y("recentChanges")}
                 onClick={() => setRecentOpen((value) => !value)}
               />
             }
@@ -989,7 +990,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 variant="outline"
                 size="icon"
                 className="size-8"
-                aria-label="Undo"
+                aria-label={tA11y("undo")}
                 disabled={!history.canUndo}
                 onClick={() => applyHistoryEntry(history.index - 1)}
               />
@@ -1006,7 +1007,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 variant="outline"
                 size="icon"
                 className="size-8"
-                aria-label="Redo"
+                aria-label={tA11y("redo")}
                 disabled={!history.canRedo}
                 onClick={() => applyHistoryEntry(history.index + 1)}
               />
@@ -1032,7 +1033,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
           <Switch
             checked={workflowStatus === "published"}
             disabled
-            aria-label="Workflow publish state"
+            aria-label={tA11y("workflowPublishState")}
           />
           <span
             className={cn(
@@ -1596,7 +1597,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
         <div
           className="fixed inset-0 z-50 flex"
           role="dialog"
-          aria-label="Main menu"
+          aria-label={tA11y("mainMenu")}
           onClick={(event) => {
             if ((event.target as HTMLElement).closest("a"))
               setMainMenuOpen(false);
@@ -1604,7 +1605,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
         >
           <button
             type="button"
-            aria-label="Close main menu"
+            aria-label={tA11y("closeMainMenu")}
             className="absolute inset-0 bg-black/50"
             onClick={() => setMainMenuOpen(false)}
           />

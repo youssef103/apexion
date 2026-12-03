@@ -338,6 +338,8 @@ export function CompanySettingsScreen() {
                 <img
                   src={logoUrl}
                   alt={t("company.fullLogo")}
+                  loading="lazy"
+                  decoding="async"
                   className="size-full object-contain"
                 />
               ) : (

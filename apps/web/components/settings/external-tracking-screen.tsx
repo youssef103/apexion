@@ -113,8 +113,11 @@ export function ExternalTrackingScreen() {
           {t("externalTracking.customCode")}
         </p>
         <Field>
-          <FieldLabel>{t("externalTracking.headerCode")}</FieldLabel>
+          <FieldLabel htmlFor="externaltrackingscreen-headercode">
+            {t("externalTracking.headerCode")}
+          </FieldLabel>
           <textarea
+            id="externaltrackingscreen-headercode"
             rows={4}
             className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
             value={headerCode}
@@ -122,8 +125,11 @@ export function ExternalTrackingScreen() {
           />
         </Field>
         <Field>
-          <FieldLabel>{t("externalTracking.footerCode")}</FieldLabel>
+          <FieldLabel htmlFor="externaltrackingscreen-footercode">
+            {t("externalTracking.footerCode")}
+          </FieldLabel>
           <textarea
+            id="externaltrackingscreen-footercode"
             rows={4}
             className="flex min-h-16 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
             value={footerCode}

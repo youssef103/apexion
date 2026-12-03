@@ -33,6 +33,7 @@ export default async function SharedMediaPage({
               <img
                 src={file.downloadUrl}
                 alt={file.name}
+                decoding="async"
                 className="mt-6 max-h-96 w-full rounded-lg object-contain"
               />
             ) : null}

@@ -248,8 +248,11 @@ export function UsersScreen() {
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <Field>
-              <FieldLabel>{t("users.email")}</FieldLabel>
+              <FieldLabel htmlFor="usersscreen-email">
+                {t("users.email")}
+              </FieldLabel>
               <Input
+                id="usersscreen-email"
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -257,14 +260,16 @@ export function UsersScreen() {
               />
             </Field>
             <Field>
-              <FieldLabel>{t("users.role")}</FieldLabel>
+              <FieldLabel htmlFor="usersscreen-role">
+                {t("users.role")}
+              </FieldLabel>
               <Select
                 value={role}
                 onValueChange={(value) => {
                   if (value === "admin" || value === "member") setRole(value);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="usersscreen-role" className="w-full">
                   <span>{t(`users.roles.${role}`)}</span>
                 </SelectTrigger>
                 <SelectContent>

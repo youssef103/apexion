@@ -112,8 +112,11 @@ export function BlogPanel({
               <PlusIcon className="size-4" /> {t("blog.newPost")}
             </Button>
             <Field>
-              <FieldLabel>{t("blog.siteAddress")}</FieldLabel>
+              <FieldLabel htmlFor="blogeditor-siteaddress">
+                {t("blog.siteAddress")}
+              </FieldLabel>
               <Input
+                id="blogeditor-siteaddress"
                 value={document.slug}
                 onChange={(e) =>
                   onChange({ ...document, slug: e.target.value })
@@ -122,8 +125,11 @@ export function BlogPanel({
               />
             </Field>
             <Field>
-              <FieldLabel>{t("common.description")}</FieldLabel>
+              <FieldLabel htmlFor="blogeditor-description">
+                {t("common.description")}
+              </FieldLabel>
               <Input
+                id="blogeditor-description"
                 value={document.metaDescription}
                 maxLength={100}
                 onChange={(e) =>
@@ -180,8 +186,11 @@ export function BlogPanel({
               <h2 className="text-lg font-semibold">{active.title}</h2>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <Field>
-                  <FieldLabel>{t("common.title")}</FieldLabel>
+                  <FieldLabel htmlFor="blogeditor-title">
+                    {t("common.title")}
+                  </FieldLabel>
                   <Input
+                    id="blogeditor-title"
                     value={active.title}
                     onChange={(e) =>
                       updatePost({ ...active, title: e.target.value })
@@ -189,8 +198,11 @@ export function BlogPanel({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>{t("blog.urlSlug")}</FieldLabel>
+                  <FieldLabel htmlFor="blogeditor-urlslug">
+                    {t("blog.urlSlug")}
+                  </FieldLabel>
                   <Input
+                    id="blogeditor-urlslug"
                     value={active.slug}
                     onChange={(e) =>
                       updatePost({ ...active, slug: e.target.value })
@@ -198,7 +210,9 @@ export function BlogPanel({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>{t("blog.publishSettings")}</FieldLabel>
+                  <FieldLabel htmlFor="blogeditor-publishsettings">
+                    {t("blog.publishSettings")}
+                  </FieldLabel>
                   <Select
                     value={active.status}
                     onValueChange={(value) =>
@@ -208,7 +222,7 @@ export function BlogPanel({
                       })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="blogeditor-publishsettings">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -224,8 +238,11 @@ export function BlogPanel({
                 </Field>
                 {active.status === "scheduled" ? (
                   <Field>
-                    <FieldLabel>{t("blog.scheduledFor")}</FieldLabel>
+                    <FieldLabel htmlFor="blogeditor-scheduledfor">
+                      {t("blog.scheduledFor")}
+                    </FieldLabel>
                     <Input
+                      id="blogeditor-scheduledfor"
                       type="datetime-local"
                       value={active.scheduledAt ?? ""}
                       onChange={(e) =>
@@ -235,8 +252,11 @@ export function BlogPanel({
                   </Field>
                 ) : null}
                 <Field>
-                  <FieldLabel>{t("blog.category")}</FieldLabel>
+                  <FieldLabel htmlFor="blogeditor-category">
+                    {t("blog.category")}
+                  </FieldLabel>
                   <Input
+                    id="blogeditor-category"
                     value={active.category}
                     onChange={(e) =>
                       updatePost({ ...active, category: e.target.value })
@@ -244,8 +264,11 @@ export function BlogPanel({
                   />
                 </Field>
                 <Field>
-                  <FieldLabel>{t("blog.author")}</FieldLabel>
+                  <FieldLabel htmlFor="blogeditor-author">
+                    {t("blog.author")}
+                  </FieldLabel>
                   <Input
+                    id="blogeditor-author"
                     value={active.author}
                     onChange={(e) =>
                       updatePost({ ...active, author: e.target.value })
@@ -254,8 +277,11 @@ export function BlogPanel({
                 </Field>
               </div>
               <Field>
-                <FieldLabel>{t("blog.keywords")}</FieldLabel>
+                <FieldLabel htmlFor="blogeditor-keywords">
+                  {t("blog.keywords")}
+                </FieldLabel>
                 <Input
+                  id="blogeditor-keywords"
                   className="mt-3"
                   value={active.keywords.join(", ")}
                   onChange={(e) =>
@@ -271,6 +297,7 @@ export function BlogPanel({
               <Field>
                 <FieldLabel>{t("blog.postDescription")}</FieldLabel>
                 <Textarea
+                  aria-label={t("blog.postDescription")}
                   className="mt-3"
                   maxLength={250}
                   value={active.description}

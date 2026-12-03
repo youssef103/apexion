@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import type { ConversationDetail } from "@systemcraft/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { SendHorizontalIcon } from "lucide-react";
@@ -20,6 +22,7 @@ export function CommentsPanel({
 }: {
   conversation: ConversationDetail;
 }) {
+  const tA11y = useTranslations("a11y");
   const queryClient = useQueryClient();
   const owner = useOwner();
   const [draft, setDraft] = useState("");
@@ -77,7 +80,7 @@ export function CommentsPanel({
                       .getElementById(internalCommentDomId(comment.id))
                       ?.scrollIntoView({ behavior: "smooth", block: "center" });
                   }}
-                  aria-label="Show this comment in the conversation"
+                  aria-label={tA11y("showCommentInConversation")}
                   className="w-full cursor-pointer rounded-xl border border-amber-500/30 bg-amber-500/15 p-3 text-sm wrap-anywhere transition-colors hover:bg-amber-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div className="mb-2 flex items-center gap-2">

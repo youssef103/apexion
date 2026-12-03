@@ -45,6 +45,7 @@
       "conversionTitle": "Conversion rate",
       "conversionDescription": "Won out of opportunities in this range",
       "wonAmount": "{amount} won",
+      "wonCount": "{count, plural, one {# deal won} other {# deals won}}",
       "fromCount": "From {count} opportunities",
       "deadlinesTitle": "Task deadlines",
       "deadlinesDescription": "Open tasks due in this range",

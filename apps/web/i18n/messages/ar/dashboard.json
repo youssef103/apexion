@@ -45,6 +45,7 @@
       "conversionTitle": "معدل التحويل",
       "conversionDescription": "الرابحة من فرص هذه الفترة",
       "wonAmount": "رابحة بقيمة {amount}",
+      "wonCount": "{count, plural, zero {لا صفقات رابحة} one {صفقة رابحة واحدة} two {صفقتان رابحتان} few {# صفقات رابحة} many {# صفقة رابحة} other {# صفقة رابحة}}",
       "fromCount": "من {count} فرص",
       "deadlinesTitle": "مواعيد المهام",
       "deadlinesDescription": "مهام مفتوحة مستحقة في هذه الفترة",

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   LoadingRegion,
   SkeletonRows,
@@ -116,6 +118,7 @@ export function Inbox({
   initialNow: number;
   defaultLayout: Layout | undefined;
 }) {
+  const tA11y = useTranslations("a11y");
   const [tab, setTab] = useState<InboxTab>("conversations");
   const [settingsIntent, setSettingsIntent] = useState<"default" | "install">(
     "default",
@@ -132,7 +135,7 @@ export function Inbox({
         className="h-full gap-0"
       >
         <div className="flex justify-center px-3 pt-3">
-          <TabsList aria-label="Inbox views">
+          <TabsList aria-label={tA11y("inboxViews")}>
             <TabsTrigger
               value="conversations"
               className="motion-reduce:transition-none"
@@ -407,9 +410,10 @@ function InboxUtilityRail({
   active: InboxPanel | null;
   onSelect: (panel: InboxPanel | null) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   return (
     <nav
-      aria-label="Conversation utilities"
+      aria-label={tA11y("conversationUtilities")}
       className="flex w-11 shrink-0 flex-col items-center gap-1 rounded-xl bg-card py-2 ring-1 ring-foreground/10"
     >
       {INBOX_RAIL_ITEMS.map(({ id, label, icon: Icon }) => {

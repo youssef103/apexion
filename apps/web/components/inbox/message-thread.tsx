@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import type {
   AgentTurnSummary,
   ConversationDetail,
@@ -103,6 +105,7 @@ export function MessageThread({
   /** The agent reply streaming in, shown only while the agent has the conversation. */
   agentPartial?: AgentPartial | null;
 }) {
+  const tA11y = useTranslations("a11y");
   const endRef = useRef<HTMLDivElement>(null);
   const stickToEnd = useRef(true);
   const shown = useRef<{ id: string; lastMessageId: string | undefined }>(null);
@@ -175,7 +178,7 @@ export function MessageThread({
       <div
         role="log"
         aria-live="polite"
-        aria-label="Messages"
+        aria-label={tA11y("messages")}
         className="flex flex-col gap-5"
       >
         {items.map((item) => (

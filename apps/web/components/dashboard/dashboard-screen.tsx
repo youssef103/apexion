@@ -37,7 +37,6 @@ import {
   BarChart,
   DonutChart,
   HorizontalBars,
-  RadialGauge,
   Sparkline,
 } from "./dashboard-charts";
 import { FunnelCard } from "./funnel-card";
@@ -367,15 +366,22 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
           title={t("pipelineTitle")}
           description={t("pipelineDescription")}
         />
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+        <div className="grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
           <FunnelCard />
           <Panel title={t("statusTitle")} description={t("statusDescription")}>
-            <DonutChart
-              segments={statusSegments}
-              label={t("statusTitle")}
-              totalLabel={t("total")}
-              emptyLabel={empty}
-            />
+            {items.length > 0 ? (
+              <DonutChart
+                segments={statusSegments}
+                label={t("statusTitle")}
+                totalLabel={t("total")}
+                emptyLabel={empty}
+                sizeClassName="size-48 sm:size-52"
+                centerValueClassName="text-3xl"
+                stackedLegend
+              />
+            ) : (
+              <p className="py-4 text-sm text-muted-foreground">{empty}</p>
+            )}
           </Panel>
         </div>
       </section>
@@ -385,7 +391,7 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
           title={t("performanceTitle")}
           description={t("performanceDescription")}
         />
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <Panel title={t("valueTitle")} description={t("valueDescription")}>
             <BarChart
               values={addedValue}
@@ -398,15 +404,44 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
             title={t("conversionTitle")}
             description={t("conversionDescription")}
           >
-            <div className="flex items-center gap-4">
-              <RadialGauge value={conversion} label={t("conversionTitle")} />
-              <div className="min-w-0 space-y-2 text-sm">
-                <p className="font-medium tabular-nums">
-                  {t("wonAmount", { amount: currency.format(wonValue) })}
-                </p>
-                <p className="text-muted-foreground">
-                  {t("fromCount", { count: items.length })}
-                </p>
+            <div className="space-y-4">
+              <div className="flex items-end gap-4">
+                <div className="flex items-baseline gap-1.5">
+                  <p className="text-5xl leading-none font-semibold tracking-[-0.06em] tabular-nums">
+                    {conversion}
+                  </p>
+                  <span className="text-lg font-medium text-muted-foreground">
+                    %
+                  </span>
+                </div>
+              </div>
+              <div
+                className="h-2.5 overflow-hidden rounded-full bg-muted/80"
+                role="img"
+                aria-label={`${t("conversionTitle")}: ${conversion}%`}
+              >
+                <div
+                  className="h-full min-w-0 rounded-full bg-primary transition-[width] duration-300 ease-out motion-reduce:transition-none"
+                  style={{ width: `${conversion}%` }}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4 pt-1">
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {t("dealsWon")}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold tabular-nums">
+                    {t("wonAmount", { amount: currency.format(wonValue) })}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">
+                    {t("fromCount", { count: items.length })}
+                  </p>
+                  <p className="mt-1 text-sm font-semibold tabular-nums">
+                    {t("wonCount", { count: won.length })}
+                  </p>
+                </div>
               </div>
             </div>
           </Panel>
@@ -427,6 +462,7 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
               values={taskDue}
               labels={bucketLabels}
               emptyLabel={empty}
+              heightClassName="h-52"
               format={(value) => t("taskCount", { count: value })}
             />
           </Panel>

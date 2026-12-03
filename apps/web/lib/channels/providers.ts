@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { Buffer } from "node:buffer";
 import type { ChannelCredentials } from "@systemcraft/shared";
 
-const GRAPH = "https://graph.facebook.com/v23.0";
+const GRAPH = "https://graph.facebook.com/v27.0";
 const TELEGRAM = "https://api.telegram.org";
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_DOWNLOAD_BYTES = 10 * 1024 * 1024;

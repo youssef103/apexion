@@ -259,11 +259,12 @@ export function RunLogPanel({
 }
 
 function StepStatusIcon({ status }: { status: RunLogEntry["status"] }) {
+  const tA11y = useTranslations("a11y");
   if (status === "failed") {
     return (
       <AlertTriangleIcon
         className="size-3.5 shrink-0 text-destructive"
-        aria-label="failed"
+        aria-label={tA11y("failed")}
       />
     );
   }
@@ -271,14 +272,14 @@ function StepStatusIcon({ status }: { status: RunLogEntry["status"] }) {
     return (
       <Loader2Icon
         className="size-3.5 shrink-0 text-primary motion-safe:animate-spin"
-        aria-label="running"
+        aria-label={tA11y("running")}
       />
     );
   }
   return (
     <CheckIcon
       className="size-3.5 shrink-0 text-emerald-600"
-      aria-label="completed"
+      aria-label={tA11y("completed")}
     />
   );
 }

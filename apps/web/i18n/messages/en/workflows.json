@@ -118,6 +118,8 @@
       "from": "From",
       "to": "To",
       "selectDate": "Select date",
+      "selectFromDate": "Select start date",
+      "selectToDate": "Select end date",
       "attemptedEnrollments": "Attempted enrollments",
       "matchedEnrollments": "Matched enrollments",
       "unmatchedEnrollments": "Unmatched enrollments"

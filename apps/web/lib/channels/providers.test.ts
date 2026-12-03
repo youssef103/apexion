@@ -280,7 +280,7 @@ describe("channel transport contract", () => {
       });
       if (url.endsWith("getFile"))
         return response({ ok: true, result: { file_path: "docs/a.pdf" } });
-      if (url === "https://graph.facebook.com/v23.0/media-id")
+      if (url === "https://graph.facebook.com/v27.0/media-id")
         return response({
           url: "https://files.test/media",
           mime_type: "application/pdf",

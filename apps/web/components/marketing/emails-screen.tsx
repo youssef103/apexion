@@ -605,12 +605,12 @@ export function EmailsScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5 px-4 py-6 lg:px-6 lg:py-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl tracking-[-0.03em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {t("emails.heading")}
-          </h2>
+          </h1>
           <p className="text-sm text-muted-foreground">
             {t("emails.subtitle")}
           </p>
@@ -686,11 +686,15 @@ export function EmailsScreen() {
                   </p>
                 </div>
                 <div className="flex flex-col gap-3">
-                  <EngagementBar
-                    label={t("emails.delivered")}
-                    value={String(stats.delivered)}
-                    percent={100}
-                  />
+                  <div className="grid grid-cols-[5.5rem_1fr_4rem] items-center gap-3">
+                    <span className="text-sm text-muted-foreground">
+                      {t("emails.delivered")}
+                    </span>
+                    <div className="h-px bg-border" />
+                    <span className="text-end text-sm font-medium tabular-nums">
+                      {String(stats.delivered)}
+                    </span>
+                  </div>
                   <EngagementBar
                     label={t("emails.opened")}
                     value={`${stats.openRate}%`}

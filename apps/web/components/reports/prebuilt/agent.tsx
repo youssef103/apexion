@@ -120,6 +120,7 @@ function StatRow({ label, value }: { label: string; value: string | number }) {
 
 /** Agent performance report. Untracked channels show honest zeros. */
 export function AgentReport() {
+  const tA11y = useTranslations("a11y");
   const t = useTranslations("reports");
   const RANGE_LABEL = getRangeLabel(t);
   const SORT_LABEL = getSortLabel(t);
@@ -181,7 +182,7 @@ export function AgentReport() {
           items={[{ value: "none", label: t("agent.noUsers") }]}
           onValueChange={(value) => setUser(value ?? "none")}
         >
-          <SelectTrigger aria-label="Users" className="w-40">
+          <SelectTrigger aria-label={tA11y("users")} className="w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

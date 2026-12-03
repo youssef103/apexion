@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MARKETING_AREAS, SITE_AREAS } from "@systemcraft/shared";
 import { localizedHref } from "@/i18n/links";
 import { usePathname } from "@/i18n/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { orpc } from "@/lib/orpc/client";
 import { marketingLandingRoute, routes, sitesLandingRoute } from "@/lib/routes";
 import { Separator } from "@systemcraft/design-system/components";
@@ -143,6 +143,7 @@ function trailFor(
 }
 
 export function PageTitle() {
+  const tA11y = useTranslations("a11y");
   const pathname = usePathname();
   const locale = useLocale();
   const queryClient = useQueryClient();
@@ -159,43 +160,43 @@ export function PageTitle() {
         className="mx-2 h-4 data-vertical:self-auto"
       />
       <nav
-        aria-label="Breadcrumb"
+        aria-label={tA11y("breadcrumb")}
         className="flex min-w-0 items-center gap-1.5 text-sm font-medium tracking-[-0.01em]"
       >
-      {crumbs.map((crumb, index) => {
-        const last = index === crumbs.length - 1;
-        return (
-          <span
-            key={`${crumb.label}-${index}`}
-            className="flex min-w-0 items-center gap-1.5"
-          >
-            {index > 0 ? (
-              <span aria-hidden className="text-muted-foreground/60">
-                /
-              </span>
-            ) : null}
-            {crumb.href && !last ? (
-              <Link
-                href={localizedHref(crumb.href, locale)}
-                className="truncate text-muted-foreground transition-colors hover:text-foreground"
-              >
-                {crumb.label}
-              </Link>
-            ) : (
-              <span
-                className={
-                  last
-                    ? "truncate text-foreground"
-                    : "truncate text-muted-foreground"
-                }
-                aria-current={last ? "page" : undefined}
-              >
-                {crumb.label}
-              </span>
-            )}
-          </span>
-        );
-      })}
+        {crumbs.map((crumb, index) => {
+          const last = index === crumbs.length - 1;
+          return (
+            <span
+              key={`${crumb.label}-${index}`}
+              className="flex min-w-0 items-center gap-1.5"
+            >
+              {index > 0 ? (
+                <span aria-hidden className="text-muted-foreground/60">
+                  /
+                </span>
+              ) : null}
+              {crumb.href && !last ? (
+                <Link
+                  href={localizedHref(crumb.href, locale)}
+                  className="truncate text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  {crumb.label}
+                </Link>
+              ) : (
+                <span
+                  className={
+                    last
+                      ? "truncate text-foreground"
+                      : "truncate text-muted-foreground"
+                  }
+                  aria-current={last ? "page" : undefined}
+                >
+                  {crumb.label}
+                </span>
+              )}
+            </span>
+          );
+        })}
       </nav>
     </>
   );

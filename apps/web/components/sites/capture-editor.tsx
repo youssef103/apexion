@@ -266,6 +266,7 @@ export function FormBuilder({
             <Field>
               <FieldLabel>{t("forms.onSubmitMessage")}</FieldLabel>
               <Input
+                aria-label={t("forms.onSubmitMessage")}
                 value={activeSlide.submitMessage}
                 onChange={(event) =>
                   onChange({
@@ -291,8 +292,11 @@ export function FormBuilder({
         {active ? (
           <div className="mt-3 flex flex-col gap-3">
             <Field>
-              <FieldLabel>{t("common.label")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-label">
+                {t("common.label")}
+              </FieldLabel>
               <Input
+                id="captureeditor-label"
                 value={active.label}
                 onChange={(e) =>
                   updateField({ ...active, label: e.target.value })
@@ -300,8 +304,11 @@ export function FormBuilder({
               />
             </Field>
             <Field>
-              <FieldLabel>{t("common.placeholder")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-placeholder">
+                {t("common.placeholder")}
+              </FieldLabel>
               <Input
+                id="captureeditor-placeholder"
                 value={active.placeholder}
                 onChange={(e) =>
                   updateField({ ...active, placeholder: e.target.value })
@@ -309,8 +316,11 @@ export function FormBuilder({
               />
             </Field>
             <Field>
-              <FieldLabel>{t("forms.shortLabel")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-shortlabel">
+                {t("forms.shortLabel")}
+              </FieldLabel>
               <Input
+                id="captureeditor-shortlabel"
                 value={active.shortLabel}
                 onChange={(e) =>
                   updateField({ ...active, shortLabel: e.target.value })
@@ -318,8 +328,11 @@ export function FormBuilder({
               />
             </Field>
             <Field>
-              <FieldLabel>{t("forms.queryKey")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-querykey">
+                {t("forms.queryKey")}
+              </FieldLabel>
               <Input
+                id="captureeditor-querykey"
                 value={active.queryKey}
                 onChange={(e) =>
                   updateField({ ...active, queryKey: e.target.value })
@@ -327,7 +340,9 @@ export function FormBuilder({
               />
             </Field>
             <Field>
-              <FieldLabel>{t("builder.align")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-align">
+                {t("builder.align")}
+              </FieldLabel>
               <Select
                 value={active.alignment}
                 onValueChange={(value) =>
@@ -337,7 +352,7 @@ export function FormBuilder({
                   })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="captureeditor-align">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -348,7 +363,9 @@ export function FormBuilder({
               </Select>
             </Field>
             <Field>
-              <FieldLabel>{t("forms.validation")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-validation">
+                {t("forms.validation")}
+              </FieldLabel>
               <Select
                 value={active.validation}
                 onValueChange={(value) =>
@@ -358,7 +375,7 @@ export function FormBuilder({
                   })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="captureeditor-validation">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -371,8 +388,11 @@ export function FormBuilder({
               </Select>
             </Field>
             <Field>
-              <FieldLabel>{t("forms.widthPercent")}</FieldLabel>
+              <FieldLabel htmlFor="captureeditor-widthpercent">
+                {t("forms.widthPercent")}
+              </FieldLabel>
               <Input
+                id="captureeditor-widthpercent"
                 type="number"
                 min={10}
                 max={100}
@@ -402,8 +422,11 @@ export function FormBuilder({
             </label>
             {active.type === "select" ? (
               <Field>
-                <FieldLabel>{t("forms.optionsHint")}</FieldLabel>
+                <FieldLabel htmlFor="captureeditor-optionshint">
+                  {t("forms.optionsHint")}
+                </FieldLabel>
                 <Textarea
+                  id="captureeditor-optionshint"
                   value={active.options.join("\n")}
                   onChange={(e) =>
                     updateField({

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { tableSourceSchema, type TableSourceInput } from "@systemcraft/shared";
 import { safe } from "@orpc/client";
@@ -37,6 +39,7 @@ export function TableSourceDialog({
   onOpenChange: (open: boolean) => void;
   knowledgeBaseId: string;
 }) {
+  const tA11y = useTranslations("a11y");
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const form = useForm<TableSourceInput>({
@@ -120,7 +123,7 @@ export function TableSourceDialog({
                 type="file"
                 accept=".csv,text/csv"
                 className="hidden"
-                aria-label="Upload a CSV file"
+                aria-label={tA11y("uploadCsvFile")}
                 onChange={async (event) => {
                   const file = event.target.files?.[0];
                   if (!file) return;

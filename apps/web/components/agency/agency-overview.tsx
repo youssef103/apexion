@@ -362,8 +362,11 @@ export function AgencyOverview() {
             <DialogTitle>Add a location</DialogTitle>
           </DialogHeader>
           <Field>
-            <FieldLabel>Location name</FieldLabel>
+            <FieldLabel htmlFor="agencyoverview-locationname">
+              Location name
+            </FieldLabel>
             <Input
+              id="agencyoverview-locationname"
               value={workspaceName}
               onChange={(event) => setWorkspaceName(event.target.value)}
               placeholder="West coast office"
@@ -390,30 +393,32 @@ export function AgencyOverview() {
           </DialogHeader>
           <div className="flex flex-col gap-4">
             <Field>
-              <FieldLabel>User id</FieldLabel>
+              <FieldLabel htmlFor="agencyoverview-userid">User id</FieldLabel>
               <Input
+                id="agencyoverview-userid"
                 value={inviteUserId}
                 onChange={(event) => setInviteUserId(event.target.value)}
                 placeholder="Neon Auth user id"
               />
             </Field>
             <Field>
-              <FieldLabel>Name</FieldLabel>
+              <FieldLabel htmlFor="agencyoverview-name">Name</FieldLabel>
               <Input
+                id="agencyoverview-name"
                 value={inviteName}
                 onChange={(event) => setInviteName(event.target.value)}
                 placeholder="Their name"
               />
             </Field>
             <Field>
-              <FieldLabel>Role</FieldLabel>
+              <FieldLabel htmlFor="agencyoverview-role">Role</FieldLabel>
               <Select
                 value={inviteRole}
                 onValueChange={(value) => {
                   if (value) setInviteRole(value);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id="agencyoverview-role" className="w-full">
                   <span>
                     {roleOptions.find((item) => item.value === inviteRole)
                       ?.label ?? "Member"}

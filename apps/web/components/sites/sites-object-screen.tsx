@@ -582,14 +582,16 @@ function KindSettings({
         <h2 className="text-lg font-semibold">{t("kind.qrSetup")}</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field>
-            <FieldLabel>{t("common.type")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-type">
+              {t("common.type")}
+            </FieldLabel>
             <Select
               value={document.type}
               onValueChange={(value) =>
                 onChange({ ...document, type: value as typeof document.type })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="sitesobjectscreen-type">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -604,13 +606,17 @@ function KindSettings({
           <Field>
             <FieldLabel>{t("builder.content")}</FieldLabel>
             <Input
+              aria-label={t("builder.content")}
               value={document.value}
               onChange={(e) => onChange({ ...document, value: e.target.value })}
             />
           </Field>
           <Field>
-            <FieldLabel>{t("qr.usageLimit")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-usagelimit">
+              {t("qr.usageLimit")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-usagelimit"
               type="number"
               min={0}
               value={document.usageLimit}
@@ -620,8 +626,11 @@ function KindSettings({
             />
           </Field>
           <Field>
-            <FieldLabel>{t("common.color")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-color">
+              {t("common.color")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-color"
               type="color"
               value={document.design.color}
               onChange={(e) =>
@@ -633,8 +642,11 @@ function KindSettings({
             />
           </Field>
           <Field>
-            <FieldLabel>{t("common.background")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-background">
+              {t("common.background")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-background"
               type="color"
               value={document.design.background}
               onChange={(e) =>
@@ -700,14 +712,16 @@ function KindSettings({
         <h2 className="text-lg font-semibold">{t("kind.webinarSetup")}</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field>
-            <FieldLabel>{t("kind.mode")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-mode">
+              {t("kind.mode")}
+            </FieldLabel>
             <Select
               value={document.mode}
               onValueChange={(value) =>
                 onChange({ ...document, mode: value as typeof document.mode })
               }
             >
-              <SelectTrigger>
+              <SelectTrigger id="sitesobjectscreen-mode">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -717,15 +731,21 @@ function KindSettings({
             </Select>
           </Field>
           <Field>
-            <FieldLabel>{t("common.name")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-name">
+              {t("common.name")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-name"
               value={document.name}
               onChange={(e) => onChange({ ...document, name: e.target.value })}
             />
           </Field>
           <Field>
-            <FieldLabel>{t("kind.timezone")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-timezone">
+              {t("kind.timezone")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-timezone"
               value={document.timezone}
               onChange={(e) =>
                 onChange({ ...document, timezone: e.target.value })
@@ -734,8 +754,11 @@ function KindSettings({
           </Field>
           {document.mode === "live" ? (
             <Field>
-              <FieldLabel>{t("kind.dateAndTime")}</FieldLabel>
+              <FieldLabel htmlFor="sitesobjectscreen-dateandtime">
+                {t("kind.dateAndTime")}
+              </FieldLabel>
               <Input
+                id="sitesobjectscreen-dateandtime"
                 type="datetime-local"
                 value={document.startsAt ?? ""}
                 onChange={(e) =>
@@ -746,8 +769,11 @@ function KindSettings({
           ) : null}
           {document.mode === "live" ? (
             <Field>
-              <FieldLabel>{t("kind.liveLink")}</FieldLabel>
+              <FieldLabel htmlFor="sitesobjectscreen-livelink">
+                {t("kind.liveLink")}
+              </FieldLabel>
               <Input
+                id="sitesobjectscreen-livelink"
                 value={document.liveLink}
                 onChange={(e) =>
                   onChange({ ...document, liveLink: e.target.value })
@@ -777,8 +803,11 @@ function KindSettings({
         <h2 className="text-lg font-semibold">{t("portal.settingsTitle")}</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field>
-            <FieldLabel>{t("portal.language")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-language">
+              {t("portal.language")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-language"
               value={document.language}
               onChange={(e) =>
                 onChange({ ...document, language: e.target.value })
@@ -786,8 +815,11 @@ function KindSettings({
             />
           </Field>
           <Field>
-            <FieldLabel>Brand color</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-brandcolor">
+              Brand color
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-brandcolor"
               value={document.branding?.color ?? ""}
               onChange={(e) =>
                 onChange({
@@ -798,8 +830,11 @@ function KindSettings({
             />
           </Field>
           <Field>
-            <FieldLabel>{t("portal.emailSender")}</FieldLabel>
+            <FieldLabel htmlFor="sitesobjectscreen-emailsender">
+              {t("portal.emailSender")}
+            </FieldLabel>
             <Input
+              id="sitesobjectscreen-emailsender"
               value={document.email?.sender ?? ""}
               onChange={(e) =>
                 onChange({
@@ -947,8 +982,11 @@ function IntegratePanel({
           />
         </label>
         <Field>
-          <FieldLabel>{t("integrate.shareLink")}</FieldLabel>
+          <FieldLabel htmlFor="sitesobjectscreen-sharelink">
+            {t("integrate.shareLink")}
+          </FieldLabel>
           <Input
+            id="sitesobjectscreen-sharelink"
             readOnly
             value={`${typeof window === "undefined" ? "" : window.location.origin}/api/v1/public/sites/submit`}
           />
@@ -995,6 +1033,7 @@ function SeoPanel({
             <Field>
               <FieldLabel>{t("common.title")}</FieldLabel>
               <Input
+                aria-label={t("common.title")}
                 value={page.seo.title}
                 onChange={(e) =>
                   setPages(
@@ -1011,8 +1050,11 @@ function SeoPanel({
               />
             </Field>
             <Field>
-              <FieldLabel>{t("common.description")}</FieldLabel>
+              <FieldLabel htmlFor="sitesobjectscreen-description">
+                {t("common.description")}
+              </FieldLabel>
               <Textarea
+                id="sitesobjectscreen-description"
                 className="mt-2"
                 value={page.seo.description}
                 onChange={(e) =>

@@ -206,7 +206,9 @@ export function DateRangeDialog({
 
         <div className="flex flex-wrap items-end gap-3">
           <Field className="min-w-40 flex-1">
-            <FieldLabel>{t("dialog.preset")}</FieldLabel>
+            <FieldLabel htmlFor="daterangedialog-preset">
+              {t("dialog.preset")}
+            </FieldLabel>
             <Select
               value={preset}
               items={PRESETS.map((item) => ({
@@ -215,7 +217,7 @@ export function DateRangeDialog({
               }))}
               onValueChange={(next) => choosePreset(next ?? "custom")}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="daterangedialog-preset" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

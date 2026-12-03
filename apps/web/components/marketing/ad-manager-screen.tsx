@@ -413,12 +413,12 @@ export function AdManagerScreen() {
 
   if (!statusQuery.data.activated) {
     return (
-      <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-8 lg:px-6 lg:py-10">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 lg:px-6 lg:py-10">
         {error ? <ErrorNote message={error} /> : null}
         <div className="flex max-w-2xl flex-col gap-3">
-          <h2 className="font-display text-2xl tracking-[-0.03em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {t("ads.heading")}
-          </h2>
+          </h1>
           <p className="text-sm text-muted-foreground">
             {t("ads.subtitle")} {t("ads.noCampaignsDescription")}
           </p>
@@ -449,14 +449,14 @@ export function AdManagerScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
       {error ? <ErrorNote message={error} /> : null}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-2xl tracking-[-0.03em]">
+          <h1 className="font-display text-2xl tracking-[-0.03em]">
             {t("ads.heading")}
-          </h2>
+          </h1>
           <p className="text-sm text-muted-foreground">{t("ads.subtitle")}</p>
         </div>
         <Button

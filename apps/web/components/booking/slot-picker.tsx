@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import type { BookingAvailability } from "@systemcraft/shared";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -54,6 +56,7 @@ export function SlotPicker({
   /** Selected states follow the widget's `--widget-accent` variables instead of the default tokens. */
   accent?: boolean;
 }) {
+  const tA11y = useTranslations("a11y");
   const { timezone, slots } = availability;
   const days = useMemo(() => {
     const keys = [...new Set(slots.map((slot) => dayKey(slot, timezone)))];
@@ -84,7 +87,7 @@ export function SlotPicker({
       {days.length > 1 ? (
         <div
           role="group"
-          aria-label="Pick a day"
+          aria-label={tA11y("pickADay")}
           className="flex gap-1.5 overflow-x-auto pb-1"
         >
           {days.map((day) => {
@@ -115,7 +118,7 @@ export function SlotPicker({
         </p>
       ) : (
         <ul
-          aria-label="Pick a time"
+          aria-label={tA11y("pickATime")}
           className="grid grid-cols-3 gap-1.5 sm:grid-cols-4"
         >
           {daySlots.map((slot) => {

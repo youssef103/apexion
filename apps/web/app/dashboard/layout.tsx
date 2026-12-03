@@ -42,17 +42,10 @@ export default async function DashboardLayout({
     orpcServer.widgetSettings.get.queryOptions({ input: {} }),
   );
   // The sidebar filters its items by these flags.
-  const features = await queryClient.fetchQuery(
-    orpcServer.features.get.queryOptions(),
-  );
+  await queryClient.prefetchQuery(orpcServer.features.get.queryOptions());
   await queryClient.prefetchQuery(
     orpcServer.notifications.unreadCount.queryOptions(),
   );
-  if (features.inbox) {
-    // The tab badge counts unread conversations on every dashboard page.
-    await queryClient.prefetchQuery(orpcServer.inbox.list.queryOptions());
-  }
-
   const defaultOpen =
     (await cookies()).get(SIDEBAR_COOKIE_NAME)?.value !== "false";
 

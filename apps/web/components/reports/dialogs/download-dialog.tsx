@@ -67,7 +67,9 @@ export function DownloadDialog({
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel>{t("common.format")}</FieldLabel>
+            <FieldLabel htmlFor="downloaddialog-format">
+              {t("common.format")}
+            </FieldLabel>
             <Select
               value={format}
               items={FORMATS.map((item) => ({
@@ -78,7 +80,7 @@ export function DownloadDialog({
                 setFormat(next === "csv" ? "csv" : "pdf")
               }
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="downloaddialog-format" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -92,8 +92,11 @@ export function ConnectDomainDialog({
           className="flex flex-col gap-4"
         >
           <Field>
-            <FieldLabel>{t("domain.field")}</FieldLabel>
+            <FieldLabel htmlFor="connectdomaindialog-field">
+              {t("domain.field")}
+            </FieldLabel>
             <Input
+              id="connectdomaindialog-field"
               placeholder={t("domain.placeholder")}
               {...form.register("domain")}
             />

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { type KnowledgeBaseRecord, type Source } from "@systemcraft/shared";
 import { GapWarning } from "./gap-warning";
 import { safe } from "@orpc/client";
@@ -199,6 +201,7 @@ function BaseCard({
 }
 
 export function KnowledgeScreen() {
+  const tA11y = useTranslations("a11y");
   const basesQuery = useQuery(orpc.knowledgeParity.listBases.queryOptions());
   const sourcesQuery = useQuery(orpc.knowledge.get.queryOptions());
   const [search, setSearch] = useState("");
@@ -303,7 +306,7 @@ export function KnowledgeScreen() {
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search knowledge bases"
-            aria-label="Search knowledge bases"
+            aria-label={tA11y("searchKnowledgeBases")}
             className="pl-8"
           />
         </div>
@@ -311,7 +314,10 @@ export function KnowledgeScreen() {
           value={sort}
           onValueChange={(value) => setSort(value as SortOrder)}
         >
-          <SelectTrigger aria-label="Sort knowledge bases" className="w-44">
+          <SelectTrigger
+            aria-label={tA11y("sortKnowledgeBases")}
+            className="w-44"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

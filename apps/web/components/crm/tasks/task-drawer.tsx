@@ -461,8 +461,11 @@ function TaskDrawerForm({
           </Select>
         </Field>
         <Field>
-          <FieldLabel>{t("associatedContacts")}</FieldLabel>
+          <FieldLabel htmlFor="taskdrawer-associatedcontacts">
+            {t("associatedContacts")}
+          </FieldLabel>
           <Input
+            id="taskdrawer-associatedcontacts"
             value={contactSearch}
             onChange={(event) => {
               const value = event.target.value;
@@ -614,13 +617,15 @@ function TaskDrawerForm({
               </div>
             ) : null}
             <div className="border-t pt-3">
-              <FieldLabel>{t("sendMessage")}</FieldLabel>
+              <FieldLabel htmlFor="taskdrawer-sendmessage">
+                {t("sendMessage")}
+              </FieldLabel>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 <Select
                   value={messageContactId}
                   onValueChange={(value) => setMessageContactId(value ?? "")}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="taskdrawer-sendmessage">
                     <span>
                       {task.contacts.find(
                         (contact) => contact.id === messageContactId,

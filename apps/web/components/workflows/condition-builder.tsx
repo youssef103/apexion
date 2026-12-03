@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   Button,
   Field,
@@ -41,6 +43,7 @@ function newSegment(): ConditionSegment {
 function segmentValue(
   segment: ConditionSegment,
   onChange: (value: string | string[]) => void,
+  tA11y: (key: "addTagValue" | "conditionValue") => string,
 ) {
   const field = fieldByValue(segment.field);
   const kind: ConditionFieldKind = field?.kind ?? "text";
@@ -69,7 +72,7 @@ function segmentValue(
             </span>
           ))}
           <input
-            aria-label="Add a tag value"
+            aria-label={tA11y("addTagValue")}
             placeholder="Add a tag"
             className="min-w-24 flex-1 rounded-sm bg-transparent text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             onKeyDown={(event) => {
@@ -118,7 +121,7 @@ function segmentValue(
           }
           value={String(asText ?? "")}
           placeholder="Value"
-          aria-label="Condition value"
+          aria-label={tA11y("conditionValue")}
           onChange={(event) => onChange(event.target.value)}
         />
       )}
@@ -137,6 +140,7 @@ export function ConditionBuilder({
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const parsed = defaultConditionConfig();
   const current: ConditionConfig = {
     ...parsed,
@@ -182,7 +186,7 @@ export function ConditionBuilder({
         </p>
         <Input
           value={current.actionName}
-          aria-label="Action name"
+          aria-label={tA11y("actionName")}
           onChange={(event) => update({ actionName: event.target.value })}
         />
       </Field>
@@ -249,7 +253,7 @@ export function ConditionBuilder({
                   </button>
                   <button
                     type="button"
-                    aria-label="Branch options"
+                    aria-label={tA11y("branchOptions")}
                     className="rounded p-1 text-muted-foreground hover:bg-muted"
                   >
                     <MoreHorizontalIcon className="size-3.5" />
@@ -322,10 +326,13 @@ export function ConditionBuilder({
                             </Select>
                           </div>
                           <div className="mt-2">
-                            {segmentValue(segment, (value) =>
-                              updateSegment(branchIndex, segmentIndex, {
-                                value,
-                              }),
+                            {segmentValue(
+                              segment,
+                              (value) =>
+                                updateSegment(branchIndex, segmentIndex, {
+                                  value,
+                                }),
+                              tA11y,
                             )}
                           </div>
                           <div className="mt-2 flex items-center gap-1">
@@ -350,7 +357,7 @@ export function ConditionBuilder({
                             ))}
                             <button
                               type="button"
-                              aria-label="Remove segment"
+                              aria-label={tA11y("removeSegment")}
                               onClick={() =>
                                 updateBranch(branchIndex, {
                                   ...branch,

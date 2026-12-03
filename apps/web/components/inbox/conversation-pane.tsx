@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   type ConversationDetail,
   type ConversationSummary,
@@ -165,13 +167,14 @@ function DetailsToggle({ details }: { details: DetailsControl }) {
 }
 
 function BackButton({ href }: { href: Route }) {
+  const tA11y = useTranslations("a11y");
   return (
     <Button
       variant="ghost"
       size="icon-sm"
       nativeButton={false}
       render={<Link href={href} scroll={false} />}
-      aria-label="Back to conversations"
+      aria-label={tA11y("backToConversations")}
     >
       <ArrowLeftIcon />
     </Button>
@@ -179,11 +182,12 @@ function BackButton({ href }: { href: Route }) {
 }
 
 function ThreadSkeleton() {
+  const tA11y = useTranslations("a11y");
   return (
     <div
       className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 lg:px-6"
       aria-busy
-      aria-label="Loading messages"
+      aria-label={tA11y("loadingMessages")}
     >
       <Skeleton className="h-10 w-2/3 rounded-xl" />
       <Skeleton className="ml-auto h-16 w-3/4 rounded-xl" />

@@ -163,8 +163,11 @@ export function PortalOwnerPanel({ objectId }: { objectId: string }) {
             )}
           >
             <Field>
-              <FieldLabel>{t("portal.inviteName")}</FieldLabel>
+              <FieldLabel htmlFor="portalownerpanel-invitename">
+                {t("portal.inviteName")}
+              </FieldLabel>
               <Input
+                id="portalownerpanel-invitename"
                 placeholder="Acme team"
                 {...inviteForm.register("label")}
               />
@@ -173,8 +176,11 @@ export function PortalOwnerPanel({ objectId }: { objectId: string }) {
               </FieldError>
             </Field>
             <Field>
-              <FieldLabel>{t("portal.clientEmail")}</FieldLabel>
+              <FieldLabel htmlFor="portalownerpanel-clientemail">
+                {t("portal.clientEmail")}
+              </FieldLabel>
               <Input
+                id="portalownerpanel-clientemail"
                 type="email"
                 placeholder="client@example.com"
                 {...inviteForm.register("email")}
@@ -278,23 +284,32 @@ export function PortalOwnerPanel({ objectId }: { objectId: string }) {
         <TabsContent value="settings">
           <div className="mt-4 grid max-w-xl gap-4">
             <Field>
-              <FieldLabel>{t("portal.portalName")}</FieldLabel>
+              <FieldLabel htmlFor="portalownerpanel-portalname">
+                {t("portal.portalName")}
+              </FieldLabel>
               <Input
+                id="portalownerpanel-portalname"
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
               />
             </Field>
             <Field>
-              <FieldLabel>{t("portal.brandColor")}</FieldLabel>
+              <FieldLabel htmlFor="portalownerpanel-brandcolor">
+                {t("portal.brandColor")}
+              </FieldLabel>
               <Input
+                id="portalownerpanel-brandcolor"
                 type="color"
                 value={brandColor || undefined}
                 onChange={(e) => setBrandColor(e.target.value)}
               />
             </Field>
             <Field>
-              <FieldLabel>{t("portal.language")}</FieldLabel>
+              <FieldLabel htmlFor="portalownerpanel-language">
+                {t("portal.language")}
+              </FieldLabel>
               <Input
+                id="portalownerpanel-language"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
               />

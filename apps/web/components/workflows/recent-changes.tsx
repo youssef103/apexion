@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   Button,
   Tabs,
@@ -55,12 +57,13 @@ export function RecentChangesPanel({
   onClose: () => void;
   onJump: (index: number) => void;
 }) {
+  const tA11y = useTranslations("a11y");
   const undoEntries = entries.slice(0, index + 1).reverse();
   const redoEntries = entries.slice(index + 1);
   return (
     <aside
       className="flex h-full w-[min(380px,80vw)] shrink-0 flex-col border-l bg-background shadow-sm"
-      aria-label="Recent changes"
+      aria-label={tA11y("recentChanges")}
     >
       <div className="flex items-center gap-2 border-b px-4 py-3">
         <h2 className="flex-1 text-sm font-semibold">Recent changes</h2>
@@ -68,7 +71,7 @@ export function RecentChangesPanel({
           variant="ghost"
           size="icon"
           className="size-7"
-          aria-label="Close recent changes"
+          aria-label={tA11y("closeRecentChanges")}
           onClick={onClose}
         >
           <XIcon className="size-4" />

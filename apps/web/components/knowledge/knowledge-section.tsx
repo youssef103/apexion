@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
   type KnowledgeBaseRecord,
   type Source,
@@ -82,6 +84,7 @@ type DialogName =
 
 /** The "Knowledge sources" tab of one named knowledge base. */
 export function KnowledgeSection({ base }: { base: KnowledgeBaseRecord }) {
+  const tA11y = useTranslations("a11y");
   const queryClient = useQueryClient();
   const detail = useQuery({
     ...orpc.knowledgeParity.getBase.queryOptions({ input: { id: base.id } }),
@@ -311,7 +314,7 @@ export function KnowledgeSection({ base }: { base: KnowledgeBaseRecord }) {
                       setBulkError(null);
                       setSelected(ids);
                     }}
-                    aria-label="Select all visible sources"
+                    aria-label={tA11y("selectAllVisibleSources")}
                   />
                   <span className="text-sm font-medium tabular-nums">
                     {pluralCount(selected.length, "source", "sources")} selected

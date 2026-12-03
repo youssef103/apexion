@@ -83,14 +83,14 @@ export function WorkflowSettingsTab({
         <div className="divide-y">
           <div className="grid gap-3 px-5 py-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel>Timezone</FieldLabel>
+              <FieldLabel htmlFor="buildertabs-timezone">Timezone</FieldLabel>
               <Select
                 value={settings.timezone}
                 onValueChange={(value) =>
                   set({ timezone: value ?? "Account timezone" })
                 }
               >
-                <SelectTrigger>
+                <SelectTrigger id="buildertabs-timezone">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -114,16 +114,20 @@ export function WorkflowSettingsTab({
           />
           <div className="grid gap-3 px-5 py-4 sm:grid-cols-2">
             <Field>
-              <FieldLabel>From name</FieldLabel>
+              <FieldLabel htmlFor="buildertabs-fromname">From name</FieldLabel>
               <Input
+                id="buildertabs-fromname"
                 value={settings.fromName}
                 onChange={(event) => set({ fromName: event.target.value })}
                 placeholder="Sender name"
               />
             </Field>
             <Field>
-              <FieldLabel>From email</FieldLabel>
+              <FieldLabel htmlFor="buildertabs-fromemail">
+                From email
+              </FieldLabel>
               <Input
+                id="buildertabs-fromemail"
                 value={settings.fromEmail}
                 onChange={(event) => set({ fromEmail: event.target.value })}
                 placeholder="sender@example.com"
@@ -338,8 +342,11 @@ export function TestWorkflowDialog({
       </div>
       <div className="mt-4">
         <Field>
-          <FieldLabel>Test contact email</FieldLabel>
+          <FieldLabel htmlFor="buildertabs-testcontactemail">
+            Test contact email
+          </FieldLabel>
           <Input
+            id="buildertabs-testcontactemail"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
           />

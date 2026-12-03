@@ -47,6 +47,7 @@ export function FilePreview({ file, zoom }: { file: MediaFile; zoom: number }) {
       <img
         src={file.downloadUrl}
         alt={file.altText || file.name}
+        decoding="async"
         style={{ width: `${scale * 100}%`, maxWidth: "none" }}
         className="mx-auto h-auto max-h-none object-contain"
       />

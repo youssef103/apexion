@@ -124,6 +124,7 @@ export function StandardBuilder({
   runStatusByStep = {},
   activeStepId = null,
 }: StandardBuilderProps) {
+  const tA11y = useTranslations("a11y");
   const t = useTranslations("workflows");
   const [zoom, setZoom] = useState(95);
   const [panMode, setPanMode] = useState(false);
@@ -159,7 +160,7 @@ export function StandardBuilder({
       <div className="pointer-events-none sticky top-3 left-3 z-20 float-left mt-3 ml-3 flex flex-col items-center gap-0.5 rounded-lg border bg-background p-1 shadow-sm">
         <button
           type="button"
-          aria-label="Pan mode"
+          aria-label={tA11y("panMode")}
           title="Pan mode"
           onClick={() => setPanMode((value) => !value)}
           className={cn(
@@ -171,7 +172,7 @@ export function StandardBuilder({
         </button>
         <button
           type="button"
-          aria-label="Zoom in"
+          aria-label={tA11y("zoomIn")}
           title="Zoom in"
           onClick={() => changeZoom(10)}
           className="pointer-events-auto flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -183,7 +184,7 @@ export function StandardBuilder({
         </span>
         <button
           type="button"
-          aria-label="Zoom out"
+          aria-label={tA11y("zoomOut")}
           title="Zoom out"
           onClick={() => changeZoom(-10)}
           className="pointer-events-auto flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -192,7 +193,7 @@ export function StandardBuilder({
         </button>
         <button
           type="button"
-          aria-label="Fit view"
+          aria-label={tA11y("fitView")}
           title="Fit view"
           onClick={() => setZoom(95)}
           className="pointer-events-auto flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
