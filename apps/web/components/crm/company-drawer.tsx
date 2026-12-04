@@ -97,10 +97,12 @@ export function CompanyDrawer({
   company,
   open,
   onOpenChange,
+  onCreated,
 }: {
   company: CrmCompany | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCreated?: (company: CrmCompany) => void;
 }) {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
@@ -146,6 +148,7 @@ export function CompanyDrawer({
     } else if (keepOpen) {
       form.reset(fieldValuesFromCompany(null));
     } else {
+      onCreated?.(saved);
       onOpenChange(false);
     }
   }
@@ -165,7 +168,10 @@ export function CompanyDrawer({
           />
         ) : (
           <form
-            onSubmit={submitAndClose}
+            onSubmit={(event) => {
+              event.stopPropagation();
+              void submitAndClose(event);
+            }}
             noValidate
             className="flex min-h-0 flex-1 flex-col"
           >

@@ -33,6 +33,7 @@ export * from "./schemas/private-integrations";
 export * from "./schemas/billing";
 export * from "./schemas/media";
 export * from "./schemas/marketing";
+export * from "./schemas/dashboard";
 export * from "./schemas/sites";
 export * from "./schemas/portal";
 export * from "./schemas/workflows";

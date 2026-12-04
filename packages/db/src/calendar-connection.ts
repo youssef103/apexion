@@ -22,7 +22,7 @@ export type CalendarConnectionRecord = {
 export type CalendarConnectionMeta = Pick<
   CalendarConnectionRecord,
   "calendarId" | "calendarSummary" | "calendarTimezone" | "connectedAt"
->;
+> & { bookingId: string };
 
 export type CalendarConnectionSave = {
   calendarId: string;
@@ -46,6 +46,7 @@ const credentialFields = [
 ] as const;
 
 const metaFields = [
+  "id",
   "calendarId",
   "calendarSummary",
   "calendarTimezone",
@@ -97,12 +98,24 @@ export async function getCalendarConnectionMeta(
     .first();
   return row
     ? {
+        bookingId: row.id,
         calendarId: row.calendarId,
         calendarSummary: row.calendarSummary,
         calendarTimezone: row.calendarTimezone,
         connectedAt: row.connectedAt.toString(),
       }
     : null;
+}
+
+/** Resolves the public calendar id to its workspace without exposing tokens. */
+export async function getWorkspaceIdForCalendarId(
+  calendarId: string,
+): Promise<string | null> {
+  const row = await getDb()
+    .orm.public.CalendarConnection.select("workspaceId")
+    .where({ id: calendarId })
+    .first();
+  return row?.workspaceId ?? null;
 }
 
 /**

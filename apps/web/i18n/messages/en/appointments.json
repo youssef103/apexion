@@ -34,6 +34,8 @@
       "bookingsCreateEvents": "Bookings create events here",
       "connectedOn": "Connected {date}",
       "calendarId": "Calendar id {id}",
+      "publicBooking": "Public booking page",
+      "openPublicBooking": "Open public booking page",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect Google Calendar?",
       "disconnectDescription": "New bookings can't create events until you connect a calendar again. Appointments already made keep working. You can reconnect at any time.",
@@ -95,6 +97,34 @@
       "bookingWindowHint": "How far ahead visitors can book. The default is 30 days.",
       "minimumNotice": "Minimum notice",
       "minimumNoticeHint": "How soon before a slot a visitor may still book it. The default is 24 hours."
+    },
+    "blocks": {
+      "title": "Blocked-off time",
+      "description": "Remove time from the booking schedule without creating an appointment.",
+      "titleLabel": "Reason",
+      "startLabel": "Starts",
+      "endLabel": "Ends",
+      "add": "Block time",
+      "remove": "Remove",
+      "empty": "No blocked-off time.",
+      "invalid": "Enter a reason and an end time after the start."
+    },
+    "newAppointment": {
+      "title": "New appointment",
+      "description": "Create a booking for a visitor from the dashboard.",
+      "type": "Appointment type",
+      "start": "Starts",
+      "name": "Visitor name",
+      "email": "Visitor email",
+      "visitorNotes": "Visitor notes",
+      "internalNotes": "Internal notes",
+      "contactId": "Associated contact ID",
+      "opportunityId": "Associated opportunity ID",
+      "uuidPlaceholder": "Optional UUID",
+      "create": "Create appointment",
+      "created": "Appointment created.",
+      "invalid": "Complete the required fields with valid values.",
+      "failed": "Couldn't create the appointment. Try again."
     },
     "status": {
       "pending": "Pending",

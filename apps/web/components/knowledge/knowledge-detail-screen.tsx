@@ -6,15 +6,17 @@ import {
   SkeletonSettings,
 } from "@/components/loading/loading-layouts";
 import { type KnowledgeBaseRecord } from "@systemcraft/shared";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeftIcon,
   CircleAlertIcon,
   Loader2Icon,
   PencilIcon,
+  RefreshCwIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
   Button,
   Empty,
@@ -28,7 +30,7 @@ import {
   TabsTrigger,
 } from "@systemcraft/design-system/components";
 import { routes } from "@/lib/routes";
-import { orpc } from "@/lib/orpc/client";
+import { client, orpc } from "@/lib/orpc/client";
 import { failureMessage } from "./parity-helpers";
 import { KnowledgeSection } from "./knowledge-section";
 import { KnowledgeGaps } from "./knowledge-gaps";
@@ -37,11 +39,23 @@ import { KnowledgeBaseDialog } from "./knowledge-base-dialog";
 
 /** One named knowledge base: its sources, and the gaps in what it covers. */
 export function KnowledgeDetailScreen({ baseId }: { baseId: string }) {
+  const t = useTranslations("dashboard");
+  const queryClient = useQueryClient();
   const detail = useQuery(
     orpc.knowledgeParity.getBase.queryOptions({ input: { id: baseId } }),
   );
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState("sources");
+  const regenerate = useMutation({
+    mutationFn: () =>
+      client.knowledgeParity.regenerateSuggestedQuestions({ id: baseId }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({
+        queryKey: orpc.knowledgeParity.getBase.queryKey({
+          input: { id: baseId },
+        }),
+      }),
+  });
 
   const base: KnowledgeBaseRecord | undefined = detail.data?.base;
 
@@ -64,16 +78,48 @@ export function KnowledgeDetailScreen({ baseId }: { baseId: string }) {
               {base?.description || "No description yet."}
             </p>
           </div>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!base}
-            onClick={() => setEditing(true)}
-          >
-            <PencilIcon data-icon="inline-start" aria-hidden />
-            Edit details
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!base || regenerate.isPending}
+              onClick={() => regenerate.mutate()}
+            >
+              <RefreshCwIcon
+                className={regenerate.isPending ? "animate-spin" : undefined}
+                data-icon="inline-start"
+                aria-hidden
+              />
+              {regenerate.isPending
+                ? t("knowledgeAi.regenerating")
+                : t("knowledgeAi.regenerate")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!base}
+              onClick={() => setEditing(true)}
+            >
+              <PencilIcon data-icon="inline-start" aria-hidden />
+              Edit details
+            </Button>
+          </div>
         </div>
+        {regenerate.isError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {t("knowledgeAi.failed")}
+          </p>
+        ) : null}
+        {base?.suggestedQuestions.length ? (
+          <section aria-label={t("knowledgeAi.title")} className="space-y-2">
+            <h2 className="text-sm font-medium">{t("knowledgeAi.title")}</h2>
+            <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
+              {base.suggestedQuestions.map((question) => (
+                <li key={question}>{question}</li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
 
       {detail.isPending ? (

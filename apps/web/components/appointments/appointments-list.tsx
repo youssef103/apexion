@@ -4,6 +4,7 @@ import {
   type Appointment,
   type AppointmentList,
   type AppointmentStatus,
+  type OwnerAppointment,
   type OwnerCancelAppointmentResult,
 } from "@systemcraft/shared";
 import { useTranslations } from "next-intl";
@@ -52,7 +53,7 @@ function rangeKey(range: Range) {
 /** Replaces the appointment wherever the two lists still hold it. */
 function updateCachedAppointment(
   queryClient: ReturnType<typeof useQueryClient>,
-  appointment: Appointment,
+  appointment: OwnerAppointment,
 ) {
   for (const range of RANGES) {
     queryClient.setQueryData<AppointmentList>(rangeKey(range), (current) =>
@@ -262,7 +263,7 @@ export function AppointmentRow({
   staleRemoteEvent,
   onStaleRemoteEvent,
 }: {
-  appointment: Appointment;
+  appointment: OwnerAppointment;
   range: Range;
   timezone: string;
   staleRemoteEvent: boolean;
@@ -286,6 +287,21 @@ export function AppointmentRow({
         {appointment.notes ? (
           <span className="text-xs whitespace-normal text-muted-foreground italic">
             “{appointment.notes}”
+          </span>
+        ) : null}
+        {appointment.internalNotes ? (
+          <span className="text-xs break-words text-muted-foreground">
+            {t("newAppointment.internalNotes")}: {appointment.internalNotes}
+          </span>
+        ) : null}
+        {appointment.contactId ? (
+          <span className="text-xs break-words text-muted-foreground">
+            {t("newAppointment.contactId")}: {appointment.contactId}
+          </span>
+        ) : null}
+        {appointment.opportunityId ? (
+          <span className="text-xs break-words text-muted-foreground">
+            {t("newAppointment.opportunityId")}: {appointment.opportunityId}
           </span>
         ) : null}
         {staleRemoteEvent ? (

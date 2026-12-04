@@ -257,6 +257,11 @@ const VALID_TASK = {
   dueAt: "2026-11-20T09:00:00.000Z",
   doneAt: null,
   status: "upcoming",
+  boardId: null,
+  columnId: null,
+  columnName: null,
+  priority: "none",
+  tagIds: [],
   assigneeId: null,
   assigneeName: null,
   contacts: [],
@@ -435,7 +440,7 @@ test("accepts an audit event and rejects unknown entity types or actions", () =>
   );
   for (const bad of [
     { entityType: "widget" },
-    { action: "restored" },
+    { action: "unknown" },
     { entityId: "nope" },
     { summary: "a".repeat(501) },
   ]) {

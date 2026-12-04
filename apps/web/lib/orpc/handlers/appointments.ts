@@ -1,10 +1,13 @@
 import "server-only";
+import { Temporal } from "temporal-polyfill";
+import { listCalendarBlocks, createCalendarBlock, deleteCalendarBlock } from "@systemcraft/db";
 import { notificationKeys } from "@systemcraft/shared";
 import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
 import {
   archiveOwnerAppointmentType,
   cancelOwnerAppointment,
   createOwnerAppointmentType,
+  createOwnerAppointment,
   getOwnerAppointment,
   getOwnerBookingSettings,
   getOwnerManageLink,
@@ -16,6 +19,16 @@ import {
 import { assertFeature } from "../feature-guard";
 import { notifyWorkspaceOnce } from "./notifications";
 import { ownerProcedure } from "../procedures";
+
+function blockOutput(block: Awaited<ReturnType<typeof listCalendarBlocks>>[number]) {
+  return {
+    id: block.id,
+    title: block.title,
+    start: block.startAt,
+    end: block.endAt,
+    createdAt: block.createdAt,
+  };
+}
 
 export const listTypes = ownerProcedure.appointments.listTypes.handler(
   async ({ context }) => {
@@ -30,6 +43,14 @@ export const createType = ownerProcedure.appointments.createType.handler(
     return createOwnerAppointmentType(context.workspaceId, input);
   },
 );
+
+export const createAppointment =
+  ownerProcedure.appointments.createAppointment.handler(
+    async ({ context, input }) => {
+      assertFeature(context.workspaceFeatures, "appointments");
+      return createOwnerAppointment(context.workspaceId, input);
+    },
+  );
 
 export const updateType = ownerProcedure.appointments.updateType.handler(
   async ({ context, input }) => {
@@ -88,6 +109,38 @@ export const getManageLink = ownerProcedure.appointments.getManageLink.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "appointments");
     return getOwnerManageLink(context.workspaceId, input.id);
+  },
+);
+
+export const listBlocks = ownerProcedure.appointments.listBlocks.handler(
+  async ({ context }) => {
+    assertFeature(context.workspaceFeatures, "appointments");
+    const now = Temporal.Now.instant();
+    const blocks = await listCalendarBlocks(
+      context.workspaceId,
+      now,
+      now.add({ seconds: 90 * 24 * 60 * 60 }),
+    );
+    return { blocks: blocks.map(blockOutput) };
+  },
+);
+
+export const createBlock = ownerProcedure.appointments.createBlock.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "appointments");
+    const block = await createCalendarBlock(context.workspaceId, {
+      title: input.title,
+      start: Temporal.Instant.from(input.start),
+      end: Temporal.Instant.from(input.end),
+    });
+    return blockOutput(block);
+  },
+);
+
+export const deleteBlock = ownerProcedure.appointments.deleteBlock.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "appointments");
+    return { success: await deleteCalendarBlock(context.workspaceId, input.id) };
   },
 );
 

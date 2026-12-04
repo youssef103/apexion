@@ -356,6 +356,19 @@ export const listGaps = ownerProcedure.knowledgeParity.listGaps.handler(
   },
 );
 
+export const regenerateSuggestedQuestions =
+  ownerProcedure.knowledgeParity.regenerateSuggestedQuestions.handler(
+    async ({ context, input, errors }) => {
+      assertFeature(context.workspaceFeatures, "knowledge");
+      if (!(await getKnowledgeBase(context.workspaceId, input.id)))
+        throw errors.NOT_FOUND();
+      if (!(await requestSuggestedQuestions(context.workspaceId, input.id))) {
+        throw new Error("Suggested questions could not be regenerated.");
+      }
+      return { accepted: true };
+    },
+  );
+
 function toGapRecord(gap: {
   id: string;
   question: string;

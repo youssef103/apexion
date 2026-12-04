@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
 import {
   archiveAppointmentType,
@@ -9,8 +9,11 @@ import {
   findAppointmentByTokenHash,
   findLatestConversation,
   getAppointment,
+  getAppointmentForBookingRetry,
   getAppointmentType,
+  getDb,
   getOrCreateAppointmentConfig,
+  listCalendarBlocks,
   listAppointmentTypes,
   listBlockingAppointments,
   listPastAppointments,
@@ -36,10 +39,11 @@ import {
 import {
   weeklyScheduleSchema,
   type BookingSettings,
-  type Appointment,
+  type OwnerAppointment,
   type AppointmentType,
   type SaveAppointmentTypeInput,
   type WeeklySchedule,
+  type OwnerCreateAppointmentInput,
 } from "@systemcraft/shared/schemas/appointments";
 import { Temporal } from "temporal-polyfill";
 import {
@@ -326,12 +330,22 @@ function rescheduleOperationData(input: {
   });
 }
 
-/**
- * Availability recomputed after a conflict, so the widget can offer
- * alternatives without another round-trip. Google busy is fetched over the
- * whole availability window and merged with the app's pending/confirmed
- * bookings; a free/busy error fails closed with no slots.
- */
+async function localBusyIntervals(
+  workspaceId: string,
+  from: Temporal.Instant,
+  to: Temporal.Instant,
+): Promise<BusyIntervalInput[]> {
+  const [bookings, blocks] = await Promise.all([
+    listBlockingAppointments(workspaceId, from, to),
+    listCalendarBlocks(workspaceId, from, to),
+  ]);
+  return [...bookings, ...blocks].map((row) => ({
+    start: row.startAt,
+    end: row.endAt,
+  }));
+}
+
+/** Availability recomputed after a conflict, with the same busy intervals as the picker. */
 async function refreshedAvailability(
   workspaceId: string,
   typeId: string,
@@ -347,10 +361,7 @@ async function refreshedAvailability(
       const calendar = await calendarForWorkspace(workspaceId);
       return calendar.busy(from.toString(), to.toString());
     },
-    localBusy: async (from, to) => {
-      const rows = await listBlockingAppointments(workspaceId, from, to);
-      return rows.map((row) => ({ start: row.startAt, end: row.endAt }));
-    },
+    localBusy: (from, to) => localBusyIntervals(workspaceId, from, to),
   };
   const result = await bookingAvailability(stores, typeId, null);
   if (!result) throw new Error("The appointment type vanished.");
@@ -372,12 +383,21 @@ function overlapsSlot(
 }
 
 async function busyOrUnavailable(
+  workspaceId: string,
   calendar: CalendarProvider,
   slotStart: Temporal.Instant,
   slotEnd: Temporal.Instant,
 ): Promise<BusyIntervalInput[]> {
   try {
-    return await calendar.busy(slotStart.toString(), slotEnd.toString());
+    const remote = await calendar.busy(
+      slotStart.toString(),
+      slotEnd.toString(),
+    );
+    const blocks = await listCalendarBlocks(workspaceId, slotStart, slotEnd);
+    return [
+      ...remote,
+      ...blocks.map((block) => ({ start: block.startAt, end: block.endAt })),
+    ];
   } catch (error) {
     if (
       error instanceof CalendarProviderError &&
@@ -445,6 +465,11 @@ export type BookingResult = {
   token?: string;
 };
 
+type AppointmentMetadata = Pick<
+  OwnerCreateAppointmentInput,
+  "internalNotes" | "contactId" | "opportunityId"
+>;
+
 export async function listBookableTypes(workspaceId: string) {
   const types = await listAppointmentTypes(workspaceId);
   return {
@@ -480,10 +505,7 @@ export async function getBookingAvailability(
         return calendar.busy(from.toString(), to.toString());
       },
       // The app's own pending/confirmed bookings block slots too.
-      localBusy: async (from, to) => {
-        const rows = await listBlockingAppointments(workspaceId, from, to);
-        return rows.map((row) => ({ start: row.startAt, end: row.endAt }));
-      },
+      localBusy: (from, to) => localBusyIntervals(workspaceId, from, to),
     },
     input.typeId,
     input.startDate ?? null,
@@ -528,6 +550,7 @@ async function assertReclaimedSlotFree(
   const slotStart = Temporal.Instant.from(claimed.startAt);
   const slotEnd = Temporal.Instant.from(claimed.endAt);
   const busy = await busyOrUnavailable(
+    claimed.workspaceId,
     await calendarForWorkspace(claimed.workspaceId),
     slotStart,
     slotEnd,
@@ -587,18 +610,45 @@ async function recoverDuplicateBooking(
 
 export async function bookAppointment(
   workspaceId: string,
-  visitorId: string,
+  visitorId: string | null,
   input: BookAppointmentInput,
+  metadata: AppointmentMetadata = {},
+  bookingKey?: string,
 ): Promise<BookingResult> {
+  const slotStart = Temporal.Instant.from(input.start);
+  let appointmentId = randomUUID();
+  if (bookingKey) {
+    const bytes = createHash("sha256")
+      .update(
+        JSON.stringify([
+          workspaceId,
+          bookingKey,
+          input.typeId,
+          slotStart.toString(),
+          input.name,
+          input.email,
+          input.notes ?? null,
+        ]),
+      )
+      .digest();
+    const hex = bytes.toString("hex");
+    appointmentId = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-8${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+    const prior = await getAppointmentForBookingRetry(
+      workspaceId,
+      appointmentId,
+    );
+    if (prior) return recoverDuplicateBooking(prior);
+  }
   const type = await getAppointmentType(workspaceId, input.typeId);
   if (!type || type.archivedAt !== null) {
     throw new AppointmentTypeNotFoundError();
   }
   // The conversation association is derived from the trusted visitor
   // session, never from client input; it stays optional.
-  const conversation = await findLatestConversation(workspaceId, visitorId);
+  const conversation = visitorId
+    ? await findLatestConversation(workspaceId, visitorId)
+    : null;
   const conversationId = conversation?.id ?? null;
-  const slotStart = Temporal.Instant.from(input.start);
   const slotEnd = slotStart.add({ minutes: type.durationMinutes });
   const now = Temporal.Now.instant();
 
@@ -632,8 +682,17 @@ export async function bookAppointment(
   }
 
   const calendar = await calendarForWorkspace(workspaceId);
-  const busy = await busyOrUnavailable(calendar, slotStart, slotEnd);
+  const busy = await busyOrUnavailable(
+    workspaceId,
+    calendar,
+    slotStart,
+    slotEnd,
+  );
   if (overlapsSlot(busy, slotStart, slotEnd)) {
+    const prior = bookingKey
+      ? await getAppointmentForBookingRetry(workspaceId, appointmentId)
+      : null;
+    if (prior) return recoverDuplicateBooking(prior);
     throw new SlotUnavailableError({
       data: await refreshedAvailability(
         workspaceId,
@@ -651,7 +710,6 @@ export async function bookAppointment(
   const nowSecond = Temporal.Instant.fromEpochMilliseconds(
     Math.floor(now.epochMilliseconds / 1000) * 1000,
   );
-  const appointmentId = randomUUID();
   const token = await createSelfServiceToken({
     appointmentId,
     workspaceId,
@@ -673,6 +731,9 @@ export async function bookAppointment(
     visitorName: input.name,
     visitorEmail: input.email,
     notes: input.notes ?? null,
+    internalNotes: metadata.internalNotes ?? null,
+    contactId: metadata.contactId ?? null,
+    opportunityId: metadata.opportunityId ?? null,
     meetingType: type.meetingType,
     location: type.location,
     startAt: slotStart,
@@ -681,6 +742,10 @@ export async function bookAppointment(
     createdAt: nowSecond,
   });
   if (!reserved) {
+    const prior = bookingKey
+      ? await getAppointmentForBookingRetry(workspaceId, appointmentId)
+      : null;
+    if (prior) return recoverDuplicateBooking(prior);
     // A concurrent booking of any overlapping slot won the reservation.
     throw new SlotUnavailableError({
       data: await refreshedAvailability(
@@ -706,6 +771,32 @@ export async function bookAppointment(
     data: { appointmentId, typeId: type.id, start: input.start },
   });
   return { appointment: toAppointment(appointment), token };
+}
+
+export async function createOwnerAppointment(
+  workspaceId: string,
+  input: OwnerCreateAppointmentInput,
+): Promise<BookingResult> {
+  if (input.contactId) {
+    const contact = await getDb()
+      .orm.public.CrmContact.select("id")
+      .where({ id: input.contactId, workspaceId })
+      .first();
+    if (!contact) throw new AppointmentNotFoundError();
+  }
+  if (input.opportunityId) {
+    const opportunity = await getDb()
+      .orm.public.CrmOpportunity.select("id")
+      .where({ id: input.opportunityId, workspaceId })
+      .first();
+    if (!opportunity) throw new AppointmentNotFoundError();
+  }
+  const { internalNotes, contactId, opportunityId, ...booking } = input;
+  return bookAppointment(workspaceId, null, booking, {
+    internalNotes,
+    contactId,
+    opportunityId,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -878,7 +969,12 @@ export async function rescheduleAppointment(input: {
   const calendar = await calendarForWorkspace(record.workspaceId);
   // Free/busy has no event identity: any overlap with the target — the
   // appointment's own event included — rejects the move (fails safely).
-  const busy = await busyOrUnavailable(calendar, targetStart, slotEnd);
+  const busy = await busyOrUnavailable(
+    record.workspaceId,
+    calendar,
+    targetStart,
+    slotEnd,
+  );
   if (overlapsSlot(busy, targetStart, slotEnd)) {
     throw new SlotUnavailableError({
       data: await refreshedAvailability(
@@ -1121,26 +1217,35 @@ export async function archiveOwnerAppointmentType(
 
 export type OwnerAppointmentRange = "upcoming" | "past";
 
+function toOwnerAppointment(record: AppointmentRecord): OwnerAppointment {
+  return {
+    ...toAppointment(record),
+    internalNotes: record.internalNotes,
+    contactId: record.contactId,
+    opportunityId: record.opportunityId,
+  };
+}
+
 /** The dashboard's list; both ranges show every status, cancelled too. */
 export async function listOwnerAppointments(
   workspaceId: string,
   range: OwnerAppointmentRange = "upcoming",
-): Promise<{ appointments: Appointment[] }> {
+): Promise<{ appointments: OwnerAppointment[] }> {
   const now = Temporal.Now.instant();
   const records =
     range === "past"
       ? await listPastAppointments(workspaceId, now)
       : await listUpcomingAppointments(workspaceId, now);
-  return { appointments: records.map(toAppointment) };
+  return { appointments: records.map(toOwnerAppointment) };
 }
 
 export async function getOwnerAppointment(
   workspaceId: string,
   id: string,
-): Promise<Appointment> {
+): Promise<OwnerAppointment> {
   const record = await getAppointment(workspaceId, id);
   if (!record) throw new AppointmentNotFoundError();
-  return toAppointment(record);
+  return toOwnerAppointment(record);
 }
 
 export async function getOwnerManageLink(
@@ -1170,7 +1275,10 @@ export async function cancelOwnerAppointment(
   const record = await getAppointment(workspaceId, appointmentId);
   if (!record) throw new AppointmentNotFoundError();
   if (record.status === "cancelled") {
-    return { appointment: toAppointment(record), remoteEventRemoved: null };
+    return {
+      appointment: toOwnerAppointment(record),
+      remoteEventRemoved: null,
+    };
   }
   // A cancellation never supersedes an in-flight booking settle.
   if (record.pendingOperation === "book") {
@@ -1201,7 +1309,10 @@ export async function cancelOwnerAppointment(
     const completed = await getAppointment(workspaceId, appointmentId);
     if (!completed)
       throw new Error("The appointment disappeared while cancelling.");
-    return { appointment: toAppointment(completed), remoteEventRemoved: false };
+    return {
+      appointment: toOwnerAppointment(completed),
+      remoteEventRemoved: false,
+    };
   }
   let applied: boolean;
   try {
@@ -1221,5 +1332,5 @@ export async function cancelOwnerAppointment(
   const updated = await getAppointment(workspaceId, appointmentId);
   if (!updated)
     throw new Error("The appointment disappeared while cancelling.");
-  return { appointment: toAppointment(updated), remoteEventRemoved: true };
+  return { appointment: toOwnerAppointment(updated), remoteEventRemoved: true };
 }

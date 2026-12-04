@@ -6,7 +6,11 @@ import {
   SkeletonTable,
 } from "@/components/loading/loading-layouts";
 import { useTranslations } from "next-intl";
-import type { Appointment, AppointmentStatus } from "@systemcraft/shared";
+import type {
+  Appointment,
+  AppointmentStatus,
+  OwnerAppointment,
+} from "@systemcraft/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -87,10 +91,10 @@ function useCalendarFocus(anchorDate: string | null, view: CalendarView) {
 }
 
 function groupAppointmentsByDate(
-  appointments: Appointment[],
+  appointments: OwnerAppointment[],
   timezone: string,
-): Map<string, Appointment[]> {
-  const byDate = new Map<string, Appointment[]>();
+): Map<string, OwnerAppointment[]> {
+  const byDate = new Map<string, OwnerAppointment[]>();
   for (const appointment of appointments) {
     const date = dateKeyAtInstant(appointment.start, timezone);
     const dayAppointments = byDate.get(date) ?? [];

@@ -197,6 +197,21 @@ function ConnectedRow({
           {t("connect.disconnect")}
         </Button>
       </div>
+      {status.bookingId ? (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          <span className="text-[13px] text-muted-foreground">
+            {t("connect.publicBooking")}
+          </span>
+          <a
+            href={`/book/${status.bookingId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          >
+            {t("connect.openPublicBooking")}
+          </a>
+        </div>
+      ) : null}
       {loose ? (
         <p className="mt-3 text-[13px] text-muted-foreground">
           {t("connect.looseDisconnect")}

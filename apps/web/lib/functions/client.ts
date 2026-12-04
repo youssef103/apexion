@@ -92,7 +92,18 @@ export function requestLinkIngest(
 
 export function requestSuggestedQuestions(
   workspaceId: string,
+  baseId?: string,
 ): Promise<boolean> {
+  if (baseId) {
+    return postJobRequest(
+      FUNCTION_ROUTES.suggestedQuestions,
+      { workspaceId, baseId },
+      55_000,
+    ).then(async (response) => {
+      await response?.body?.cancel();
+      return response !== null;
+    });
+  }
   return callFunction(FUNCTION_ROUTES.suggestedQuestions, { workspaceId });
 }
 

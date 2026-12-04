@@ -9,6 +9,7 @@ import {
 } from "./handlers/agent-avatar";
 import * as inbox from "./handlers/inbox";
 import * as notifications from "./handlers/notifications";
+import * as dashboard from "./handlers/dashboard";
 import * as channels from "./handlers/channels";
 import * as knowledge from "./handlers/knowledge";
 import * as knowledgeParity from "./handlers/knowledge-parity";
@@ -188,6 +189,13 @@ export const router = base.router({
     },
     "conversations.manage",
   ),
+  dashboard: {
+    getLayout: dashboard.getLayout,
+    updateLayout: requireCapability(dashboard.updateLayout, "settings.manage"),
+    createReport: dashboard.createReport,
+    getReport: dashboard.getReport,
+    getAdMetrics: dashboard.getAdMetrics,
+  },
   knowledge: gateWrites(
     {
       get: knowledge.get,
@@ -251,6 +259,9 @@ export const router = base.router({
     listTypes: booking.listTypes,
     getAvailability: booking.getAvailability,
     book: booking.book,
+    publicListTypes: booking.publicListTypes,
+    publicGetAvailability: booking.publicGetAvailability,
+    publicBook: booking.publicBook,
     lookup: booking.lookup,
     selfServiceAvailability: booking.selfServiceAvailability,
     reschedule: booking.reschedule,
@@ -260,6 +271,7 @@ export const router = base.router({
     {
       listTypes: appointments.listTypes,
       createType: appointments.createType,
+      createAppointment: appointments.createAppointment,
       updateType: appointments.updateType,
       archiveType: appointments.archiveType,
       getSettings: appointments.getSettings,
@@ -268,6 +280,9 @@ export const router = base.router({
       getAppointment: appointments.getAppointment,
       cancelAppointment: appointments.cancelAppointment,
       getManageLink: appointments.getManageLink,
+      listBlocks: appointments.listBlocks,
+      createBlock: appointments.createBlock,
+      deleteBlock: appointments.deleteBlock,
     },
     "settings.manage",
   ),

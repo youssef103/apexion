@@ -23,6 +23,9 @@ export type AppointmentRecord = {
   visitorName: string;
   visitorEmail: string;
   notes: string | null;
+  internalNotes: string | null;
+  contactId: string | null;
+  opportunityId: string | null;
   meetingType: "remote" | "in-place";
   location: string | null;
   startAt: string;
@@ -47,6 +50,9 @@ const appointmentFields = [
   "visitorName",
   "visitorEmail",
   "notes",
+  "internalNotes",
+  "contactId",
+  "opportunityId",
   "meetingType",
   "location",
   "startAt",
@@ -69,6 +75,9 @@ type AppointmentRow = {
   visitorName: string;
   visitorEmail: string;
   notes: string | null;
+  internalNotes: string | null;
+  contactId: string | null;
+  opportunityId: string | null;
   meetingType: string;
   location: string | null;
   startAt: { toString(): string };
@@ -92,6 +101,9 @@ function toRecord(row: AppointmentRow): AppointmentRecord {
     visitorName: row.visitorName,
     visitorEmail: row.visitorEmail,
     notes: row.notes,
+    internalNotes: row.internalNotes,
+    contactId: row.contactId,
+    opportunityId: row.opportunityId,
     meetingType: row.meetingType === "in-place" ? "in-place" : "remote",
     location: row.location,
     startAt: row.startAt.toString(),
@@ -115,6 +127,19 @@ export async function getAppointment(
     .where({ id, workspaceId })
     .first();
   return row ? toRecord(row) : null;
+}
+
+export async function getAppointmentForBookingRetry(
+  workspaceId: string,
+  id: string,
+) {
+  const row = await getDb()
+    .orm.public.Appointment.select(...appointmentFields, "selfServiceTokenHash")
+    .where({ id, workspaceId })
+    .first();
+  return row
+    ? { ...toRecord(row), selfServiceTokenHash: row.selfServiceTokenHash }
+    : null;
 }
 
 /**
@@ -233,6 +258,9 @@ export type AppointmentInsert = {
   visitorName: string;
   visitorEmail: string;
   notes?: string | null;
+  internalNotes?: string | null;
+  contactId?: string | null;
+  opportunityId?: string | null;
   meetingType?: "remote" | "in-place";
   location?: string | null;
   startAt: Instant;
@@ -305,6 +333,13 @@ export async function reserveAppointment(
   await getOrCreateAppointmentConfig(input.workspaceId);
   return db.transaction(async (tx) => {
     await lockAppointmentConfig(tx, input.workspaceId);
+    if (
+      input.id &&
+      (await tx.orm.public.Appointment.select("id")
+        .where({ id: input.id, workspaceId: input.workspaceId })
+        .first())
+    )
+      return null;
     const conflicts = await countOverlappingAppointments(
       tx,
       input.workspaceId,
@@ -326,6 +361,9 @@ export async function reserveAppointment(
       visitorName: input.visitorName,
       visitorEmail: input.visitorEmail,
       notes: input.notes ?? null,
+      internalNotes: input.internalNotes ?? null,
+      contactId: input.contactId ?? null,
+      opportunityId: input.opportunityId ?? null,
       meetingType: input.meetingType ?? "remote",
       location: input.location ?? null,
       startAt: input.startAt,

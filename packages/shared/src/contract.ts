@@ -31,6 +31,7 @@ import { channelsContract } from "./contracts/channels";
 import { workflowsContract } from "./contracts/workflows";
 import { mediaStorageContract } from "./contracts/media";
 import { marketingContract } from "./contracts/marketing";
+import { dashboardContract } from "./contracts/dashboard";
 import {
   avatarErrors,
   ConversationNotFoundError,
@@ -342,6 +343,7 @@ export const contract = {
   widget: widgetContract,
   inbox: inboxContract,
   notifications: notificationsContract,
+  dashboard: dashboardContract,
   channels: channelsContract,
   knowledge: knowledgeContract,
   knowledgeParity: knowledgeParityContract,

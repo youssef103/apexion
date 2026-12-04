@@ -37,6 +37,9 @@ export default async function AppointmentsPage() {
     queryClient.prefetchQuery(
       orpcServer.calendarConnection.getStatus.queryOptions(),
     ),
+    queryClient.prefetchQuery(
+      orpcServer.appointments.listBlocks.queryOptions({ input: {} }),
+    ),
   ]);
   const keys = [
     orpcServer.appointments.listTypes.key(),
@@ -48,6 +51,7 @@ export default async function AppointmentsPage() {
       input: { range: "past" },
     }),
     orpcServer.calendarConnection.getStatus.key(),
+    orpcServer.appointments.listBlocks.key({ input: {} }),
   ];
 
   return (

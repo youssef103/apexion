@@ -553,6 +553,15 @@ test("the opportunity save input defaults to open and takes no id or owner", () 
   }
 });
 
+test("the opportunity save input accepts no company", () => {
+  const parsed = saveCrmOpportunitySchema.parse({
+    title: "Unassigned deal",
+    companyId: null,
+    stageId: UUID,
+  });
+  assert.equal(parsed.companyId, null);
+});
+
 test("a contact carries a birthday and a source", () => {
   assert.equal(
     crmContactSchema.safeParse({

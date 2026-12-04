@@ -86,11 +86,12 @@ async function publishKnowledge(
 async function questionsForBase(
   workspaceId: string,
   baseId: string,
-): Promise<string[]> {
+  failIfStale: boolean,
+): Promise<void> {
   const fingerprint = await knowledgeFingerprintForBase(workspaceId, baseId);
   if (fingerprint === "") {
     await setBaseSuggestedQuestions(workspaceId, baseId, []);
-    return [];
+    return;
   }
   const sample = await listKnowledgeSampleForBase(
     workspaceId,
@@ -111,11 +112,13 @@ async function questionsForBase(
     (await knowledgeFingerprintForBase(workspaceId, baseId)) !== fingerprint
   ) {
     logInfo("suggested_questions.stale", { workspaceId, baseId });
-    const current = await listKnowledgeSampleForBase(workspaceId, baseId, 1);
-    return current.length > 0 ? [] : [];
+    if (failIfStale)
+      throw new Error(
+        "Knowledge sources changed while generating suggestions.",
+      );
+    return;
   }
   await setBaseSuggestedQuestions(workspaceId, baseId, questions);
-  return questions;
 }
 
 /**
@@ -125,14 +128,20 @@ async function questionsForBase(
  */
 export async function regenerateSuggestedQuestions(
   workspaceId: string,
+  baseId?: string,
 ): Promise<void> {
   const started = Date.now();
   const bases = await listKnowledgeBases(workspaceId);
-  const all: string[] = [];
-  for (const base of bases) {
-    const questions = await questionsForBase(workspaceId, base.id);
-    all.push(...questions);
+  if (baseId && !bases.some((base) => base.id === baseId)) {
+    throw new Error("The knowledge base could not be found.");
   }
+  for (const base of bases) {
+    if (!baseId || base.id === baseId)
+      await questionsForBase(workspaceId, base.id, baseId !== undefined);
+  }
+  const all = (await listKnowledgeBases(workspaceId)).flatMap(
+    (base) => base.suggestedQuestions,
+  );
   const union = [...new Set(all)].slice(0, SUGGESTED_QUESTIONS_MAX);
   await setSuggestedQuestions(workspaceId, union);
   await publishKnowledge(workspaceId, union);

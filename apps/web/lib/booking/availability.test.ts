@@ -646,6 +646,28 @@ test("bookingAvailability merges pending/confirmed app bookings into the busy se
   ]);
 });
 
+test("a blocked-off interval removes overlapping slots but preserves adjacent ones", async () => {
+  const stores = storesWith({
+    now: Temporal.Instant.from("2026-11-16T00:00:00Z"),
+    settings: settingsWith({
+      horizonDays: 1,
+      minNoticeMinutes: 0,
+      schedule: {
+        timezone: "UTC",
+        intervals: [{ day: 1, open: "09:00", close: "12:00" }],
+      },
+    }),
+  });
+  stores.localBusy = async () => [
+    busyAt("2026-11-16T10:00:00Z", "2026-11-16T11:00:00Z"),
+  ];
+  const result = await bookingAvailability(stores, "type-1", null);
+  assert.deepEqual(result?.slots, [
+    "2026-11-16T09:00:00Z",
+    "2026-11-16T11:00:00Z",
+  ]);
+});
+
 test("a Google busy error still fails closed even when app bookings would fit", async () => {
   const stores = storesWith({
     settings: settingsWith({ minNoticeMinutes: 0, horizonDays: 1 }),

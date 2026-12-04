@@ -32,7 +32,7 @@ function opportunityCellText(
     case "title":
       return opportunity.title;
     case "companyName":
-      return opportunity.companyName;
+      return opportunity.companyName ?? "";
     case "primaryContactName":
       return opportunity.primaryContactName ?? "";
     case "stageName":

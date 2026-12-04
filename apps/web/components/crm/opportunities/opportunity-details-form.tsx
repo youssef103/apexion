@@ -53,8 +53,10 @@ import {
 import { client, orpc } from "@/lib/orpc/client";
 import { crmErrorMessage } from "../crm-errors";
 import { RichTextEditor } from "../rich-text/rich-text-editor";
+import { CompanyDrawer } from "../company-drawer";
 
 const NO_CONTACT = "";
+const NO_COMPANY = "__none__";
 const NO_PIPELINE = "none";
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -75,7 +77,7 @@ const detailsSchema = (t: (key: string) => string) =>
       .trim()
       .min(1, { error: t("giveTheOpportunityAName") })
       .max(CRM_OPPORTUNITY_TITLE_MAX_LENGTH),
-    companyId: z.string().uuid(),
+    companyId: z.union([z.string().uuid(), z.literal(NO_COMPANY)]),
     primaryContactId: z.string(),
     primaryEmail: z.union([z.literal(""), z.email()]),
     primaryPhone: z.string().max(50),
@@ -123,7 +125,7 @@ function formValuesFrom(
 ): DetailsInput {
   return {
     title: opportunity?.title ?? "",
-    companyId: opportunity?.companyId ?? defaultCompanyId ?? "",
+    companyId: opportunity?.companyId ?? defaultCompanyId ?? NO_COMPANY,
     primaryContactId: opportunity?.primaryContactId ?? NO_CONTACT,
     primaryEmail: opportunity?.primaryEmail ?? "",
     primaryPhone: opportunity?.primaryPhone ?? "",
@@ -203,6 +205,7 @@ export function OpportunityDetailsForm({
   const { errors } = form.formState;
   const values = useWatch({ control: form.control }) as DetailsValues;
   const [hideEmptyFields, setHideEmptyFields] = useState(false);
+  const [companyDrawerOpen, setCompanyDrawerOpen] = useState(false);
 
   const pipelines = pipelinesData?.pipelines ?? [];
   const companies = [...(companiesData?.companies ?? [])].sort((a, b) =>
@@ -250,7 +253,7 @@ export function OpportunityDetailsForm({
   const onSubmit = form.handleSubmit(async (input) => {
     const payload: SaveFullCrmOpportunityInput = {
       title: input.title,
-      companyId: input.companyId,
+      companyId: input.companyId === NO_COMPANY ? null : input.companyId,
       primaryContactId: input.primaryContactId || null,
       primaryEmail: input.primaryEmail === "" ? null : input.primaryEmail,
       primaryPhone:
@@ -308,7 +311,7 @@ export function OpportunityDetailsForm({
     );
   }
 
-  return (
+  const detailsForm = (
     <form
       id="opportunity-details-form"
       onSubmit={onSubmit}
@@ -333,33 +336,45 @@ export function OpportunityDetailsForm({
 
         <Field data-invalid={!!errors.companyId}>
           <FieldLabel htmlFor="opportunity-company">{t("company")}</FieldLabel>
-          <Select
-            value={values.companyId}
-            onValueChange={(value) => {
-              if (value === null) return;
-              setField("companyId", value);
-            }}
-          >
-            <SelectTrigger id="opportunity-company" className="w-full">
-              <span>
-                {companies.find((company) => company.id === values.companyId)
-                  ?.name ?? t("pickACompany")}
-              </span>
-            </SelectTrigger>
-            <SelectContent>
-              {companies.map((company) => (
-                <SelectItem key={company.id} value={company.id}>
-                  {company.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex items-center gap-2">
+            <Select
+              value={values.companyId}
+              onValueChange={(value) => {
+                if (value === null) return;
+                setField("companyId", value);
+              }}
+            >
+              <SelectTrigger id="opportunity-company" className="w-full">
+                <span>
+                  {companies.find((company) => company.id === values.companyId)
+                    ?.name ?? t("noCompany")}
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NO_COMPANY}>{t("noCompany")}</SelectItem>
+                {companies.map((company) => (
+                  <SelectItem key={company.id} value={company.id}>
+                    {company.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-label={t("addCompany")}
+              title={t("addCompany")}
+              onClick={() => setCompanyDrawerOpen(true)}
+            >
+              +
+            </Button>
+          </div>
           {companies.length === 0 ? (
             <FieldDescription>{t("addACompanyInTheCrmFirst")}</FieldDescription>
           ) : null}
           <FieldError errors={[errors.companyId]} />
         </Field>
-
         <Field data-invalid={!!errors.stageId}>
           <FieldLabel htmlFor="opportunity-stage">{t("stage")}</FieldLabel>
           <Select
@@ -712,6 +727,18 @@ export function OpportunityDetailsForm({
 
       <FieldError errors={[errors.root]} />
     </form>
+  );
+
+  return (
+    <>
+      {detailsForm}
+      <CompanyDrawer
+        company={null}
+        open={companyDrawerOpen}
+        onOpenChange={setCompanyDrawerOpen}
+        onCreated={(company) => setField("companyId", company.id)}
+      />
+    </>
   );
 }
 

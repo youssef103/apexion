@@ -203,7 +203,16 @@ async function handleSuggestedQuestions(request: Request): Promise<Response> {
     await readJson(request),
   );
   if (!body.success) return status(400, { error: "invalid_body" });
-  const { workspaceId } = body.data;
+  const { workspaceId, baseId } = body.data;
+  if (baseId) {
+    try {
+      await regenerateSuggestedQuestions(workspaceId, baseId);
+      return status(200, { accepted: true });
+    } catch (error) {
+      console.error("Scoped suggested questions failed", error);
+      return status(500, { error: "suggested_questions_failed" });
+    }
+  }
   inBackground("suggested_questions", { workspaceId }, () =>
     regenerateSuggestedQuestions(workspaceId),
   );

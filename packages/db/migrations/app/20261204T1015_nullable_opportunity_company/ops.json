@@ -1,0 +1,129 @@
+[
+  {
+    "id": "dropConstraint.crm_opportunities.crm_opportunities_company_id_fkey",
+    "label": "Drop constraint \"crm_opportunities_company_id_fkey\" on \"crm_opportunities\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_opportunities_company_id_fkey",
+        "table": "crm_opportunities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"crm_opportunities_company_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_opportunities_company_id_fkey",
+          "public",
+          "\"public\".\"crm_opportunities\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"crm_opportunities_company_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_opportunities\" DROP CONSTRAINT \"crm_opportunities_company_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"crm_opportunities_company_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_opportunities_company_id_fkey",
+          "public",
+          "\"public\".\"crm_opportunities\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.crm_opportunities.company_id",
+    "label": "Drop NOT NULL on \"crm_opportunities\".\"company_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "company_id",
+        "table": "crm_opportunities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"company_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_opportunities",
+          "company_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"company_id\"",
+        "sql": "ALTER TABLE \"public\".\"crm_opportunities\" ALTER COLUMN \"company_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"company_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "crm_opportunities",
+          "company_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.crm_opportunities.crm_opportunities_company_id_fkey",
+    "label": "Add foreign key \"crm_opportunities_company_id_fkey\" on \"crm_opportunities\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "crm_opportunities_company_id_fkey",
+        "table": "crm_opportunities"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"crm_opportunities_company_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_opportunities_company_id_fkey",
+          "public",
+          "\"public\".\"crm_opportunities\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"crm_opportunities_company_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"crm_opportunities\"\nADD CONSTRAINT \"crm_opportunities_company_id_fkey\"\nFOREIGN KEY (\"company_id\")\nREFERENCES \"public\".\"crm_companies\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"crm_opportunities_company_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "crm_opportunities_company_id_fkey",
+          "public",
+          "\"public\".\"crm_opportunities\""
+        ]
+      }
+    ]
+  }
+]

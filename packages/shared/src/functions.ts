@@ -90,6 +90,7 @@ export type LinkIngestRequest = z.infer<typeof linkIngestRequestSchema>;
 
 export const suggestedQuestionsRequestSchema = z.object({
   workspaceId: z.string().uuid(),
+  baseId: z.string().uuid().optional(),
 });
 export type SuggestedQuestionsRequest = z.infer<
   typeof suggestedQuestionsRequestSchema

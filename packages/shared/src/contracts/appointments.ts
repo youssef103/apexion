@@ -6,6 +6,8 @@ import {
   appointmentTypeErrors,
   bookingErrors,
   bookingVisitorErrors,
+  AppointmentNotFoundError,
+  FeatureDisabledError,
   ownerCancelAppointmentErrors,
   ownerErrors,
   selfServiceAvailabilityErrors,
@@ -19,9 +21,13 @@ import {
   bookingAvailabilitySchema,
   bookingResultSchema,
   bookingSettingsSchema,
+  calendarBlockRecordSchema,
+  calendarBlockSchema,
   createBookingSchema,
   saveAppointmentTypeSchema,
   meetingTypeSchema,
+  ownerCreateAppointmentSchema,
+  ownerAppointmentSchema,
   selfServiceCancelSchema,
   selfServiceLookupSchema,
   selfServiceRescheduleSchema,
@@ -44,10 +50,24 @@ export {
   saveAppointmentTypeSchema,
   type SaveAppointmentTypeInput,
   meetingTypeSchema,
+  calendarBlockRecordSchema,
+  calendarBlockSchema,
+  type CalendarBlock,
+  type CalendarBlockRecord,
+  ownerCreateAppointmentSchema,
+  type OwnerCreateAppointmentInput,
 } from "../schemas/appointments";
 
 const typeIdInput = z.object({ id: z.string().uuid() });
 const appointmentIdInput = z.object({ id: z.string().uuid() });
+const publicCalendarInput = z.object({
+  calendarId: z.string().uuid(),
+});
+const publicBookingErrors = {
+  ...bookingErrors,
+  [AppointmentNotFoundError.code]: AppointmentNotFoundError,
+  [FeatureDisabledError.code]: FeatureDisabledError,
+};
 
 /** What a visitor may see of an appointment type: only the bookable shape. */
 export const bookableTypeSchema = z.object({
@@ -70,7 +90,7 @@ export const bookableTypeListSchema = z.object({
 export type BookableTypeList = z.infer<typeof bookableTypeListSchema>;
 
 export const appointmentListSchema = z.object({
-  appointments: z.array(appointmentSchema),
+  appointments: z.array(ownerAppointmentSchema),
 });
 export type AppointmentList = z.infer<typeof appointmentListSchema>;
 
@@ -83,7 +103,7 @@ export type AppointmentList = z.infer<typeof appointmentListSchema>;
  * cancelled and nothing is known about its event.
  */
 export const ownerCancelAppointmentResultSchema = z.object({
-  appointment: appointmentSchema,
+  appointment: ownerAppointmentSchema,
   remoteEventRemoved: z.boolean().nullable(),
 });
 export type OwnerCancelAppointmentResult = z.infer<
@@ -120,6 +140,18 @@ export const appointmentsContract = {
     )
     .input(saveAppointmentTypeSchema)
     .output(appointmentTypeSchema),
+  createAppointment: oc
+    .errors({ ...appointmentErrors, ...bookingErrors })
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/appointments",
+        summary: "Create an appointment as the owner",
+        tags: ["Appointments"],
+      }),
+    )
+    .input(ownerCreateAppointmentSchema)
+    .output(bookingResultSchema),
   updateType: oc
     .errors(appointmentTypeErrors)
     .meta(
@@ -198,7 +230,7 @@ export const appointmentsContract = {
       }),
     )
     .input(appointmentIdInput)
-    .output(appointmentSchema),
+    .output(ownerAppointmentSchema),
   cancelAppointment: oc
     .errors(ownerCancelAppointmentErrors)
     .meta(
@@ -227,6 +259,42 @@ export const appointmentsContract = {
     )
     .input(appointmentIdInput)
     .output(z.object({ url: z.string().url() })),
+  listBlocks: oc
+    .errors(appointmentErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/appointments/blocks",
+        summary: "List blocked-off calendar times",
+        tags: ["Appointments"],
+      }),
+    )
+    .input(z.object({}))
+    .output(z.object({ blocks: z.array(calendarBlockRecordSchema) })),
+  createBlock: oc
+    .errors(appointmentErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/appointments/blocks",
+        summary: "Block off calendar time",
+        tags: ["Appointments"],
+      }),
+    )
+    .input(calendarBlockSchema)
+    .output(calendarBlockRecordSchema),
+  deleteBlock: oc
+    .errors(appointmentErrors)
+    .meta(
+      openapi({
+        method: "DELETE",
+        path: "/appointments/blocks/{id}",
+        summary: "Delete blocked-off calendar time",
+        tags: ["Appointments"],
+      }),
+    )
+    .input(appointmentIdInput)
+    .output(z.object({ success: z.boolean() })),
 };
 
 /**
@@ -277,6 +345,47 @@ export const bookingContract = {
       }),
     )
     .input(createBookingSchema)
+    .output(bookingResultSchema),
+  publicListTypes: oc
+    .errors(publicBookingErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/public-booking/{calendarId}/types",
+        summary: "List appointment types for a public calendar",
+        tags: ["Booking"],
+      }),
+    )
+    .input(publicCalendarInput)
+    .output(bookableTypeListSchema),
+  publicGetAvailability: oc
+    .errors(publicBookingErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/public-booking/{calendarId}/availability",
+        summary: "Get availability for a public calendar",
+        tags: ["Booking"],
+      }),
+    )
+    .input(publicCalendarInput.extend(bookingAvailabilityInputSchema.shape))
+    .output(bookingAvailabilitySchema),
+  publicBook: oc
+    .errors(publicBookingErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/public-booking/{calendarId}/appointments",
+        summary: "Book through a public calendar",
+        tags: ["Booking"],
+      }),
+    )
+    .input(
+      publicCalendarInput.extend({
+        ...createBookingSchema.shape,
+        bookingKey: z.uuidv4(),
+      }),
+    )
     .output(bookingResultSchema),
   lookup: oc
     .errors(selfServiceErrors)

@@ -142,6 +142,36 @@ export const bookingSettingsSchema = z.object({
 });
 export type BookingSettings = z.infer<typeof bookingSettingsSchema>;
 
+export const CALENDAR_BLOCK_TITLE_MAX_LENGTH = 120;
+
+export const calendarBlockSchema = z
+  .object({
+    title: z.string().trim().min(1).max(CALENDAR_BLOCK_TITLE_MAX_LENGTH),
+    start: z.iso.datetime(),
+    end: z.iso.datetime(),
+  })
+  .refine(
+    ({ start, end }) => {
+      const startMs = Date.parse(start);
+      const endMs = Date.parse(end);
+      if (startMs !== endMs) return startMs < endMs;
+      const fraction = (value: string) =>
+        (value.match(/\.(\d+)Z$/)?.[1] ?? "").replace(/0+$/, "");
+      return fraction(start) < fraction(end);
+    },
+    {
+      path: ["end"],
+      error: "The blocked time must end after it starts.",
+    },
+  );
+export type CalendarBlock = z.infer<typeof calendarBlockSchema>;
+
+export const calendarBlockRecordSchema = calendarBlockSchema.extend({
+  id: z.string().uuid(),
+  createdAt: z.iso.datetime(),
+});
+export type CalendarBlockRecord = z.infer<typeof calendarBlockRecordSchema>;
+
 // ---------------------------------------------------------------------------
 // Appointments
 
@@ -178,6 +208,13 @@ export const appointmentSchema = z.object({
   createdAt: z.string(),
 });
 export type Appointment = z.infer<typeof appointmentSchema>;
+
+export const ownerAppointmentSchema = appointmentSchema.extend({
+  internalNotes: z.string().nullable(),
+  contactId: z.uuid().nullable(),
+  opportunityId: z.uuid().nullable(),
+});
+export type OwnerAppointment = z.infer<typeof ownerAppointmentSchema>;
 
 // ---------------------------------------------------------------------------
 // Visitor booking inputs
@@ -221,6 +258,15 @@ export const createBookingSchema = z.object({
     .optional(),
 });
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+export const ownerCreateAppointmentSchema = createBookingSchema.extend({
+  internalNotes: z.string().trim().max(VISITOR_NOTES_MAX_LENGTH).optional(),
+  contactId: z.string().uuid().nullable().optional(),
+  opportunityId: z.string().uuid().nullable().optional(),
+});
+export type OwnerCreateAppointmentInput = z.infer<
+  typeof ownerCreateAppointmentSchema
+>;
 
 // ---------------------------------------------------------------------------
 // Availability

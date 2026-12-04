@@ -152,17 +152,32 @@ function providerError(provider: string, status: number, body: string): Error {
 }
 
 /** All provider calls go through here so error bodies never leak tokens. */
+export function jsonRequest(
+  provider: string,
+  url: string,
+  init: RequestInit,
+): Promise<Record<string, unknown> | null>;
+export function jsonRequest(
+  provider: string,
+  url: string,
+  init: RequestInit,
+  array: true,
+): Promise<unknown[]>;
 export async function jsonRequest(
   provider: string,
   url: string,
   init: RequestInit,
-): Promise<Record<string, unknown> | null> {
+  array = false,
+): Promise<Record<string, unknown> | unknown[] | null> {
   const response = await fetch(url, init);
   const body = await response.text();
   if (!response.ok) throw providerError(provider, response.status, body);
-  if (!body) return null;
+  if (!body) return array ? [] : null;
   try {
-    return asRecord(JSON.parse(body) as unknown);
+    const parsed: unknown = JSON.parse(body);
+    if (!array) return asRecord(parsed);
+    if (Array.isArray(parsed)) return parsed;
+    throw new Error("Expected a streamed result array.");
   } catch {
     throw new Error(`${provider} returned an unreadable response.`);
   }

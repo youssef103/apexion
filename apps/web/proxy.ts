@@ -74,7 +74,7 @@ async function widgetProxy(
 
 /** Public, token- or portal-cookie-authenticated pages that must skip owner auth. */
 const PUBLIC_PAGE =
-  /^\/(?:booking|portal|portal-expired|auth\/verify-email)(?:\/|$)/;
+  /^\/(?:booking|book|portal|portal-expired|auth\/verify-email)(?:\/|$)/;
 
 const APP_PREFIX =
   /^\/(?:_next|api|rpc|mcp|portal|portal-expired|attachments|widget|s|media|dashboard|agency|superadmin|auth|favicon|csp-report|embed\.js)(?:\/|$)/;

@@ -43,6 +43,7 @@ import {
   SettingsSection,
 } from "@/components/dashboard/settings-section";
 import { VoiceAiSection } from "./voice-ai-section";
+import { AgentTemplateSection } from "./agent-template-section";
 import { AgentConfigSkeleton } from "./agent-config-skeleton";
 import { LoadError } from "@/components/loading/load-error";
 import { client, orpc } from "@/lib/orpc/client";
@@ -1745,6 +1746,8 @@ function AgentConfigView({ config }: ConfigViewProps) {
           </span>
         )}
       </div>
+
+      <AgentTemplateSection />
 
       <Tabs defaultValue="chat" className="gap-6">
         <TabsList

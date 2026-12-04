@@ -7,6 +7,7 @@ import {
   appointmentTypeSchema,
   bookingAvailabilityInputSchema,
   bookingAvailabilitySchema,
+  calendarBlockSchema,
   bookingSettingsSchema,
   createBookingSchema,
   selfServiceCancelSchema,
@@ -166,6 +167,35 @@ test("accepts booking settings inside their bounds and rejects outside them", ()
       String(minNoticeMinutes),
     );
   }
+});
+
+test("accepts a calendar block with a positive time range", () => {
+  const block = {
+    title: "Team off-site",
+    start: "2026-11-20T09:00:00.000Z",
+    end: "2026-11-20T10:00:00.000Z",
+  };
+  assert.deepEqual(calendarBlockSchema.parse(block), block);
+  assert.equal(
+    calendarBlockSchema.safeParse({
+      ...block,
+      start: "2026-11-20T09:00:00Z",
+      end: "2026-11-20T09:00:00.500Z",
+    }).success,
+    true,
+  );
+  assert.equal(
+    calendarBlockSchema.safeParse({
+      ...block,
+      start: "2026-11-20T09:00:00.5000Z",
+      end: "2026-11-20T09:00:00.500Z",
+    }).success,
+    false,
+  );
+  assert.equal(
+    calendarBlockSchema.safeParse({ ...block, end: block.start }).success,
+    false,
+  );
 });
 
 test("accepts a visitor booking input and rejects bad details", () => {

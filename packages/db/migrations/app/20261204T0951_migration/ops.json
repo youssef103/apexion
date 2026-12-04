@@ -1,0 +1,290 @@
+[
+  {
+    "id": "column.public.appointments.contact_id",
+    "label": "Add column \"contact_id\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "contact_id",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"contact_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "contact_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"contact_id\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"contact_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"contact_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "contact_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.appointments.internal_notes",
+    "label": "Add column \"internal_notes\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "internal_notes",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"internal_notes\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "internal_notes"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"internal_notes\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"internal_notes\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"internal_notes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "internal_notes"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.appointments.opportunity_id",
+    "label": "Add column \"opportunity_id\" to \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "opportunity_id",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"opportunity_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "opportunity_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"opportunity_id\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\" ADD COLUMN \"opportunity_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"opportunity_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointments",
+          "opportunity_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.appointments.appointments_contact_id_idx_f6f6ad79",
+    "label": "Create index \"appointments_contact_id_idx_f6f6ad79\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "appointments_contact_id_idx_f6f6ad79",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"appointments_contact_id_idx_f6f6ad79\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"appointments_contact_id_idx_f6f6ad79\"",
+        "sql": "CREATE INDEX \"appointments_contact_id_idx_f6f6ad79\" ON \"public\".\"appointments\" (\"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"appointments_contact_id_idx_f6f6ad79\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_contact_id_idx_f6f6ad79\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.appointments.appointments_opportunity_id_idx_fc0baca8",
+    "label": "Create index \"appointments_opportunity_id_idx_fc0baca8\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "appointments_opportunity_id_idx_fc0baca8",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"appointments_opportunity_id_idx_fc0baca8\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_opportunity_id_idx_fc0baca8\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"appointments_opportunity_id_idx_fc0baca8\"",
+        "sql": "CREATE INDEX \"appointments_opportunity_id_idx_fc0baca8\" ON \"public\".\"appointments\" (\"opportunity_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"appointments_opportunity_id_idx_fc0baca8\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_opportunity_id_idx_fc0baca8\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.appointments.appointments_contact_id_fkey",
+    "label": "Add foreign key \"appointments_contact_id_fkey\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "appointments_contact_id_fkey",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"appointments_contact_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_contact_id_fkey",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"appointments_contact_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\"\nADD CONSTRAINT \"appointments_contact_id_fkey\"\nFOREIGN KEY (\"contact_id\")\nREFERENCES \"public\".\"crm_contacts\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"appointments_contact_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_contact_id_fkey",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.appointments.appointments_opportunity_id_fkey",
+    "label": "Add foreign key \"appointments_opportunity_id_fkey\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "appointments_opportunity_id_fkey",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"appointments_opportunity_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_opportunity_id_fkey",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"appointments_opportunity_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"appointments\"\nADD CONSTRAINT \"appointments_opportunity_id_fkey\"\nFOREIGN KEY (\"opportunity_id\")\nREFERENCES \"public\".\"crm_opportunities\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"appointments_opportunity_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointments_opportunity_id_fkey",
+          "public",
+          "\"public\".\"appointments\""
+        ]
+      }
+    ]
+  }
+]

@@ -1078,7 +1078,7 @@ function plainCellText(
 ): string {
   switch (columnId) {
     case "companyName":
-      return opportunity.companyName;
+      return opportunity.companyName ?? "";
     case "stageName":
       return opportunity.stageName;
     case "expectedCloseDate":

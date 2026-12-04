@@ -101,8 +101,8 @@ export type CrmOpportunityRecord = {
   id: string;
   workspaceId: string;
   pipelineId: string | null;
-  companyId: string;
-  companyName: string;
+  companyId: string | null;
+  companyName: string | null;
   primaryContactId: string | null;
   primaryContactName: string | null;
   ownerId: string | null;
@@ -223,7 +223,7 @@ export type CrmOpportunityAssociationInput = {
 };
 
 export type CrmOpportunitySave = CrmOpportunityAssociationInput & {
-  companyId: string;
+  companyId: string | null;
   stageId: string;
   title: string;
   status?: CrmOpportunityStatusValue;
@@ -243,7 +243,7 @@ export type CrmOpportunitySave = CrmOpportunityAssociationInput & {
 };
 
 export type CrmOpportunityUpdate = CrmOpportunityAssociationInput & {
-  companyId?: string;
+  companyId?: string | null;
   stageId?: string;
   title?: string;
   status?: CrmOpportunityStatusValue;
@@ -490,7 +490,7 @@ type OpportunityRow = {
   id: string;
   workspaceId: string;
   pipelineId: string | null;
-  companyId: string;
+  companyId: string | null;
   primaryContactId: string | null;
   ownerId: string | null;
   stageId: string;
@@ -518,16 +518,13 @@ type OpportunityRow = {
 };
 
 function toOpportunityRecord(row: OpportunityRow): CrmOpportunityRecord {
-  // Company and stage are required relations with Restrict FKs, so their
-  // absence can only mean the join found nothing for an existing row.
-  if (!row.company) throw new Error("The opportunity's company row is gone.");
   if (!row.stage) throw new Error("The opportunity's stage row is gone.");
   return {
     id: row.id,
     workspaceId: row.workspaceId,
     pipelineId: row.pipelineId,
     companyId: row.companyId,
-    companyName: row.company.name,
+     companyName: row.company?.name ?? null,
     primaryContactId: row.primaryContactId,
     primaryContactName: row.primaryContact?.name ?? null,
     ownerId: row.ownerId,

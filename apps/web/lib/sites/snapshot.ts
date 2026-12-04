@@ -8,10 +8,13 @@ import type {
 import {
   getBrandBoard,
   getCountdownTimer,
+  getPublishedSiteDocument,
+  getSiteObject,
   type SiteObjectRecord,
 } from "@systemcraft/db";
 import { issueSubmitToken } from "./capability";
-import { publishedSitePath } from "@systemcraft/shared";
+import { publishedSitePath, siteDocumentSchema } from "@systemcraft/shared";
+import { publicSiteCss } from "./snapshot-style";
 
 /** Every value written into a snapshot passes through here. */
 function esc(value: string): string {
@@ -109,23 +112,12 @@ function pageShell(
     ? `<img class="brand-logo" src="${esc(logoUrl)}" alt="">`
     : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>
-:root{color-scheme:light;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-body{margin:0;background:#fff;color:#18181b;line-height:1.6}
-main{max-width:760px;margin:0 auto;padding:48px 24px}
-h1{font-size:2.25rem;line-height:1.15;letter-spacing:-.03em;margin:0 0 16px}
-h2{font-size:1.5rem;letter-spacing:-.02em;margin:32px 0 12px}
-p{margin:0 0 16px}hr{border:0;border-top:1px solid #e4e4e7;margin:32px 0}
-a{color:#2563eb}.button{display:inline-block;background:#18181b;color:#fff;border-radius:8px;padding:10px 18px;text-decoration:none;font-weight:600}
-label{display:block;margin:0 0 16px;font-size:.9rem;font-weight:600}
-input,select,textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;border:1px solid #d4d4d8;border-radius:8px;font:inherit}
-.status{margin-top:16px;font-weight:600}
-.countdown{font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;padding:12px 0}
-.countdown-simple{font-size:1rem;letter-spacing:.04em;color:var(--brand-color-1,#4f46e5)}
-.countdown-progress{display:inline-block;border:2px solid var(--brand-color-2,#10b981);border-radius:999px;padding:10px 18px}
-.countdown-ring{display:inline-flex;align-items:center;justify-content:center;width:140px;height:140px;border:6px solid var(--brand-color-1,#e11d48);border-radius:50%;text-align:center;font-size:1rem}
-.brand-logo{max-height:64px;max-width:220px;margin-bottom:24px}
+${publicSiteCss()}
+.site-content .countdown-simple{font-size:1rem;letter-spacing:.04em;color:var(--brand-color-1,#4f46e5)}
+.site-content .countdown-progress{display:inline-block;border:2px solid var(--brand-color-2,#10b981);border-radius:999px;padding:10px 18px}
+.site-content .countdown-ring{display:inline-flex;align-items:center;justify-content:center;width:140px;height:140px;border:6px solid var(--brand-color-1,#e11d48);border-radius:50%;text-align:center;font-size:1rem}
 ${brandCss}
-</style></head><body><main>${logo}${body}</main><script nonce="__SC_NONCE__">
+</style></head><body class="site-body"><main class="site-shell"><div class="site-content">${logo}${body}</div></main><script nonce="__SC_NONCE__">
 fetch('/api/v1/public/sites/view', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: ${JSON.stringify(token)}, path: location.pathname }) }).catch(function () {});
 document.querySelectorAll('.countdown').forEach(function (node) {
   var end = new Date(node.getAttribute('data-deadline')).getTime();
@@ -176,6 +168,7 @@ function blockStyle(settings: Record<string, string>): string {
 function renderPage(
   page: SitePage,
   timers: Map<string, { endsAt: string; template: string }>,
+  forms: Map<string, { fields: SiteField[]; token: string }>,
 ): string {
   const blocks = page.blocks
     .map((block) => {
@@ -187,6 +180,11 @@ function renderPage(
           return `<p${style}>${esc(block.content)}</p>`;
         case "divider":
           return `<hr${style}>`;
+        case "form": {
+          const form = forms.get(block.settings["formId"] ?? "");
+          if (!form) return "";
+          return `<section${style}>${block.content ? `<h2>${esc(block.content)}</h2>` : ""}${renderForm(block.id, form.fields, form.token)}</section>`;
+        }
         case "image": {
           const url = safeMediaUrl(block.settings["url"]);
           return url
@@ -265,23 +263,16 @@ function renderField(field: SiteField): string {
   }
 }
 
-/** An unauthenticated form page: submissions go through the public oRPC procedure. */
-function renderFormPage(
-  title: string,
-  fields: SiteField[],
-  token: string,
-  message: string,
-  brandCss = "",
-  logoUrl: string | null = null,
-): string {
+/** Submissions use the selected form's own public submission capability. */
+function renderForm(id: string, fields: SiteField[], token: string): string {
   const form = fields.length
     ? fields.map(renderField).join("\n")
     : "<p>This form has no fields yet.</p>";
-  return (
-    pageShell(
-      title,
-      `<h1>${esc(title)}</h1><form id="site-form">${form}<button class="button" type="submit">Submit</button></form><p class="status" id="site-status" role="status"></p><script nonce="__SC_NONCE__">
-const siteForm = document.getElementById('site-form');
+  const formId = `site-form-${id}`;
+  return `<form id="${esc(formId)}">${form}<button class="button" type="submit">Submit</button></form><p class="status" role="status"></p><script nonce="__SC_NONCE__">
+(function () {
+const siteForm = document.getElementById(${JSON.stringify(formId)});
+const status = siteForm.nextElementSibling;
 const query = new URLSearchParams(location.search);
 siteForm.querySelectorAll('[data-query-key]').forEach(function (field) {
   field.value = query.get(field.dataset.queryKey) || '';
@@ -292,7 +283,6 @@ siteForm.addEventListener('submit', async function (event) {
   const data = {};
   const form = new FormData(formEl);
   for (const [key, value] of form.entries()) data[key] = value;
-  const status = document.getElementById('site-status');
   status.textContent = 'Sending…';
   try {
     const response = await fetch('/api/v1/public/sites/submit', {
@@ -304,12 +294,8 @@ siteForm.addEventListener('submit', async function (event) {
     if (response.ok) formEl.reset();
   } catch { status.textContent = 'Could not send your answers. Try again.'; }
 });
-</script>`,
-      token,
-      brandCss,
-      logoUrl,
-    ) + `\n<!-- message:${esc(message)} -->`
-  );
+})();
+</script>`;
 }
 
 export type SnapshotDraft = { path: string; html: string };
@@ -350,6 +336,33 @@ export async function renderSnapshots(
       timers.set(timer.id, { endsAt: timer.endsAt, template: timer.template });
     }
   }
+  const formIds = new Set(
+    pagesWithBlocks
+      .flatMap((page) => page.blocks)
+      .filter((block) => block.type === "form")
+      .map((block) => block.settings["formId"])
+      .filter((id) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)),
+  );
+  const forms = new Map<string, { fields: SiteField[]; token: string }>();
+  await Promise.all(
+    [...formIds].map(async (id) => {
+      const form = await getSiteObject(workspaceId, id);
+      if (
+        form?.kind !== "forms" ||
+        form.status !== "published" ||
+        form.publishedVersion === null
+      )
+        return;
+      const parsed = siteDocumentSchema.safeParse(
+        await getPublishedSiteDocument(workspaceId, id, form.publishedVersion),
+      );
+      if (!parsed.success || parsed.data.kind !== "forms") return;
+      forms.set(id, {
+        fields: parsed.data.fields,
+        token: issueSubmitToken(form.id, form.submitTokenHash),
+      });
+    }),
+  );
 
   const base = publishedSitePath(workspaceId, object.kind, object.slug);
   const token = issueSubmitToken(object.id, object.submitTokenHash);
@@ -359,7 +372,7 @@ export async function renderSnapshots(
         path: `${base}/${page.slug}`,
         html: pageShell(
           page.name,
-          renderPage(page, timers),
+          renderPage(page, timers, forms),
           token,
           brandCss,
           logoUrl,
@@ -370,7 +383,7 @@ export async function renderSnapshots(
         path: `${base}/${page.slug}`,
         html: pageShell(
           page.name,
-          renderPage(page, timers),
+          renderPage(page, timers, forms),
           token,
           brandCss,
           logoUrl,
@@ -413,15 +426,35 @@ export async function renderSnapshots(
     case "forms":
     case "surveys":
     case "quizzes": {
-      const slide = document.slides[0];
       return [
         {
           path: `${base}`,
-          html: renderFormPage(
+          html: pageShell(
             object.name,
-            document.fields,
+            `<h1>${esc(object.name)}</h1>${renderForm(object.id, document.fields, token)}`,
             token,
-            slide?.submitMessage ?? "Thanks for your response.",
+            brandCss,
+            logoUrl,
+          ),
+        },
+      ];
+    }
+    case "stores": {
+      const price = new Intl.NumberFormat("en", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const products = document.products.map(
+        (product) =>
+          `<li><strong>${esc(product.name)}</strong> — ${esc(price.format(product.price))}</li>`,
+      );
+      return [
+        {
+          path: base,
+          html: pageShell(
+            object.name,
+            `<h1>${esc(object.name)}</h1>${products.length ? `<ul>${products.join("")}</ul>` : ""}`,
+            token,
             brandCss,
             logoUrl,
           ),

@@ -108,7 +108,7 @@ async function countRemovedStageOpportunities(
 function countCompanyUse(
   companyId: string,
   contacts: readonly { companyId: string | null }[],
-  opportunities: readonly { companyId: string }[],
+  opportunities: readonly { companyId: string | null }[],
 ): { contactCount: number; opportunityCount: number } {
   return {
     contactCount: contacts.filter(
@@ -467,7 +467,7 @@ function opportunityResolver(
         case "title":
           return [record.title];
         case "companyName":
-          return [record.companyName];
+          return record.companyName ? [record.companyName] : [];
         case "primaryContactName":
           return record.primaryContactName ? [record.primaryContactName] : [];
         case "primaryEmail":
@@ -520,7 +520,7 @@ const opportunitySearchHaystack = (
   record: CrmOpportunityRecord,
 ): readonly string[] => [
   record.title,
-  record.companyName,
+  record.companyName ?? "",
   record.businessName ?? "",
   record.primaryEmail ?? "",
   record.primaryPhone ?? "",

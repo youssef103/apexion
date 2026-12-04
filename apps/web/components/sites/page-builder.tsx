@@ -48,6 +48,7 @@ import {
 } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
+import { PAGE_BUILDER_BLOCK_TYPES } from "./page-builder-blocks";
 
 const newId = () => crypto.randomUUID();
 
@@ -60,17 +61,6 @@ function safeUrl(value: string | undefined): string | null {
 
 type BuilderDocument = Extract<SiteDocument, { kind: "funnels" | "websites" }>;
 type Block = SitePage["blocks"][number];
-
-const BLOCK_TYPES = [
-  "heading",
-  "text",
-  "button",
-  "image",
-  "video",
-  "divider",
-  "spacer",
-  "countdown",
-] as const;
 
 type StyleKey = "color" | "background" | "align" | "fontSize" | "padding";
 
@@ -204,6 +194,21 @@ export function PageBuilder({
   });
   const selectedBlock =
     active?.blocks.find((block) => block.id === selectedBlockId) ?? null;
+  const { data: formList } = useQuery({
+    ...orpc.sites.list.queryOptions({
+      input: {
+        kind: "forms",
+        folderId: null,
+        view: "list",
+        search: "",
+        sort: "name",
+        direction: "asc",
+        page: 1,
+        pageSize: 100,
+      },
+    }),
+    enabled: features.forms && selectedBlock?.type === "form",
+  });
   const selectedBlockIndex =
     selectedBlock && active ? active.blocks.indexOf(selectedBlock) : -1;
   const blockCount = active?.blocks.length ?? 0;
@@ -349,6 +354,12 @@ export function PageBuilder({
           </p>
         );
       }
+      case "form":
+        return (
+          <div className="rounded-lg border border-dashed p-4 text-center text-sm text-muted-foreground">
+            {block.content || blockLabel(block.type)}
+          </div>
+        );
       case "divider":
         return <hr />;
       case "countdown":
@@ -434,8 +445,10 @@ export function PageBuilder({
           <span className="text-xs text-muted-foreground">
             {t("common.quickAdd")}
           </span>
-          {BLOCK_TYPES.filter(
-            (type) => type !== "countdown" || features.countdownTimers,
+          {PAGE_BUILDER_BLOCK_TYPES.filter(
+            (type) =>
+              (type !== "countdown" || features.countdownTimers) &&
+              (type !== "form" || features.forms),
           ).map((type) => (
             <Button
               key={type}
@@ -667,6 +680,39 @@ export function PageBuilder({
                         })
                       }
                     />
+                  </Field>
+                ) : null}
+                {selectedBlock.type === "form" ? (
+                  <Field>
+                    <FieldLabel htmlFor={`${fieldId}-form`}>
+                      {t("builder.choosePublishedForm")}
+                    </FieldLabel>
+                    <Select
+                      value={selectedBlock.settings["formId"] ?? ""}
+                      onValueChange={(id) =>
+                        updateBlock({
+                          settings: {
+                            ...selectedBlock.settings,
+                            formId: id ?? "",
+                          },
+                        })
+                      }
+                    >
+                      <SelectTrigger id={`${fieldId}-form`}>
+                        <SelectValue
+                          placeholder={t("builder.choosePublishedForm")}
+                        />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {formList?.items
+                          .filter((form) => form.status === "published")
+                          .map((form) => (
+                            <SelectItem key={form.id} value={form.id}>
+                              {form.name}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
                   </Field>
                 ) : null}
                 {selectedBlock.type === "countdown" ? (

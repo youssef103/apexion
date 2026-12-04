@@ -186,6 +186,17 @@ export const knowledgeParityContract = {
     )
     .input(retrievalTestSchema)
     .output(retrievalTestResultSchema),
+  regenerateSuggestedQuestions: oc
+    .errors(sourceErrors)
+    .meta(
+      route(
+        "POST",
+        "/knowledge-bases/{id}/suggested-questions/regenerate",
+        "Regenerate AI-suggested visitor questions from the knowledge base",
+      ),
+    )
+    .input(z.object({ id: z.uuid() }))
+    .output(z.object({ accepted: z.boolean() })),
   listGaps: oc
     .errors(ownerErrors)
     .meta(

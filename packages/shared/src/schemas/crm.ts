@@ -352,8 +352,8 @@ export const crmOpportunitySchema = z.object({
     .max(CRM_OPPORTUNITY_TITLE_MAX_LENGTH, {
       error: `Keep the title under ${CRM_OPPORTUNITY_TITLE_MAX_LENGTH} characters.`,
     }),
-  companyId: z.string().uuid(),
-  companyName: z.string(),
+  companyId: z.string().uuid().nullable(),
+  companyName: z.string().nullable(),
   primaryContactId: z.string().uuid().nullish(),
   /** Snapshot of the primary contact's name at read time. */
   primaryContactName: z.string().nullable(),

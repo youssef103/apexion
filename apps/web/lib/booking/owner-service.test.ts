@@ -113,7 +113,13 @@ test("the appointments list uses the workspace-scoped range helpers", async () =
   assert.match(source, /listPastAppointments\(workspaceId/);
   assert.match(source, /listUpcomingAppointments\(workspaceId/);
   // The projection never exposes token hashes or credential material.
-  assert.match(source, /records\.map\(toAppointment\)/);
+  assert.match(source, /records\.map\(toOwnerAppointment\)/);
+  const ownerProjection = await functionSource("toOwnerAppointment");
+  const visitorProjection = await functionSource("toAppointment");
+  for (const field of ["internalNotes", "contactId", "opportunityId"]) {
+    assert.ok(ownerProjection.includes(field));
+    assert.ok(!visitorProjection.includes(field));
+  }
 });
 
 test("owner handlers take workspace identity from the procedure context", async () => {
@@ -122,7 +128,8 @@ test("owner handlers take workspace identity from the procedure context", async 
     /export const \w+ =\s*\n?\s*ownerProcedure\.appointments\.\w+\.handler/g,
   );
   assert.ok(handlers, "every handler is an ownerProcedure appointments one");
-  assert.equal(handlers.length, 10);
+  const exports = source.match(/export const \w+\s*=/g);
+  assert.equal(handlers.length, exports?.length);
   // Workspace identity comes from the context, never from client input.
   assert.doesNotMatch(source, /input\.workspaceId/);
   assert.match(source, /context\.workspaceId/);

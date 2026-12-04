@@ -1,11 +1,11 @@
 import "server-only";
 import {
-  asNumber,
   asRecord,
   asString,
   jsonRequest,
   type AdConnectorFactory,
   type ConnectorAuth,
+  type InsightsResult,
 } from "../types";
 
 const BASE = "https://googleads.googleapis.com/v26";
@@ -72,6 +72,7 @@ export const createGoogleAdConnector: AdConnectorFactory = (
             "SELECT campaign.id, campaign.name, campaign.status FROM campaign ORDER BY campaign.id",
         }),
       },
+      true,
     );
     return searchRows(raw).map((row) => {
       const campaign = asRecord(row["campaign"]);
@@ -85,13 +86,18 @@ export const createGoogleAdConnector: AdConnectorFactory = (
     });
   },
 
-  async getInsights({ targetId, rangeDays = 7 }) {
-    const id = targetId ?? auth.accountId;
+  async getInsights({ accountId, targetId, rangeDays = 7 }) {
+    const id = accountId ?? auth.accountId;
     if (!id) {
       throw new Error("Choose a Google Ads account to read performance from.");
     }
-    const where = targetId
-      ? ` WHERE campaign.id = ${targetId.replace(/[^0-9]/g, "")}`
+    const end = new Date(Date.now() - 86_400_000);
+    const start = new Date(
+      end.getTime() - (Math.max(1, Math.min(90, rangeDays)) - 1) * 86_400_000,
+    );
+    const dateRange = `segments.date BETWEEN '${start.toISOString().slice(0, 10)}' AND '${end.toISOString().slice(0, 10)}'`;
+    const campaign = targetId
+      ? ` AND campaign.id = ${targetId.replace(/[^0-9]/g, "")}`
       : "";
     const raw = await jsonRequest(
       "Google Ads",
@@ -100,17 +106,30 @@ export const createGoogleAdConnector: AdConnectorFactory = (
         method: "POST",
         headers: headers(auth),
         body: JSON.stringify({
-          query: `SELECT metrics.impressions, metrics.clicks, metrics.cost_micros FROM campaign${where} DURING LAST_${Math.max(1, Math.min(90, rangeDays))}_DAYS`,
+          query: `SELECT metrics.impressions, metrics.clicks, metrics.cost_micros FROM campaign WHERE ${dateRange}${campaign}`,
         }),
       },
+      true,
     );
-    const row = searchRows(raw)[0] ?? {};
-    const metrics = asRecord(row["metrics"]);
+    const totals = searchRows(raw).reduce<
+      Pick<InsightsResult, "impressions" | "clicks" | "spend">
+    >(
+      (total, row) => {
+        const metrics = asRecord(row["metrics"]);
+        return {
+          impressions: total.impressions + Number(metrics["impressions"] ?? 0),
+          clicks: total.clicks + Number(metrics["clicks"] ?? 0),
+          spend:
+            total.spend +
+            Number(metrics["costMicros"] ?? metrics["cost_micros"] ?? 0) /
+              1_000_000,
+        };
+      },
+      { impressions: 0, clicks: 0, spend: 0 },
+    );
     return {
       simulated: false,
-      impressions: asNumber(metrics["impressions"]),
-      clicks: asNumber(metrics["clicks"]),
-      spend: asNumber(metrics["cost_micros"]) / 1_000_000,
+      ...totals,
       raw: asRecord(raw),
     };
   },

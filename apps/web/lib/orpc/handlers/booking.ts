@@ -8,7 +8,14 @@ import {
   lookupAppointment,
   rescheduleAppointment,
 } from "@/lib/booking/service";
-import { notificationKeys } from "@systemcraft/shared";
+import {
+  getWorkspaceFeatures,
+  getWorkspaceIdForCalendarId,
+} from "@systemcraft/db";
+import {
+  AppointmentNotFoundError,
+  notificationKeys,
+} from "@systemcraft/shared";
 import { verifySelfServiceToken } from "@/lib/booking/self-service-token";
 import { assertFeature } from "../feature-guard";
 import { notifyWorkspaceOnce } from "./notifications";
@@ -54,6 +61,49 @@ export const book = visitorProcedure.booking.book.handler(
     return result;
   },
 );
+
+async function publicWorkspace(calendarId: string): Promise<string> {
+  const workspaceId = await getWorkspaceIdForCalendarId(calendarId);
+  if (!workspaceId) throw new AppointmentNotFoundError();
+  assertFeature(await getWorkspaceFeatures(workspaceId), "appointments");
+  return workspaceId;
+}
+
+export const publicListTypes = base.booking.publicListTypes.handler(
+  async ({ input }) =>
+    listBookableTypes(await publicWorkspace(input.calendarId)),
+);
+
+export const publicGetAvailability = base.booking.publicGetAvailability.handler(
+  async ({ input }) => {
+    const workspaceId = await publicWorkspace(input.calendarId);
+    return getBookingAvailability(workspaceId, input);
+  },
+);
+
+export const publicBook = base.booking.publicBook.handler(async ({ input }) => {
+  const { calendarId, bookingKey, ...booking } = input;
+  const workspaceId = await publicWorkspace(calendarId);
+  const result = await bookAppointment(
+    workspaceId,
+    null,
+    booking,
+    {},
+    bookingKey,
+  );
+  await notifyWorkspaceOnce(workspaceId, {
+    type: "appointment_created",
+    ...notificationKeys("appointment_created"),
+    params: {
+      appointmentId: result.appointment.id,
+      typeTitle: result.appointment.typeTitle,
+      start: result.appointment.start,
+    },
+    entityType: "appointment",
+    entityId: result.appointment.id,
+  });
+  return result;
+});
 
 // Self-service operations authorize with the booking's token alone; there is
 // no visitor session to check.

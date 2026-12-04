@@ -70,7 +70,7 @@ import {
 
 type OpportunityUpdate = {
   id: string;
-  companyId: string;
+  companyId: string | null;
   stageId: string;
   stageName: string;
   stagePosition: number;
@@ -368,7 +368,9 @@ export function PipelineTab() {
                     key={opportunity.id}
                     opportunity={opportunity}
                     companyName={
-                      companyNames.get(opportunity.companyId) ?? t("company")
+                      opportunity.companyId
+                        ? companyNames.get(opportunity.companyId) ?? t("company")
+                        : t("company")
                     }
                     currency={settings.currency}
                     onOpen={() =>

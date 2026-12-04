@@ -106,6 +106,29 @@
       "keepConfiguration": "Keep configuration",
       "removing": "Removing…"
     },
+    "templates": {
+      "title": "Managed agents",
+      "description": "Start with a proven use case. Applying a template updates the editable Voice AI instructions, welcome message and actions.",
+      "apply": "Apply template",
+      "applied": "Applied",
+      "import": "Import template",
+      "importHint": "JSON templates are validated before they appear here.",
+      "agentReport": "Open agent report",
+      "callReport": "Open call report",
+      "failed": "Couldn't apply the template. Try again.",
+      "support": {
+        "name": "Customer support",
+        "description": "Resolve common questions from your knowledge base and hand off when unsure."
+      },
+      "sales": {
+        "name": "Sales qualification",
+        "description": "Qualify interest, answer product questions and route ready buyers to your team."
+      },
+      "appointments": {
+        "name": "Appointment booking",
+        "description": "Answer service questions and help callers find the right booking path."
+      }
+    },
     "takeover": {
       "title": "Agent takes over",
       "description": "Who answers new visitor messages: the AI agent or your team.",

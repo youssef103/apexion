@@ -66,6 +66,12 @@ import { FormBuilder } from "./capture-editor";
 import { BlogPanel } from "./blog-editor";
 import { SiteSubmissions } from "./site-submissions";
 import {
+  addStoreProduct,
+  removeStoreProduct,
+  setStoreSetup,
+  updateStoreProduct,
+} from "./site-store-editor";
+import {
   AreaIcon,
   SectionCard,
   sitesPressClass,
@@ -576,6 +582,9 @@ function KindSettings({
   onChange: (next: SiteDocument) => void;
 }) {
   const t = useTranslations("sites");
+  if (document.kind === "stores") {
+    return <StoreSettings document={document} onChange={onChange} />;
+  }
   if (document.kind === "qrCodes") {
     return (
       <Card className="p-5">
@@ -861,7 +870,6 @@ function KindSettings({
     );
   }
   if (
-    document.kind === "stores" ||
     document.kind === "wordpress" ||
     document.kind === "analytics" ||
     document.kind === "chatWidget"
@@ -876,6 +884,108 @@ function KindSettings({
     );
   }
   return null;
+}
+
+function StoreSettings({
+  document,
+  onChange,
+}: {
+  document: Extract<SiteDocument, { kind: "stores" }>;
+  onChange: (next: SiteDocument) => void;
+}) {
+  const t = useTranslations("sites");
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const setupItems = [
+    ["catalog", t("kind.storeCatalog")],
+    ["payments", t("kind.storePayments")],
+    ["shipping", t("kind.storeShipping")],
+  ] as const;
+  const update = (next: Extract<SiteDocument, { kind: "stores" }>) =>
+    onChange(next);
+  return (
+    <Card className="p-5">
+      <h2 className="text-lg font-semibold">{t("kind.storeSetup")}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {t("kind.storeSetupHint")}
+      </p>
+      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+        {setupItems.map(([key, label]) => (
+          <label key={key} className="flex items-center gap-2 rounded-md border p-3 text-sm">
+            <input
+              type="checkbox"
+              checked={document.setup[key] ?? false}
+              onChange={(event) => update(setStoreSetup(document, key, event.target.checked))}
+            />
+            {label}
+          </label>
+        ))}
+      </div>
+      <div className="mt-6 border-t pt-5">
+        <h3 className="font-medium">{t("kind.storeProducts")}</h3>
+        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_auto]">
+          <Input
+            aria-label={t("kind.storeProductName")}
+            placeholder={t("kind.storeProductName")}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Input
+            aria-label={t("kind.storeProductPrice")}
+            placeholder={t("kind.storeProductPrice")}
+            type="number"
+            min={0}
+            step="0.01"
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+          />
+          <Button
+            type="button"
+            onClick={() => {
+              const next = addStoreProduct(document, name, Number(price));
+              if (next !== document) {
+                update(next);
+                setName("");
+                setPrice("");
+              }
+            }}
+          >
+            <PlusIcon className="size-4" /> {t("kind.storeAddProduct")}
+          </Button>
+        </div>
+        <div className="mt-4 space-y-2">
+          {document.products.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("kind.storeNoProducts")}</p>
+          ) : (
+            document.products.map((product) => (
+              <div key={product.id} className="grid gap-2 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_140px_auto]">
+                <Input
+                  aria-label={t("kind.storeProductName")}
+                  value={product.name}
+                  onChange={(event) => update(updateStoreProduct(document, product.id, { name: event.target.value }))}
+                />
+                <Input
+                  aria-label={t("kind.storeProductPrice")}
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={product.price}
+                  onChange={(event) => update(updateStoreProduct(document, product.id, { price: Number(event.target.value) }))}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => update(removeStoreProduct(document, product.id))}
+                >
+                  {t("kind.storeRemoveProduct")}
+                </Button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </Card>
+  );
 }
 
 function SettingsPanel({

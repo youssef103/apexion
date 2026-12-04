@@ -1,0 +1,125 @@
+[
+  {
+    "id": "table.dashboard_layouts",
+    "label": "Create table \"dashboard_layouts\"",
+    "summary": "Creates table \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"dashboard_layouts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"dashboard_layouts\"",
+        "sql": "CREATE TABLE \"public\".\"dashboard_layouts\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"note\" text DEFAULT '' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"widgets\" jsonb NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"dashboard_layouts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"dashboard_layouts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.dashboard_layouts.dashboard_layouts_workspace_id_key",
+    "label": "Add unique constraint on \"dashboard_layouts\" (workspace_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "dashboard_layouts_workspace_id_key",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"dashboard_layouts_workspace_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_workspace_id_key",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"dashboard_layouts_workspace_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"dashboard_layouts\" ADD CONSTRAINT \"dashboard_layouts_workspace_id_key\" UNIQUE (\"workspace_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"dashboard_layouts_workspace_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_workspace_id_key",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.dashboard_layouts.dashboard_layouts_workspace_id_fkey",
+    "label": "Add foreign key \"dashboard_layouts_workspace_id_fkey\" on \"dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "dashboard_layouts_workspace_id_fkey",
+        "table": "dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"dashboard_layouts_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_workspace_id_fkey",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"dashboard_layouts_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"dashboard_layouts\"\nADD CONSTRAINT \"dashboard_layouts_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"dashboard_layouts_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "dashboard_layouts_workspace_id_fkey",
+          "public",
+          "\"public\".\"dashboard_layouts\""
+        ]
+      }
+    ]
+  }
+]

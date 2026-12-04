@@ -1,5 +1,10 @@
 export { getDb, type Db, type Tx } from "./client";
 export {
+  getDashboardLayout,
+  upsertDashboardLayout,
+  type DashboardLayoutRecord,
+} from "./dashboard-layout";
+export {
   assertSourcesInBase,
   bulkDeleteSources,
   createKnowledgeBase,
@@ -489,9 +494,16 @@ export {
   type AppointmentConfigUpdate,
 } from "./appointment-config";
 export {
+  createCalendarBlock,
+  deleteCalendarBlock,
+  listCalendarBlocks,
+  type CalendarBlockRecord,
+} from "./calendar-blocks";
+export {
   clearCalendarConnection,
   getCalendarConnection,
   getCalendarConnectionMeta,
+  getWorkspaceIdForCalendarId,
   replaceCalendarTokensIfCurrent,
   upsertCalendarConnection,
   type CalendarConnectionMeta,
@@ -503,6 +515,7 @@ export {
   findAppointmentByTokenHash,
   findDuplicateBookingAppointment,
   getAppointment,
+  getAppointmentForBookingRetry,
   listAppointmentsBetween,
   listBlockingAppointments,
   listPastAppointments,

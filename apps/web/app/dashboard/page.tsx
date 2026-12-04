@@ -36,6 +36,7 @@ async function DashboardContent() {
       ),
     ),
   );
+  await queryClient.prefetchQuery(orpcServer.dashboard.getLayout.queryOptions());
   await queryClient.prefetchQuery(
     orpcServer.crm.listOpportunities.queryOptions({
       input: { filters: { groups: [] }, page: 1, pageSize: 100 },
@@ -58,6 +59,7 @@ async function DashboardContent() {
   );
   const crmKey = orpcServer.crm.key();
   const workflowKey = orpcServer.workflows.key();
+  const dashboardKey = orpcServer.dashboard.key();
 
   return (
     <HydrationBoundary
@@ -65,7 +67,8 @@ async function DashboardContent() {
         shouldDehydrateQuery: (query) =>
           defaultShouldDehydrateQuery(query) &&
           (matchQuery({ queryKey: crmKey }, query) ||
-            matchQuery({ queryKey: workflowKey }, query)),
+            matchQuery({ queryKey: workflowKey }, query) ||
+            matchQuery({ queryKey: dashboardKey }, query)),
       })}
     >
       <DashboardScreen asOf={asOf} />

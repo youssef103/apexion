@@ -104,12 +104,14 @@ model Workspace {
   knowledgeGaps KnowledgeGap[]
   chunks        Chunk[]
   agentTurns    AgentTurn[]
+  dashboardLayout DashboardLayout?
   demoEvents    DemoEvent[]
   agentConfig   AgentConfig?
   agentProviders AgentProviderCatalog[]
   appointmentTypes    AppointmentType[]
   appointmentConfig   AppointmentConfig?
   calendarConnection  CalendarConnection?
+  calendarBlocks      CalendarBlock[]
   appointments        Appointment[]
   crmCompanies     CrmCompany[]
   crmContacts      CrmContact[]
@@ -163,6 +165,19 @@ model Workspace {
 
   @@index([agencyId])
   @@map("workspaces")
+}
+
+model DashboardLayout {
+  id          Uuid      @id @default(uuid(7))
+  workspaceId Uuid      @unique @map("workspace_id")
+  widgets     Jsonb
+  note        String    @default("")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@map("dashboard_layouts")
 }
 
 /// An independently embeddable chat widget. Its id is the public key used in
@@ -880,6 +895,21 @@ model CalendarConnection {
   @@map("calendar_connections")
 }
 
+model CalendarBlock {
+  id          Uuid      @id @default(uuid(7))
+  workspaceId Uuid      @map("workspace_id")
+  title       String
+  startAt     DateTime  @map("start_at")
+  endAt       DateTime  @map("end_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, startAt])
+  @@map("calendar_blocks")
+}
+
 model Appointment {
   id             Uuid              @id @default(uuid(7))
   workspaceId    Uuid              @map("workspace_id")
@@ -893,6 +923,9 @@ model Appointment {
   visitorName    String            @map("visitor_name")
   visitorEmail   String            @map("visitor_email")
   notes          String?           @map("notes")
+  internalNotes  String?           @map("internal_notes")
+  contactId      Uuid?             @map("contact_id")
+  opportunityId  Uuid?             @map("opportunity_id")
   meetingType    MeetingType       @default(Remote) @map("meeting_type")
   location       String?           @map("location")
   startAt        DateTime          @map("start_at")
@@ -913,6 +946,8 @@ model Appointment {
   workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   conversation Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   type        AppointmentType?  @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  contact     CrmContact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  opportunity CrmOpportunity?  @relation(fields: [opportunityId], references: [id], onDelete: SetNull)
 
   @@index([workspaceId, startAt])
   @@index([conversationId])
@@ -1032,6 +1067,7 @@ model CrmContact {
   taskContacts CrmTaskContact[]
   taskActivities CrmTaskActivity[]
   noteContacts CrmNoteContact[]
+  appointments Appointment[]
   conversations Conversation[]
 
   @@index([workspaceId, companyId])
@@ -1108,7 +1144,7 @@ model CrmOpportunity {
   id                Uuid     @id @default(uuid(7))
   workspaceId       Uuid     @map("workspace_id")
   pipelineId        Uuid?    @map("pipeline_id")
-  companyId         Uuid     @map("company_id")
+  companyId         Uuid?    @map("company_id")
   primaryContactId  Uuid?    @map("primary_contact_id")
   ownerId           Uuid?    @map("owner_id")
   stageId           Uuid     @map("stage_id")
@@ -1129,7 +1165,7 @@ model CrmOpportunity {
 
   workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   pipeline       CrmPipeline?   @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
-  company        CrmCompany     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  company        CrmCompany?    @relation(fields: [companyId], references: [id], onDelete: SetNull)
   primaryContact CrmContact?    @relation(fields: [primaryContactId], references: [id], onDelete: SetNull)
   owner          Member?        @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   stage          CrmStage       @relation(fields: [stageId], references: [id], onDelete: Restrict)
@@ -1138,6 +1174,7 @@ model CrmOpportunity {
   contacts       CrmOpportunityContact[]
   followers      CrmOpportunityFollower[]
   customValues   CrmOpportunityCustomValue[]
+  appointments   Appointment[]
 
   @@index([workspaceId, status])
   @@index([workspaceId, pipelineId])

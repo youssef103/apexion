@@ -9,6 +9,8 @@ import { formatSlot } from "./format";
 import { ConnectSection } from "./connect-section";
 import { BookingSettingsSection } from "./booking-settings";
 import { AppointmentTypesSection } from "./appointment-types";
+import { CalendarBlocksSection } from "./calendar-blocks";
+import { NewAppointmentSection } from "./new-appointment";
 import { AppointmentsSection, type AppointmentView } from "./appointments-list";
 import { AppointmentsCalendar } from "./appointments-calendar";
 
@@ -110,6 +112,7 @@ export function AppointmentsScreen() {
       </div>
       <BookingOverview />
       <ConnectSection />
+      <NewAppointmentSection />
       <div className="grid min-w-0 gap-6 @5xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)] @5xl:items-start">
         <AppointmentsSection
           view={appointmentView}
@@ -125,6 +128,7 @@ export function AppointmentsScreen() {
           }
         />
         <aside className="flex min-w-0 flex-col gap-6">
+          <CalendarBlocksSection />
           <BookingSettingsSection />
           <AppointmentTypesSection />
         </aside>

@@ -11,6 +11,7 @@ export const calendarConnectionStatusSchema = z.object({
   oauthConfigured: z.boolean(),
   connected: z.boolean(),
   calendarId: z.string().nullable(),
+  bookingId: z.string().uuid().nullish(),
   calendarSummary: z.string().nullable(),
   calendarTimezone: z.string().nullable(),
   connectedAt: z.string().nullable(),

@@ -1,0 +1,161 @@
+[
+  {
+    "id": "table.calendar_blocks",
+    "label": "Create table \"calendar_blocks\"",
+    "summary": "Creates table \"calendar_blocks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "calendar_blocks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"calendar_blocks\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_blocks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"calendar_blocks\"",
+        "sql": "CREATE TABLE \"public\".\"calendar_blocks\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"end_at\" timestamptz NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"start_at\" timestamptz NOT NULL,\n  \"title\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"calendar_blocks\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_blocks\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.calendar_blocks.calendar_blocks_workspace_id_idx_90a9f461",
+    "label": "Create index \"calendar_blocks_workspace_id_idx_90a9f461\" on \"calendar_blocks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "calendar_blocks_workspace_id_idx_90a9f461",
+        "table": "calendar_blocks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"calendar_blocks_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_blocks_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"calendar_blocks_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"calendar_blocks_workspace_id_idx_90a9f461\" ON \"public\".\"calendar_blocks\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"calendar_blocks_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_blocks_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.calendar_blocks.calendar_blocks_workspace_id_start_at_idx_e10331ed",
+    "label": "Create index \"calendar_blocks_workspace_id_start_at_idx_e10331ed\" on \"calendar_blocks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "calendar_blocks_workspace_id_start_at_idx_e10331ed",
+        "table": "calendar_blocks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"calendar_blocks_workspace_id_start_at_idx_e10331ed\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_blocks_workspace_id_start_at_idx_e10331ed\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"calendar_blocks_workspace_id_start_at_idx_e10331ed\"",
+        "sql": "CREATE INDEX \"calendar_blocks_workspace_id_start_at_idx_e10331ed\" ON \"public\".\"calendar_blocks\" (\"workspace_id\", \"start_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"calendar_blocks_workspace_id_start_at_idx_e10331ed\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_blocks_workspace_id_start_at_idx_e10331ed\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.calendar_blocks.calendar_blocks_workspace_id_fkey",
+    "label": "Add foreign key \"calendar_blocks_workspace_id_fkey\" on \"calendar_blocks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "calendar_blocks_workspace_id_fkey",
+        "table": "calendar_blocks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"calendar_blocks_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "calendar_blocks_workspace_id_fkey",
+          "public",
+          "\"public\".\"calendar_blocks\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"calendar_blocks_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"calendar_blocks\"\nADD CONSTRAINT \"calendar_blocks_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"calendar_blocks_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "calendar_blocks_workspace_id_fkey",
+          "public",
+          "\"public\".\"calendar_blocks\""
+        ]
+      }
+    ]
+  }
+]
