@@ -18,6 +18,7 @@ import {
   textIngestRequestSchema,
   triggerEnvelopeSchema,
   workflowRequestSchema,
+  workflowStepTestRequestSchema,
 } from "@systemcraft/shared";
 import { waitUntil } from "@neon/functions";
 import { closeIdleConversations } from "./auto-close";
@@ -35,7 +36,7 @@ import { logError, logInfo } from "./log";
 import { failStaleSources, regenerateAfterSweep } from "./stale-sources";
 import { deleteUpload, headUpload } from "./storage";
 import { regenerateSuggestedQuestions } from "./suggested-questions";
-import { processWorkflowJobs } from "./workflows";
+import { processWorkflowJobs, reapStalledWorkflowRuns } from "./workflows";
 
 // Neon strips client-sent X-Neon-* headers at the edge, so this proves a trigger call.
 const TRIGGER_HEADER = "X-Neon-Trigger-Invocation-Id";
@@ -229,10 +230,66 @@ async function handleWorkflow(request: Request): Promise<Response> {
   return status(202, { accepted: true });
 }
 
+async function handleWorkflowStepTest(request: Request): Promise<Response> {
+  const body = workflowStepTestRequestSchema.safeParse(await readJson(request));
+  if (!body.success) return status(400, { error: "invalid_body" });
+  const { node, input } = body.data;
+  if (node.type !== "action" || !["webhook", "customWebhook"].includes(node.kind)) {
+    return status(400, { error: "unsupported_step" });
+  }
+  const config = node.config;
+  const url = typeof config["url"] === "string" ? config["url"] : "";
+  const method = typeof config["method"] === "string" ? config["method"] : "POST";
+  const headers: Record<string, string> = {};
+  let requestUrl = url;
+  try {
+    const parsedUrl = new URL(url);
+    if (Array.isArray(config["queryParams"])) {
+      for (const item of config["queryParams"]) {
+        if (!item || typeof item !== "object") continue;
+        const row = item as Record<string, unknown>;
+        if (typeof row["key"] === "string" && typeof row["value"] === "string") {
+          parsedUrl.searchParams.append(row["key"], row["value"]);
+        }
+      }
+    }
+    requestUrl = parsedUrl.toString();
+  } catch {
+    // fetchUrl returns the same readable invalid-URL error as a real step.
+  }
+  if (Array.isArray(config["headers"])) {
+    for (const item of config["headers"]) {
+      if (!item || typeof item !== "object") continue;
+      const row = item as Record<string, unknown>;
+      if (typeof row["key"] === "string" && typeof row["value"] === "string") {
+        headers[row["key"]] = row["value"];
+      }
+    }
+  }
+  const configuredBody = typeof config["body"] === "string" ? config["body"] : "";
+  const response = await fetchUrl(requestUrl, {
+    method: method as Parameters<typeof fetchUrl>[1]["method"],
+    headers,
+    ...(["GET", "HEAD"].includes(method.toUpperCase())
+      ? {}
+      : { body: configuredBody || JSON.stringify(input) }),
+    maxBytes: 16_384,
+    timeoutMs: 20_000,
+    allowErrorStatus: true,
+  });
+  return Response.json({
+    status: response.status,
+    headers: response.headers,
+    body: new TextDecoder().decode(response.bytes),
+    contentType: response.contentType,
+  });
+}
+
 async function handleWorkflowSchedule(): Promise<Response> {
   inBackground("workflow_schedule", {}, async () => {
+    const stalled = await reapStalledWorkflowRuns();
     const result = await processWorkflowJobs();
-    logInfo("workflows.sweep", result);
+    logInfo("workflows.sweep", { ...result, stalled });
   });
   return status(202, { accepted: true });
 }
@@ -314,6 +371,9 @@ async function route(request: Request): Promise<Response> {
     case FUNCTION_ROUTES.workflow:
       if (!hasSecret(request)) return status(401, { error: "unauthorized" });
       return handleWorkflow(request);
+    case FUNCTION_ROUTES.workflowStepTest:
+      if (!hasSecret(request)) return status(401, { error: "unauthorized" });
+      return handleWorkflowStepTest(request);
     case FUNCTION_ROUTES.workflowTrigger:
       if (!isTrigger(request)) return status(401, { error: "unauthorized" });
       return handleWorkflowSchedule();

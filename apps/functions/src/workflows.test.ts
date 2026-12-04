@@ -115,6 +115,10 @@ const db: Record<string, unknown> = {
     const next = state.jobs.shift();
     return next ? [next] : [];
   },
+  nextQueuedWorkflowJobAt: async () => null,
+  listStalledWorkflowRuns: async () => [],
+  isWorkflowRunFinished: (status: string) =>
+    status === "completed" || status === "failed" || status === "stopped",
   completeWorkflowJob: async () => {},
   failWorkflowJob: async () => state.failAction,
   createEnrollment: async () => ({ id: randomUUID() }),
@@ -262,6 +266,7 @@ mock.module("@systemcraft/shared", {
     waitDurationMs,
     WORKFLOW_LOG_DURATION_MAX_MS,
     WORKFLOW_STEP_TIMEOUT,
+    WORKFLOW_MAX_RUN_MS: 60 * 86_400_000,
   },
 });
 mock.module("@systemcraft/db", { namedExports: db });
@@ -302,6 +307,7 @@ mock.module("./step-errors.ts", {
     errorDetails: (error: unknown) =>
       error instanceof Error ? (error.stack ?? error.message) : String(error),
     PermanentStepError: TestPermanentStepError,
+    StepTimeoutError: class TestStepTimeoutError extends Error {},
     withTimeout: async (work: Promise<unknown>, timeoutMs: number) => {
       state.timeouts.push(timeoutMs);
       return await work;
@@ -309,7 +315,9 @@ mock.module("./step-errors.ts", {
   },
 });
 
-const { processWorkflowJobs } = await import("./workflows.ts");
+const { processWorkflowBatch, processWorkflowJobs } = await import(
+  "./workflows.ts",
+);
 
 function reset(nodes: WorkflowNode[]) {
   state.jobs = [];
@@ -330,6 +338,11 @@ async function drain(limit = 20) {
   for (let i = 0; i < limit && state.jobs.length > 0; i += 1) {
     await processWorkflowJobs();
   }
+}
+
+/** Processes one claimed batch, which is all a sweep did before it drained. */
+async function batch() {
+  await processWorkflowBatch();
 }
 
 test("action steps use the configured timeout or the default", async () => {
@@ -389,6 +402,33 @@ test("a failed action log uses the actual step name", async () => {
   assert.equal(state.logs.at(-1)?.attempt, 5);
 });
 
+/** Fails a step job that was queued before the payload carried a step name. */
+async function failNamelessJob(nodes: WorkflowNode[], nodeId: string) {
+  reset(nodes);
+  state.failAction = true;
+  const runId = randomUUID();
+  state.runs.set(runId, {
+    id: runId,
+    status: "running",
+    context: {
+      ...initialContext("contactCreated", {}),
+      publishedVersion: latestPublishedVersion,
+    },
+    revision: 1,
+    enrollmentId: randomUUID(),
+  });
+  state.jobs.push(job({ runId, payload: { runId, nodeId } }));
+  await processWorkflowJobs();
+}
+
+test("a failed job without a stored step name logs the published step name", async () => {
+  const step = { ...stepNode("contactAddTag"), name: "Add billing tag" };
+  await failNamelessJob([step], step.id);
+
+  assert.equal(state.logs.at(-1)?.stepName, "Add billing tag");
+  assert.equal(state.logs.at(-1)?.status, "failed");
+});
+
 test("a queued run executes the version matched at dispatch, not later edits or publications", async () => {
   const trigger = stepNode("contactCreated");
   trigger.type = "trigger";
@@ -432,9 +472,9 @@ test("a reclaimed enrollment job does not start another run", async () => {
     },
   });
   state.jobs.push(enrollment);
-  await drain(1);
+  await batch();
   state.jobs.unshift({ ...enrollment, revision: 2 });
-  await drain(1);
+  await batch();
   assert.equal(state.runs.size, 1);
   assert.equal(state.jobs.length, 1);
 });
@@ -458,10 +498,10 @@ test("a reclaimed step reuses the recorded action and enqueues the next step onc
       },
     }),
   );
-  await drain(1);
+  await batch();
   const claimed = state.jobs[0]!;
   state.interruptFinish = true;
-  await drain(1);
+  await batch();
   assert.equal(
     state.jobs.length,
     0,
@@ -535,7 +575,8 @@ test("a backward goTo re-executes the target once per pass with distinct keys", 
       },
     }),
   );
-  await drain(4);
+  // One batch each for the enrollment, the step, the jump and the second pass.
+  for (let i = 0; i < 4; i += 1) await batch();
   const stepRuns = state.applied.filter((entry) =>
     entry.startsWith(`${step.id}:`),
   );
@@ -585,4 +626,53 @@ test("the loop bound fails the run with a clear message and no new job", async (
         entry.status === "failed" && /Loop limit reached/.test(entry.message),
     ),
   );
+});
+
+function enrollJob(): Job {
+  return job({
+    kind: "enroll",
+    payload: {
+      workflowId: WORKFLOW,
+      publishedVersion: 1,
+      triggerKind: "contactCreated",
+      contactKey: randomUUID(),
+      contact: {},
+      data: {},
+    },
+  });
+}
+
+test("one worker run carries a run through every step without another sweep", async () => {
+  const trigger = stepNode("contactCreated");
+  trigger.type = "trigger";
+  reset([
+    trigger,
+    stepNode("contactAddTag"),
+    stepNode("contactAddNote"),
+    stepNode("contactAddTask"),
+    stepNode("contactUpdateField"),
+  ]);
+  state.jobs.push(enrollJob());
+  await processWorkflowJobs();
+  assert.equal(state.applied.length, 4);
+  assert.equal(state.jobs.length, 0);
+  assert.equal([...state.runs.values()][0]?.status, "completed");
+});
+
+test("a worker run stops claiming once its timeout has passed", async () => {
+  const trigger = stepNode("contactCreated");
+  trigger.type = "trigger";
+  reset([
+    trigger,
+    stepNode("contactAddTag"),
+    stepNode("contactAddNote"),
+    stepNode("contactAddTask"),
+  ]);
+  state.jobs.push(enrollJob());
+  await processWorkflowJobs({ timeoutMs: 0 });
+  assert.equal(state.applied.length, 0, "only the first batch was processed");
+  assert.equal(state.jobs.length, 1, "the next step is left queued");
+  await processWorkflowJobs();
+  assert.equal(state.applied.length, 3);
+  assert.equal(state.jobs.length, 0);
 });

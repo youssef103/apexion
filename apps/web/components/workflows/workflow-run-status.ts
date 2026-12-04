@@ -1,5 +1,18 @@
 export type StepRunStatus = "ran" | "skipped" | "failed" | "waiting";
 
+export type WorkflowStepBadge = "done" | "failed" | "running" | null;
+
+export function workflowStepBadge(
+  status: StepRunStatus | undefined,
+  isActiveStep: boolean,
+  isRetrying: boolean,
+): WorkflowStepBadge {
+  if (isRetrying || isActiveStep) return "running";
+  if (status === "failed") return "failed";
+  if (status === "ran" || status === "skipped") return "done";
+  return null;
+}
+
 export type WorkflowRunFailureSummary = {
   runId: string;
   stepId: string | null;

@@ -6,6 +6,7 @@ import {
   triggerNodeFor,
   visitCount,
   waitDurationMs,
+  WORKFLOW_MAX_RUN_MS,
   WORKFLOW_LOG_DURATION_MAX_MS,
   WORKFLOW_STEP_TIMEOUT,
   type WorkflowDocument,
@@ -23,23 +24,35 @@ import {
   getRun,
   getStepResult,
   getPublishedWorkflow,
+  listStalledWorkflowRuns,
+  nextQueuedWorkflowJobAt,
   recordStepResult,
   setEnrollmentStatus,
+  isWorkflowRunFinished,
   updateRun,
   WORKFLOW_JOB_MAX_ATTEMPTS,
   type WorkflowJobRecord,
   type WorkflowJobInsert,
   type WorkflowRunCreate,
+  type WorkflowRunRecord,
 } from "@systemcraft/db";
 import { applyWorkflowAction, resolveContactKey } from "./workflow-actions.ts";
 import { errorMessage } from "./log.ts";
 import {
   errorDetails,
   PermanentStepError,
+  StepTimeoutError,
   withTimeout,
 } from "./step-errors.ts";
 
-const BATCH = 10;
+const BATCH = 1;
+
+/**
+ * Longest time one worker run keeps claiming, checked between batches. It
+ * sits under the one-minute schedule so a backlog is finished by the next
+ * sweep instead of by overlapping runs.
+ */
+export const WORKFLOW_SWEEP_TIMEOUT_MS = 30_000;
 
 type EnrollPayload = {
   workflowId: string;
@@ -64,8 +77,8 @@ function json(input: string | unknown): Record<string, unknown> {
     : {};
 }
 
-/** Claims and processes one batch of due workflow jobs. Safe to call twice. */
-export async function processWorkflowJobs(): Promise<{
+/** Claims and processes one batch of due workflow jobs. */
+export async function processWorkflowBatch(): Promise<{
   claimed: number;
   done: number;
 }> {
@@ -78,6 +91,7 @@ export async function processWorkflowJobs(): Promise<{
       done += 1;
     } catch (error) {
       const permanent = error instanceof PermanentStepError;
+      const timedOut = error instanceof StepTimeoutError;
       const retryAt = Temporal.Instant.fromEpochMilliseconds(
         Date.now() + backoffMs(job.attempts),
       );
@@ -88,46 +102,132 @@ export async function processWorkflowJobs(): Promise<{
         errorDetails(error),
         retryAt,
         permanent,
+        timedOut ? 2 : WORKFLOW_JOB_MAX_ATTEMPTS,
       );
-      if (failed && (permanent || job.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS)) {
-        await failRunForJob(job, errorMessage(error));
+      if (failed && job.runId) {
+        const run = await getRun(job.workspaceId, job.runId);
+        const payload = json(job.payload) as Partial<StepPayload>;
+        const stepName =
+          payload.stepName ??
+          (run
+            ? await publishedStepName(job.workspaceId, run, payload.nodeId)
+            : null) ??
+          "Step";
+        await createLog({
+          workspaceId: job.workspaceId,
+          workflowId: job.workflowId,
+          runId: job.runId,
+          stepId: payload.nodeId ?? null,
+          stepName,
+          status: "failed",
+          message: errorMessage(error).slice(0, 500),
+          attempt: Math.max(1, job.attempts),
+        });
+      }
+      if (failed && (permanent || timedOut || job.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS)) {
+        await failRunForJob(job);
       }
     }
   }
   return { claimed: jobs.length, done };
 }
 
+/**
+ * Processes batches until none are due or the timeout passes, so a run moves
+ * through its steps in one worker invocation instead of one per sweep. A
+ * claimed batch is always finished, because an abandoned job would hold its
+ * lease until it expires.
+ */
+export async function processWorkflowJobs(
+  options: { timeoutMs?: number } = {},
+): Promise<{ claimed: number; done: number }> {
+  const result = { claimed: 0, done: 0 };
+  const deadline = Date.now() + (options.timeoutMs ?? WORKFLOW_SWEEP_TIMEOUT_MS);
+  for (;;) {
+    const batch = await processWorkflowBatch();
+    result.claimed += batch.claimed;
+    result.done += batch.done;
+    if (Date.now() >= deadline) return result;
+    if (batch.claimed === 0) {
+      const next = await nextQueuedWorkflowJobAt();
+      if (!next) return result;
+      const waitMs = Math.min(
+        deadline - Date.now(),
+        Math.max(0, Temporal.Instant.from(next).epochMilliseconds - Date.now()),
+      );
+      if (waitMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, waitMs));
+      }
+    }
+  }
+}
+
+/** Ends runs whose worker job disappeared without leaving a continuation. */
+export async function reapStalledWorkflowRuns(): Promise<number> {
+  const idleSince = Temporal.Now.instant().subtract({ minutes: 5 });
+  const runs = await listStalledWorkflowRuns(idleSince);
+  let stopped = 0;
+  for (const run of runs) {
+    if (isWorkflowRunFinished(run.status)) continue;
+    const updated = await updateRun(run.workspaceId, run.id, run.revision, {
+      status: "failed",
+      finished: true,
+    });
+    if (!updated) continue;
+    await createLog({
+      workspaceId: run.workspaceId,
+      workflowId: run.workflowId,
+      runId: run.id,
+      stepId: run.currentStepId,
+      stepName: "Workflow run",
+      status: "failed",
+      message: "The workflow stopped because its worker job was lost.",
+    });
+    await setEnrollmentStatus(run.workspaceId, run.enrollmentId, "stopped");
+    stopped += 1;
+  }
+  return stopped;
+}
+
 /** A job that can't retry any more ends its run; the stack stays on the job. */
 async function failRunForJob(
   job: WorkflowJobRecord,
-  message: string,
 ): Promise<void> {
   if (!job.runId) return;
   const run = await getRun(job.workspaceId, job.runId);
   if (!run || run.status === "completed" || run.status === "failed") return;
-  const payload = json(job.payload) as Partial<StepPayload>;
   const failed = await updateRun(job.workspaceId, run.id, run.revision, {
     status: "failed",
     finished: true,
   });
   if (!failed) return;
-  await createLog({
-    workspaceId: job.workspaceId,
-    workflowId: run.workflowId,
-    runId: run.id,
-    stepId: payload.nodeId ?? null,
-    stepName: payload.stepName ?? "Step",
-    status: "failed",
-    message: message.slice(0, 500),
-    attempt: Math.max(1, job.attempts),
-  });
   if (run.enrollmentId) {
     await setEnrollmentStatus(job.workspaceId, run.enrollmentId, "stopped");
   }
 }
 
+/**
+ * Jobs queued before the payload carried a step name (and failed jobs that
+ * `retryRun` requeues as-is) are named from the published version their run
+ * was pinned to, so the execution log never shows a generic "Step".
+ */
+async function publishedStepName(
+  workspaceId: string,
+  run: WorkflowRunRecord,
+  nodeId: string | undefined,
+): Promise<string | null> {
+  if (!nodeId) return null;
+  const workflow = await getPublishedWorkflow(
+    workspaceId,
+    run.workflowId,
+    (json(run.context) as RunContext).publishedVersion,
+  );
+  if (!workflow) return null;
+  return findNode(workflow.document as WorkflowDocument, nodeId)?.name ?? null;
+}
+
 function backoffMs(attempts: number): number {
-  return Math.min(60_000, 1_000 * 2 ** Math.max(0, attempts - 1));
+  return Math.min(15_000, 1_000 * 2 ** Math.max(0, attempts - 1));
 }
 
 async function processJob(job: WorkflowJobRecord): Promise<void> {
@@ -183,6 +283,13 @@ async function processEnroll(job: WorkflowJobRecord): Promise<void> {
     run.status === "stopped"
   )
     return;
+  if (
+    Date.now() - Date.parse(run.startedAt) >= WORKFLOW_MAX_RUN_MS
+  ) {
+    throw new PermanentStepError(
+      `Workflow run timed out after ${WORKFLOW_MAX_RUN_MS / 86_400_000} days.`,
+    );
+  }
   await createLog({
     workspaceId: job.workspaceId,
     workflowId: workflow.id,
@@ -318,6 +425,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
       (json(previous)["context"] as WorkflowExecutionContext) ?? context;
   } else {
     const actionStartedAt = performance.now();
+    const controller = new AbortController();
     const outcome = await withTimeout(
       applyWorkflowAction(
         job.workspaceId,
@@ -325,9 +433,11 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
         context,
         run.id,
         idempotencyKey,
+        controller.signal,
       ),
       node.timeoutMs ?? WORKFLOW_STEP_TIMEOUT.defaultMs,
       `Step "${node.name}"`,
+      () => controller.abort(),
     );
     durationMs = Math.min(
       WORKFLOW_LOG_DURATION_MAX_MS,

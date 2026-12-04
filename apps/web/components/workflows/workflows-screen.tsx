@@ -67,10 +67,11 @@ export function WorkflowsScreen() {
   const t = useTranslations("workflows");
   const queryClient = useQueryClient();
   const router = useRouter();
+  const [tab, setTab] = useState<"all" | "needsReview" | "deleted">("all");
   const listQuery = orpc.workflows.list.queryOptions({
     input: {
       folderId: null,
-      view: "all",
+      view: tab,
       search: "",
       page: 1,
       pageSize: 10,
@@ -78,12 +79,22 @@ export function WorkflowsScreen() {
     // Realtime updates the cache live; poll only when the room is unavailable.
     refetchInterval: realtimeEnabled ? false : 15_000,
   });
+  const reviewCountQuery = orpc.workflows.list.queryOptions({
+    input: {
+      folderId: null,
+      view: "needsReview",
+      search: "",
+      page: 1,
+      pageSize: 5,
+    },
+    refetchInterval: realtimeEnabled ? false : 15_000,
+  });
   const { data: result } = useSuspenseQuery(listQuery);
+  const { data: reviewCount } = useSuspenseQuery(reviewCountQuery);
   const { data: folders } = useSuspenseQuery(
     orpc.workflows.listFolders.queryOptions(),
   );
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
   const [folderOpen, setFolderOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
@@ -182,11 +193,26 @@ export function WorkflowsScreen() {
     onSuccess: refresh,
   });
 
+  const approve = useMutation({
+    mutationFn: async (id: string) => {
+      const [err] = await safe(client.workflows.approve({ id }));
+      if (err) throw err;
+    },
+    onSuccess: refresh,
+  });
+
+  const restore = useMutation({
+    mutationFn: async (id: string) => {
+      const [err] = await safe(client.workflows.restoreFromTrash({ id }));
+      if (err) throw err;
+    },
+    onSuccess: refresh,
+  });
+
   const filtered = result.items.filter((item) =>
     search ? item.name.toLowerCase().includes(search.toLowerCase()) : true,
   );
-  const visible: WorkflowSummary[] =
-    tab === "needsReview" ? [] : tab === "deleted" ? [] : filtered;
+  const visible: WorkflowSummary[] = filtered;
 
   return (
     <>
@@ -220,7 +246,7 @@ export function WorkflowsScreen() {
           </p>
         ) : null}
 
-        {result.total === 0 && !search ? (
+        {result.total === 0 && !search && tab === "all" ? (
           <Card className="overflow-hidden p-0">
             <div className="bg-linear-to-br from-primary/10 via-background to-primary/5 px-6 py-12 text-center">
               <SparklesIcon className="mx-auto mb-3 size-6 text-primary" />
@@ -338,7 +364,7 @@ export function WorkflowsScreen() {
                     {t("list.allWorkflows")}
                   </TabsTrigger>
                   <TabsTrigger value="needsReview">
-                    {t("list.needsReview")} (0)
+                    {t("list.needsReview")} ({reviewCount.total})
                   </TabsTrigger>
                   <TabsTrigger value="deleted">{t("list.deleted")}</TabsTrigger>
                 </TabsList>
@@ -421,13 +447,19 @@ export function WorkflowsScreen() {
                             aria-label={`Select ${item.name}`}
                           />
                         </TableCell>
-                        <TableCell>
-                          <Link
-                            href={workflowBuilderRoute(item.id)}
-                            className="font-medium hover:underline"
-                          >
-                            {item.name}
-                          </Link>
+                          <TableCell>
+                          {tab === "deleted" ? (
+                            <span className="font-medium text-muted-foreground">
+                              {item.name}
+                            </span>
+                          ) : (
+                            <Link
+                              href={workflowBuilderRoute(item.id)}
+                              className="font-medium hover:underline"
+                            >
+                              {item.name}
+                            </Link>
+                          )}
                         </TableCell>
                         <TableCell>
                           <Badge
@@ -465,20 +497,32 @@ export function WorkflowsScreen() {
                               <span aria-hidden>⋯</span>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                render={
-                                  <Link href={workflowBuilderRoute(item.id)} />
-                                }
-                              >
-                                {t("common.open")}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => remove.mutate(item.id)}
-                                className="text-destructive"
-                              >
-                                <Trash2Icon className="size-4" />{" "}
-                                {t("common.delete")}
-                              </DropdownMenuItem>
+                              {tab !== "deleted" ? (
+                                <DropdownMenuItem
+                                  render={
+                                    <Link href={workflowBuilderRoute(item.id)} />
+                                  }
+                                >
+                                  {t("common.open")}
+                                </DropdownMenuItem>
+                              ) : null}
+                              {tab === "needsReview" ? (
+                                <DropdownMenuItem onClick={() => approve.mutate(item.id)}>
+                                  {t("list.approve")}
+                                </DropdownMenuItem>
+                              ) : null}
+                              {tab === "deleted" ? (
+                                <DropdownMenuItem onClick={() => restore.mutate(item.id)}>
+                                  {t("list.restore")}
+                                </DropdownMenuItem>
+                              ) : (
+                                <DropdownMenuItem
+                                  onClick={() => remove.mutate(item.id)}
+                                  className="text-destructive"
+                                >
+                                  <Trash2Icon className="size-4" /> {t("common.delete")}
+                                </DropdownMenuItem>
+                              )}
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </TableCell>

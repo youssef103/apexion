@@ -41,6 +41,14 @@ export const WORKFLOW_TRIGGER_DEFINITIONS = {
       contactName: "",
     },
   },
+  voiceCallEnded: {
+    type: "trigger",
+    label: "Voice call ended",
+    category: "Voice AI",
+    description: "Runs when an AI voice call ends.",
+    fields: [{ key: "name", label: "Workflow trigger name", kind: "text" }],
+    defaults: { name: "" },
+  },
 } as const satisfies Record<string, WorkflowNodeDefinition>;
 
 export const WORKFLOW_ACTION_DEFINITIONS = {

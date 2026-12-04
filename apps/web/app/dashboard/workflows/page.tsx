@@ -31,6 +31,17 @@ export default async function WorkflowsPage() {
     }),
   );
   await queryClient.prefetchQuery(
+    orpcServer.workflows.list.queryOptions({
+      input: {
+        folderId: null,
+        view: "needsReview",
+        search: "",
+        page: 1,
+        pageSize: 5,
+      },
+    }),
+  );
+  await queryClient.prefetchQuery(
     orpcServer.workflows.listFolders.queryOptions(),
   );
   const key = orpcServer.workflows.key();

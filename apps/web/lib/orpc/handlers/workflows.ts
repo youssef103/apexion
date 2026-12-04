@@ -4,7 +4,7 @@ import {
   createWorkflow,
   createWorkflowFolder,
   isUniqueViolation,
-  deleteWorkflow,
+  approveWorkflow,
   deleteWorkflowFolder,
   getWorkflow,
   getWorkflowGlobalSettings,
@@ -19,7 +19,12 @@ import {
   listWorkflowVersions,
   recordWorkflowVersion,
   publishWorkflow,
+  unpublishWorkflow,
+  restoreWorkflow,
+  trashWorkflow,
   retryFailedWorkflowRun,
+  stopWorkflowRun,
+  submitWorkflowForReview,
   getWorkflowRunFailure,
   updateWorkflow,
 } from "@systemcraft/db";
@@ -34,10 +39,13 @@ import {
   WorkflowFolderInUseError,
   WorkflowFolderNotFoundError,
   WorkflowGraphInvalidError,
+  WorkflowNeedsReviewError,
   WorkflowNotFoundError,
   WorkflowVersionConflictError,
+  ForbiddenError,
   UnauthorizedError,
   workflowDocumentSchema,
+  workflowStepTestResponseSchema,
   type WorkflowDocument,
 } from "@systemcraft/shared";
 import { generateText, Output } from "ai";
@@ -45,7 +53,15 @@ import { z } from "zod";
 import { languageModel, reasoningOptions } from "@/lib/agent/models";
 import { publishWorkspaceEvent } from "@/lib/realtime/publish";
 import { transitionWorkflowAppointment } from "@/lib/booking/service";
-import { requestWorkflow } from "@/lib/functions/client";
+import {
+  canManageWorkflow,
+  canPublishWorkflow,
+  workflowReviewPolicy,
+} from "@/lib/workflows/review-policy";
+import {
+  requestWorkflow,
+  requestWorkflowStepTest,
+} from "@/lib/functions/client";
 import { after } from "next/server";
 import { base, ownerProcedure } from "../procedures";
 import { assertFeature } from "../feature-guard";
@@ -110,6 +126,9 @@ function summary(record: NonNullable<Awaited<ReturnType<typeof getWorkflow>>>) {
     id: record.id,
     name: record.name,
     status: record.status,
+    needsReview: record.needsReview,
+    deletedAt: record.deletedAt,
+    createdByUserId: record.createdByUserId,
     version: record.version,
     publishedVersion: record.publishedVersion,
     folderId: record.folderId,
@@ -256,6 +275,9 @@ export const list = ownerProcedure.workflows.list.handler(
         id: item.id,
         name: item.name,
         status: item.status,
+        needsReview: item.needsReview,
+        deletedAt: item.deletedAt,
+        createdByUserId: item.createdByUserId,
         version: item.version,
         publishedVersion: item.publishedVersion,
         folderId: item.folderId,
@@ -289,6 +311,8 @@ export const create = ownerProcedure.workflows.create.handler(
       name: input.name,
       folderId: input.folderId,
       document: document as Parameters<typeof createWorkflow>[1]["document"],
+      needsReview: workflowReviewPolicy(context.member.role).needsReview,
+      createdByUserId: context.user.id,
     });
     const result = detail(record);
     void publishWorkspaceEvent(context.workspaceId, {
@@ -304,6 +328,11 @@ export const update = ownerProcedure.workflows.update.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
     const current = await loadOwned(context.workspaceId, input.id);
+    if (
+      !canManageWorkflow(context.member.role, context.user.id, current)
+    ) {
+      throw new ForbiddenError();
+    }
     const revision = input.expectedVersion ?? current.revision;
     const nextDocument = input.document ?? requireDocument(current);
     if (input.document) assertGraphValid(nextDocument);
@@ -345,8 +374,14 @@ export const update = ownerProcedure.workflows.update.handler(
 export const remove = ownerProcedure.workflows.remove.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
-    const removed = await deleteWorkflow(context.workspaceId, input.id);
-    if (!removed) throw new WorkflowNotFoundError();
+    const current = await loadOwned(context.workspaceId, input.id);
+    if (
+      !canManageWorkflow(context.member.role, context.user.id, current)
+    ) {
+      throw new ForbiddenError();
+    }
+    const trashed = await trashWorkflow(context.workspaceId, input.id);
+    if (!trashed) throw new WorkflowNotFoundError();
     void publishWorkspaceEvent(context.workspaceId, {
       type: "workflow.deleted",
       workflowId: input.id,
@@ -359,6 +394,15 @@ export const publish = ownerProcedure.workflows.publish.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
     const current = await loadOwned(context.workspaceId, input.id);
+    if (!canManageWorkflow(context.member.role, context.user.id, current)) {
+      throw new ForbiddenError();
+    }
+    if (!canPublishWorkflow(current.needsReview)) {
+      throw new WorkflowNeedsReviewError();
+    }
+    if (context.member.role === "member" && !current.needsReview) {
+      throw new WorkflowNeedsReviewError();
+    }
     const issues = validateWorkflowGraph(requireDocument(current));
     if (issues.length > 0) {
       throw new WorkflowGraphInvalidError({ data: { issues } });
@@ -391,6 +435,88 @@ export const publish = ownerProcedure.workflows.publish.handler(
       revision: published.revision,
     });
     return published;
+  },
+);
+
+export const approve = ownerProcedure.workflows.approve.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    if (!workflowReviewPolicy(context.member.role).canApprove) {
+      throw new ForbiddenError();
+    }
+    const record = await approveWorkflow(context.workspaceId, input.id);
+    if (!record) throw new WorkflowNotFoundError();
+    const result = detail(record);
+    void publishWorkspaceEvent(context.workspaceId, {
+      type: "workflow.upserted",
+      workflow: summary(record),
+      revision: result.revision,
+    });
+    return result;
+  },
+);
+
+export const submitForReview = ownerProcedure.workflows.submitForReview.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    const current = await loadOwned(context.workspaceId, input.id);
+    if (!canManageWorkflow(context.member.role, context.user.id, current)) {
+      throw new ForbiddenError();
+    }
+    const record = await submitWorkflowForReview(context.workspaceId, input.id);
+    if (!record) throw new WorkflowNotFoundError();
+    const result = detail(record);
+    void publishWorkspaceEvent(context.workspaceId, {
+      type: "workflow.upserted",
+      workflow: summary(record),
+      revision: result.revision,
+    });
+    return result;
+  },
+);
+
+export const restoreFromTrash = ownerProcedure.workflows.restoreFromTrash.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    if (!workflowReviewPolicy(context.member.role).canApprove) {
+      throw new ForbiddenError();
+    }
+    const record = await restoreWorkflow(context.workspaceId, input.id);
+    if (!record) throw new WorkflowNotFoundError();
+    const result = detail(record);
+    void publishWorkspaceEvent(context.workspaceId, {
+      type: "workflow.upserted",
+      workflow: summary(record),
+      revision: result.revision,
+    });
+    return result;
+  },
+);
+
+export const unpublish = ownerProcedure.workflows.unpublish.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    await loadOwned(context.workspaceId, input.id);
+    const result = await unpublishWorkflow(
+      context.workspaceId,
+      input.id,
+      input.expectedVersion,
+    );
+    if (result.conflict || !result.record)
+      throw new WorkflowVersionConflictError();
+    const draft = detail(result.record);
+    void publishWorkspaceEvent(context.workspaceId, {
+      type: "workflow.status",
+      workflowId: input.id,
+      status: "draft",
+      revision: draft.revision,
+    });
+    void publishWorkspaceEvent(context.workspaceId, {
+      type: "workflow.upserted",
+      workflow: summary(result.record),
+      revision: draft.revision,
+    });
+    return draft;
   },
 );
 
@@ -578,6 +704,8 @@ export const createFromTemplate =
         document: templateDocument(input.templateId, name) as Parameters<
           typeof createWorkflow
         >[1]["document"],
+        needsReview: workflowReviewPolicy(context.member.role).needsReview,
+        createdByUserId: context.user.id,
       });
       return detail(record);
     },
@@ -664,8 +792,8 @@ export const aiDraft = ownerProcedure.workflows.aiDraft.handler(
 export const test = ownerProcedure.workflows.test.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
-    const record = await loadOwned(context.workspaceId, input.id);
-    const document = requireDocument(record);
+    await loadOwned(context.workspaceId, input.id);
+    const document = input.document;
     const trigger =
       document.nodes.find((node) => node.type === "trigger")?.kind ??
       "contactCreated";
@@ -683,6 +811,24 @@ export const test = ownerProcedure.workflows.test.handler(
           ? "Add a trigger and at least one step before testing."
           : `Simulated ${steps.length} step${steps.length === 1 ? "" : "s"} with test contact data. Nothing was saved.`,
     };
+  },
+);
+
+export const testStep = ownerProcedure.workflows.testStep.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    if (input.node.type !== "action" || !["webhook", "customWebhook"].includes(input.node.kind)) {
+      throw new Error("Only REST webhook steps can be tested individually.");
+    }
+    const response = await requestWorkflowStepTest({
+      workspaceId: context.workspaceId,
+      node: input.node,
+      input: input.input,
+    });
+    if (!response) throw new Error("The jobs service could not be reached.");
+    const result = workflowStepTestResponseSchema.safeParse(await response.json());
+    if (!result.success) throw new Error("The jobs service returned an invalid response.");
+    return result.data;
   },
 );
 
@@ -764,6 +910,19 @@ export const retryRun = ownerProcedure.workflows.retryRun.handler(
       });
     }
     after(requestWorkflow(context.workspaceId));
+    return { ok: true };
+  },
+);
+
+export const stopRun = ownerProcedure.workflows.stopRun.handler(
+  async ({ context, input, errors }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    const stopped = await stopWorkflowRun(context.workspaceId, input.runId);
+    if (!stopped) {
+      throw errors.NOT_FOUND({
+        message: "This run is no longer active.",
+      });
+    }
     return { ok: true };
   },
 );

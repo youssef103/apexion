@@ -21,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@systemcraft/design-system/components";
-import { PlayIcon } from "lucide-react";
+import { PlayIcon, SquareIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { WorkflowDocument, WorkflowSettings } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
@@ -271,7 +271,17 @@ export function ExecutionLogsTab({ workflowId }: { workflowId: string }) {
               data.items.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{formatDate(item.createdAt)}</TableCell>
-                  <TableCell className="font-medium">{item.stepName}</TableCell>
+                  <TableCell className="font-medium">
+                    <span className="inline-flex items-center gap-2">
+                      {item.status === "waiting" ? (
+                        <SquareIcon
+                          className="size-3.5 text-primary"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      {item.stepName}
+                    </span>
+                  </TableCell>
                   <TableCell>
                     <Badge
                       variant={
@@ -299,10 +309,12 @@ export function ExecutionLogsTab({ workflowId }: { workflowId: string }) {
 
 export function TestWorkflowDialog({
   workflowId,
+  document,
   open,
   onOpenChange,
 }: {
   workflowId: string;
+  document: WorkflowDocument;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -312,6 +324,7 @@ export function TestWorkflowDialog({
     mutationFn: () =>
       client.workflows.test({
         id: workflowId,
+        document,
         contact: {
           email,
           firstName: "Test",

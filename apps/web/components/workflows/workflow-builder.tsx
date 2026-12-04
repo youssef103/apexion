@@ -70,6 +70,10 @@ import {
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { client, orpc } from "@/lib/orpc/client";
 import { useCollaboration } from "@/lib/workflows/use-collaboration";
+import {
+  createWorkflowBaseline,
+  isWorkflowDirty,
+} from "@/lib/workflows/dirty-state";
 import { useHistory } from "@/lib/workflows/use-history";
 import { routes } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -173,16 +177,32 @@ export function WorkflowBuilder({ id }: { id: string }) {
   const stepStatus = useWorkflowStepStatus(id, logOpen && tab === "builder");
   const retryRun = useMutation({
     mutationFn: (runId: string) => client.workflows.retryRun({ runId }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: orpc.workflows.logs.key(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: orpc.workflows.enrollments.key(),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: orpc.workflows.runStatus.key(),
-      });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: orpc.workflows.logs.key(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: orpc.workflows.enrollments.key(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: orpc.workflows.runStatus.key(),
+        }),
+      ]);
+    },
+  });
+  const stopRun = useMutation({
+    mutationFn: (runId: string) => client.workflows.stopRun({ runId }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: orpc.workflows.logs.key() }),
+        queryClient.invalidateQueries({
+          queryKey: orpc.workflows.enrollments.key(),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: orpc.workflows.runStatus.key(),
+        }),
+      ]);
     },
   });
   const retryRunAsync = retryRun.mutateAsync;
@@ -191,6 +211,13 @@ export function WorkflowBuilder({ id }: { id: string }) {
       await retryRunAsync(runId);
     },
     [retryRunAsync],
+  );
+  const stopRunAsync = stopRun.mutateAsync;
+  const onStopRun = useCallback(
+    async (runId: string) => {
+      await stopRunAsync(runId);
+    },
+    [stopRunAsync],
   );
   const onRetryFailedStep = useCallback(
     async (stepId: string) => {
@@ -203,9 +230,17 @@ export function WorkflowBuilder({ id }: { id: string }) {
 
   const [document, setDocument] = useState<WorkflowDocument>(detail.document);
   const [revision, setRevision] = useState(detail.revision);
+  const [workflowVersion, setWorkflowVersion] = useState(detail.version);
   const [name, setName] = useState(detail.name);
   const [workflowStatus, setWorkflowStatus] = useState(detail.status);
-  const [dirty, setDirty] = useState(false);
+  const [needsReview, setNeedsReview] = useState(detail.needsReview);
+  const [baseline, setBaseline] = useState(() =>
+    createWorkflowBaseline(detail.document, detail.name),
+  );
+  const dirty = useMemo(
+    () => isWorkflowDirty(baseline, document, name),
+    [baseline, document, name],
+  );
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
     "idle",
   );
@@ -270,7 +305,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
       setDocument(entry.document);
       setName(entry.name);
       nameRef.current = entry.name;
-      setDirty(true);
       setStatus("idle");
     },
     [history],
@@ -344,8 +378,9 @@ export function WorkflowBuilder({ id }: { id: string }) {
       setDocument(remote.document);
       setName(remote.name);
       setRevision(remote.revision);
+      setWorkflowVersion(remote.version);
       setWorkflowStatus(remote.status);
-      setDirty(false);
+      setBaseline(createWorkflowBaseline(remote.document, remote.name));
       setStatus("saved");
       setError(null);
       collaboration.clearConflict();
@@ -389,9 +424,10 @@ export function WorkflowBuilder({ id }: { id: string }) {
       collaboration.clearConflict();
       collaboration.clearStale();
       setRevision(saved.revision);
+      setWorkflowVersion(saved.version);
       setDocument(saved.document);
       setName(saved.name);
-      setDirty(false);
+      setBaseline(createWorkflowBaseline(saved.document, saved.name));
       setStatus("saved");
       await queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });
       return true;
@@ -440,9 +476,9 @@ export function WorkflowBuilder({ id }: { id: string }) {
   }, [dirty, t]);
 
   const publish = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (expectedVersion: number) => {
       const [err, saved] = await safe(
-        client.workflows.publish({ id, expectedVersion: detail.version }),
+        client.workflows.publish({ id, expectedVersion }),
       );
       if (err) throw err;
       return saved;
@@ -450,12 +486,57 @@ export function WorkflowBuilder({ id }: { id: string }) {
     onSuccess: async (saved) => {
       setWorkflowStatus(saved.status);
       setRevision(saved.revision);
+      setWorkflowVersion(saved.version);
       await queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });
       setStatus("saved");
     },
     onError: (err: Error) =>
       setError(err.message || "Couldn't publish the workflow."),
   });
+
+  const unpublish = useMutation({
+    mutationFn: async (expectedVersion: number) => {
+      const [err, saved] = await safe(
+        client.workflows.unpublish({ id, expectedVersion }),
+      );
+      if (err) throw err;
+      return saved;
+    },
+    onSuccess: async (saved) => {
+      setWorkflowStatus(saved.status);
+      setRevision(saved.revision);
+      setWorkflowVersion(saved.version);
+      await queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });
+      setStatus("saved");
+    },
+    onError: (err: Error) =>
+      setError(err.message || "Couldn't move the workflow to draft."),
+  });
+
+  const submitForReview = useMutation({
+    mutationFn: () => client.workflows.submitForReview({ id }),
+    onSuccess: async (saved) => {
+      setNeedsReview(saved.needsReview);
+      setRevision(saved.revision);
+      await queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });
+      setStatus("saved");
+    },
+    onError: (err: Error) => setError(err.message || "Couldn't send for review."),
+  });
+
+  const setPublished = (checked: boolean) => {
+    if (checked) {
+      if (dirty) {
+        void save().then((saved) => {
+          if (saved) publish.mutate(workflowVersion);
+        });
+      } else {
+        publish.mutate(workflowVersion);
+      }
+    } else {
+      unpublish.mutate(workflowVersion);
+    }
+  };
 
   const mutateDocument = useCallback(
     (
@@ -465,7 +546,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
       const next = update(documentRef.current);
       documentRef.current = next;
       setDocument(next);
-      setDirty(true);
       setStatus("idle");
       history.push(label, next, nameRef.current);
     },
@@ -520,8 +600,12 @@ export function WorkflowBuilder({ id }: { id: string }) {
   // Deleting a node must also drop every connected edge, in ONE write.
   const deleteNodes = useCallback(
     (ids: string[]) => {
-      if (ids.length === 0) return;
-      const removed = new Set(ids);
+      const protectedStepId = stepStatus.isRunning
+        ? stepStatus.activeStepId
+        : null;
+      const deletableIds = ids.filter((nodeId) => nodeId !== protectedStepId);
+      if (deletableIds.length === 0) return;
+      const removed = new Set(deletableIds);
       mutateDocument((current) => ({
         ...current,
         nodes: current.nodes.filter((node) => !removed.has(node.id)),
@@ -533,7 +617,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
         current && removed.has(current) ? null : current,
       );
     },
-    [mutateDocument],
+    [mutateDocument, stepStatus.activeStepId, stepStatus.isRunning],
   );
 
   const onDeleteNode = useCallback(
@@ -693,17 +777,30 @@ export function WorkflowBuilder({ id }: { id: string }) {
           return;
         }
         case "delete":
+          if (stepStatus.isRunning && stepStatus.activeStepId === nodeId) return;
           deleteNodes([nodeId]);
           return;
         case "deleteFromHere":
-          deleteNodes([...descendantsOf(nodeId)]);
+          {
+            const ids = descendantsOf(nodeId);
+            if (stepStatus.isRunning && stepStatus.activeStepId && ids.has(stepStatus.activeStepId)) return;
+            deleteNodes([...ids]);
+          }
           return;
         case "formatFromHere":
           onAutoLayout();
           return;
       }
     },
-    [deleteNodes, descendantsOf, document.nodes, mutateDocument, onAutoLayout],
+    [
+      deleteNodes,
+      descendantsOf,
+      document.nodes,
+      mutateDocument,
+      onAutoLayout,
+      stepStatus.activeStepId,
+      stepStatus.isRunning,
+    ],
   );
 
   useEffect(() => {
@@ -834,7 +931,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
   }, []);
 
   const onAddFirst = useCallback(() => {
-    setPendingInsertAfter(null);
+    setPendingInsertAfter(documentRef.current.nodes.at(-1)?.id ?? null);
     setPendingInsertPosition(null);
     setAddOpen(true);
   }, []);
@@ -924,7 +1021,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
             value={name}
             onChange={(event) => {
               setName(event.target.value);
-              setDirty(true);
               setStatus("idle");
             }}
             aria-label={tA11y("workflowName")}
@@ -1020,6 +1116,29 @@ export function WorkflowBuilder({ id }: { id: string }) {
         <Button variant="outline" size="sm" onClick={() => setShowTest(true)}>
           Test workflow
         </Button>
+        {workflowStatus === "draft" && !needsReview ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={submitForReview.isPending}
+            onClick={() => {
+              if (dirty) {
+                void save().then((saved) => {
+                  if (saved) submitForReview.mutate();
+                });
+              } else {
+                submitForReview.mutate();
+              }
+            }}
+          >
+            {submitForReview.isPending ? "Sending…" : "Send to review"}
+          </Button>
+        ) : null}
+        {workflowStatus === "draft" && needsReview ? (
+          <span className="rounded-md border bg-amber-500/10 px-2 py-1 text-xs text-warning-text">
+            Needs review
+          </span>
+        ) : null}
         <div className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs">
           <span
             className={cn(
@@ -1032,7 +1151,12 @@ export function WorkflowBuilder({ id }: { id: string }) {
           </span>
           <Switch
             checked={workflowStatus === "published"}
-            disabled
+            disabled={
+              publish.isPending ||
+              unpublish.isPending ||
+              (workflowStatus !== "published" && publishErrors.length > 0)
+            }
+            onCheckedChange={(checked) => setPublished(checked === true)}
             aria-label={tA11y("workflowPublishState")}
           />
           <span
@@ -1068,24 +1192,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
             </>
           )}
         </Button>
-        {workflowStatus !== "published" ? (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={publish.isPending || publishErrors.length > 0}
-            onClick={() => {
-              if (dirty) {
-                void save().then((ok) => {
-                  if (ok) publish.mutate();
-                });
-              } else {
-                publish.mutate();
-              }
-            }}
-          >
-            Publish
-          </Button>
-        ) : null}
       </div>
 
       {preflightIssues.length > 0 ? (
@@ -1422,8 +1528,10 @@ export function WorkflowBuilder({ id }: { id: string }) {
                   <RunLogPanel
                     runId={stepStatus.latestRunId}
                     entries={stepStatus.latestRunLogs}
-                    isRunning={stepStatus.isRunning}
-                    isRetrying={retryRun.isPending}
+                  isRunning={stepStatus.isRunning}
+                  onStop={onStopRun}
+                  isRetrying={retryRun.isPending}
+                  isStopping={stopRun.isPending}
                     focusedStepId={logFocusStepId}
                     onFocusStep={setLogFocusStepId}
                     onOpenStep={onOpenNode}
@@ -1463,7 +1571,6 @@ export function WorkflowBuilder({ id }: { id: string }) {
                 onClose={() => setRailPanel(null)}
                 onDocumentChange={(next) => {
                   setDocument(next);
-                  setDirty(true);
                   setStatus("idle");
                 }}
                 onSelectNode={(nodeId) => {
@@ -1586,6 +1693,7 @@ export function WorkflowBuilder({ id }: { id: string }) {
           <Card className="shadow-lg">
             <TestWorkflowDialog
               workflowId={id}
+              document={document}
               open={showTest}
               onOpenChange={setShowTest}
             />

@@ -116,6 +116,20 @@ test("the active step is the newest log while a run is active", () => {
   assert.equal(status.isRunning, true);
 });
 
+test("a failed step shows running while its retry is pending or active", () => {
+  const badgeFor = Reflect.get(
+    workflowRunStatus,
+    "workflowStepBadge",
+  ) as
+    | ((status: RunLogEntry["status"], isActiveStep: boolean, isRetrying: boolean) =>
+        string | null)
+    | undefined;
+
+  assert.equal(badgeFor?.("failed", false, true), "running");
+  assert.equal(badgeFor?.("failed", true, false), "running");
+  assert.equal(badgeFor?.("failed", false, false), "failed");
+});
+
 test("retains the run id before the first execution event is recorded", () => {
   const status = deriveWorkflowStatus([], true, "run-early");
   assert.equal(status.latestRunId, "run-early");

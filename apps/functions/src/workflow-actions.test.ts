@@ -126,6 +126,26 @@ mock.module(new URL("./ai.ts", import.meta.url).href, {
 mock.module(new URL("./log.ts", import.meta.url).href, {
   namedExports: { errorMessage: (error: unknown) => String(error) },
 });
+const outboundRequests: Array<{
+  url: string;
+  options: Record<string, unknown>;
+}> = [];
+let outboundResponse = {
+  status: 201,
+  contentType: "application/json",
+  bytes: new TextEncoder().encode('{"data":{"value":"from response"}}'),
+};
+mock.module(new URL("./fetch-url.ts", import.meta.url).href, {
+  namedExports: {
+    FetchUrlError: class FetchUrlError extends Error {
+      code = "network";
+    },
+    fetchUrl: async (url: string, options: Record<string, unknown>) => {
+      outboundRequests.push({ url, options });
+      return outboundResponse;
+    },
+  },
+});
 const bookingState = {
   start: "2026-12-01T10:00:00Z",
   calendarConnected: true,
@@ -184,6 +204,11 @@ function node(
 function reset(): void {
   calls.clear();
   overrides.clear();
+  outboundResponse = {
+    status: 201,
+    contentType: "application/json",
+    bytes: new TextEncoder().encode('{"data":{"value":"from response"}}'),
+  };
   overrides.set("readContactFull", async () => contact);
   overrides.set("listCompanies", async () => [
     { id: contact.companyId, name: "Acme" },
@@ -309,6 +334,70 @@ test("opportunityStatus updates the linked opportunity with a normalized status"
   assert.match(result.detail, /to won/);
   assert.equal(updated.length, 1);
   assert.deepEqual((updated[0] as { patch: unknown }).patch, { status: "won" });
+});
+
+test("webhook actions send the configured method, headers, query params, and body", async () => {
+  reset();
+  outboundRequests.length = 0;
+  await applyWorkflowAction(
+    KEYS.workspace,
+    node("webhook", {
+      url: "https://example.com/endpoint",
+      method: "PATCH",
+      headers: [{ key: "Authorization", value: "Bearer token" }],
+      queryParams: [{ key: "source", value: "workflow" }],
+      body: '{"contactId":"{{contact.id}}"}',
+    }),
+    context(),
+    KEYS.run,
+    `${KEYS.run}:webhook:execute`,
+  );
+  assert.equal(outboundRequests.length, 1);
+  assert.equal(
+    outboundRequests[0]?.url,
+    "https://example.com/endpoint?source=workflow",
+  );
+  assert.equal(outboundRequests[0]?.options["method"], "PATCH");
+  assert.deepEqual(outboundRequests[0]?.options["headers"], {
+    Authorization: "Bearer token",
+    "Content-Type": "application/json",
+    "Idempotency-Key": `${KEYS.run}:webhook:execute`,
+  });
+  assert.equal(
+    outboundRequests[0]?.options["body"],
+    '{"contactId":"{{contact.id}}"}',
+  );
+});
+
+test("webhook response JSON is available to later workflow steps", async () => {
+  reset();
+  const response = await applyWorkflowAction(
+    KEYS.workspace,
+    node("webhook", {
+      url: "https://example.com/graphql",
+      method: "POST",
+      headers: [{ key: "Content-Type", value: "application/json" }],
+      body: '{"query":"{ value }"}',
+    }),
+    context(),
+    KEYS.run,
+    `${KEYS.run}:graphql:execute`,
+  );
+  assert.deepEqual(response.context.values["webhookResponse"], {
+    status: 201,
+    contentType: "application/json",
+    body: { data: { value: "from response" } },
+  });
+  assert.equal(outboundRequests.at(-1)?.options["body"], '{"query":"{ value }"}');
+
+  const laterStep = await applyWorkflowAction(
+    KEYS.workspace,
+    node("customCode", { code: "values.webhookResponse.body.data.value" }),
+    response.context,
+    KEYS.run,
+    `${KEYS.run}:read-response:execute`,
+  );
+  assert.equal(laterStep.context.values["customResult"], "from response");
 });
 
 test("appointmentUpdateStatus delegates confirmation to the booking lifecycle", async () => {

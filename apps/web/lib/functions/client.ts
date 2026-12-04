@@ -10,6 +10,7 @@ import {
   type SuggestedQuestionsRequest,
   type TextIngestRequest,
   type WorkflowRequest,
+  type WorkflowStepTestRequest,
 } from "@systemcraft/shared";
 
 const FUNCTION_TIMEOUT_MS = 10_000;
@@ -22,7 +23,8 @@ async function postJobRequest(
     | "crawlDiscover"
     | "suggestedQuestions"
     | "bulkJob"
-    | "workflow"],
+    | "workflow"
+    | "workflowStepTest"],
   body:
     | CrawlDiscoverRequest
     | TextIngestRequest
@@ -30,7 +32,8 @@ async function postJobRequest(
     | LinkIngestRequest
     | SuggestedQuestionsRequest
     | BulkJobRequest
-    | WorkflowRequest,
+    | WorkflowRequest
+    | WorkflowStepTestRequest,
   timeoutMs = FUNCTION_TIMEOUT_MS,
 ): Promise<Response | null> {
   const baseUrl = process.env["FUNCTIONS_URL"];
@@ -140,4 +143,10 @@ export function requestWorkflow(
     workspaceId,
     ...(runId ? { runId } : {}),
   });
+}
+
+export async function requestWorkflowStepTest(
+  input: WorkflowStepTestRequest,
+): Promise<Response | null> {
+  return postJobRequest(FUNCTION_ROUTES.workflowStepTest, input);
 }

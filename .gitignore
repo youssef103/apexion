@@ -61,6 +61,7 @@ apps/web/playwright-report/
 apps/web/.impeccable-*.mjs
 apps/web/scripts/impeccable-*.mjs
 apps/web/scripts/.*.mjs
+docs/audit-2026-12-03
 /scripts-tmp-*.mjs
 /smart-list-state.yml
 

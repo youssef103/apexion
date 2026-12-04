@@ -63,6 +63,7 @@ import type {
 import { cn } from "@/lib/utils";
 import { CanvasDock } from "./canvas-dock";
 import { StickyNoteCard, StickyPalette } from "./sticky-notes";
+import { workflowStepBadge } from "./workflow-run-status";
 
 type CanvasNodeData = {
   workflowNode: WorkflowNode;
@@ -293,18 +294,22 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
   const active = Boolean(data.isSelected || selected);
   const status = data.runStatus;
   const isActiveStep = Boolean(data.isActiveStep);
-  const isFailed = status === "failed";
+  const stepBadge = workflowStepBadge(
+    status,
+    isActiveStep,
+    Boolean(data.isRetrying),
+  );
+  const isFailed = stepBadge === "failed";
   const [retryError, setRetryError] = useState(false);
-  const statusLabel = status ? t(`runStatus.${status}`) : null;
-  const isDone = status === "ran" || status === "skipped";
-  const shape = data.workflowNode.shape ?? "rounded";
-  const stepBadge: "done" | "failed" | "running" | null = isFailed
-    ? "failed"
-    : isActiveStep
-      ? "running"
-      : status === "ran" || status === "skipped"
-        ? "done"
+  const statusLabel =
+    data.isRetrying || (isActiveStep && status === "failed")
+      ? t("stepBadge.running")
+      : status
+        ? t(`runStatus.${status}`)
         : null;
+  const isDone = status === "ran" || status === "skipped";
+  const deletionDisabled = Boolean(data.isRunning && data.isActiveStep);
+  const shape = data.workflowNode.shape ?? "rounded";
   return (
     <div className="relative flex flex-col items-center">
       <Handle
@@ -315,12 +320,12 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
       <button
         type="button"
         onClick={() =>
-          status === "failed" && data.onFocus
+          isFailed && data.onFocus
             ? data.onFocus(data.workflowNode.id)
             : data.onOpen(data.workflowNode.id)
         }
         aria-label={`${data.workflowNode.name}${statusLabel ? `, ${statusLabel}` : ""}`}
-        title={data.runError ?? undefined}
+        title={isFailed ? (data.runError ?? undefined) : undefined}
         style={
           data.workflowNode.color
             ? {
@@ -380,7 +385,8 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
               className={cn(
                 "animate-enter rounded-full px-1.5 py-0.5 text-[10px] font-medium motion-reduce:animate-none",
                 status === "waiting" && "bg-primary/10 text-primary",
-                status === "failed" && "bg-destructive/10 text-destructive",
+                stepBadge === "running" && "bg-primary/10 text-primary",
+                isFailed && "bg-destructive/10 text-destructive",
               )}
             >
               {statusLabel}
@@ -477,6 +483,10 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
               {NODE_MENU_ITEMS.map((item) => (
                 <DropdownMenuItem
                   key={item.action}
+                  disabled={
+                    deletionDisabled &&
+                    (item.action === "delete" || item.action === "deleteFromHere")
+                  }
                   onClick={() =>
                     data.onMenuAction(item.action, data.workflowNode.id)
                   }
@@ -511,11 +521,12 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
           <button
             type="button"
             aria-label={`Delete ${data.workflowNode.name}`}
+            disabled={deletionDisabled}
             onClick={(event) => {
               event.stopPropagation();
               data.onDelete(data.workflowNode.id);
             }}
-            className="flex h-5 w-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:border-destructive hover:text-destructive"
+            className="flex h-5 w-5 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm transition-colors hover:border-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:text-muted-foreground"
           >
             <Trash2Icon className="size-3" />
           </button>
@@ -688,7 +699,7 @@ function toFlowNodes(
       isActiveStep: node.id === activeStepId,
       isRetryableFailure: node.id === retryableStepId,
       isRunning,
-      isRetrying,
+      isRetrying: isRetrying && node.id === retryableStepId,
       onRetry,
     },
   }));

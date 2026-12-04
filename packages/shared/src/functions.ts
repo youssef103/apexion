@@ -4,6 +4,7 @@ import {
   discoveredUrlSchema,
 } from "./schemas/knowledge-parity.ts";
 import { sourceUrlSchema } from "./schemas/source.ts";
+import { workflowNodeSchema } from "./schemas/workflows.ts";
 
 /**
  * HTTP routes of the jobs service. The web app authenticates requests with
@@ -20,6 +21,7 @@ export const FUNCTION_ROUTES = {
   bulkJob: "/bulk-jobs/process",
   bulkJobTrigger: "/triggers/bulk-jobs",
   workflow: "/workflows/process",
+  workflowStepTest: "/workflows/test-step",
   workflowTrigger: "/triggers/workflows",
 } as const;
 
@@ -35,6 +37,25 @@ export const workflowRequestSchema = z.object({
   runId: z.string().uuid().optional(),
 });
 export type WorkflowRequest = z.infer<typeof workflowRequestSchema>;
+
+export const workflowStepTestRequestSchema = z.object({
+  workspaceId: z.string().uuid(),
+  node: workflowNodeSchema,
+  input: z.record(z.string(), z.unknown()).default({}),
+});
+export type WorkflowStepTestRequest = z.infer<
+  typeof workflowStepTestRequestSchema
+>;
+
+export const workflowStepTestResponseSchema = z.object({
+  status: z.number().int().min(100).max(599),
+  headers: z.record(z.string(), z.string()),
+  body: z.string().max(16_384),
+  contentType: z.string().nullable(),
+});
+export type WorkflowStepTestResponse = z.infer<
+  typeof workflowStepTestResponseSchema
+>;
 
 export const textIngestRequestSchema = z.object({
   workspaceId: z.string().uuid(),

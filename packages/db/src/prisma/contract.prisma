@@ -2049,6 +2049,9 @@ model Workflow {
   name             VarChar(200)
   folderId         Uuid?           @map("folder_id")
   status           WorkflowStatus  @default(Draft)
+  needsReview      Boolean         @default(false) @map("needs_review")
+  deletedAt        DateTime?       @map("deleted_at")
+  createdByUserId  Uuid?           @map("created_by_user_id")
   document         Jsonb
   version          Int             @default(1)
   publishedVersion Int?            @map("published_version")
@@ -2067,6 +2070,7 @@ model Workflow {
 
   @@unique([workspaceId, name])
   @@index([workspaceId, createdAt])
+  @@index([workspaceId, deletedAt, needsReview])
   @@map("workflows")
 }
 

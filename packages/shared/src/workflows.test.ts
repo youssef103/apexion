@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
 import * as workflowSchemas from "./schemas/workflows.ts";
+import * as workflowErrors from "./errors.ts";
 import {
   advance,
   initialContext,
@@ -31,9 +32,11 @@ import {
   WORKFLOW_TRIGGERS,
   workflowPreflightIssues,
   listExecutionLogsSchema,
+  workflowSummarySchema,
   publishWorkflowSchema,
   updateWorkflowSchema,
   workflowNodeSchema,
+  testWorkflowSchema,
 } from "./schemas/workflows.ts";
 import { WORKFLOW_NODE_DEFINITIONS } from "./workflow-node-definitions.ts";
 import type { WorkflowDocument, WorkflowNode } from "./schemas/workflows.ts";
@@ -63,6 +66,57 @@ function graph(...nodes: WorkflowNode[]): WorkflowDocument {
   }));
   return { ...emptyWorkflowDocument(), nodes, edges };
 }
+
+test("workflow summaries default legacy review and trash fields", () => {
+  const legacy = workflowSummarySchema.parse({
+    id: randomUUID(),
+    name: "Workflow",
+    status: "draft",
+    version: 1,
+    publishedVersion: null,
+    folderId: null,
+    nodeCount: 0,
+    totalEnrolled: 0,
+    activeEnrolled: 0,
+    createdAt: "2026-12-03T10:00:00.000Z",
+    updatedAt: "2026-12-03T10:00:00.000Z",
+    lastUpdated: "2026-12-03T10:00:00.000Z",
+  });
+  assert.equal(legacy.needsReview, false);
+  assert.equal(legacy.deletedAt, null);
+  assert.equal(legacy.createdByUserId, null);
+
+  const pending = workflowSummarySchema.parse({
+    ...legacy,
+    needsReview: true,
+    deletedAt: "2026-12-03T11:00:00.000Z",
+    createdByUserId: "member-user-7",
+  });
+  assert.equal(pending.needsReview, true);
+  assert.equal(pending.deletedAt, "2026-12-03T11:00:00.000Z");
+  assert.equal(pending.createdByUserId, "member-user-7");
+});
+
+test("workflow test input carries the current document and saved workflow id", () => {
+  const document = emptyWorkflowDocument();
+  const id = randomUUID();
+  const input = testWorkflowSchema.parse({ id, document });
+  assert.deepEqual(input.document, document);
+  assert.equal(input.id, id);
+});
+
+test("workflow owner errors expose publish-before-review failures", () => {
+  const reviewError = Reflect.get(
+    workflowErrors,
+    "WorkflowNeedsReviewError",
+  ) as { code: string } | undefined;
+  const ownerErrors = Reflect.get(
+    workflowErrors,
+    "workflowOwnerErrors",
+  ) as Record<string, unknown>;
+  assert.ok(reviewError);
+  assert.equal(ownerErrors[reviewError.code], reviewError);
+});
 
 test("execution log metadata stays optional for legacy entries", () => {
   const legacy = {
@@ -536,6 +590,28 @@ test("extension node IDs come from registry keys and are accepted by the save sc
       kind,
     );
   }
+});
+
+test("voice call ended is a buildable trigger in the catalogue", () => {
+  const definition = WORKFLOW_NODE_DEFINITIONS.voiceCallEnded;
+  assert.equal(definition.type, "trigger");
+  assert.equal(
+    (WORKFLOW_KINDS as readonly string[]).includes("voiceCallEnded"),
+    true,
+  );
+  assert.equal(
+    workflowNodeKindSchema.safeParse("voiceCallEnded").success,
+    true,
+  );
+  const item = WORKFLOW_TRIGGERS.find(({ kind }) => kind === "voiceCallEnded");
+  assert.equal(item?.functional, true);
+  assert.equal(item?.category, "Voice AI");
+  assert.equal(
+    workflowNodeSchema.safeParse(
+      node("voiceCallEnded", "trigger", definition.defaults),
+    ).success,
+    true,
+  );
 });
 
 test("functional node definitions keep catalog, kind and config metadata aligned", () => {

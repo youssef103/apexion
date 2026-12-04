@@ -292,6 +292,7 @@
         "text": "Text",
         "button": "Button",
         "image": "Image",
+        "form": "Form",
         "video": "Video",
         "divider": "Divider",
         "spacer": "Spacer",

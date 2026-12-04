@@ -1,0 +1,125 @@
+[
+  {
+    "id": "column.public.workflows.deleted_at",
+    "label": "Add column \"deleted_at\" to \"workflows\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "deleted_at",
+        "table": "workflows"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"deleted_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflows",
+          "deleted_at"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"deleted_at\"",
+        "sql": "ALTER TABLE \"public\".\"workflows\" ADD COLUMN \"deleted_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"deleted_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflows",
+          "deleted_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workflows.needs_review",
+    "label": "Add column \"needs_review\" to \"workflows\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "needs_review",
+        "table": "workflows"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"needs_review\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflows",
+          "needs_review"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"needs_review\"",
+        "sql": "ALTER TABLE \"public\".\"workflows\" ADD COLUMN \"needs_review\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"needs_review\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflows",
+          "needs_review"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workflows.workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2",
+    "label": "Create index \"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\" on \"workflows\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2",
+        "table": "workflows"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\"",
+        "sql": "CREATE INDEX \"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\" ON \"public\".\"workflows\" (\"workspace_id\", \"deleted_at\", \"needs_review\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workflows_workspace_id_deleted_at_needs_review_idx_b8a944f2\""
+        ]
+      }
+    ]
+  }
+]

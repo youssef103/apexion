@@ -3,6 +3,10 @@ import { openapi } from "@orpc/openapi";
 import { z } from "zod";
 import { workflowFolderErrors, workflowOwnerErrors } from "../errors";
 import {
+  workflowStepTestRequestSchema,
+  workflowStepTestResponseSchema,
+} from "../functions";
+import {
   aiWorkflowDraftResultSchema,
   aiWorkflowDraftSchema,
   createWorkflowFolderSchema,
@@ -62,7 +66,7 @@ export const workflowsContract = {
       .meta(
         openapi({
           method: "POST",
-          path: "/workflows/{id}/presence",
+          path: "/workflows/{workflowId}/presence",
           summary: "Announce workflow editing presence",
           tags: [tag],
         }),
@@ -82,7 +86,7 @@ export const workflowsContract = {
       .meta(
         openapi({
           method: "POST",
-          path: "/workflows/{id}/presence/left",
+          path: "/workflows/{workflowId}/presence/left",
           summary: "Clear workflow editing presence",
           tags: [tag],
         }),
@@ -177,7 +181,7 @@ export const workflowsContract = {
         openapi({
           method: "DELETE",
           path: "/workflows/{id}",
-          summary: "Delete a workflow",
+          summary: "Move a workflow to trash",
           tags: [tag],
         }),
       )
@@ -194,6 +198,54 @@ export const workflowsContract = {
         }),
       )
       .input(publishWorkflowSchema)
+      .output(workflowDetailSchema),
+    unpublish: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/{id}/unpublish",
+          summary: "Move a published workflow back to draft",
+          tags: [tag],
+        }),
+      )
+      .input(publishWorkflowSchema)
+      .output(workflowDetailSchema),
+    approve: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/{id}/approve",
+          summary: "Approve a workflow for publishing",
+          tags: [tag],
+        }),
+      )
+      .input(workflowIdSchema)
+      .output(workflowDetailSchema),
+    submitForReview: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/{id}/submit-for-review",
+          summary: "Send a draft workflow for approval",
+          tags: [tag],
+        }),
+      )
+      .input(workflowIdSchema)
+      .output(workflowDetailSchema),
+    restoreFromTrash: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/{id}/restore-from-trash",
+          summary: "Restore a workflow from trash",
+          tags: [tag],
+        }),
+      )
+      .input(workflowIdSchema)
       .output(workflowDetailSchema),
     versions: oc
       .errors(workflowOwnerErrors)
@@ -320,13 +372,25 @@ export const workflowsContract = {
       .meta(
         openapi({
           method: "POST",
-          path: "/workflows/{id}/test",
+          path: "/workflows/test",
           summary: "Simulate a workflow with fake contact data",
           tags: [tag],
         }),
       )
       .input(testWorkflowSchema)
       .output(testWorkflowResultSchema),
+    testStep: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/test-step",
+          summary: "Test one REST workflow step",
+          tags: [tag],
+        }),
+      )
+      .input(workflowStepTestRequestSchema.omit({ workspaceId: true }))
+      .output(workflowStepTestResponseSchema),
     runFailure: oc
       .errors(workflowOwnerErrors)
       .meta(
@@ -359,12 +423,24 @@ export const workflowsContract = {
       )
       .input(z.object({ runId: z.string().uuid() }))
       .output(z.object({ ok: z.boolean() })),
+    stopRun: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/runs/{runId}/stop",
+          summary: "Stop an active run and its enrollment",
+          tags: [tag],
+        }),
+      )
+      .input(z.object({ runId: z.string().uuid() }))
+      .output(z.object({ ok: z.boolean() })),
     runStatus: oc
       .errors(workflowOwnerErrors)
       .meta(
         openapi({
           method: "GET",
-          path: "/workflows/{id}/run-status",
+          path: "/workflows/{workflowId}/run-status",
           summary: "Get bounded live run status",
           tags: [tag],
         }),
@@ -376,7 +452,7 @@ export const workflowsContract = {
       .meta(
         openapi({
           method: "GET",
-          path: "/workflows/{id}/enrollments",
+          path: "/workflows/{workflowId}/enrollments",
           summary: "List enrollment history",
           tags: [tag],
         }),
@@ -388,7 +464,7 @@ export const workflowsContract = {
       .meta(
         openapi({
           method: "GET",
-          path: "/workflows/{id}/logs",
+          path: "/workflows/{workflowId}/logs",
           summary: "List execution logs",
           tags: [tag],
         }),

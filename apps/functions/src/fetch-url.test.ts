@@ -914,3 +914,25 @@ test("a POST sends its method and headers and never follows a redirect", async (
   assert.equal(transport.requests[0]?.options["method"], "POST");
   assert.equal(headers["Idempotency-Key"], "run:node:enroll:1");
 });
+
+test("supports standard HTTP methods for outbound workflow requests", async () => {
+  const methods = [
+    "GET",
+    "POST",
+    "PUT",
+    "PATCH",
+    "DELETE",
+    "HEAD",
+    "OPTIONS",
+  ] as const;
+  for (const method of methods) {
+    const transport: Transport = {
+      requests: [],
+      lookups: [],
+      script: [() => (recorded) => recorded.response.emit("end")],
+      lookupAnswer: () => [PUBLIC],
+    };
+    await fetchUrl(URL_OK, { maxBytes: 1000, method }, makeDeps(transport));
+    assert.equal(transport.requests[0]?.options["method"], method);
+  }
+});

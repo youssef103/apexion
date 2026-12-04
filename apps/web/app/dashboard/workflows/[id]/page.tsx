@@ -10,6 +10,7 @@ import { WorkflowBuilder } from "@/components/workflows/workflow-builder";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
+import { notFound } from "next/navigation";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("workflows");
@@ -24,9 +25,13 @@ export default async function WorkflowBuilderPage({
   const { id } = await params;
   await requireFeature("workflows");
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery(
-    orpcServer.workflows.get.queryOptions({ input: { id } }),
-  );
+  try {
+    await queryClient.fetchQuery(
+      orpcServer.workflows.get.queryOptions({ input: { id } }),
+    );
+  } catch {
+    notFound();
+  }
   await queryClient.prefetchQuery(
     orpcServer.workflows.globalSettingsGet.queryOptions(),
   );

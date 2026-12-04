@@ -118,7 +118,7 @@ export type FetchUrlDeps = {
       hostname: string;
       port?: string;
       path: string;
-      method: "GET" | "POST";
+      method: NonNullable<FetchUrlOptions["method"]>;
       headers: Record<string, string>;
       lookup: (
         hostname: string,
@@ -176,6 +176,7 @@ export type FetchedUrl = {
   bytes: Uint8Array;
   contentType: string | null;
   status: number;
+  headers: Record<string, string>;
 };
 
 export type FetchUrlOptions = {
@@ -183,10 +184,12 @@ export type FetchUrlOptions = {
   maxBytes: number;
   timeoutMs?: number;
   maxRedirects?: number;
-  /** POST is for outbound webhooks; it never follows redirects. */
-  method?: "GET" | "POST";
+  /** Outbound requests never follow redirects for non-GET methods. */
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
   body?: string;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
+  allowErrorStatus?: boolean;
 };
 
 /**
@@ -488,9 +491,11 @@ function readBody(
 }
 
 type HopInit = {
-  method: "GET" | "POST";
+  method: NonNullable<FetchUrlOptions["method"]>;
   body?: string;
   headers: Record<string, string>;
+  signal?: AbortSignal;
+  allowErrorStatus?: boolean;
 };
 
 type Hop = {
@@ -499,7 +504,19 @@ type Hop = {
   response: FetchUrlResponse;
   body: Promise<Uint8Array>;
   clearTimer: () => void;
+  headers: Record<string, string>;
 };
+
+function normalizedHeaders(
+  headers: IncomingHttpHeaders,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(headers).flatMap(([key, value]) => {
+      if (value === undefined) return [];
+      return [[key, Array.isArray(value) ? value.join(", ") : value]];
+    }),
+  );
+}
 
 async function requestHop(
   url: URL,
@@ -522,6 +539,7 @@ async function requestHop(
       "User-Agent": "systemcraft-knowledge-ingest/1.0",
       ...init.headers,
     },
+    ...(init.signal ? { signal: init.signal } : {}),
     lookup: (
       _hostname: string,
       options: unknown,
@@ -558,13 +576,17 @@ async function requestHop(
       request = deps.request(protocol, options, (res) => {
         response = res;
         const status = res.statusCode ?? 0;
-        if (REDIRECT_STATUSES.has(status) || status < 200 || status >= 300) {
+         if (
+           REDIRECT_STATUSES.has(status) ||
+           (status < 200 || status >= 300) && !init.allowErrorStatus
+         ) {
           resolve({
             status,
             contentType: header(res.headers, "content-type") ?? null,
             response: res,
             body: Promise.resolve(new Uint8Array()),
             clearTimer,
+            headers: normalizedHeaders(res.headers),
           });
           return;
         }
@@ -574,6 +596,7 @@ async function requestHop(
           response: res,
           body: readBody(res, clearTimer, maxBytes),
           clearTimer,
+          headers: normalizedHeaders(res.headers),
         });
       });
     } catch {
@@ -662,7 +685,8 @@ export async function fetchUrl(
 ): Promise<FetchedUrl> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxRedirects =
-    options.maxRedirects ?? (options.method === "POST" ? 0 : MAX_REDIRECTS);
+    options.maxRedirects ??
+    (options.method && options.method !== "GET" ? 0 : MAX_REDIRECTS);
   const deadline = Date.now() + timeoutMs;
   let current = parseAndValidate(urlString);
   let redirects = 0;
@@ -685,6 +709,8 @@ export async function fetchUrl(
         method: options.method ?? "GET",
         ...(options.body !== undefined ? { body: options.body } : {}),
         headers: options.headers ?? {},
+        ...(options.signal ? { signal: options.signal } : {}),
+        ...(options.allowErrorStatus ? { allowErrorStatus: true } : {}),
       },
       deps,
     );
@@ -693,6 +719,16 @@ export async function fetchUrl(
       continue;
     }
     if (hop.status < 200 || hop.status >= 300) {
+      if (options.allowErrorStatus) {
+        const bytes = await hop.body;
+        hop.clearTimer();
+        return {
+          bytes,
+          contentType: hop.contentType,
+          status: hop.status,
+          headers: hop.headers,
+        };
+      }
       hop.clearTimer();
       hop.response.destroy();
       throw new FetchUrlError("bad_status", badStatusMessage(hop.status));
@@ -702,6 +738,7 @@ export async function fetchUrl(
       bytes,
       contentType: hop.contentType,
       status: hop.status,
+      headers: hop.headers,
     };
   }
 }

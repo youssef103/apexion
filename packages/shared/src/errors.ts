@@ -533,12 +533,16 @@ export const WorkflowGraphInvalidError = error("WORKFLOW_GRAPH_INVALID", {
   message: "This workflow needs a trigger and connected steps.",
   data: z.object({ issues: z.array(z.string()) }),
 });
+export const WorkflowNeedsReviewError = error("WORKFLOW_NEEDS_REVIEW", {
+  message: "An owner or admin must approve this workflow before publishing.",
+});
 
 export const workflowOwnerErrors = {
   ...ownerErrors,
   [WorkflowNotFoundError.code]: WorkflowNotFoundError,
   [WorkflowVersionConflictError.code]: WorkflowVersionConflictError,
   [WorkflowGraphInvalidError.code]: WorkflowGraphInvalidError,
+  [WorkflowNeedsReviewError.code]: WorkflowNeedsReviewError,
   [FeatureDisabledError.code]: FeatureDisabledError,
 };
 

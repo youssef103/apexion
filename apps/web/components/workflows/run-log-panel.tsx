@@ -7,7 +7,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  Loader2Icon,
+  SquareIcon,
 } from "lucide-react";
 import { Button } from "@systemcraft/design-system/ui/button";
 import { cn } from "@/lib/utils";
@@ -27,7 +27,9 @@ export function RunLogPanel({
   onFocusStep,
   onOpenStep,
   onRetry,
+  onStop,
   isRetrying,
+  isStopping,
   open,
   onOpenChange,
 }: {
@@ -38,7 +40,9 @@ export function RunLogPanel({
   onFocusStep: (stepId: string) => void;
   onOpenStep: (stepId: string) => void;
   onRetry: (runId: string) => Promise<void>;
+  onStop: (runId: string) => Promise<void>;
   isRetrying: boolean;
+  isStopping: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -113,9 +117,22 @@ export function RunLogPanel({
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold">{t("title")}</h2>
           {isRunning ? (
-            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-              {t("running")}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                {t("running")}
+              </span>
+              {runId ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isStopping}
+                  onClick={() => void onStop(runId)}
+                >
+                  <SquareIcon className="size-3" aria-hidden="true" />
+                  {isStopping ? t("stopping") : t("stop")}
+                </Button>
+              ) : null}
+            </div>
           ) : null}
         </div>
         <Button
@@ -270,8 +287,8 @@ function StepStatusIcon({ status }: { status: RunLogEntry["status"] }) {
   }
   if (status === "waiting") {
     return (
-      <Loader2Icon
-        className="size-3.5 shrink-0 text-primary motion-safe:animate-spin"
+      <SquareIcon
+        className="size-3.5 shrink-0 text-primary"
         aria-label={tA11y("running")}
       />
     );

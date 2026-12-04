@@ -93,6 +93,7 @@ type WorkflowActionHandlerInput = {
   context: WorkflowExecutionContext;
   config: Record<string, unknown>;
   idempotencyKey: string;
+  signal?: AbortSignal;
   done: (detail: string, next?: WorkflowExecutionContext) => ActionOutcome;
 };
 
@@ -452,6 +453,7 @@ async function generate(
   prompt: string,
   system: string,
   model?: string,
+  signal?: AbortSignal,
 ): Promise<string> {
   const id = model && !/\s/.test(model) ? model : AGENT_MODELS.answer.id;
   const result = await generateText({
@@ -460,6 +462,7 @@ async function generate(
     prompt,
     maxOutputTokens: 2_000,
     providerOptions: { openai: { reasoningEffort: "none" } },
+    ...(signal ? { abortSignal: signal } : {}),
   });
   return result.text.trim();
 }
@@ -471,6 +474,7 @@ export async function applyWorkflowAction(
   context: WorkflowExecutionContext,
   runId: string,
   idempotencyKey: string,
+  signal?: AbortSignal,
 ): Promise<ActionOutcome> {
   void runId;
   const config = configSchemaForKind(node.kind).parse(node.config);
@@ -487,7 +491,7 @@ export async function applyWorkflowAction(
       node.kind as WorkflowExtensionActionKind
     ];
   if (handler) {
-    return handler({ workspaceId, context, config, idempotencyKey, done });
+    return handler({ workspaceId, context, config, idempotencyKey, signal, done });
   }
 
   switch (node.kind) {
@@ -512,21 +516,96 @@ export async function applyWorkflowAction(
     case "webhook":
     case "customWebhook": {
       const url = text(config["url"]);
-      if (!/^https?:\/\//i.test(url))
-        return done("Webhook skipped: no valid URL");
-      // Retries reuse the same Idempotency-Key, so the receiver can dedupe.
+      let requestUrl: URL;
       try {
-        const response = await fetchUrl(url, {
-          method: "POST",
-          body: JSON.stringify({ contact: context.contact }),
-          headers: {
-            "Content-Type": "application/json",
-            "Idempotency-Key": idempotencyKey,
-          },
+        requestUrl = new URL(url);
+      } catch {
+        return done("Webhook skipped: no valid URL");
+      }
+      if (
+        (requestUrl.protocol !== "http:" && requestUrl.protocol !== "https:") ||
+        requestUrl.username ||
+        requestUrl.password
+      )
+        return done("Webhook skipped: no valid URL");
+      const methodValue = text(config["method"]).toUpperCase();
+      const methods = [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "HEAD",
+        "OPTIONS",
+      ] as const;
+      const method =
+        methods.find((candidate) => candidate === methodValue) ?? "POST";
+      const queryParams = config["queryParams"];
+      if (Array.isArray(queryParams)) {
+        for (const item of queryParams) {
+          if (!item || typeof item !== "object") continue;
+          const row = item as Record<string, unknown>;
+          const key = text(row["key"]);
+          if (key) requestUrl.searchParams.append(key, text(row["value"]));
+        }
+      }
+      const configuredHeaders = config["headers"];
+      const headers: Record<string, string> = {};
+      if (Array.isArray(configuredHeaders)) {
+        for (const item of configuredHeaders) {
+          if (!item || typeof item !== "object") continue;
+          const row = item as Record<string, unknown>;
+          const key = text(row["key"]);
+          if (key) headers[key] = text(row["value"]);
+        }
+      }
+      const body = typeof config["body"] === "string" ? config["body"] : "";
+      if (
+        (body || method === "POST") &&
+        !Object.keys(headers).some(
+          (key) => key.toLowerCase() === "content-type",
+        )
+      ) {
+        headers["Content-Type"] = "application/json";
+      }
+      // Retries reuse the same Idempotency-Key, so the receiver can dedupe.
+      headers["Idempotency-Key"] = idempotencyKey;
+      try {
+        const response = await fetchUrl(requestUrl.toString(), {
+          method,
+          ...(method === "GET" || method === "HEAD"
+            ? {}
+            : {
+                body:
+                  body ||
+                  (method === "POST"
+                    ? JSON.stringify({ contact: context.contact })
+                    : ""),
+              }),
+          headers,
           maxBytes: 16_384,
           timeoutMs: 10_000,
+          signal,
         });
-        return done(`Webhook returned ${response.status}`);
+        const responseText = new TextDecoder().decode(response.bytes);
+        let responseBody: unknown = responseText;
+        try {
+          responseBody = JSON.parse(responseText);
+        } catch {
+          // Non-JSON responses remain available as text.
+        }
+        return done(`Webhook returned ${response.status}`, {
+          ...context,
+          values: {
+            ...context.values,
+            webhookResponse: {
+              status: response.status,
+              contentType: response.contentType,
+              ...(response.headers ? { headers: response.headers } : {}),
+              body: responseBody,
+            },
+          },
+        });
       } catch (error) {
         if (
           error instanceof FetchUrlError &&
@@ -1114,7 +1193,9 @@ export async function applyWorkflowAction(
             : {}),
         }),
         redirect: "error",
-        signal: AbortSignal.timeout(20_000),
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(20_000)])
+          : AbortSignal.timeout(20_000),
       });
       if (!response.ok)
         throw new Error(
@@ -1196,6 +1277,7 @@ export async function applyWorkflowAction(
           "Summarize the contact's situation in two sentences.",
         `Summarize this workflow contact in plain sentence case. Contact: ${JSON.stringify(context.contact)}`,
         text(config["model"]),
+        signal,
       );
       return done("Generated summary", {
         ...context,
@@ -1217,6 +1299,7 @@ export async function applyWorkflowAction(
         output: Output.object({ schema }),
         maxOutputTokens: 500,
         providerOptions: { openai: { reasoningEffort: "none" } },
+        ...(signal ? { abortSignal: signal } : {}),
       });
       return done(
         `Classified intent ${result.output.intent} (${promptRef("intent.classify")})`,
@@ -1239,6 +1322,8 @@ export async function applyWorkflowAction(
       const translation = await generate(
         `Translate to ${to}: ${source}`,
         AI_PROMPTS.translate.system,
+        undefined,
+        signal,
       );
       return done(`Translated to ${to} (${promptRef("translate")})`, {
         ...context,
@@ -1260,6 +1345,7 @@ export async function applyWorkflowAction(
         output: Output.object({ schema: z.object(shape) }),
         maxOutputTokens: 1_000,
         providerOptions: { openai: { reasoningEffort: "none" } },
+        ...(signal ? { abortSignal: signal } : {}),
       });
       return done(
         `Extracted ${fields.join(", ")} (${promptRef("extract.fields")})`,
@@ -1274,6 +1360,7 @@ export async function applyWorkflowAction(
         text(config["prompt"]) || JSON.stringify(context.contact),
         "Follow the instruction and return only the result.",
         text(config["model"]),
+        signal,
       );
       return done("Ran AI action", {
         ...context,
@@ -1287,6 +1374,7 @@ export async function applyWorkflowAction(
           "Reply to the contact.",
         "Write a short, friendly reply in sentence case.",
         text(config["model"]),
+        signal,
       );
       const conversationId = text(context.trigger.data["conversationId"]);
       if (conversationId) {

@@ -1,3 +1,4 @@
+import { waitDurationMs } from "./workflow-limits.ts";
 import {
   nextNodeId,
   type WorkflowDocument,
@@ -340,19 +341,8 @@ export function triggerNodeFor(
   );
 }
 
-/** Wait duration in milliseconds from a node's config; defaults to zero. */
-export function waitDurationMs(config: Record<string, unknown>): number {
-  const amount = Number(config["timePeriod"] ?? config["amount"] ?? 0);
-  const unit = String(config["unit"] ?? "days");
-  const factors: Record<string, number> = {
-    seconds: 1_000,
-    minutes: 60_000,
-    hours: 3_600_000,
-    days: 86_400_000,
-  };
-  const safeAmount = Number.isFinite(amount) && amount > 0 ? amount : 0;
-  return safeAmount * (factors[unit] ?? 0);
-}
+export { waitDurationMs } from "./workflow-limits.ts";
+
 
 // ---------------------------------------------------------------------------
 // Simulation used by Test workflow. It never writes to the database.

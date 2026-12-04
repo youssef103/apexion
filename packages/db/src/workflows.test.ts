@@ -1,12 +1,24 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { mock } from "node:test";
-import type { WorkflowLogRecord } from "./workflows.ts";
+import type { WorkflowLogRecord, WorkflowRecord } from "./workflows.ts";
 
 type SortTerm = { field: string; direction: "asc" | "desc" };
 type SortField = { asc: () => SortTerm; desc: () => SortTerm };
+type QueryFilter =
+  | Record<string, unknown>
+  | { kind: "and"; exprs: QueryFilter[] };
+type QueryFilterField = {
+  eq: (value: unknown) => QueryFilter;
+  isNull: () => QueryFilter;
+  isNotNull: () => QueryFilter;
+};
 type QueryBuilder = {
-  where: (criteria: Record<string, unknown>) => QueryBuilder;
+  where: (
+    criteria:
+      | Record<string, unknown>
+      | ((fields: Record<string, QueryFilterField>) => QueryFilter),
+  ) => QueryBuilder;
   orderBy: (
     order:
       | ((fields: Record<string, SortField>) => SortTerm)
@@ -14,8 +26,9 @@ type QueryBuilder = {
   ) => QueryBuilder;
   limit: (value: number) => QueryBuilder;
   offset: (value: number) => QueryBuilder;
-  all: () => Promise<WorkflowLogRecord[]>;
-  first: () => Promise<WorkflowLogRecord | null>;
+  all: () => Promise<unknown[]>;
+  first: () => Promise<unknown | null>;
+  update: (input: Record<string, unknown>) => Promise<unknown | null>;
   create: (input: Record<string, unknown>) => Promise<{ id: string }>;
 };
 type SqlPlan = { kind?: string; text: string; values: unknown[] };
@@ -40,6 +53,73 @@ const workflowId = "00000000-0000-4000-8000-000000000003";
 const otherWorkflowId = "00000000-0000-4000-8000-000000000004";
 const firstRunId = "00000000-0000-4000-8000-000000000005";
 const secondRunId = "00000000-0000-4000-8000-000000000006";
+
+const workflowRows: Record<string, unknown>[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000301",
+    workspaceId,
+    name: "Active draft",
+    folderId: null,
+    status: "draft",
+    needsReview: false,
+    deletedAt: null,
+    createdByUserId: null,
+    document: { nodes: [] },
+    version: 1,
+    publishedVersion: null,
+    revision: 0,
+    createdAt: { toString: () => "2026-12-03T10:00:00.000Z" },
+    updatedAt: { toString: () => "2026-12-03T10:00:00.000Z" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000302",
+    workspaceId,
+    name: "Needs review",
+    folderId: null,
+    status: "draft",
+    needsReview: true,
+    deletedAt: null,
+    createdByUserId: null,
+    document: { nodes: [] },
+    version: 1,
+    publishedVersion: null,
+    revision: 0,
+    createdAt: { toString: () => "2026-12-02T10:00:00.000Z" },
+    updatedAt: { toString: () => "2026-12-02T10:00:00.000Z" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000303",
+    workspaceId,
+    name: "Deleted published",
+    folderId: null,
+    status: "published",
+    needsReview: true,
+    deletedAt: "2026-12-01T10:00:00.000Z",
+    createdByUserId: null,
+    document: { nodes: [] },
+    version: 2,
+    publishedVersion: 2,
+    revision: 2,
+    createdAt: { toString: () => "2026-12-01T10:00:00.000Z" },
+    updatedAt: { toString: () => "2026-12-01T10:00:00.000Z" },
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000304",
+    workspaceId: otherWorkspaceId,
+    name: "Other workspace",
+    folderId: null,
+    status: "draft",
+    needsReview: true,
+    deletedAt: null,
+    createdByUserId: null,
+    document: { nodes: [] },
+    version: 1,
+    publishedVersion: null,
+    revision: 0,
+    createdAt: { toString: () => "2026-12-04T10:00:00.000Z" },
+    updatedAt: { toString: () => "2026-12-04T10:00:00.000Z" },
+  },
+];
 
 const workflowRuns: RunRow[] = [
   {
@@ -163,14 +243,38 @@ const sortFields = new Proxy({} as Record<string, SortField>, {
   }),
 });
 
-function queryBuilder(): QueryBuilder {
-  let criteria: Record<string, unknown> = {};
+function queryBuilder(
+  rows: readonly unknown[],
+  createRow?: (input: Record<string, unknown>) => Record<string, unknown>,
+): QueryBuilder {
+  let criteria: QueryFilter = {};
   let order: SortTerm[] = [];
   let limit: number | null = null;
   let offset = 0;
+  const fields = new Proxy({} as Record<string, QueryFilterField>, {
+    get: (_target, property) => ({
+      eq: (value: unknown) => ({ [String(property)]: value }),
+      isNull: () => ({ [String(property)]: null }),
+      isNotNull: () => ({ [String(property)]: { not: null } }),
+    }),
+  });
+  const matches = (row: unknown, filter: QueryFilter): boolean => {
+    const record = row as Record<string, unknown>;
+    const expression = filter as { kind?: string; exprs?: QueryFilter[] };
+    if (expression.kind === "and" && Array.isArray(expression.exprs)) {
+      return expression.exprs.every((item) => matches(row, item));
+    }
+    return Object.entries(filter).every(([key, value]) => {
+      const actual = record[key];
+      if (value && typeof value === "object" && "not" in value) {
+        return actual !== (value as { not: unknown }).not;
+      }
+      return actual === value;
+    });
+  };
   const builder: QueryBuilder = {
     where(next) {
-      criteria = next;
+      criteria = typeof next === "function" ? next(fields) : next;
       return builder;
     },
     orderBy(sorters) {
@@ -187,20 +291,13 @@ function queryBuilder(): QueryBuilder {
       return builder;
     },
     async all() {
-      const selected = logRows.filter((row) =>
-        Object.entries(criteria).every(
-          ([key, value]) =>
-            (row as unknown as Record<string, unknown>)[key] === value,
-        ),
-      );
+      const selected = rows.filter((row) => matches(row, criteria));
       selected.sort((left, right) => {
+        const leftRecord = left as Record<string, unknown>;
+        const rightRecord = right as Record<string, unknown>;
         for (const term of order) {
-          const a = String(
-            (left as unknown as Record<string, unknown>)[term.field],
-          );
-          const b = String(
-            (right as unknown as Record<string, unknown>)[term.field],
-          );
+          const a = String(leftRecord[term.field]);
+          const b = String(rightRecord[term.field]);
           const comparison = a.localeCompare(b);
           if (comparison !== 0) {
             return term.direction === "desc" ? -comparison : comparison;
@@ -217,7 +314,18 @@ function queryBuilder(): QueryBuilder {
       const [first] = await builder.all();
       return first ?? null;
     },
+    async update(input) {
+      const row = rows.find((candidate) => matches(candidate, criteria));
+      if (!row) return null;
+      Object.assign(row, input);
+      return row;
+    },
     async create(input) {
+      if (createRow) {
+        const row = createRow(input);
+        (rows as Record<string, unknown>[]).push(row);
+        return row as { id: string };
+      }
       insertedLogs.push(input);
       return { id: String(input["id"] ?? "created") };
     },
@@ -242,6 +350,7 @@ const tx = {
   async query<T extends Record<string, unknown>>(plan: unknown): Promise<T[]> {
     const query = plan as SqlPlan;
     if (query.text.includes("FROM workflow_enrollments")) {
+      if (query.text.includes("GROUP BY workflow_id")) return [];
       const activeEnrollments = workflowEnrollments
         .filter(
           (enrollment) =>
@@ -272,6 +381,23 @@ const tx = {
           isRunning: activeEnrollments.length > 0 ? "true" : "false",
         },
       ] as unknown as T[];
+    }
+    if (query.text.includes("FROM workflows")) {
+      const view = query.values[2];
+      const rows = workflowRows.filter((row) => {
+        if (
+          row["workspaceId"] !== query.values[0] ||
+          (query.values[1] !== "" && row["folderId"] !== query.values[1])
+        ) {
+          return false;
+        }
+        if (view === "needsReview") {
+          return row["deletedAt"] === null && row["needsReview"] === true;
+        }
+        if (view === "deleted") return row["deletedAt"] !== null;
+        return row["deletedAt"] === null;
+      });
+      return [{ total: rows.length } as unknown as T];
     }
     if (query.text.includes("DISTINCT ON (step_id)")) {
       const rows = logRows
@@ -315,7 +441,30 @@ const tx = {
     );
     return [{ total: rows.length } as unknown as T];
   },
-  orm: { public: { WorkflowLog: { select: () => queryBuilder() } } },
+  orm: {
+    public: {
+      WorkflowLog: { select: () => queryBuilder(logRows) },
+      Workflow: {
+        select: () =>
+          queryBuilder(workflowRows, (input) => ({
+            id: "00000000-0000-4000-8000-000000000399",
+            workspaceId: String(input["workspaceId"]),
+            name: String(input["name"]),
+            folderId: input["folderId"] as string | null,
+            status: "draft",
+            needsReview: input["needsReview"] === true,
+            deletedAt: null,
+            createdByUserId: input["createdByUserId"] ?? null,
+            document: input["document"],
+            version: 1,
+            publishedVersion: null,
+            revision: 0,
+            createdAt: { toString: () => "2026-12-03T10:00:00.000Z" },
+            updatedAt: { toString: () => "2026-12-03T10:00:00.000Z" },
+          })),
+      },
+    },
+  },
 };
 
 const db = {
@@ -334,7 +483,220 @@ mock.module("./varchar.ts", {
   namedExports: { asVarchar: (value: unknown) => value },
 });
 const workflowStore = await import("./workflows.ts");
-const { countWorkflowLogs, createLog, listLogs } = workflowStore;
+const { countWorkflowLogs, createLog, listLogs, listWorkflows } = workflowStore;
+
+function workflowFixture(
+  overrides: Partial<Record<string, unknown>> = {},
+): Record<string, unknown> {
+  return {
+    id: "00000000-0000-4000-8000-000000000398",
+    workspaceId,
+    name: "Lifecycle workflow",
+    folderId: null,
+    status: "draft",
+    needsReview: false,
+    deletedAt: null,
+    createdByUserId: null,
+    document: { nodes: [] },
+    version: 1,
+    publishedVersion: null,
+    revision: 0,
+    createdAt: { toString: () => "2026-12-03T10:00:00.000Z" },
+    updatedAt: { toString: () => "2026-12-03T10:00:00.000Z" },
+    ...overrides,
+  };
+}
+
+test("createWorkflow persists the review state passed by the trusted handler", async () => {
+  const createWorkflow = Reflect.get(workflowStore, "createWorkflow") as (
+    workspaceId: string,
+    input: {
+      name: string;
+      folderId: string | null;
+      document: Record<string, unknown>;
+      needsReview: boolean;
+      createdByUserId: string;
+    },
+  ) => Promise<WorkflowRecord>;
+  const id = "00000000-0000-4000-8000-000000000399";
+  try {
+    const created = await createWorkflow(workspaceId, {
+      name: "Submitted workflow",
+      folderId: null,
+      document: { nodes: [] },
+      needsReview: true,
+      createdByUserId: "member-user-7",
+    });
+    assert.equal(created.needsReview, true);
+    assert.equal(created.deletedAt, null);
+    assert.equal(Reflect.get(created, "createdByUserId"), "member-user-7");
+  } finally {
+    const index = workflowRows.findIndex((row) => row["id"] === id);
+    if (index >= 0) workflowRows.splice(index, 1);
+  }
+});
+
+test("approveWorkflow clears review only for an active workflow", async () => {
+  const approveWorkflow = Reflect.get(workflowStore, "approveWorkflow") as (
+    workspaceId: string,
+    workflowId: string,
+  ) => Promise<WorkflowRecord | null>;
+  const row = workflowFixture({ needsReview: true });
+  workflowRows.push(row);
+  try {
+    const approved = await approveWorkflow(workspaceId, String(row["id"]));
+    assert.equal(approved?.needsReview, false);
+    assert.equal(approved?.status, "draft");
+    assert.equal(row["needsReview"], false);
+  } finally {
+    workflowRows.splice(workflowRows.indexOf(row), 1);
+  }
+});
+
+test("trashWorkflow preserves published state and is idempotent", async () => {
+  const trashWorkflow = Reflect.get(workflowStore, "trashWorkflow") as (
+    workspaceId: string,
+    workflowId: string,
+  ) => Promise<WorkflowRecord | null>;
+  const row = workflowFixture({
+    status: "published",
+    needsReview: true,
+    publishedVersion: 2,
+  });
+  workflowRows.push(row);
+  try {
+    const trashed = await trashWorkflow(workspaceId, String(row["id"]));
+    assert.notEqual(trashed?.deletedAt, null);
+    assert.equal(trashed?.status, "published");
+    assert.equal(trashed?.publishedVersion, 2);
+    assert.equal(trashed?.needsReview, true);
+    assert.deepEqual(
+      await trashWorkflow(workspaceId, String(row["id"])),
+      trashed,
+    );
+  } finally {
+    workflowRows.splice(workflowRows.indexOf(row), 1);
+  }
+});
+
+test("getWorkflowForWebhook excludes trashed workflows", async () => {
+  const getWorkflowForWebhook = Reflect.get(
+    workflowStore,
+    "getWorkflowForWebhook",
+  ) as (workflowId: string) => Promise<WorkflowRecord | null>;
+  const row = workflowFixture({
+    status: "published",
+    publishedVersion: 2,
+    deletedAt: { toString: () => "2026-12-01T10:00:00.000Z" },
+  });
+  workflowRows.push(row);
+  try {
+    assert.equal(await getWorkflowForWebhook(String(row["id"])), null);
+  } finally {
+    workflowRows.splice(workflowRows.indexOf(row), 1);
+  }
+});
+
+test("restoreWorkflow retains status and review state and is idempotent", async () => {
+  const restoreWorkflow = Reflect.get(workflowStore, "restoreWorkflow") as (
+    workspaceId: string,
+    workflowId: string,
+  ) => Promise<WorkflowRecord | null>;
+  const row = workflowFixture({
+    status: "published",
+    needsReview: true,
+    deletedAt: { toString: () => "2026-12-01T10:00:00.000Z" },
+  });
+  workflowRows.push(row);
+  try {
+    const restored = await restoreWorkflow(workspaceId, String(row["id"]));
+    assert.equal(restored?.deletedAt, null);
+    assert.equal(restored?.status, "published");
+    assert.equal(restored?.needsReview, true);
+    assert.deepEqual(
+      await restoreWorkflow(workspaceId, String(row["id"])),
+      restored,
+    );
+  } finally {
+    workflowRows.splice(workflowRows.indexOf(row), 1);
+  }
+});
+
+test("restoreWorkflow fences a stale editor tab from before trash", async () => {
+  const trashWorkflow = Reflect.get(workflowStore, "trashWorkflow") as (
+    workspaceId: string,
+    workflowId: string,
+  ) => Promise<WorkflowRecord | null>;
+  const restoreWorkflow = Reflect.get(workflowStore, "restoreWorkflow") as (
+    workspaceId: string,
+    workflowId: string,
+  ) => Promise<WorkflowRecord | null>;
+  const row = workflowFixture({ revision: 5 });
+  workflowRows.push(row);
+  try {
+    await trashWorkflow(workspaceId, String(row["id"]));
+    const restored = await restoreWorkflow(workspaceId, String(row["id"]));
+    assert.equal(restored?.revision, 6);
+    assert.equal(
+      await workflowStore.updateWorkflow(workspaceId, String(row["id"]), 5, {
+        name: "Stale edit",
+      }),
+      null,
+    );
+    assert.equal(row["name"], "Lifecycle workflow");
+  } finally {
+    workflowRows.splice(workflowRows.indexOf(row), 1);
+  }
+});
+
+test("listWorkflows filters active, needs-review, and deleted rows", async () => {
+  const input = {
+    folderId: null,
+    search: "",
+    page: 1,
+    pageSize: 10,
+  };
+
+  const all = await listWorkflows(workspaceId, { ...input, view: "all" });
+  const review = await listWorkflows(workspaceId, {
+    ...input,
+    view: "needsReview",
+  });
+  const deleted = await listWorkflows(workspaceId, {
+    ...input,
+    view: "deleted",
+  });
+
+  assert.deepEqual(
+    all.items.map((item) => item.name),
+    ["Active draft", "Needs review"],
+  );
+  assert.deepEqual(
+    review.items.map((item) => item.name),
+    ["Needs review"],
+  );
+  assert.deepEqual(
+    deleted.items.map((item) => item.name),
+    ["Deleted published"],
+  );
+  assert.deepEqual([all.total, review.total, deleted.total], [2, 1, 1]);
+});
+
+test("listWorkflows returns filtered totals across pages", async () => {
+  const result = await listWorkflows(workspaceId, {
+    folderId: null,
+    view: "all",
+    search: "",
+    page: 2,
+    pageSize: 1,
+  });
+
+  assert.equal(result.total, 2);
+  assert.deepEqual(
+    result.items.map((item) => item.name),
+    ["Needs review"],
+  );
+});
 
 test("getWorkflowRunStatus chooses an active run and returns bounded snapshots", async () => {
   const getStatus = Reflect.get(workflowStore, "getWorkflowRunStatus") as

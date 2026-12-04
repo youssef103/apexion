@@ -40,6 +40,7 @@ export * from "./workflow-fields.generated";
 export * from "./workflow-fields";
 export * from "./workflow-conditions";
 export * from "./workflow-executor";
+export * from "./workflow-limits";
 export * from "./custom-code";
 export * from "./sites-publish";
 export * from "./schemas/workspace";

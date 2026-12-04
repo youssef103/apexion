@@ -18,17 +18,30 @@ export function errorDetails(error: unknown): string {
   return String(error);
 }
 
+/**
+ * A step that ran past its time limit. It gets fewer retries than other
+ * failures, because each retry costs the whole timeout again.
+ */
+export class StepTimeoutError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StepTimeoutError";
+  }
+}
+
+/** `cancel` runs when the limit passes, so work that outlives it is stopped. */
 export function withTimeout<T>(
   work: Promise<T>,
   ms: number,
   label: string,
+  cancel?: () => void,
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error(`${label} timed out after ${ms / 1000}s`)),
-      ms,
-    );
+    timer = setTimeout(() => {
+      cancel?.();
+      reject(new StepTimeoutError(`${label} timed out after ${ms / 1000}s`));
+    }, ms);
   });
   return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }

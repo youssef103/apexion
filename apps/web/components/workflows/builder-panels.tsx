@@ -36,7 +36,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import {
   WORKFLOW_ACTIONS_CATALOG,
@@ -48,7 +48,7 @@ import {
   type WorkflowFieldSpec,
   type WorkflowNode,
 } from "@systemcraft/shared";
-import { orpc } from "@/lib/orpc/client";
+import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { ConditionBuilder } from "./condition-builder";
 
@@ -995,6 +995,25 @@ export function NodeConfigPanel({
   const config = node.config;
   const set = (key: string, value: unknown) => onConfigChange({ [key]: value });
 
+  const stepTest = useMutation({
+    mutationFn: (input: Record<string, unknown>) =>
+      client.workflows.testStep({ node, input }),
+  });
+  const [testInput, setTestInput] = useState("{}");
+  const [testInputError, setTestInputError] = useState<string | null>(null);
+  const runStepTest = () => {
+    try {
+      const parsed: unknown = JSON.parse(testInput);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Test input must be a JSON object.");
+      }
+      setTestInputError(null);
+      stepTest.mutate(parsed as Record<string, unknown>);
+    } catch (error) {
+      setTestInputError(error instanceof Error ? error.message : "Invalid JSON input.");
+    }
+  };
+
   if (node.kind === "contactTag") {
     return (
       <ConfigShell
@@ -1202,6 +1221,79 @@ export function NodeConfigPanel({
           Send a JSON POST to this URL. The signature is a capability: keep it
           private.
         </p>
+      </ConfigShell>
+    );
+  }
+
+  if (node.kind === "webhook" || node.kind === "customWebhook") {
+    return (
+      <ConfigShell
+        {...colorProps}
+        {...timeoutProps}
+        title={node.name}
+        description="Sends this configured REST request without running the workflow."
+        onSave={onSave}
+        onClose={onClose}
+      >
+        <Field>
+          <FieldLabel htmlFor="builderpanels-stepname">Step name</FieldLabel>
+          <Input
+            id="builderpanels-stepname"
+            value={node.name}
+            onChange={(event) => onNameChange(event.target.value)}
+          />
+        </Field>
+        <SchemaDrivenFields
+          kind={node.kind}
+          config={config}
+          onConfigChange={onConfigChange}
+        />
+        <Field>
+          <FieldLabel htmlFor="builderpanels-steptestinput">
+            Test input JSON
+          </FieldLabel>
+          <textarea
+            id="builderpanels-steptestinput"
+            value={testInput}
+            onChange={(event) => setTestInput(event.target.value)}
+            className="min-h-24 w-full rounded-md border bg-background px-3 py-2 font-mono text-xs outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+          <p className="text-xs text-muted-foreground">
+            Used only when the configured request body is empty.
+          </p>
+        </Field>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={stepTest.isPending}
+          onClick={runStepTest}
+        >
+          {stepTest.isPending ? "Testing…" : "Test this step"}
+        </Button>
+        {stepTest.data ? (
+          <div className="space-y-2 rounded-md border bg-muted/30 p-3 text-xs">
+            <p className="font-medium">Response {stepTest.data.status}</p>
+            <pre className="max-h-32 overflow-auto rounded bg-background p-2 whitespace-pre-wrap">
+              {JSON.stringify(stepTest.data.headers, null, 2)}
+            </pre>
+            <pre className="max-h-48 overflow-auto rounded bg-background p-2 whitespace-pre-wrap">
+              {stepTest.data.body || "(empty response body)"}
+            </pre>
+          </div>
+        ) : null}
+        {stepTest.isError ? (
+          <p className="text-xs text-destructive" role="alert">
+            {stepTest.error instanceof Error
+              ? stepTest.error.message
+              : "The step test failed."}
+          </p>
+        ) : null}
+        {testInputError ? (
+          <p className="text-xs text-destructive" role="alert">
+            {testInputError}
+          </p>
+        ) : null}
       </ConfigShell>
     );
   }

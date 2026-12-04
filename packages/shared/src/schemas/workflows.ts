@@ -1,5 +1,9 @@
 import * as z from "zod";
 import {
+  requestedWaitMs,
+  WORKFLOW_MAX_WAIT_MS,
+} from "../workflow-limits.ts";
+import {
   configSchemaForKind,
   workflowFieldSpecsForKind,
 } from "../workflow-fields.ts";
@@ -551,6 +555,12 @@ const BASE_WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
     "Customer booked appointment",
     "Appointments",
     "Runs when a customer books an appointment.",
+  ),
+  trigger(
+    "voiceCallEnded",
+    "Voice call ended",
+    "Voice AI",
+    "Runs when an AI voice call ends.",
   ),
   ...["Service booking", "Rental booking"].map((label) =>
     deferredTrigger(label, "Appointments"),
@@ -1722,6 +1732,9 @@ export const workflowSummarySchema = z
     id: z.string().uuid(),
     name: z.string(),
     status: workflowStatusSchema,
+    needsReview: z.boolean().default(false),
+    deletedAt: z.string().nullable().default(null),
+    createdByUserId: z.string().nullable().default(null),
     version: z.number().int(),
     publishedVersion: z.number().int().nullable(),
     folderId: z.string().uuid().nullable(),
@@ -1822,6 +1835,7 @@ export const workflowSnapshotSchema = z
 export const testWorkflowSchema = z
   .object({
     id: z.string().uuid(),
+    document: workflowDocumentSchema,
     contact: z
       .object({
         email: z.string().max(200).default("test@example.com"),
@@ -2056,7 +2070,8 @@ export type WorkflowPreflightIssue = {
     | "invalidCondition"
     | "incompleteCondition"
     | "missingBranchPath"
-    | "unreachableStep";
+    | "unreachableStep"
+    | "waitTooLong";
   severity: "error" | "warning";
   nodeId: string | null;
   nodeName: string | null;
@@ -2178,6 +2193,19 @@ export function workflowPreflightIssues(
             )?.label ?? field,
         });
       }
+    }
+
+    if (
+      node.kind === "wait" &&
+      requestedWaitMs(node.config) > WORKFLOW_MAX_WAIT_MS
+    ) {
+      issues.push({
+        code: "waitTooLong",
+        severity: "warning",
+        nodeId: node.id,
+        nodeName: node.name,
+        field: "Time period",
+      });
     }
 
     if (node.kind !== "ifElse") continue;

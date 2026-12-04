@@ -160,9 +160,10 @@ export const WORKFLOW_CONFIG_FIELDS: Record<string, WorkflowFieldSpec[]> = {
       key: "method",
       label: "Method",
       kind: "select",
-      options: ["POST", "PUT", "GET"],
+      options: ["POST", "GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
     },
     { key: "headers", label: "Headers", kind: "keyvalue" },
+    { key: "queryParams", label: "Query parameters", kind: "keyvalue" },
     { key: "body", label: "Body", kind: "textarea" },
   ],
   customWebhook: [
@@ -172,8 +173,10 @@ export const WORKFLOW_CONFIG_FIELDS: Record<string, WorkflowFieldSpec[]> = {
       key: "method",
       label: "Method",
       kind: "select",
-      options: ["POST", "PUT", "GET"],
+      options: ["POST", "GET", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
     },
+    { key: "headers", label: "Headers", kind: "keyvalue" },
+    { key: "queryParams", label: "Query parameters", kind: "keyvalue" },
     { key: "body", label: "Body", kind: "textarea" },
   ],
   ifElse: [

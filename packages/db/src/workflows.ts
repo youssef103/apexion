@@ -1,5 +1,5 @@
 import type { JsonValue } from "@prisma/orm-postgres/target/codec-types";
-import { and } from "@prisma/orm-postgres/orm-client";
+import { and, or } from "@prisma/orm-postgres/orm-client";
 import { Temporal } from "temporal-polyfill";
 import { getDb, type Tx } from "./client.ts";
 import { asVarchar } from "./varchar.ts";
@@ -14,6 +14,9 @@ export type WorkflowRecord = {
   name: string;
   folderId: string | null;
   status: "draft" | "published";
+  needsReview: boolean;
+  deletedAt: string | null;
+  createdByUserId: string | null;
   document: unknown;
   version: number;
   publishedVersion: number | null;
@@ -51,6 +54,24 @@ export type WorkflowRunRecord = {
   startedAt: string;
   finishedAt: string | null;
 };
+
+export function isWorkflowRunFinished(
+  status: WorkflowRunRecord["status"],
+): boolean {
+  switch (status) {
+    case "completed":
+    case "failed":
+    case "stopped":
+      return true;
+    case "running":
+    case "waiting":
+      return false;
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
+  }
+}
 
 export type WorkflowLogRecord = {
   id: string;
@@ -97,6 +118,9 @@ const workflowFields = [
   "name",
   "folderId",
   "status",
+  "needsReview",
+  "deletedAt",
+  "createdByUserId",
   "document",
   "version",
   "publishedVersion",
@@ -105,9 +129,10 @@ const workflowFields = [
   "updatedAt",
 ] as const;
 
-type WorkflowRow = Omit<WorkflowRecord, "createdAt" | "updatedAt"> & {
+type WorkflowRow = Omit<WorkflowRecord, "createdAt" | "updatedAt" | "deletedAt"> & {
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
+  deletedAt: { toString(): string } | null;
 };
 
 function toWorkflow(row: WorkflowRow): WorkflowRecord {
@@ -115,6 +140,7 @@ function toWorkflow(row: WorkflowRow): WorkflowRecord {
     ...row,
     createdAt: row.createdAt.toString(),
     updatedAt: row.updatedAt.toString(),
+    deletedAt: row.deletedAt?.toString() ?? null,
   };
 }
 
@@ -223,8 +249,11 @@ export type WorkflowSummaryWithCounts = WorkflowRecord & {
   activeEnrolled: number;
 };
 
+export type WorkflowListView = "all" | "needsReview" | "deleted";
+
 async function unfilteredWorkflowPage(
   scope: { workspaceId: string; folderId: string | null },
+  view: WorkflowListView,
   offset: number,
   limit: number,
 ): Promise<{ page: WorkflowRow[]; total: number }> {
@@ -236,7 +265,12 @@ async function unfilteredWorkflowPage(
   const count = db.raw.sql`
     SELECT count(*) AS total FROM workflows
     WHERE workspace_id = ${scope.workspaceId}::uuid
-      AND folder_id IS NOT DISTINCT FROM NULLIF(${scope.folderId ?? ""}, '')::uuid`
+      AND folder_id IS NOT DISTINCT FROM NULLIF(${scope.folderId ?? ""}, '')::uuid
+      AND (
+        (${view} = 'all' AND deleted_at IS NULL)
+        OR (${view} = 'needsReview' AND deleted_at IS NULL AND needs_review)
+        OR (${view} = 'deleted' AND deleted_at IS NOT NULL)
+      )`
     .returnsRow({ total: "pg/int8number@1" })
     .build();
   return db.transaction(async (tx) => {
@@ -245,7 +279,33 @@ async function unfilteredWorkflowPage(
     if (offset >= total) return { page: [], total };
 
     const page = await tx.orm.public.Workflow.select(...workflowFields)
-      .where(scope)
+      .where((workflow) => {
+        const folder =
+          scope.folderId === null
+            ? workflow.folderId.isNull()
+            : workflow.folderId.eq(scope.folderId);
+        switch (view) {
+          case "all":
+            return and(
+              workflow.workspaceId.eq(scope.workspaceId),
+              folder,
+              workflow.deletedAt.isNull(),
+            );
+          case "needsReview":
+            return and(
+              workflow.workspaceId.eq(scope.workspaceId),
+              folder,
+              workflow.deletedAt.isNull(),
+              workflow.needsReview.eq(true),
+            );
+          case "deleted":
+            return and(
+              workflow.workspaceId.eq(scope.workspaceId),
+              folder,
+              workflow.deletedAt.isNotNull(),
+            );
+        }
+      })
       .orderBy([(w) => w.createdAt.desc(), (w) => w.id.desc()])
       .limit(limit)
       .offset(offset)
@@ -261,9 +321,11 @@ export async function listWorkflows(
     search: string;
     page: number;
     pageSize: number;
+    view?: WorkflowListView;
   },
 ): Promise<{ items: WorkflowSummaryWithCounts[]; total: number }> {
   const scope = { workspaceId, folderId: input.folderId };
+  const view = input.view ?? "all";
   const search = input.search.trim().toLowerCase();
   const start = (input.page - 1) * input.pageSize;
   let page: WorkflowRow[];
@@ -271,7 +333,33 @@ export async function listWorkflows(
   if (search) {
     const rows = await getDb()
       .orm.public.Workflow.select(...workflowFields)
-      .where(scope)
+      .where((workflow) => {
+        const folder =
+          scope.folderId === null
+            ? workflow.folderId.isNull()
+            : workflow.folderId.eq(scope.folderId);
+        switch (view) {
+          case "all":
+            return and(
+              workflow.workspaceId.eq(scope.workspaceId),
+              folder,
+              workflow.deletedAt.isNull(),
+            );
+          case "needsReview":
+            return and(
+              workflow.workspaceId.eq(scope.workspaceId),
+              folder,
+              workflow.deletedAt.isNull(),
+              workflow.needsReview.eq(true),
+            );
+          case "deleted":
+            return and(
+              workflow.workspaceId.eq(scope.workspaceId),
+              folder,
+              workflow.deletedAt.isNotNull(),
+            );
+        }
+      })
       .orderBy([(w) => w.createdAt.desc(), (w) => w.id.desc()])
       .all();
     const filtered = rows.filter((row) =>
@@ -282,6 +370,7 @@ export async function listWorkflows(
   } else {
     ({ page, total } = await unfilteredWorkflowPage(
       scope,
+      view,
       start,
       input.pageSize,
     ));
@@ -339,7 +428,7 @@ export async function getWorkflowForWebhook(
 ): Promise<WorkflowRecord | null> {
   const row = await getDb()
     .orm.public.Workflow.select(...workflowFields)
-    .where({ id })
+    .where({ id, deletedAt: null })
     .first();
   return row ? toWorkflow(row as WorkflowRow) : null;
 }
@@ -350,7 +439,7 @@ export async function getWorkflow(
 ): Promise<WorkflowRecord | null> {
   const row = await getDb()
     .orm.public.Workflow.select(...workflowFields)
-    .where({ id, workspaceId })
+    .where({ id, workspaceId, deletedAt: null })
     .first();
   return row ? toWorkflow(row as WorkflowRow) : null;
 }
@@ -369,7 +458,13 @@ async function assertWorkflowFolder(
 
 export async function createWorkflow(
   workspaceId: string,
-  input: { name: string; folderId: string | null; document: JsonValue },
+  input: {
+    name: string;
+    folderId: string | null;
+    document: JsonValue;
+    needsReview: boolean;
+    createdByUserId: string;
+  },
 ): Promise<WorkflowRecord> {
   await assertWorkflowFolder(workspaceId, input.folderId);
   const row = await getDb()
@@ -380,6 +475,8 @@ export async function createWorkflow(
       folderId: input.folderId,
       document: input.document,
       status: "draft",
+      needsReview: input.needsReview,
+      createdByUserId: input.createdByUserId,
     });
   return toWorkflow(row as WorkflowRow);
 }
@@ -399,7 +496,7 @@ export async function updateWorkflow(
   await assertWorkflowFolder(workspaceId, input.folderId);
   const row = await getDb()
     .orm.public.Workflow.select(...workflowFields)
-    .where({ id, workspaceId, revision })
+    .where({ id, workspaceId, revision, deletedAt: null })
     .update({
       ...(input.name !== undefined ? { name: asVarchar<200>(input.name) } : {}),
       ...(input.folderId !== undefined ? { folderId: input.folderId } : {}),
@@ -410,20 +507,80 @@ export async function updateWorkflow(
   return row ? toWorkflow(row as WorkflowRow) : null;
 }
 
-export async function deleteWorkflow(
+export async function approveWorkflow(
   workspaceId: string,
   id: string,
-): Promise<boolean> {
-  const row = await getDb()
-    .orm.public.Workflow.select("id")
+): Promise<WorkflowRecord | null> {
+  const updated = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
+    .where({ id, workspaceId, deletedAt: null, needsReview: true })
+    .update({ needsReview: false });
+  if (updated) return toWorkflow(updated as WorkflowRow);
+  return getWorkflow(workspaceId, id);
+}
+
+export async function submitWorkflowForReview(
+  workspaceId: string,
+  id: string,
+): Promise<WorkflowRecord | null> {
+  const updated = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
+    .where({ id, workspaceId, deletedAt: null, status: "draft", needsReview: false })
+    .update({ needsReview: true });
+  return updated ? toWorkflow(updated as WorkflowRow) : getWorkflow(workspaceId, id);
+}
+
+/** Moves a workflow to trash without deleting its graph or execution history. */
+export async function trashWorkflow(
+  workspaceId: string,
+  id: string,
+): Promise<WorkflowRecord | null> {
+  const current = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
     .where({ id, workspaceId })
     .first();
-  if (!row) return false;
-  await getDb()
-    .orm.public.Workflow.select("id")
+  if (!current) return null;
+  if (current.deletedAt) return toWorkflow(current as WorkflowRow);
+
+  const updated = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
+    .where({ id, workspaceId, deletedAt: null })
+    .update({
+      deletedAt: Temporal.Now.instant(),
+    });
+  if (updated) return toWorkflow(updated as WorkflowRow);
+  const latest = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
     .where({ id, workspaceId })
-    .delete();
-  return true;
+    .first();
+  return latest ? toWorkflow(latest as WorkflowRow) : null;
+}
+
+/** Restores a trashed workflow without changing its publication or review state. */
+export async function restoreWorkflow(
+  workspaceId: string,
+  id: string,
+): Promise<WorkflowRecord | null> {
+  const current = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
+    .where({ id, workspaceId })
+    .first();
+  if (!current) return null;
+  if (!current.deletedAt) return toWorkflow(current as WorkflowRow);
+
+  const updated = await getDb()
+    .orm.public.Workflow.select(...workflowFields)
+    .where((workflow) =>
+      and(
+        workflow.id.eq(id),
+        workflow.workspaceId.eq(workspaceId),
+        workflow.deletedAt.isNotNull(),
+        workflow.revision.eq(current.revision),
+      ),
+    )
+    .update({ deletedAt: null, revision: current.revision + 1 });
+  if (updated) return toWorkflow(updated as WorkflowRow);
+  return getWorkflow(workspaceId, id);
 }
 
 type PublishedWorkflow = {
@@ -442,7 +599,7 @@ export async function getPublishedWorkflow(
     version ??
     (
       await db.orm.public.Workflow.select("publishedVersion")
-        .where({ id, workspaceId, status: "published" })
+        .where({ id, workspaceId, status: "published", deletedAt: null })
         .first()
     )?.publishedVersion;
   if (publishedVersion == null) return null;
@@ -461,7 +618,7 @@ export async function findPublishedWorkflowsByTrigger(
 ): Promise<PublishedWorkflow[]> {
   const rows = await getDb()
     .orm.public.Workflow.select("id", "publishedVersion")
-    .where({ workspaceId, status: "published" })
+    .where({ workspaceId, status: "published", deletedAt: null })
     .all();
   const snapshots = await Promise.all(
     rows.map(({ id, publishedVersion }) =>
@@ -499,7 +656,7 @@ export async function publishWorkflow(
     }
     const nextVersion = current.version + 1;
     const updated = await tx.orm.public.Workflow.select(...workflowFields)
-      .where({ id, workspaceId, revision: current.revision })
+      .where({ id, workspaceId, revision: current.revision, deletedAt: null })
       .update({
         status: "published",
         publishedVersion: nextVersion,
@@ -513,6 +670,35 @@ export async function publishWorkflow(
       version: nextVersion,
       document: current.document as JsonValue,
     });
+    return { record: toWorkflow(updated as WorkflowRow), conflict: false };
+  });
+}
+
+/**
+ * Returns a published workflow to draft. Published snapshots are kept for
+ * history; dispatch only reads workflows whose status is `published`.
+ */
+export async function unpublishWorkflow(
+  workspaceId: string,
+  id: string,
+  expectedVersion: number,
+): Promise<{ record: WorkflowRecord | null; conflict: boolean }> {
+  return getDb().transaction(async (tx) => {
+    const current = await readWorkflow(tx, workspaceId, id);
+    if (!current) return { record: null, conflict: false };
+    if (current.version !== expectedVersion) {
+      return { record: null, conflict: true };
+    }
+    if (current.status === "draft") {
+      return { record: toWorkflow(current), conflict: false };
+    }
+    const updated = await tx.orm.public.Workflow.select(...workflowFields)
+      .where({ id, workspaceId, revision: current.revision, deletedAt: null })
+      .update({
+        status: "draft",
+        revision: current.revision + 1,
+      });
+    if (!updated) return { record: null, conflict: true };
     return { record: toWorkflow(updated as WorkflowRow), conflict: false };
   });
 }
@@ -830,6 +1016,7 @@ export async function updateRun(
     currentStepId?: string | null;
     context?: JsonValue;
     finished?: boolean;
+    /** Reopens a failed run for a retry, which starts its time budget again. */
     reopened?: boolean;
   },
   runner: Pick<Tx, "orm"> = getDb(),
@@ -855,7 +1042,9 @@ export async function updateRun(
         : {}),
       ...(input.context !== undefined ? { context: input.context } : {}),
       ...(input.finished ? { finishedAt: Temporal.Now.instant() } : {}),
-      ...(input.reopened ? { finishedAt: null } : {}),
+      ...(input.reopened
+        ? { finishedAt: null, startedAt: Temporal.Now.instant() }
+        : {}),
       revision: revision + 1,
     });
   return row
@@ -946,13 +1135,44 @@ export async function listLogs(
     return { rows, total };
   });
 
+  const stepNames = await workflowStepNames(
+    workspaceId,
+    workflowId,
+    result.rows.some((row) => row.stepName === "Step" && row.stepId !== null),
+  );
   return {
     items: result.rows.map((row) => ({
       ...row,
+      stepName:
+        row.stepName === "Step" && row.stepId
+          ? (stepNames.get(row.stepId) ?? row.stepName)
+          : row.stepName,
       createdAt: row.createdAt.toString(),
     })),
     total: result.total,
   };
+}
+
+type WorkflowDocumentWithNodes = {
+  nodes?: Array<{ id?: string; name?: string }>;
+};
+
+/** Repairs legacy log rows that were written before job payloads carried names. */
+async function workflowStepNames(
+  workspaceId: string,
+  workflowId: string,
+  needed: boolean,
+): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  if (!needed) return names;
+  const snapshots = await listSnapshots(workspaceId, workflowId);
+  for (const snapshot of snapshots) {
+    const document = snapshot.document as WorkflowDocumentWithNodes;
+    for (const node of document.nodes ?? []) {
+      if (node.id && node.name) names.set(node.id, node.name);
+    }
+  }
+  return names;
 }
 
 export async function getWorkflowRunStatus(
@@ -1049,16 +1269,30 @@ export async function getWorkflowRunStatus(
     })
     .build();
   const stepRows = await db.runtime().query(stepStatusQuery);
+  const stepNames = await workflowStepNames(
+    workspaceId,
+    workflowId,
+    latestLogs.some((log) => log.stepName === "Step" && log.stepId !== null) ||
+      stepRows.some((step) => step.stepName === "Step"),
+  );
 
   return {
     runId,
     isRunning,
     latestLogs: latestLogs.map((log) => ({
       ...log,
+      stepName:
+        log.stepName === "Step" && log.stepId
+          ? (stepNames.get(log.stepId) ?? log.stepName)
+          : log.stepName,
       createdAt: log.createdAt.toString(),
     })),
     steps: stepRows.map((step) => ({
       ...step,
+      stepName:
+        step.stepName === "Step"
+          ? (stepNames.get(step.stepId) ?? step.stepName)
+          : step.stepName,
       status: step.status as WorkflowLogRecord["status"],
     })),
   };
@@ -1127,13 +1361,30 @@ export async function enqueueWorkflowJob(
   }
 }
 
-/** A running job's runAt is its lease deadline, not its original schedule. */
+/** When the next queued job becomes due, or null when no job is queued. */
+export async function nextQueuedWorkflowJobAt(): Promise<string | null> {
+  const row = await getDb()
+    .orm.public.WorkflowJob.select("runAt")
+    .where({ status: "queued" })
+    .orderBy((job) => job.runAt.asc())
+    .limit(1)
+    .first();
+  return row ? row.runAt.toString() : null;
+}
+
+/**
+ * A running job's runAt is its lease deadline, not its original schedule. The
+ * lease is a few times the longest step, so a job whose worker dies is picked
+ * up again after minutes instead of after half an hour.
+ */
+export const WORKFLOW_JOB_LEASE_MS = 5 * 60_000;
+
 export async function claimWorkflowJobs(
   limit: number,
 ): Promise<WorkflowJobRecord[]> {
   return getDb().transaction(async (tx) => {
     const now = Temporal.Now.instant();
-    const leaseUntil = now.add({ minutes: 30 });
+    const leaseUntil = now.add({ milliseconds: WORKFLOW_JOB_LEASE_MS });
     const due = await tx.orm.public.WorkflowJob.select(
       "id",
       "workspaceId",
@@ -1165,7 +1416,7 @@ export async function claimWorkflowJobs(
         status: row.status,
         revision: row.revision,
       });
-      if (row.attempts >= 5) {
+      if (row.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS) {
         await claim.update({
           status: "failed",
           completedAt: now,
@@ -1262,7 +1513,7 @@ const JOB_ERROR_MAX_LENGTH = 8_000;
 /**
  * Returns false when the claim was lost, so a stale worker can't retry. A
  * `permanent` failure (bad configuration, blocked address) is terminal on the
- * first attempt; anything else retries until the attempt budget is spent.
+ * first attempt; anything else retries until `maxAttempts` is spent.
  */
 export async function failWorkflowJob(
   workspaceId: string,
@@ -1271,6 +1522,7 @@ export async function failWorkflowJob(
   error: string,
   retryAt: Temporal.Instant,
   permanent = false,
+  maxAttempts = WORKFLOW_JOB_MAX_ATTEMPTS,
 ): Promise<boolean> {
   const row = await getDb()
     .orm.public.WorkflowJob.select("id", "attempts")
@@ -1278,7 +1530,7 @@ export async function failWorkflowJob(
     .first();
   if (!row) return false;
   const text = error.slice(0, JOB_ERROR_MAX_LENGTH);
-  if (permanent || row.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS) {
+  if (permanent || row.attempts >= maxAttempts) {
     await getDb()
       .orm.public.WorkflowJob.select("id")
       .where({ id, workspaceId, revision, status: "running" })
@@ -1362,6 +1614,108 @@ export async function retryFailedWorkflowRun(
     await setEnrollmentStatus(workspaceId, run.enrollmentId, "active", tx);
     return true;
   });
+}
+
+const runFields = [
+  "id",
+  "workspaceId",
+  "workflowId",
+  "enrollmentId",
+  "status",
+  "currentStepId",
+  "context",
+  "revision",
+  "attempts",
+  "startedAt",
+  "finishedAt",
+] as const;
+
+type RunRow = Omit<WorkflowRunRecord, "startedAt" | "finishedAt"> & {
+  startedAt: { toString(): string };
+  finishedAt: { toString(): string } | null;
+};
+
+function toRunRecord(row: RunRow): WorkflowRunRecord {
+  return {
+    ...row,
+    startedAt: row.startedAt.toString(),
+    finishedAt: row.finishedAt ? row.finishedAt.toString() : null,
+  };
+}
+
+/**
+ * Ends an active run on the owner's request and drops the jobs it had pending.
+ * A run and its enrollment share an id. Returns the stopped run, or null when
+ * the run had already finished.
+ */
+export async function stopWorkflowRun(
+  workspaceId: string,
+  runId: string,
+): Promise<WorkflowRunRecord | null> {
+  return getDb().transaction(async (tx) => {
+    const run = await tx.orm.public.WorkflowRun.select(...runFields)
+      .where({ id: runId, workspaceId })
+      .first();
+    if (!run || isWorkflowRunFinished(run.status)) return null;
+    const stopped = await updateRun(
+      workspaceId,
+      run.id,
+      run.revision,
+      { status: "stopped", finished: true },
+      tx,
+    );
+    if (!stopped) return null;
+    await tx.orm.public.WorkflowJob.select("id")
+      .where({ workspaceId, runId, status: "queued" })
+      .delete();
+    if (run.enrollmentId) {
+      await setEnrollmentStatus(workspaceId, run.enrollmentId, "stopped", tx);
+    }
+    return stopped;
+  });
+}
+
+/**
+ * Unfinished runs that have no pending job and whose last job settled before
+ * `idleSince`. Nothing moves such a run again on its own, so the worker ends it.
+ * An enrollment job counts as pending for the run it will create.
+ */
+export async function listStalledWorkflowRuns(
+  idleSince: Temporal.Instant,
+): Promise<WorkflowRunRecord[]> {
+  const db = getDb();
+  const unfinished = await db.orm.public.WorkflowRun.select(...runFields)
+    .where((run) => run.status.in(["running", "waiting"]))
+    .orderBy((run) => run.startedAt.asc())
+    .limit(500)
+    .all();
+  if (unfinished.length === 0) return [];
+  const ids = unfinished.map((run) => run.id);
+  const jobs = await db.orm.public.WorkflowJob.select(
+    "id",
+    "runId",
+    "status",
+    "completedAt",
+  )
+    .where((job) => or(job.runId.in(ids), job.id.in(ids)))
+    .all();
+
+  const pending = new Set<string>();
+  const recentlySettled = new Set<string>();
+  for (const job of jobs) {
+    const runId = job.runId ?? job.id;
+    if (job.status === "queued" || job.status === "running") {
+      pending.add(runId);
+    } else if (
+      job.completedAt &&
+      job.completedAt.epochMilliseconds >= idleSince.epochMilliseconds
+    ) {
+      recentlySettled.add(runId);
+    }
+  }
+  return unfinished
+    .filter((run) => !pending.has(run.id) && !recentlySettled.has(run.id))
+    .map((run) => toRunRecord(run as RunRow));
 }
 
 export async function getStepResult(
