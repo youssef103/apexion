@@ -287,6 +287,11 @@
       }
     },
     "builder": {
+      "blocksMode": "Block editor",
+      "visualMode": "Visual editor",
+      "visualType": "Visual editor preset",
+      "webpage": "Web page",
+      "newsletter": "Newsletter",
       "block": {
         "heading": "Heading",
         "text": "Text",

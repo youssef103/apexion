@@ -105,6 +105,7 @@ model Workspace {
   chunks        Chunk[]
   agentTurns    AgentTurn[]
   dashboardLayout DashboardLayout?
+  personalDashboardLayouts PersonalDashboardLayouts[]
   demoEvents    DemoEvent[]
   agentConfig   AgentConfig?
   agentProviders AgentProviderCatalog[]
@@ -180,6 +181,20 @@ model DashboardLayout {
   @@map("dashboard_layouts")
 }
 
+model PersonalDashboardLayouts {
+  id          Uuid     @id @default(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  memberId    Uuid     @map("member_id")
+  preferences Jsonb
+  revision    Int      @default(1)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, memberId])
+  @@map("personal_dashboard_layouts")
+}
+
 /// An independently embeddable chat widget. Its id is the public key used in
 /// the snippet; appearance, allowed domains and which knowledge sources the
 /// agent answers from are per widget. Agent settings stay on the workspace.
@@ -239,6 +254,7 @@ model Member {
   crmAuditEvents   CrmAuditEvent[]
   crmImportRuns    CrmImportRun[]
   notifications    Notification[]
+  personalDashboardLayouts PersonalDashboardLayouts[]
 
   @@index([workspaceId])
   @@map("members")

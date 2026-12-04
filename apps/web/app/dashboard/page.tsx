@@ -36,7 +36,12 @@ async function DashboardContent() {
       ),
     ),
   );
-  await queryClient.prefetchQuery(orpcServer.dashboard.getLayout.queryOptions());
+  await Promise.all([
+    queryClient.prefetchQuery(orpcServer.dashboard.getLayout.queryOptions()),
+    queryClient.prefetchQuery(
+      orpcServer.dashboard.getPersonalLayouts.queryOptions(),
+    ),
+  ]);
   await queryClient.prefetchQuery(
     orpcServer.crm.listOpportunities.queryOptions({
       input: { filters: { groups: [] }, page: 1, pageSize: 100 },

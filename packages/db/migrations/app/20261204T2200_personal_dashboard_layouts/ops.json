@@ -1,0 +1,245 @@
+[
+  {
+    "id": "table.personal_dashboard_layouts",
+    "label": "Create table \"personal_dashboard_layouts\"",
+    "summary": "Creates table \"personal_dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "personal_dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"personal_dashboard_layouts\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"personal_dashboard_layouts\"",
+        "sql": "CREATE TABLE \"public\".\"personal_dashboard_layouts\" (\n  \"id\" uuid NOT NULL,\n  \"member_id\" uuid NOT NULL,\n  \"preferences\" jsonb NOT NULL,\n  \"revision\" int4 DEFAULT 1 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"personal_dashboard_layouts\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.personal_dashboard_layouts.personal_dashboard_layouts_workspace_id_member_id_key",
+    "label": "Add unique constraint on \"personal_dashboard_layouts\" (workspace_id, member_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "personal_dashboard_layouts_workspace_id_member_id_key",
+        "table": "personal_dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"personal_dashboard_layouts_workspace_id_member_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "personal_dashboard_layouts_workspace_id_member_id_key",
+          "public",
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"personal_dashboard_layouts_workspace_id_member_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"personal_dashboard_layouts\" ADD CONSTRAINT \"personal_dashboard_layouts_workspace_id_member_id_key\" UNIQUE (\"workspace_id\", \"member_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"personal_dashboard_layouts_workspace_id_member_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "personal_dashboard_layouts_workspace_id_member_id_key",
+          "public",
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.personal_dashboard_layouts.personal_dashboard_layouts_member_id_idx_10d5a0e2",
+    "label": "Create index \"personal_dashboard_layouts_member_id_idx_10d5a0e2\" on \"personal_dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "personal_dashboard_layouts_member_id_idx_10d5a0e2",
+        "table": "personal_dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"personal_dashboard_layouts_member_id_idx_10d5a0e2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"personal_dashboard_layouts_member_id_idx_10d5a0e2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"personal_dashboard_layouts_member_id_idx_10d5a0e2\"",
+        "sql": "CREATE INDEX \"personal_dashboard_layouts_member_id_idx_10d5a0e2\" ON \"public\".\"personal_dashboard_layouts\" (\"member_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"personal_dashboard_layouts_member_id_idx_10d5a0e2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"personal_dashboard_layouts_member_id_idx_10d5a0e2\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.personal_dashboard_layouts.personal_dashboard_layouts_workspace_id_idx_90a9f461",
+    "label": "Create index \"personal_dashboard_layouts_workspace_id_idx_90a9f461\" on \"personal_dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "personal_dashboard_layouts_workspace_id_idx_90a9f461",
+        "table": "personal_dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"personal_dashboard_layouts_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"personal_dashboard_layouts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"personal_dashboard_layouts_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"personal_dashboard_layouts_workspace_id_idx_90a9f461\" ON \"public\".\"personal_dashboard_layouts\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"personal_dashboard_layouts_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"personal_dashboard_layouts_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.personal_dashboard_layouts.personal_dashboard_layouts_workspace_id_fkey",
+    "label": "Add foreign key \"personal_dashboard_layouts_workspace_id_fkey\" on \"personal_dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "personal_dashboard_layouts_workspace_id_fkey",
+        "table": "personal_dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"personal_dashboard_layouts_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "personal_dashboard_layouts_workspace_id_fkey",
+          "public",
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"personal_dashboard_layouts_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"personal_dashboard_layouts\"\nADD CONSTRAINT \"personal_dashboard_layouts_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"personal_dashboard_layouts_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "personal_dashboard_layouts_workspace_id_fkey",
+          "public",
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.personal_dashboard_layouts.personal_dashboard_layouts_member_id_fkey",
+    "label": "Add foreign key \"personal_dashboard_layouts_member_id_fkey\" on \"personal_dashboard_layouts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "personal_dashboard_layouts_member_id_fkey",
+        "table": "personal_dashboard_layouts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"personal_dashboard_layouts_member_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "personal_dashboard_layouts_member_id_fkey",
+          "public",
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"personal_dashboard_layouts_member_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"personal_dashboard_layouts\"\nADD CONSTRAINT \"personal_dashboard_layouts_member_id_fkey\"\nFOREIGN KEY (\"member_id\")\nREFERENCES \"public\".\"members\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"personal_dashboard_layouts_member_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "personal_dashboard_layouts_member_id_fkey",
+          "public",
+          "\"public\".\"personal_dashboard_layouts\""
+        ]
+      }
+    ]
+  }
+]

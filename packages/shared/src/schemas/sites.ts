@@ -113,6 +113,15 @@ export const sitePageSchema = z
     name: z.string().trim().min(1).max(120),
     slug: slugSchema,
     blocks: z.array(siteBlockSchema).max(500).default([]),
+    visual: z
+      .object({
+        enabled: z.boolean(),
+        preset: z.enum(["webpage", "newsletter"]),
+        html: htmlSchema,
+        css: htmlSchema,
+      })
+      .strict()
+      .optional(),
     seo: z
       .object({
         title: z.string().max(160).default(""),

@@ -1,6 +1,10 @@
 export { getDb, type Db, type Tx } from "./client";
 export {
   getDashboardLayout,
+  getDashboardAppointmentActivity,
+  getDashboardInboxActivity,
+  getPersonalDashboardLayouts,
+  savePersonalDashboardLayouts,
   upsertDashboardLayout,
   type DashboardLayoutRecord,
 } from "./dashboard-layout";

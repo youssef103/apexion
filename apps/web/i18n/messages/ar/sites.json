@@ -287,6 +287,11 @@
       }
     },
     "builder": {
+      "blocksMode": "محرر الكتل",
+      "visualMode": "المحرر المرئي",
+      "visualType": "القالب المسبق للمحرر المرئي",
+      "webpage": "صفحة ويب",
+      "newsletter": "نشرة بريدية",
       "block": {
         "heading": "عنوان",
         "text": "نص",

@@ -113,6 +113,9 @@ function pageShell(
     : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>
 ${publicSiteCss()}
+.site-shell:has(.visual-site-page){max-width:none;padding:0}
+.site-content:has(.visual-site-page){padding:0;border:0;border-radius:0;box-shadow:none}
+.visual-site-page{display:block;width:100%;height:100dvh;border:0}
 .site-content .countdown-simple{font-size:1rem;letter-spacing:.04em;color:var(--brand-color-1,#4f46e5)}
 .site-content .countdown-progress{display:inline-block;border:2px solid var(--brand-color-2,#10b981);border-radius:999px;padding:10px 18px}
 .site-content .countdown-ring{display:inline-flex;align-items:center;justify-content:center;width:140px;height:140px;border:6px solid var(--brand-color-1,#e11d48);border-radius:50%;text-align:center;font-size:1rem}
@@ -170,6 +173,12 @@ function renderPage(
   timers: Map<string, { endsAt: string; template: string }>,
   forms: Map<string, { fields: SiteField[]; token: string }>,
 ): string {
+  if (page.visual?.enabled && page.visual.html.trim()) {
+    const { css, html } = page.visual;
+    const content = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style>${html}`;
+    // The sandbox keeps owner-authored markup outside the snapshot's origin.
+    return `<iframe class="visual-site-page" title="${esc(page.name)}" sandbox="" srcdoc="${esc(content)}"></iframe>`;
+  }
   const blocks = page.blocks
     .map((block) => {
       const style = blockStyle(block.settings);
@@ -301,8 +310,8 @@ siteForm.addEventListener('submit', async function (event) {
 export type SnapshotDraft = { path: string; html: string };
 
 /**
- * Builds one immutable snapshot per page. All owner-authored text is escaped
- * into static markup; brand tokens are validated before becoming CSS variables.
+ * Builds one immutable snapshot per page. Visual layouts are isolated in a
+ * sandbox; brand tokens are validated before becoming CSS variables.
  */
 export async function renderSnapshots(
   workspaceId: string,

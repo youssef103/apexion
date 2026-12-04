@@ -192,6 +192,9 @@ export const router = base.router({
   dashboard: {
     getLayout: dashboard.getLayout,
     updateLayout: requireCapability(dashboard.updateLayout, "settings.manage"),
+    getPersonalLayouts: dashboard.getPersonalLayouts,
+    updatePersonalLayouts: dashboard.updatePersonalLayouts,
+    getWidgetActivity: dashboard.getWidgetActivity,
     createReport: dashboard.createReport,
     getReport: dashboard.getReport,
     getAdMetrics: dashboard.getAdMetrics,

@@ -39,6 +39,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import {
@@ -49,6 +50,11 @@ import {
 import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { PAGE_BUILDER_BLOCK_TYPES } from "./page-builder-blocks";
+
+const VisualBuilder = dynamic(
+  () => import("./visual-builder").then((module) => module.VisualBuilder),
+  { ssr: false },
+);
 
 const newId = () => crypto.randomUUID();
 
@@ -173,6 +179,24 @@ export function PageBuilder({
   const fieldId = useId();
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [layerSearch, setLayerSearch] = useState("");
+  const visual =
+    active?.visual ??
+    ({
+      enabled: false,
+      preset: "webpage",
+      html: "",
+      css: "",
+    } as const);
+  function updateVisual(patch: Partial<NonNullable<SitePage["visual"]>>) {
+    if (!active) return;
+    setPages(
+      pages.map((page) =>
+        page.id === active.id
+          ? { ...page, visual: { ...visual, ...patch } }
+          : page,
+      ),
+    );
+  }
   const sensors = useSensors(
     useSensor(PointerSensor),
     useSensor(KeyboardSensor, {
@@ -193,7 +217,9 @@ export function PageBuilder({
     enabled: features.brandBoards,
   });
   const selectedBlock =
-    active?.blocks.find((block) => block.id === selectedBlockId) ?? null;
+    (!visual.enabled &&
+      active?.blocks.find((block) => block.id === selectedBlockId)) ||
+    null;
   const { data: formList } = useQuery({
     ...orpc.sites.list.queryOptions({
       input: {
@@ -402,110 +428,188 @@ export function PageBuilder({
         <Button size="sm" variant="outline" className="mt-3" onClick={nextPage}>
           <PlusIcon className="size-3" /> {t("builder.addPage")}
         </Button>
-        <div className="mt-5 border-t pt-4">
-          <h3 className="text-xs font-semibold">{t("builder.layers")}</h3>
-          <Input
-            aria-label={t("builder.searchLayers")}
-            placeholder={t("builder.searchLayers")}
-            className="mt-2 h-8"
-            value={layerSearch}
-            onChange={(event) => setLayerSearch(event.target.value)}
-          />
-          <div className="mt-2 space-y-1">
-            {active?.blocks
-              .filter((block) =>
-                blockLabel(block.type)
-                  .toLowerCase()
-                  .includes(layerSearch.trim().toLowerCase()),
-              )
-              .map((block) => (
-                <button
-                  key={block.id}
-                  type="button"
-                  aria-pressed={block.id === selectedBlockId}
-                  onClick={() => setSelectedBlockId(block.id)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted",
-                    block.id === selectedBlockId && "bg-muted font-medium",
-                  )}
-                >
-                  <GripVerticalIcon className="size-3 text-muted-foreground" />
-                  {blockLabel(block.type)}
-                </button>
-              ))}
+        {!visual.enabled ? (
+          <div className="mt-5 border-t pt-4">
+            <h3 className="text-xs font-semibold">{t("builder.layers")}</h3>
+            <Input
+              aria-label={t("builder.searchLayers")}
+              placeholder={t("builder.searchLayers")}
+              className="mt-2 h-8"
+              value={layerSearch}
+              onChange={(event) => setLayerSearch(event.target.value)}
+            />
+            <div className="mt-2 space-y-1">
+              {active?.blocks
+                .filter((block) =>
+                  blockLabel(block.type)
+                    .toLowerCase()
+                    .includes(layerSearch.trim().toLowerCase()),
+                )
+                .map((block) => (
+                  <button
+                    key={block.id}
+                    type="button"
+                    aria-pressed={block.id === selectedBlockId}
+                    onClick={() => setSelectedBlockId(block.id)}
+                    className={cn(
+                      "flex w-full items-center gap-2 rounded px-2 py-1 text-left text-xs hover:bg-muted",
+                      block.id === selectedBlockId && "bg-muted font-medium",
+                    )}
+                  >
+                    <GripVerticalIcon className="size-3 text-muted-foreground" />
+                    {blockLabel(block.type)}
+                  </button>
+                ))}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              {t("builder.elements", { count: active?.blocks.length ?? 0 })}
+            </p>
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t("builder.elements", { count: active?.blocks.length ?? 0 })}
-          </p>
-        </div>
+        ) : null}
       </Card>
 
       <Card className="p-4">
-        <div className="mb-3 flex flex-wrap gap-2">
-          <span className="text-xs text-muted-foreground">
-            {t("common.quickAdd")}
-          </span>
-          {PAGE_BUILDER_BLOCK_TYPES.filter(
-            (type) =>
-              (type !== "countdown" || features.countdownTimers) &&
-              (type !== "form" || features.forms),
-          ).map((type) => (
-            <Button
-              key={type}
-              size="sm"
-              variant="outline"
-              disabled={!active}
-              onClick={() => addBlock(type)}
-            >
-              <PlusIcon className="size-3" /> {blockLabel(type)}
-            </Button>
-          ))}
-        </div>
-        <div
-          className="mx-auto overflow-hidden rounded-lg border bg-white"
-          style={{
-            width: widths[device],
-            maxWidth: "100%",
-            transform: `scale(${zoom / 100})`,
-            transformOrigin: "top center",
-          }}
-        >
-          {active ? (
-            <div className="p-8 text-zinc-900">
-              <h1 className="text-2xl font-semibold">{active.name}</h1>
-              <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragEnd={onDragEnd}
+        {active ? (
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg bg-muted/60 p-1">
+              <button
+                type="button"
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium",
+                  !visual.enabled && "bg-background shadow-sm",
+                )}
+                aria-pressed={!visual.enabled}
+                onClick={() =>
+                  visual.enabled && updateVisual({ enabled: false })
+                }
               >
-                <SortableContext
-                  items={active.blocks.map((block) => block.id)}
-                  strategy={verticalListSortingStrategy}
-                >
-                  {active.blocks.map((block) => (
-                    <SortableBlock
-                      key={block.id}
-                      block={block}
-                      selected={block.id === selectedBlockId}
-                      onSelect={() => setSelectedBlockId(block.id)}
-                      onDelete={() => removeBlock(block.id)}
-                      render={renderBlock}
-                    />
-                  ))}
-                </SortableContext>
-              </DndContext>
-              {active.blocks.length === 0 ? (
-                <p className="mt-6 text-center text-sm text-muted-foreground">
-                  {t("builder.emptyCanvas")}
-                </p>
-              ) : null}
+                {t("builder.blocksMode")}
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-medium",
+                  visual.enabled && "bg-background shadow-sm",
+                )}
+                aria-pressed={visual.enabled}
+                onClick={() =>
+                  !visual.enabled && updateVisual({ enabled: true })
+                }
+              >
+                {t("builder.visualMode")}
+              </button>
             </div>
-          ) : (
-            <p className="p-8 text-sm text-muted-foreground">
-              {t("builder.emptyPages")}
-            </p>
-          )}
-        </div>
+            {visual.enabled ? (
+              <Select
+                value={visual.preset}
+                items={{
+                  webpage: t("builder.webpage"),
+                  newsletter: t("builder.newsletter"),
+                }}
+                onValueChange={(value) => {
+                  if (value === "webpage" || value === "newsletter") {
+                    updateVisual({ preset: value });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  className="h-8 w-36"
+                  aria-label={t("builder.visualType")}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="webpage">
+                    {t("builder.webpage")}
+                  </SelectItem>
+                  <SelectItem value="newsletter">
+                    {t("builder.newsletter")}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            ) : null}
+          </div>
+        ) : null}
+        {active && visual.enabled ? (
+          <VisualBuilder
+            key={active.id}
+            preset={visual.preset}
+            html={visual.html}
+            css={visual.css}
+            device={device}
+            zoom={zoom}
+            onChange={updateVisual}
+          />
+        ) : null}
+        {!visual.enabled ? (
+          <div className="mb-3 flex flex-wrap gap-2">
+            <span className="text-xs text-muted-foreground">
+              {t("common.quickAdd")}
+            </span>
+            {PAGE_BUILDER_BLOCK_TYPES.filter(
+              (type) =>
+                (type !== "countdown" || features.countdownTimers) &&
+                (type !== "form" || features.forms),
+            ).map((type) => (
+              <Button
+                key={type}
+                size="sm"
+                variant="outline"
+                disabled={!active}
+                onClick={() => addBlock(type)}
+              >
+                <PlusIcon className="size-3" /> {blockLabel(type)}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+        {!visual.enabled ? (
+          <div
+            className="mx-auto overflow-hidden rounded-lg border bg-white"
+            style={{
+              width: widths[device],
+              maxWidth: "100%",
+              transform: `scale(${zoom / 100})`,
+              transformOrigin: "top center",
+            }}
+          >
+            {active ? (
+              <div className="p-8 text-zinc-900">
+                <h1 className="text-2xl font-semibold">{active.name}</h1>
+                <DndContext
+                  sensors={sensors}
+                  collisionDetection={closestCenter}
+                  onDragEnd={onDragEnd}
+                >
+                  <SortableContext
+                    items={active.blocks.map((block) => block.id)}
+                    strategy={verticalListSortingStrategy}
+                  >
+                    {active.blocks.map((block) => (
+                      <SortableBlock
+                        key={block.id}
+                        block={block}
+                        selected={block.id === selectedBlockId}
+                        onSelect={() => setSelectedBlockId(block.id)}
+                        onDelete={() => removeBlock(block.id)}
+                        render={renderBlock}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
+                {active.blocks.length === 0 ? (
+                  <p className="mt-6 text-center text-sm text-muted-foreground">
+                    {t("builder.emptyCanvas")}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="p-8 text-sm text-muted-foreground">
+                {t("builder.emptyPages")}
+              </p>
+            )}
+          </div>
+        ) : null}
         {document.kind === "funnels" ? (
           <div className="mt-5 rounded-md border p-3">
             <div className="flex items-center justify-between">
@@ -850,11 +954,11 @@ export function PageBuilder({
                   </Field>
                 </div>
               </div>
-            ) : (
+            ) : !visual.enabled ? (
               <p className="text-xs text-muted-foreground">
                 {t("builder.selectElement")} {t("builder.dragToReorder")}
               </p>
-            )}
+            ) : null}
 
             {features.brandBoards ? (
               <Field>

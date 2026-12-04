@@ -7,6 +7,7 @@ import {
   dashboardRangeSchema,
   dashboardReportSchema,
   dashboardReportTokenSchema,
+  personalDashboardLayoutsSchema,
 } from "../schemas/dashboard";
 
 export const dashboardContract = {
@@ -33,6 +34,54 @@ export const dashboardContract = {
     )
     .input(dashboardLayoutSchema)
     .output(dashboardLayoutSchema),
+  getPersonalLayouts: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/dashboard/personal-layouts",
+        summary: "Get your saved dashboard layouts",
+        tags: ["Dashboard"],
+      }),
+    )
+    .output(personalDashboardLayoutsSchema.nullable()),
+  updatePersonalLayouts: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/dashboard/personal-layouts",
+        summary: "Save your dashboard layouts",
+        tags: ["Dashboard"],
+      }),
+    )
+    .input(personalDashboardLayoutsSchema)
+    .output(personalDashboardLayoutsSchema.nullable()),
+  getWidgetActivity: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/dashboard/widget-activity",
+        summary: "Get dashboard activity counts",
+        tags: ["Dashboard"],
+      }),
+    )
+    .input(z.object({ appointments: z.boolean(), inbox: z.boolean() }))
+    .output(
+      z.object({
+        appointments: z
+          .object({ nextDay: z.number().int(), nextWeek: z.number().int() })
+          .nullable(),
+        inbox: z
+          .object({
+            waiting: z.number().int(),
+            human: z.number().int(),
+            ai: z.number().int(),
+          })
+          .nullable(),
+      }),
+    ),
   createReport: oc
     .errors(ownerErrors)
     .meta(

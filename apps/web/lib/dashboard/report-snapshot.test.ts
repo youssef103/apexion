@@ -15,9 +15,15 @@ test("a frozen report preserves its range and Arabic text and is scoped to its w
     asOf: "2026-12-04T12:00:00Z",
     layout: {
       note: "ملاحظة",
-      widgets: [{ id: "summary", order: 0, span: 2, visible: true }],
+      widgets: [
+        { id: "summary", order: 0, span: 3, visible: true },
+        { id: "tasks", order: 1, span: 1, visible: true },
+      ],
     },
-    sections: [{ id: "summary", title: "ملخص", rows: [["المبيعات", "١٢"]] }],
+    sections: [
+      { id: "summary", title: "ملخص", rows: [["المبيعات", "١٢"]] },
+      { id: "tasks", title: "المهام", rows: [["متأخرة", "٣"]] },
+    ],
   };
   const token = sealDashboardReport("workspace-a", report);
   assert.deepEqual(openDashboardReport("workspace-a", token), report);
