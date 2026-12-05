@@ -33,6 +33,16 @@ export default async function SitesObjectPage({
     orpcServer.sites.get.queryOptions({ input: { id } }),
   );
   if (object.kind !== area.kind) notFound();
+  if (area.kind === "clientPortal") {
+    await Promise.all([
+      queryClient.prefetchQuery(
+        orpcServer.portal.invites.queryOptions({ input: { id } }),
+      ),
+      queryClient.prefetchQuery(
+        orpcServer.portal.files.queryOptions({ input: { id } }),
+      ),
+    ]);
+  }
   const sitesKey = orpcServer.sites.key();
 
   return (

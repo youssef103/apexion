@@ -1265,12 +1265,30 @@ function VersionsPanel({ objectId }: { objectId: string }) {
                 <TableCell>
                   {new Date(version.createdAt).toLocaleString()}
                 </TableCell>
-                <TableCell className="max-w-xs truncate text-muted-foreground">
-                  {version.path}
+                <TableCell className="max-w-xs truncate">
+                  <Link
+                    href={version.path}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground underline-offset-4 hover:underline"
+                  >
+                    {version.path}
+                  </Link>
                 </TableCell>
                 <TableCell>
-                  <Button size="sm" variant="outline" disabled>
-                    {t("versions.restore")}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    nativeButton={false}
+                    render={
+                      <a
+                        href={version.path}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                  >
+                    {t("common.preview")}
                   </Button>
                 </TableCell>
               </TableRow>

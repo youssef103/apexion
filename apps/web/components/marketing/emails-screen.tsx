@@ -57,6 +57,12 @@ import type {
   MarketingEmailTemplate,
 } from "@systemcraft/shared";
 import {
+  decodeEmailTemplateDocument,
+  encodeEmailTemplateDocument,
+  renderEmailTemplateBlocks,
+  type EmailTemplateBlock,
+} from "@systemcraft/shared";
+import {
   ChartColumnIncreasingIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -77,6 +83,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
+import { EmailBlockEditor } from "./email-block-editor";
 import { cn } from "@/lib/utils";
 
 type EmailTab = "statistics" | "campaigns" | "templates";
@@ -270,6 +277,7 @@ export function EmailsScreen() {
     html: "",
     text: "",
   });
+  const [templateBlocks, setTemplateBlocks] = useState<EmailTemplateBlock[] | null>(null);
   const [fromCampaignOpen, setFromCampaignOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importHtml, setImportHtml] = useState("");
@@ -563,13 +571,18 @@ export function EmailsScreen() {
   }
 
   function openTemplateEditor(template: MarketingEmailTemplate | "new") {
+    const html = template === "new" ? "" : template.html;
+    const document = template === "new" ? null : decodeEmailTemplateDocument(html);
+    setTemplateBlocks(
+      template === "new" ? [] : (document?.blocks ?? null),
+    );
     setTemplateFields(
       template === "new"
         ? { name: "", subject: "", html: "", text: "" }
         : {
             name: template.name,
             subject: template.subject,
-            html: template.html,
+            html,
             text: template.text ?? "",
           },
     );
@@ -580,11 +593,18 @@ export function EmailsScreen() {
     if (!templateEditor) return;
     setError(null);
     try {
+      const html =
+        templateBlocks !== null
+          ? encodeEmailTemplateDocument(
+              renderEmailTemplateBlocks({ version: 1, blocks: templateBlocks }),
+              { version: 1, blocks: templateBlocks },
+            )
+          : templateFields.html;
       if (templateEditor === "new") {
         await createTemplate.mutateAsync({
           name: templateFields.name,
           subject: templateFields.subject,
-          html: templateFields.html,
+          html,
           text: templateFields.text.trim() ? templateFields.text : null,
         });
       } else {
@@ -592,7 +612,7 @@ export function EmailsScreen() {
           id: templateEditor.id,
           name: templateFields.name,
           subject: templateFields.subject,
-          html: templateFields.html,
+          html,
           text: templateFields.text.trim() ? templateFields.text : null,
         });
       }
@@ -1765,17 +1785,15 @@ export function EmailsScreen() {
               />
             </Field>
             <Field>
-              <FieldLabel>{t("common.html")}</FieldLabel>
-              <Textarea
-                rows={7}
-                value={templateFields.html}
-                onChange={(event) =>
-                  setTemplateFields({
-                    ...templateFields,
-                    html: event.target.value,
-                  })
-                }
+              <FieldLabel>{t("emails.design")}</FieldLabel>
+              <EmailBlockEditor
+                blocks={templateBlocks ?? []}
+                onChange={setTemplateBlocks}
               />
+            </Field>
+            <Field>
+              <FieldLabel>{t("common.html")}</FieldLabel>
+              <Textarea rows={5} value={templateFields.html} readOnly />
             </Field>
             <Field>
               <FieldLabel>{t("common.plainText")}</FieldLabel>

@@ -477,3 +477,212 @@ export const marketingCredentialSchema = z.object({
   updatedAt: z.string(),
 });
 export type MarketingCredential = z.infer<typeof marketingCredentialSchema>;
+
+// ---------------------------------------------------------------------------
+// Native email template blocks
+
+const emailAlignmentSchema = z.enum(["left", "center", "right"]);
+const blockIdSchema = z.string().uuid();
+const blockUrlSchema = z.string().max(2000);
+
+const emailHeadingBlockSchema = z.object({
+  id: blockIdSchema,
+  type: z.literal("heading"),
+  text: z.string().max(500),
+  level: z.enum(["h1", "h2", "h3"]),
+  align: emailAlignmentSchema,
+});
+
+const emailTextBlockSchema = z.object({
+  id: blockIdSchema,
+  type: z.literal("text"),
+  text: z.string().max(5000),
+  align: emailAlignmentSchema,
+});
+
+const emailButtonBlockSchema = z.object({
+  id: blockIdSchema,
+  type: z.literal("button"),
+  label: z.string().max(200),
+  url: blockUrlSchema,
+  align: emailAlignmentSchema,
+});
+
+const emailImageBlockSchema = z.object({
+  id: blockIdSchema,
+  type: z.literal("image"),
+  url: blockUrlSchema,
+  alt: z.string().max(300),
+  width: z.number().int().min(10).max(100),
+  align: emailAlignmentSchema,
+});
+
+const emailDividerBlockSchema = z.object({
+  id: blockIdSchema,
+  type: z.literal("divider"),
+});
+
+const emailSpacerBlockSchema = z.object({
+  id: blockIdSchema,
+  type: z.literal("spacer"),
+  height: z.number().int().min(8).max(160),
+});
+
+export const emailTemplateBlockSchema = z.discriminatedUnion("type", [
+  emailHeadingBlockSchema,
+  emailTextBlockSchema,
+  emailButtonBlockSchema,
+  emailImageBlockSchema,
+  emailDividerBlockSchema,
+  emailSpacerBlockSchema,
+]);
+export type EmailTemplateBlock = z.infer<typeof emailTemplateBlockSchema>;
+export type EmailTemplateBlockType = EmailTemplateBlock["type"];
+export type EmailTemplateBlockAlignment = z.infer<typeof emailAlignmentSchema>;
+
+export const emailTemplateDocumentSchema = z.object({
+  version: z.literal(1),
+  blocks: z.array(emailTemplateBlockSchema).max(60),
+});
+export type EmailTemplateDocument = z.infer<
+  typeof emailTemplateDocumentSchema
+>;
+
+export const EMAIL_TEMPLATE_BLOCK_TYPES: readonly EmailTemplateBlockType[] = [
+  "heading",
+  "text",
+  "button",
+  "image",
+  "divider",
+  "spacer",
+];
+
+const EMAIL_BLOCK_MARKER = /<!--\s*systemcraft-blocks:v1:([A-Za-z0-9_-]+)\s*-->/;
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeUrl(value: string): string {
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return escapeHtml(parsed.toString());
+    }
+  } catch {
+    return "#";
+  }
+  return "#";
+}
+
+function toBase64Url(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string): string {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - (normalized.length % 4)) % 4);
+  const binary = atob(padded);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/** Render a block document to table-free, inline-styled HTML safe to send. */
+export function renderEmailTemplateBlocks(document: EmailTemplateDocument) {
+  const body = document.blocks
+    .map((block) => {
+      switch (block.type) {
+        case "heading": {
+          const sizes = { h1: 28, h2: 22, h3: 18 };
+          return `<${block.level} style="margin:0 0 16px;font-size:${sizes[block.level]}px;line-height:1.25;text-align:${block.align};color:#111827;">${escapeHtml(block.text)}</${block.level}>`;
+        }
+        case "text": {
+          const lines = block.text
+            .split("\n")
+            .map((line) => escapeHtml(line))
+            .join("<br />");
+          return `<p style="margin:0 0 16px;text-align:${block.align};font-size:16px;line-height:1.6;color:#374151;">${lines}</p>`;
+        }
+        case "button":
+          return `<div style="text-align:${block.align};margin:0 0 16px;"><a href="${safeUrl(block.url)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#111827;color:#ffffff;text-decoration:none;font-weight:600;">${escapeHtml(block.label)}</a></div>`;
+        case "image":
+          return `<div style="text-align:${block.align};margin:0 0 16px;"><img src="${safeUrl(block.url)}" alt="${escapeHtml(block.alt)}" style="max-width:${block.width}%;height:auto;border-radius:8px;" /></div>`;
+        case "divider":
+          return '<hr style="border:0;border-top:1px solid #e5e7eb;margin:24px 0;" />';
+        case "spacer":
+          return `<div style="height:${block.height}px;" aria-hidden="true"></div>`;
+        default: {
+          const neverBlock: never = block;
+          return neverBlock;
+        }
+      }
+    })
+    .join("");
+  return `<div style="max-width:600px;margin:0 auto;padding:24px;background:#ffffff;color:#1f2937;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;">${body}</div>`;
+}
+
+/** A readable plain-text companion derived from the same blocks. */
+export function emailTemplatePlainText(document: EmailTemplateDocument) {
+  const lines = document.blocks.flatMap((block) => {
+    switch (block.type) {
+      case "heading":
+      case "text":
+        return block.text.trim() ? [block.text.trim()] : [];
+      case "button":
+        return block.label.trim() ? [`${block.label.trim()}: ${block.url}`] : [];
+      case "image":
+        return block.alt.trim() ? [`${block.alt.trim()} (${block.url})`] : [];
+      case "divider":
+        return ["---"];
+      case "spacer":
+        return [""];
+      default: {
+        const neverBlock: never = block;
+        return [neverBlock];
+      }
+    }
+  });
+  return lines.join("\n").trim();
+}
+
+export function stripEmailTemplateDocument(html: string) {
+  return html.replace(EMAIL_BLOCK_MARKER, "").trim();
+}
+
+/**
+ * Persist a block document inside the template's existing `html` column. The
+ * marker is a harmless HTML comment, so the stored value stays valid email HTML
+ * and legacy templates keep working unchanged.
+ */
+export function encodeEmailTemplateDocument(
+  html: string,
+  document: EmailTemplateDocument,
+) {
+  const payload = toBase64Url(JSON.stringify(document));
+  return `<!-- systemcraft-blocks:v1:${payload} -->\n${stripEmailTemplateDocument(html)}`;
+}
+
+export function decodeEmailTemplateDocument(
+  html: string,
+): EmailTemplateDocument | null {
+  const match = EMAIL_BLOCK_MARKER.exec(html);
+  if (!match) return null;
+  try {
+    const parsed: unknown = JSON.parse(fromBase64Url(match[1]!));
+    const result = emailTemplateDocumentSchema.safeParse(parsed);
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+}

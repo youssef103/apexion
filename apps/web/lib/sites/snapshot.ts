@@ -15,6 +15,7 @@ import {
 import { issueSubmitToken } from "./capability";
 import { publishedSitePath, siteDocumentSchema } from "@systemcraft/shared";
 import { publicSiteCss } from "./snapshot-style";
+import { renderCapture } from "./capture-render";
 
 /** Every value written into a snapshot passes through here. */
 function esc(value: string): string {
@@ -113,9 +114,6 @@ function pageShell(
     : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>
 ${publicSiteCss()}
-.site-shell:has(.visual-site-page){max-width:none;padding:0}
-.site-content:has(.visual-site-page){padding:0;border:0;border-radius:0;box-shadow:none}
-.visual-site-page{display:block;width:100%;height:100dvh;border:0}
 .site-content .countdown-simple{font-size:1rem;letter-spacing:.04em;color:var(--brand-color-1,#4f46e5)}
 .site-content .countdown-progress{display:inline-block;border:2px solid var(--brand-color-2,#10b981);border-radius:999px;padding:10px 18px}
 .site-content .countdown-ring{display:inline-flex;align-items:center;justify-content:center;width:140px;height:140px;border:6px solid var(--brand-color-1,#e11d48);border-radius:50%;text-align:center;font-size:1rem}
@@ -137,8 +135,20 @@ document.querySelectorAll('.countdown').forEach(function (node) {
     node.textContent = days + 'd ' + pad(hours) + 'h ' + pad(minutes) + 'm ' + pad(seconds) + 's';
   }
   tick();
-  if (end > Date.now()) setInterval(tick, 1000);
-});
+ if (end > Date.now()) setInterval(tick, 1000);
+ });
+ document.querySelectorAll('[data-popup-open]').forEach(function (trigger) {
+   trigger.addEventListener('click', function () {
+     var dialog = document.getElementById(trigger.getAttribute('data-popup-open'));
+     if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+   });
+ });
+ document.querySelectorAll('[data-popup-close]').forEach(function (close) {
+   close.addEventListener('click', function () {
+     var dialog = close.closest('dialog');
+     if (dialog) dialog.close();
+   });
+ });
 </script></body></html>`;
 }
 
@@ -173,12 +183,6 @@ function renderPage(
   timers: Map<string, { endsAt: string; template: string }>,
   forms: Map<string, { fields: SiteField[]; token: string }>,
 ): string {
-  if (page.visual?.enabled && page.visual.html.trim()) {
-    const { css, html } = page.visual;
-    const content = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style>${html}`;
-    // The sandbox keeps owner-authored markup outside the snapshot's origin.
-    return `<iframe class="visual-site-page" title="${esc(page.name)}" sandbox="" srcdoc="${esc(content)}"></iframe>`;
-  }
   const blocks = page.blocks
     .map((block) => {
       const style = blockStyle(block.settings);
@@ -225,6 +229,10 @@ function renderPage(
             ? timer.template
             : "minimalist";
           return `<div class="countdown countdown-${template}" data-deadline="${esc(timer.endsAt)}" aria-label="Countdown timer"></div>`;
+        }
+        case "popup": {
+          const popupId = `site-popup-${block.id}`;
+          return `<div${style}><button class="button" type="button" data-popup-open="${esc(popupId)}">${esc(block.content || "Learn more")}</button><dialog id="${esc(popupId)}" aria-labelledby="${esc(popupId)}-title"><h2 id="${esc(popupId)}-title">${esc(block.settings["title"] || block.content || "Learn more")}</h2><p>${esc(block.settings["message"] || "Thanks for visiting.")}</p><button type="button" data-popup-close>Close</button></dialog></div>`;
         }
         default:
           return `<p${style}>${esc(block.content)}</p>`;
@@ -438,13 +446,7 @@ export async function renderSnapshots(
       return [
         {
           path: `${base}`,
-          html: pageShell(
-            object.name,
-            `<h1>${esc(object.name)}</h1>${renderForm(object.id, document.fields, token)}`,
-            token,
-            brandCss,
-            logoUrl,
-          ),
+          html: pageShell(object.name, renderCapture({ id: object.id, document, token }), token, brandCss, logoUrl),
         },
       ];
     }

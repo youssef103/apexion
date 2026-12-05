@@ -230,27 +230,9 @@ export function BlogPanel({
                       <SelectItem value="published">
                         {t("blog.publish")}
                       </SelectItem>
-                      <SelectItem value="scheduled">
-                        {t("blog.schedule")}
-                      </SelectItem>
                     </SelectContent>
                   </Select>
                 </Field>
-                {active.status === "scheduled" ? (
-                  <Field>
-                    <FieldLabel htmlFor="blogeditor-scheduledfor">
-                      {t("blog.scheduledFor")}
-                    </FieldLabel>
-                    <Input
-                      id="blogeditor-scheduledfor"
-                      type="datetime-local"
-                      value={active.scheduledAt ?? ""}
-                      onChange={(e) =>
-                        updatePost({ ...active, scheduledAt: e.target.value })
-                      }
-                    />
-                  </Field>
-                ) : null}
                 <Field>
                   <FieldLabel htmlFor="blogeditor-category">
                     {t("blog.category")}

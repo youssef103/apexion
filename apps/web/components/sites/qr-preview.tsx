@@ -4,11 +4,15 @@ import { QrCodeIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import qrcode from "qrcode-generator";
 import { useId, useMemo } from "react";
-import type { SiteDocument } from "@systemcraft/shared";
 import { PhoneFrame } from "@/components/phone-frame";
+import {
+  qrBackgroundRadius,
+  qrPayload,
+  type QrDesign,
+  type QrDocument,
+} from "./qr-preview-logic";
 
-type QrDocument = Extract<SiteDocument, { kind: "qrCodes" }>;
-type QrDesign = QrDocument["design"];
+export { qrPayload } from "./qr-preview-logic";
 
 function buildMatrix(value: string): boolean[][] | null {
   if (!value.trim()) return null;
@@ -47,19 +51,6 @@ function finderCell(
   return null;
 }
 
-export function qrPayload(document: QrDocument): string {
-  switch (document.type) {
-    case "call":
-      return `tel:${document.value}`;
-    case "sms":
-      return `sms:${document.value}`;
-    case "email":
-      return `mailto:${document.value}`;
-    default:
-      return document.value;
-  }
-}
-
 export function QrCodeImage({
   value,
   design,
@@ -72,8 +63,8 @@ export function QrCodeImage({
   decorative?: boolean;
 }) {
   const t = useTranslations("sites");
+  const clipId = `qr-clip-${useId().replace(/:/g, "")}`;
   const matrix = useMemo(() => buildMatrix(value), [value]);
-  const clipId = useId().replace(/:/g, "");
 
   if (!matrix) {
     return (
@@ -89,8 +80,7 @@ export function QrCodeImage({
   const count = matrix.length;
   const quiet = 4;
   const extent = count + quiet * 2;
-  const radius =
-    design.shape === "circle" ? extent / 2 : design.shape === "rounded" ? 2 : 0;
+  const radius = qrBackgroundRadius(count, quiet, design.shape);
   const logoHref =
     design.logoKey &&
     (design.logoKey.startsWith("https://") ||
