@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { errors, jwtVerify, SignJWT } from "jose";
 import * as z from "zod";
+import { env } from "@/lib/config/env";
 
 const AUDIENCE = "widget";
 const ALGORITHM = "HS256";
@@ -31,7 +32,7 @@ let cachedKey: Uint8Array | null = null;
 
 function signingKey(): Uint8Array {
   if (cachedKey) return cachedKey;
-  const value = process.env["VISITOR_TOKEN_SECRET"];
+  const value = env.VISITOR_TOKEN_SECRET;
   if (!value) throw new Error("VISITOR_TOKEN_SECRET is not set.");
   const key = new Uint8Array(Buffer.from(value, "base64"));
   if (key.byteLength < 32) {

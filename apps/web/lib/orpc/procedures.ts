@@ -52,6 +52,7 @@ import {
   isHostAllowed,
   resolveVisitorToken,
 } from "@/lib/visitor/session";
+import { env } from "@/lib/config/env";
 
 /**
  * `authOverride` is server-only. The public RPC handler builds context from
@@ -98,7 +99,7 @@ const bootstrappedSuperadmins = new Set<string>();
 
 function bootstrapEmails(): Set<string> {
   return new Set(
-    (process.env["SUPERADMIN_EMAILS"] ?? "")
+    (env.SUPERADMIN_EMAILS ?? "")
       .split(",")
       .map((value) => value.trim().toLowerCase())
       .filter((value) => value.length > 0),

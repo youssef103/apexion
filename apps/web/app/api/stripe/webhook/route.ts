@@ -10,6 +10,7 @@ import {
   type BillingSubscriptionPatch,
 } from "@systemcraft/db";
 import { billingStatusSchema, stripeEventSchema } from "@systemcraft/shared";
+import { env } from "@/lib/config/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -208,7 +209,7 @@ async function processEvent(event: StripeEvent): Promise<void> {
     const customerId = customerIdFrom(eventObject);
     const subscriptionId = text(eventObject["subscription"]);
     if (customerId || subscriptionId) {
-      const priceId = process.env["STRIPE_PRICE_ID"]?.trim();
+      const priceId = env.STRIPE_PRICE_ID?.trim();
       await updateForOwner(eventObject, {
         ...(customerId ? { stripeCustomerId: customerId } : {}),
         ...(subscriptionId ? { stripeSubscriptionId: subscriptionId } : {}),
@@ -250,7 +251,7 @@ async function processEvent(event: StripeEvent): Promise<void> {
 
 /** Stripe calls this at least once; the signature is checked before parsing. */
 export async function POST(request: Request): Promise<Response> {
-  const secret = process.env["STRIPE_WEBHOOK_SECRET"]?.trim();
+  const secret = env.STRIPE_WEBHOOK_SECRET?.trim();
   if (!secret) {
     return Response.json({ error: "not_configured" }, { status: 503 });
   }

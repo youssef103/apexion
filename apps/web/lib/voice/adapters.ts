@@ -4,6 +4,7 @@ import { createOpenAI } from "@ai-sdk/openai";
 import { createGateway, generateSpeech, transcribe } from "ai";
 import type { VoiceProvider } from "@systemcraft/shared";
 import { fetchAgentProvider } from "../agent/provider-fetch.ts";
+import { env } from "@/lib/config/env";
 
 export type VoiceProviderId = VoiceProvider;
 
@@ -154,8 +155,7 @@ const elevenLabsProvider: VoiceProviderDefinition = {
     "flash-v2-5": "elevenlabs/eleven-flash-v2.5",
     "flash-v2": "elevenlabs/eleven-flash-v2",
   },
-  isConfigured: () =>
-    Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN),
+  isConfigured: () => Boolean(env.AI_GATEWAY_API_KEY || env.VERCEL_OIDC_TOKEN),
   async speak(input) {
     requireConfigured(elevenLabsProvider, input);
     const gatewayModel = elevenLabsProvider.speechModels?.[input.voiceModel];
@@ -191,21 +191,21 @@ const chatterboxProvider: VoiceProviderDefinition = {
   speech: true,
   transcription: false,
   transcriptionFallback: "existing",
-  isConfigured: () => Boolean(process.env.MODAL_CHATTERBOX_ENDPOINT),
+  isConfigured: () => Boolean(env.MODAL_CHATTERBOX_ENDPOINT),
   async speak(input) {
     requireConfigured(chatterboxProvider, input);
     // Modal's documented Chatterbox endpoint takes `prompt` as a query param;
     // the JSON body also supports custom deployments that read `text`.
-    const endpoint = new URL(process.env.MODAL_CHATTERBOX_ENDPOINT!.trim());
+    const endpoint = new URL(env.MODAL_CHATTERBOX_ENDPOINT!.trim());
     endpoint.searchParams.set("prompt", input.text);
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        ...(process.env.MODAL_CHATTERBOX_TOKEN
+        ...(env.MODAL_CHATTERBOX_TOKEN
           ? {
-              authorization: `Bearer ${process.env.MODAL_CHATTERBOX_TOKEN}`,
-              "x-api-key": process.env.MODAL_CHATTERBOX_TOKEN,
+              authorization: `Bearer ${env.MODAL_CHATTERBOX_TOKEN}`,
+              "x-api-key": env.MODAL_CHATTERBOX_TOKEN,
             }
           : {}),
       },

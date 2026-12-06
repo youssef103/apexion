@@ -20,3 +20,11 @@ The Next.js 16 app: dashboard, widget iframe page, oRPC handlers, and agent orch
 - The shadcn components are shadcn-generated (`base-nova`, Base UI) and live in `packages/design-system/src/components/ui/` (`components.json` aliases write there). Add components with `pnpm dlx shadcn@latest add <name>` from this folder, and don't reformat them by hand (Prettier ignores that folder). Import them from `@systemcraft/design-system/ui/*`.
 - `lib/utils.ts` re-exports `cn` from shadcn's `cn` package.
 - Workspace packages (`@systemcraft/*`) are compiled via `transpilePackages` in `next.config.ts`. Add new ones there.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

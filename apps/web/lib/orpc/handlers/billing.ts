@@ -10,6 +10,7 @@ import {
   checkoutSessionSchema,
 } from "@systemcraft/shared";
 import { ownerOnlyProcedure, ownerProcedure } from "../procedures";
+import { env } from "@/lib/config/env";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 
@@ -25,8 +26,8 @@ type RequestParams = Record<
 >;
 
 function stripeConfig(): StripeConfig | null {
-  const secretKey = process.env["STRIPE_SECRET_KEY"]?.trim();
-  const priceId = process.env["STRIPE_PRICE_ID"]?.trim();
+  const secretKey = env.STRIPE_SECRET_KEY?.trim();
+  const priceId = env.STRIPE_PRICE_ID?.trim();
   return secretKey && priceId ? { secretKey, priceId } : null;
 }
 

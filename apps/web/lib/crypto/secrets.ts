@@ -1,11 +1,12 @@
 import "server-only";
 import crypto from "node:crypto";
+import { env } from "@/lib/config/env";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
 
 function readKey(): Buffer {
-  const raw = process.env["AGENT_CONFIG_SECRET"];
+  const raw = env.AGENT_CONFIG_SECRET;
   if (!raw) {
     throw new Error(
       "AGENT_CONFIG_SECRET is not set. Generate one with `openssl rand -base64 32`.",

@@ -12,6 +12,7 @@ import {
   type WorkflowRequest,
   type WorkflowStepTestRequest,
 } from "@systemcraft/shared";
+import { env } from "@/lib/config/env";
 
 const FUNCTION_TIMEOUT_MS = 10_000;
 
@@ -36,8 +37,8 @@ async function postJobRequest(
     | WorkflowStepTestRequest,
   timeoutMs = FUNCTION_TIMEOUT_MS,
 ): Promise<Response | null> {
-  const baseUrl = process.env["FUNCTIONS_URL"];
-  const secret = process.env["FUNCTIONS_SECRET"];
+  const baseUrl = env.FUNCTIONS_URL;
+  const secret = env.FUNCTIONS_SECRET;
   if (!baseUrl || !secret) {
     console.error(
       `Can't call ${route}: FUNCTIONS_URL or FUNCTIONS_SECRET is unset`,

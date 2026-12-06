@@ -65,6 +65,7 @@ import {
 import { after } from "next/server";
 import { base, ownerProcedure } from "../procedures";
 import { assertFeature } from "../feature-guard";
+import { env } from "@/lib/config/env";
 
 const transitionClaims = z.tuple([
   z.uuid(),
@@ -75,7 +76,7 @@ const transitionClaims = z.tuple([
 
 export const transitionAppointment =
   base.workflows.transitionAppointment.handler(async ({ input }) => {
-    const secret = process.env["FUNCTIONS_SECRET"];
+    const secret = env.FUNCTIONS_SECRET;
     const [workspace, appointment, status, expires, signature, extra] =
       input.capability.split(".");
     const parsed = transitionClaims.safeParse([
@@ -142,7 +143,7 @@ function summary(record: NonNullable<Awaited<ReturnType<typeof getWorkflow>>>) {
 }
 
 function detail(record: NonNullable<Awaited<ReturnType<typeof getWorkflow>>>) {
-  const secret = process.env["VISITOR_TOKEN_SECRET"] ?? "";
+  const secret = env.VISITOR_TOKEN_SECRET ?? "";
   const sig = secret
     ? createHmac("sha256", secret).update(record.id).digest("hex")
     : "";
@@ -328,9 +329,7 @@ export const update = ownerProcedure.workflows.update.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
     const current = await loadOwned(context.workspaceId, input.id);
-    if (
-      !canManageWorkflow(context.member.role, context.user.id, current)
-    ) {
+    if (!canManageWorkflow(context.member.role, context.user.id, current)) {
       throw new ForbiddenError();
     }
     const revision = input.expectedVersion ?? current.revision;
@@ -375,9 +374,7 @@ export const remove = ownerProcedure.workflows.remove.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
     const current = await loadOwned(context.workspaceId, input.id);
-    if (
-      !canManageWorkflow(context.member.role, context.user.id, current)
-    ) {
+    if (!canManageWorkflow(context.member.role, context.user.id, current)) {
       throw new ForbiddenError();
     }
     const trashed = await trashWorkflow(context.workspaceId, input.id);
@@ -475,23 +472,24 @@ export const submitForReview = ownerProcedure.workflows.submitForReview.handler(
   },
 );
 
-export const restoreFromTrash = ownerProcedure.workflows.restoreFromTrash.handler(
-  async ({ context, input }) => {
-    assertFeature(context.workspaceFeatures, "workflows");
-    if (!workflowReviewPolicy(context.member.role).canApprove) {
-      throw new ForbiddenError();
-    }
-    const record = await restoreWorkflow(context.workspaceId, input.id);
-    if (!record) throw new WorkflowNotFoundError();
-    const result = detail(record);
-    void publishWorkspaceEvent(context.workspaceId, {
-      type: "workflow.upserted",
-      workflow: summary(record),
-      revision: result.revision,
-    });
-    return result;
-  },
-);
+export const restoreFromTrash =
+  ownerProcedure.workflows.restoreFromTrash.handler(
+    async ({ context, input }) => {
+      assertFeature(context.workspaceFeatures, "workflows");
+      if (!workflowReviewPolicy(context.member.role).canApprove) {
+        throw new ForbiddenError();
+      }
+      const record = await restoreWorkflow(context.workspaceId, input.id);
+      if (!record) throw new WorkflowNotFoundError();
+      const result = detail(record);
+      void publishWorkspaceEvent(context.workspaceId, {
+        type: "workflow.upserted",
+        workflow: summary(record),
+        revision: result.revision,
+      });
+      return result;
+    },
+  );
 
 export const unpublish = ownerProcedure.workflows.unpublish.handler(
   async ({ context, input }) => {
@@ -817,7 +815,10 @@ export const test = ownerProcedure.workflows.test.handler(
 export const testStep = ownerProcedure.workflows.testStep.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
-    if (input.node.type !== "action" || !["webhook", "customWebhook"].includes(input.node.kind)) {
+    if (
+      input.node.type !== "action" ||
+      !["webhook", "customWebhook"].includes(input.node.kind)
+    ) {
       throw new Error("Only REST webhook steps can be tested individually.");
     }
     const response = await requestWorkflowStepTest({
@@ -826,8 +827,11 @@ export const testStep = ownerProcedure.workflows.testStep.handler(
       input: input.input,
     });
     if (!response) throw new Error("The jobs service could not be reached.");
-    const result = workflowStepTestResponseSchema.safeParse(await response.json());
-    if (!result.success) throw new Error("The jobs service returned an invalid response.");
+    const result = workflowStepTestResponseSchema.safeParse(
+      await response.json(),
+    );
+    if (!result.success)
+      throw new Error("The jobs service returned an invalid response.");
     return result.data;
   },
 );

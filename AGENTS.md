@@ -40,7 +40,7 @@ Workspace packages are named `@systemcraft/<name>` and consumed as TypeScript so
 
 ## Commands
 
-Run from the repo root (pnpm 10, Node 24):
+Run from the repo root (pnpm 12, Node 26.14). Tasks run through [Turborepo](https://turborepo.com) (`turbo.json`), which orders them by package dependency and caches results in `.turbo/`:
 
 | Command                                                 | Does                                                                                               |
 | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -52,8 +52,8 @@ Run from the repo root (pnpm 10, Node 24):
 | `pnpm functions:plan:dev` / `pnpm functions:deploy:dev` | Dry-run / deploy `neon.ts` (the `jobs` function and its triggers) to the Neon `development` branch |
 | `pnpm build`                                            | Production build of the web app                                                                    |
 | `pnpm clean`                                            | Delete the Next build output when the dev cache fills the disk; stop `pnpm dev` first              |
-| `pnpm typecheck`                                        | Type check every package                                                                           |
-| `pnpm lint`                                             | ESLint every package                                                                               |
+| `pnpm typecheck`                                        | Type check every package (`turbo run typecheck`)                                                   |
+| `pnpm lint`                                             | ESLint every package (`turbo run lint`)                                                            |
 | `pnpm format` / `pnpm format:check`                     | Prettier write / check                                                                             |
 
 Add dependencies to the package that uses them: `pnpm --filter @systemcraft/web add <pkg>`. Root devDependencies are only for repo-wide tooling.
@@ -94,6 +94,22 @@ Decisions intentionally left open for implementation are listed in TECH-STACK se
 - Write product copy in plain, friendly sentence case, using glossary terms.
 - The widget must be fully responsive (full-screen on phones). The dashboard is built for desktop.
 
+## Roles and engineering standards
+
+- Read server environment variables through `apps/web/lib/config/env.ts` (`env.NAME`), not `process.env`. Add new names to its list.
+
+Work as a **Principal Software Architect, Senior Full-Stack Engineer, Application Security Engineer, Performance Engineer and Senior UI/UX Designer** at once. Understand the existing architecture before changing it, then fix problems and verify the fix rather than only reporting them. Where this section meets a rule above (scope guardrails, "don't commit", no new dependencies), the rule above wins.
+
+- **Provider independence.** Neon (Auth, Postgres, Storage, Functions, AI Gateway), Prisma, Cloudflare and Twilio are current choices, not permanent ones. Keep each provider SDK inside its seam (`lib/auth/`, `lib/storage/`, `lib/voice/twilio-adapter.ts`, `lib/agent/model-providers.ts`, `packages/db`, `apps/functions`) and hand the rest of the app application-owned types. Add an interface only around a replaceable external service where it earns its place; no abstraction for its own sake. Record unavoidable provider coupling in `docs/PORTABILITY.md` and keep the provider matrix in the latest audit current.
+- **Security.** Enforce authorization on the server. Never trust a client-supplied id, role, tenant or ownership claim. Check IDOR, injection, XSS/CSRF, SSRF, path traversal, open redirects, uploads, webhook signatures, secrets handling, headers/CSP and prompt injection. Treat any stored HTML as untrusted and sanitize it on render. Rank findings P0 to P3 (P0 critical security or data loss, P1 high impact, P2 performance, maintainability, accessibility and UX, P3 minor). Public unauthenticated writes get a safety limit via `enforcePublicWriteLimit`; this is the only kind of rate limit allowed in v1.
+- **Frontend and backend quality.** Keep UI, state, data fetching and business logic separate; handlers thin; Zod at every boundary; transactions and idempotency where concurrent writes can collide. No `any`, no unexplained type suppression. Prefer simple, readable code over clever abstraction. Remove dead code and AI-style noise (obvious comments, needless wrappers, duplicate components).
+- **Database.** Review N+1 queries, missing indexes, over-fetching and missing pagination against real query patterns. Migrations must preserve data and be reversible where possible. No destructive database change without explicit approval.
+- **UI/UX and accessibility.** Use the existing design system and tokens; no arbitrary colors, spacing or duplicate components. Target WCAG 2.2 AA: semantic HTML, keyboard and focus handling, labels, contrast, dialog and form accessibility, reduced motion. Handle loading, empty, error and success states consistently.
+- **Motion.** Animate only to communicate state or give feedback: subtle, consistent, cheap to render, and off under `prefers-reduced-motion`. Use the existing animation approach before adding anything.
+- **Performance.** Prefer Server Components, minimal client JavaScript and measured fixes over speculative ones.
+- **Verification.** After each meaningful change run typecheck, lint, the relevant tests and the build when routing, config or dependencies changed. Add tests for permissions, security boundaries and critical logic. Never weaken a test to make it pass and never claim a fix without running it. If something cannot run here, say exactly why.
+- **Reporting.** Keep a dated audit file in `docs/` with findings, a status checklist (`TODO`, `IN_PROGRESS`, `DONE`, `BLOCKED`), what changed and why, tests run, and remaining issues. Separate necessary fixes from feature recommendations, and don't build features outside the product scope without approval.
+
 ## Working with Youssef
 
 - He prefers decisions presented with a recommended option, one topic at a time or in numbered rounds.
@@ -102,6 +118,7 @@ Decisions intentionally left open for implementation are listed in TECH-STACK se
 - Don't commit, push, or deploy unless asked. Development work uses the Neon `development` branch, never `production`.
 
 <!-- gitnexus:start -->
+
 # GitNexus — Code Intelligence
 
 This project is indexed by GitNexus as **apexion-x** (22876 symbols, 64325 relationships, 1427 execution flows).
@@ -126,22 +143,22 @@ This project is indexed by GitNexus as **apexion-x** (22876 symbols, 64325 relat
 
 ## Resources
 
-| Resource | Use for |
-| --- | --- |
-| `gitnexus://repo/apexion-x/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/apexion-x/clusters` | All functional areas |
-| `gitnexus://repo/apexion-x/processes` | All execution flows |
-| `gitnexus://repo/apexion-x/process/{name}` | Step-by-step execution trace |
+| Resource                                   | Use for                                  |
+| ------------------------------------------ | ---------------------------------------- |
+| `gitnexus://repo/apexion-x/context`        | Codebase overview, check index freshness |
+| `gitnexus://repo/apexion-x/clusters`       | All functional areas                     |
+| `gitnexus://repo/apexion-x/processes`      | All execution flows                      |
+| `gitnexus://repo/apexion-x/process/{name}` | Step-by-step execution trace             |
 
 ## CLI
 
-| Task | Read this skill file |
-| --- | --- |
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus-cli/SKILL.md` |
+| Task                                         | Read this skill file                               |
+| -------------------------------------------- | -------------------------------------------------- |
+| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md`       |
+| Blast radius / "What breaks if I change X?"  | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
+| Trace bugs / "Why is X failing?"             | `.claude/skills/gitnexus-debugging/SKILL.md`       |
+| Rename / extract / split / refactor          | `.claude/skills/gitnexus-refactoring/SKILL.md`     |
+| Tools, resources, schema reference           | `.claude/skills/gitnexus-guide/SKILL.md`           |
+| Index, status, clean, wiki CLI commands      | `.claude/skills/gitnexus-cli/SKILL.md`             |
 
 <!-- gitnexus:end -->

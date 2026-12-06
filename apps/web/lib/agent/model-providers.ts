@@ -9,6 +9,7 @@ import {
 } from "@systemcraft/shared";
 import type { EmbeddingModel, LanguageModel } from "ai";
 import { fetchAgentProvider } from "./provider-fetch.ts";
+import { env } from "@/lib/config/env";
 
 export type AgentModelSpec = {
   id: string;
@@ -37,8 +38,8 @@ type ModelProviderAdapter = {
 };
 
 function gatewayEnv(): { baseURL: string; apiKey: string } {
-  const baseURL = process.env["NEON_AI_GATEWAY_BASE_URL"];
-  const apiKey = process.env["NEON_AI_GATEWAY_TOKEN"];
+  const baseURL = env.NEON_AI_GATEWAY_BASE_URL;
+  const apiKey = env.NEON_AI_GATEWAY_TOKEN;
   if (!baseURL || !apiKey) {
     throw new Error("The Neon AI Gateway isn't configured");
   }

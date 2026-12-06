@@ -26,12 +26,13 @@ import {
 } from "@/lib/sites/ai/service";
 import { ownerProcedure } from "../procedures";
 import { assertFeature } from "../feature-guard";
+import { env } from "@/lib/config/env";
 
 function serviceDeps(): SiteAiServiceDeps {
   return {
     generate: generateWithProvider,
     now: () => new Date(),
-    limit: resolveSiteAiMonthlyLimit(process.env["SITE_AI_MONTHLY_LIMIT"]),
+    limit: resolveSiteAiMonthlyLimit(env.SITE_AI_MONTHLY_LIMIT),
     ledger: {
       reserve: reserveSiteAiRequest,
       commit: commitSiteAiRequest,
@@ -85,9 +86,7 @@ export const getAiUsage = ownerProcedure.sites.getAiUsage.handler(
   async ({ context }) => {
     assertFeature(context.workspaceFeatures, "siteAi");
     const now = new Date();
-    const limit = resolveSiteAiMonthlyLimit(
-      process.env["SITE_AI_MONTHLY_LIMIT"],
-    );
+    const limit = resolveSiteAiMonthlyLimit(env.SITE_AI_MONTHLY_LIMIT);
     // Before the migration is applied the ledger is empty. Any other failure
     // (connection, permissions) must surface, not read as "0 used".
     const usage = await getSiteAiUsageForPeriod(

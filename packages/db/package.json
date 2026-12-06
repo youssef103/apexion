@@ -20,11 +20,11 @@
     "@prisma/orm-extension-pgvector": "8.0.0-rc.13",
     "@prisma/orm-postgres": "8.0.0-rc.13",
     "@systemcraft/shared": "workspace:*",
-    "dotenv": "18.0.4",
-    "temporal-polyfill": "1.0.5"
+    "dotenv": "18.0.10",
+    "temporal-polyfill": "1.0.9"
   },
   "devDependencies": {
-    "@types/node": "24.12.4",
+    "@types/node": "26.6.11",
     "prisma": "8.0.0-rc.17"
   }
 }

@@ -8,6 +8,7 @@ import {
   type RemoteJWKSet,
 } from "jose";
 import { decryptSecret, encryptSecret } from "../crypto/secrets.ts";
+import { env } from "@/lib/config/env";
 
 // Google endpoints and scopes verified against the Google primary docs:
 // https://developers.google.com/identity/protocols/oauth2/web-server,
@@ -114,9 +115,9 @@ export function googleCalendarOAuthConfigured(): boolean {
 
 function oauthConfig(): GoogleOAuthConfig {
   const parsed = oauthConfigSchema.safeParse({
-    clientId: process.env["GOOGLE_OAUTH_CLIENT_ID"],
-    clientSecret: process.env["GOOGLE_OAUTH_CLIENT_SECRET"],
-    redirectUri: process.env["GOOGLE_OAUTH_REDIRECT_URI"],
+    clientId: env.GOOGLE_OAUTH_CLIENT_ID,
+    clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+    redirectUri: env.GOOGLE_OAUTH_REDIRECT_URI,
   });
   if (!parsed.success) {
     throw new Error(

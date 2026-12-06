@@ -57,6 +57,7 @@ import {
   AgentProviderOriginError,
   fetchAgentProvider,
 } from "@/lib/agent/provider-fetch";
+import { env } from "@/lib/config/env";
 
 const modelCatalogSchema = z.object({ data: z.array(z.unknown()) });
 const geminiCatalogSchema = z.object({
@@ -802,8 +803,8 @@ async function resolveGenericEndpoint(
 ): Promise<EndpointResolution> {
   const { workspaceId, input } = scope;
   if (input.provider === "neon") {
-    const base = process.env["NEON_AI_GATEWAY_BASE_URL"];
-    const token = process.env["NEON_AI_GATEWAY_TOKEN"];
+    const base = env.NEON_AI_GATEWAY_BASE_URL;
+    const token = env.NEON_AI_GATEWAY_TOKEN;
     if (!base || !token) {
       return {
         kind: "failed",
@@ -1006,8 +1007,7 @@ export const getModels = ownerProcedure.agentConfig.getModels.handler(
     assertFeature(context.workspaceFeatures, "agent");
     let baseUrl: string | null;
     if (input.provider === "neon") {
-      baseUrl =
-        process.env["NEON_AI_GATEWAY_BASE_URL"]?.replace(/\/$/, "") ?? null;
+      baseUrl = env.NEON_AI_GATEWAY_BASE_URL?.replace(/\/$/, "") ?? null;
     } else {
       baseUrl = providerBaseUrl(input.provider, input.baseUrl);
     }

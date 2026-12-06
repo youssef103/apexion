@@ -17,6 +17,10 @@ import {
   notificationKeys,
 } from "@systemcraft/shared";
 import { verifySelfServiceToken } from "@/lib/booking/self-service-token";
+import {
+  BOOKING_PUBLIC_LIMITS,
+  enforcePublicWriteLimit,
+} from "@/lib/security/public-write-limit";
 import { assertFeature } from "../feature-guard";
 import { notifyWorkspaceOnce } from "./notifications";
 import { base, visitorProcedure } from "../procedures";
@@ -81,60 +85,85 @@ export const publicGetAvailability = base.booking.publicGetAvailability.handler(
   },
 );
 
-export const publicBook = base.booking.publicBook.handler(async ({ input }) => {
-  const { calendarId, bookingKey, ...booking } = input;
-  const workspaceId = await publicWorkspace(calendarId);
-  const result = await bookAppointment(
-    workspaceId,
-    null,
-    booking,
-    {},
-    bookingKey,
-  );
-  await notifyWorkspaceOnce(workspaceId, {
-    type: "appointment_created",
-    ...notificationKeys("appointment_created"),
-    params: {
-      appointmentId: result.appointment.id,
-      typeTitle: result.appointment.typeTitle,
-      start: result.appointment.start,
-    },
-    entityType: "appointment",
-    entityId: result.appointment.id,
-  });
-  return result;
-});
+export const publicBook = base.booking.publicBook.handler(
+  async ({ context, input }) => {
+    await enforcePublicWriteLimit(
+      context.headers,
+      "booking.book",
+      BOOKING_PUBLIC_LIMITS.book,
+    );
+    const { calendarId, bookingKey, ...booking } = input;
+    const workspaceId = await publicWorkspace(calendarId);
+    const result = await bookAppointment(
+      workspaceId,
+      null,
+      booking,
+      {},
+      bookingKey,
+    );
+    await notifyWorkspaceOnce(workspaceId, {
+      type: "appointment_created",
+      ...notificationKeys("appointment_created"),
+      params: {
+        appointmentId: result.appointment.id,
+        typeTitle: result.appointment.typeTitle,
+        start: result.appointment.start,
+      },
+      entityType: "appointment",
+      entityId: result.appointment.id,
+    });
+    return result;
+  },
+);
 
 // Self-service operations authorize with the booking's token alone; there is
 // no visitor session to check.
-export const lookup = base.booking.lookup.handler(async ({ input }) =>
-  lookupAppointment(input.token),
+async function limitSelfService(headers: Headers): Promise<void> {
+  await enforcePublicWriteLimit(
+    headers,
+    "booking.selfService",
+    BOOKING_PUBLIC_LIMITS.selfService,
+  );
+}
+
+export const lookup = base.booking.lookup.handler(
+  async ({ context, input }) => {
+    await limitSelfService(context.headers);
+    return lookupAppointment(input.token);
+  },
 );
 
 export const selfServiceAvailability =
-  base.booking.selfServiceAvailability.handler(async ({ input }) =>
-    getSelfServiceAvailability(input.token),
-  );
+  base.booking.selfServiceAvailability.handler(async ({ context, input }) => {
+    await limitSelfService(context.headers);
+    return getSelfServiceAvailability(input.token);
+  });
 
-export const reschedule = base.booking.reschedule.handler(async ({ input }) =>
-  rescheduleAppointment(input),
+export const reschedule = base.booking.reschedule.handler(
+  async ({ context, input }) => {
+    await limitSelfService(context.headers);
+    return rescheduleAppointment(input);
+  },
 );
 
-export const cancel = base.booking.cancel.handler(async ({ input }) => {
-  const claims = await verifySelfServiceToken(input.token);
-  const result = await cancelAppointment(input);
-  if (claims) {
-    await notifyWorkspaceOnce(claims.workspaceId, {
-      type: "appointment_cancelled",
-      ...notificationKeys("appointment_cancelled"),
-      params: {
-        appointmentId: result.id,
-        typeTitle: result.typeTitle,
-        start: result.start,
-      },
-      entityType: "appointment",
-      entityId: result.id,
-    });
-  }
-  return result;
-});
+export const cancel = base.booking.cancel.handler(
+  async ({ context, input }) => {
+    await limitSelfService(context.headers);
+    const claims = await verifySelfServiceToken(input.token);
+    const result = await cancelAppointment(input);
+    if (claims) {
+      await notifyWorkspaceOnce(claims.workspaceId, {
+        type: "appointment_cancelled",
+        ...notificationKeys("appointment_cancelled"),
+        params: {
+          appointmentId: result.id,
+          typeTitle: result.typeTitle,
+          start: result.start,
+        },
+        entityType: "appointment",
+        entityId: result.id,
+      });
+    }
+    return result;
+  },
+);

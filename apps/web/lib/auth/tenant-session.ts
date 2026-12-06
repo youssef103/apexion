@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { errors as joseErrors, jwtVerify, SignJWT } from "jose";
 import { cookies } from "next/headers";
 import * as z from "zod";
+import { env } from "@/lib/config/env";
 
 export const TENANT_SESSION_COOKIE = "sc_tenant_session";
 export const AGENCY_COOKIE = "sc_agency";
@@ -45,7 +46,7 @@ let cachedKey: Uint8Array | null = null;
 /** Shares the visitor-token secret; the audience keeps the two families apart. */
 function signingKey(): Uint8Array {
   if (cachedKey) return cachedKey;
-  const value = process.env["VISITOR_TOKEN_SECRET"];
+  const value = env.VISITOR_TOKEN_SECRET;
   if (!value) throw new Error("VISITOR_TOKEN_SECRET is not set.");
   const key = new Uint8Array(Buffer.from(value, "base64"));
   if (key.byteLength < 32) {

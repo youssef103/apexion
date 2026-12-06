@@ -1,0 +1,119 @@
+[
+  {
+    "id": "index.agent_turns.agent_turns_conversation_id_idx_0c3639df",
+    "label": "Create index \"agent_turns_conversation_id_idx_0c3639df\" on \"agent_turns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "agent_turns_conversation_id_idx_0c3639df",
+        "table": "agent_turns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"agent_turns_conversation_id_idx_0c3639df\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agent_turns_conversation_id_idx_0c3639df\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"agent_turns_conversation_id_idx_0c3639df\"",
+        "sql": "CREATE INDEX \"agent_turns_conversation_id_idx_0c3639df\" ON \"public\".\"agent_turns\" (\"conversation_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"agent_turns_conversation_id_idx_0c3639df\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"agent_turns_conversation_id_idx_0c3639df\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.appointments.appointments_workspace_id_contact_id_idx_6125e3f6",
+    "label": "Create index \"appointments_workspace_id_contact_id_idx_6125e3f6\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "appointments_workspace_id_contact_id_idx_6125e3f6",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"appointments_workspace_id_contact_id_idx_6125e3f6\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_workspace_id_contact_id_idx_6125e3f6\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"appointments_workspace_id_contact_id_idx_6125e3f6\"",
+        "sql": "CREATE INDEX \"appointments_workspace_id_contact_id_idx_6125e3f6\" ON \"public\".\"appointments\" (\"workspace_id\", \"contact_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"appointments_workspace_id_contact_id_idx_6125e3f6\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_workspace_id_contact_id_idx_6125e3f6\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.appointments.appointments_workspace_id_type_id_idx_3a1340b2",
+    "label": "Create index \"appointments_workspace_id_type_id_idx_3a1340b2\" on \"appointments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "appointments_workspace_id_type_id_idx_3a1340b2",
+        "table": "appointments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"appointments_workspace_id_type_id_idx_3a1340b2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_workspace_id_type_id_idx_3a1340b2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"appointments_workspace_id_type_id_idx_3a1340b2\"",
+        "sql": "CREATE INDEX \"appointments_workspace_id_type_id_idx_3a1340b2\" ON \"public\".\"appointments\" (\"workspace_id\", \"type_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"appointments_workspace_id_type_id_idx_3a1340b2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointments_workspace_id_type_id_idx_3a1340b2\""
+        ]
+      }
+    ]
+  }
+]

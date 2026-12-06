@@ -1,36 +1,37 @@
 {
   "name": "systemcraft",
   "private": true,
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=24"
+    "node": ">=26.14.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @systemcraft/web dev",
-    "build": "pnpm --filter @systemcraft/web build",
+    "dev": "turbo run dev --filter=@systemcraft/web",
+    "build": "turbo run build --filter=@systemcraft/web",
     "functions:plan:dev": "neon config plan --project-id falling-hat-36908577 --branch br-aged-sun-bgpr4ghd --env apps/web/.env.local",
     "functions:deploy:dev": "neon deploy --project-id falling-hat-36908577 --branch br-aged-sun-bgpr4ghd --env apps/web/.env.local --no-env-pull",
     "realtime:deploy:dev": "pnpm --filter @systemcraft/realtime deploy:dev",
     "widget-test": "pnpm --filter @systemcraft/web widget-test",
-    "lint": "pnpm -r lint",
-    "test": "pnpm -r test",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
     "test:mcp": "pnpm --filter @systemcraft/web test:mcp",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test && pnpm i18n:check && pnpm build",
-    "typecheck": "pnpm -r typecheck",
-    "i18n:check": "pnpm --filter @systemcraft/web i18n:check",
+    "verify": "turbo run typecheck lint test i18n:check build",
+    "typecheck": "turbo run typecheck",
+    "i18n:check": "turbo run i18n:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:sites": "node --experimental-strip-types --test packages/shared/src/sites.test.ts",
     "clean": "node scripts/clean-next.mjs"
   },
   "devDependencies": {
-    "@neon/config": "1.14.8",
+    "@neon/config": "1.14.17",
     "@typescript/native": "npm:typescript@7.0.2",
     "eslint": "10.16.0",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "eslint-config-prettier": "10.1.9",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "turbo": "2.11.13",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   }
 }

@@ -5,6 +5,7 @@ import {
   type GoogleCalendarOAuthTransaction,
 } from "@/lib/google-calendar/oauth";
 import { decryptSecret, encryptSecret } from "../crypto/secrets";
+import { env } from "@/lib/config/env";
 
 const AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
@@ -50,9 +51,9 @@ const GOOGLE_DOCS_MIMES = [
 ];
 
 function config() {
-  const clientId = process.env["GOOGLE_OAUTH_CLIENT_ID"];
-  const clientSecret = process.env["GOOGLE_OAUTH_CLIENT_SECRET"];
-  const redirectUri = process.env["GOOGLE_OAUTH_REDIRECT_URI"];
+  const clientId = env.GOOGLE_OAUTH_CLIENT_ID;
+  const clientSecret = env.GOOGLE_OAUTH_CLIENT_SECRET;
+  const redirectUri = env.GOOGLE_OAUTH_REDIRECT_URI;
   if (!clientId || !clientSecret || !redirectUri) {
     throw new Error("Google sign-in isn't configured on this deployment.");
   }

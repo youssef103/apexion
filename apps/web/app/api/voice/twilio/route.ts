@@ -1,4 +1,3 @@
-import twilio from "twilio";
 import { Temporal } from "temporal-polyfill";
 import {
   completeVoiceCall,
@@ -11,52 +10,47 @@ import {
 import type { VoiceAiConfig } from "@systemcraft/shared";
 import { runVoiceTurn } from "@/lib/voice/pipeline";
 import {
+  isValidTwilioSignature,
+  twimlSayAndGather,
+  twimlSayAndHangUp,
+  twimlSayThen,
+  type SpeechLanguage,
+} from "@/lib/voice/twilio-adapter";
+import {
   buildPostCallFields,
   dispatchPostCallWorkflow,
 } from "@/lib/voice/post-call";
+import { env } from "@/lib/config/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function twilioUrl(request: Request): string {
-  return process.env.TWILIO_WEBHOOK_URL?.trim() || request.url;
+  return env.TWILIO_WEBHOOK_URL?.trim() || request.url;
 }
 
-function twimlError(message: string): Response {
-  const response = new twilio.twiml.VoiceResponse();
-  response.say(message);
-  response.hangup();
-  return new Response(response.toString(), {
+function xmlResponse(body: string): Response {
+  return new Response(body, {
     status: 200,
     headers: { "content-type": "application/xml" },
   });
+}
+
+function twimlError(message: string): Response {
+  return xmlResponse(twimlSayAndHangUp(message));
 }
 
 function gatherResponse(
   text: string,
   url: string,
-  language: "en-US" | "es-ES",
+  language: SpeechLanguage,
 ): Response {
-  const response = new twilio.twiml.VoiceResponse();
-  if (text) {
-    response.say({ voice: "Polly.Joanna", language }, text);
-  }
-  response.gather({
-    input: ["speech"],
-    action: url,
-    method: "POST",
-    speechTimeout: "auto",
-    language,
-  });
-  return new Response(response.toString(), {
-    status: 200,
-    headers: { "content-type": "application/xml" },
-  });
+  return xmlResponse(twimlSayAndGather({ text, url, language }));
 }
 
 /** Twilio inbound/outbound voice webhook. Signature is verified before any write. */
 export async function POST(request: Request): Promise<Response> {
-  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const authToken = env.TWILIO_AUTH_TOKEN?.trim();
   if (!authToken) return twimlError("Phone calls are not configured.");
 
   const signature = request.headers.get("x-twilio-signature") ?? "";
@@ -66,7 +60,7 @@ export async function POST(request: Request): Promise<Response> {
     if (typeof value === "string") params[key] = value;
   });
   const url = twilioUrl(request);
-  if (!twilio.validateRequest(authToken, signature, url, params)) {
+  if (!isValidTwilioSignature({ authToken, signature, url, params })) {
     return new Response("Invalid signature", { status: 403 });
   }
 
@@ -90,9 +84,7 @@ export async function POST(request: Request): Promise<Response> {
 
   const speechResult = params["SpeechResult"]?.trim() ?? "";
   const language = config.languages[0] ?? "English";
-  const twilioLanguage: "en-US" | "es-ES" = language
-    .toLowerCase()
-    .startsWith("es")
+  const twilioLanguage: SpeechLanguage = language.toLowerCase().startsWith("es")
     ? "es-ES"
     : "en-US";
   const existing = await getVoiceCallByProviderId(workspaceId, callSid);
@@ -171,7 +163,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const transcript = [...(existing?.transcript ?? []), speechResult];
-  const handoffNumber = process.env.VOICE_HANDOFF_NUMBER?.trim();
+  const handoffNumber = env.VOICE_HANDOFF_NUMBER?.trim();
   try {
     const turn = await runVoiceTurn({
       workspaceId,
@@ -227,25 +219,18 @@ export async function POST(request: Request): Promise<Response> {
       });
     }
 
-    const response = new twilio.twiml.VoiceResponse();
-    response.say({ voice: "Polly.Joanna", language: twilioLanguage }, spoken);
-    if (turn.outcome === "handoff" && handoffNumber) {
-      response.dial(handoffNumber);
-    } else if (turn.outcome === "handoff") {
-      response.hangup();
-    } else {
-      response.gather({
-        input: ["speech"],
-        action: url,
-        method: "POST",
-        speechTimeout: "auto",
+    return xmlResponse(
+      twimlSayThen({
+        text: spoken,
         language: twilioLanguage,
-      });
-    }
-    return new Response(response.toString(), {
-      status: 200,
-      headers: { "content-type": "application/xml" },
-    });
+        then:
+          turn.outcome === "handoff" && handoffNumber
+            ? { kind: "dial", number: handoffNumber }
+            : turn.outcome === "handoff"
+              ? { kind: "hangup" }
+              : { kind: "gather", url },
+      }),
+    );
   } catch {
     const failedTranscript = [...transcript, "Something went wrong. Goodbye."];
     if (existing) {

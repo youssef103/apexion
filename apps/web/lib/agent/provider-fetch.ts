@@ -1,4 +1,5 @@
 import "server-only";
+import { env } from "@/lib/config/env";
 
 const officialOrigins = new Set([
   "https://api.openai.com",
@@ -16,9 +17,9 @@ export async function fetchAgentProvider(
   init?: RequestInit,
 ): Promise<Response> {
   const url = URL.parse(input instanceof Request ? input.url : input);
-  const allowed = process.env["AI_PROVIDER_ALLOWED_ORIGINS"]
-    ?.split(",")
-    .map((origin) => origin.trim());
+  const allowed = env.AI_PROVIDER_ALLOWED_ORIGINS?.split(",").map((origin) =>
+    origin.trim(),
+  );
   if (
     !url ||
     url.protocol !== "https:" ||

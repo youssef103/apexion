@@ -10,6 +10,7 @@ import { AGENT_MODELS, OPENAI_BASE_URL } from "@systemcraft/shared";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secrets";
+import { env } from "@/lib/config/env";
 
 const ISSUER = "https://auth.openai.com";
 const DISCOVERY_URL = `${ISSUER}/.well-known/openid-configuration`;
@@ -85,11 +86,11 @@ export function openAIOAuthConfigured(): boolean {
 
 function oauthConfig(): OpenAIOAuthConfig {
   const parsed = oauthConfigSchema.safeParse({
-    clientId: process.env["OPENAI_OAUTH_CLIENT_ID"],
-    redirectUri: process.env["OPENAI_OAUTH_REDIRECT_URI"],
-    hostId: process.env["OPENAI_OAUTH_HOST_ID"],
-    ...(process.env["OPENAI_OAUTH_CLIENT_SECRET"]
-      ? { clientSecret: process.env["OPENAI_OAUTH_CLIENT_SECRET"] }
+    clientId: env.OPENAI_OAUTH_CLIENT_ID,
+    redirectUri: env.OPENAI_OAUTH_REDIRECT_URI,
+    hostId: env.OPENAI_OAUTH_HOST_ID,
+    ...(env.OPENAI_OAUTH_CLIENT_SECRET
+      ? { clientSecret: env.OPENAI_OAUTH_CLIENT_SECRET }
       : {}),
   });
   if (!parsed.success) {

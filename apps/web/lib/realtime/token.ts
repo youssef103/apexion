@@ -5,12 +5,13 @@ import {
   type RealtimeTokenClaims,
 } from "@systemcraft/shared";
 import { SignJWT } from "jose";
+import { env } from "@/lib/config/env";
 
 let cachedKey: Uint8Array | null = null;
 
 function signingKey(): Uint8Array {
   if (cachedKey) return cachedKey;
-  const value = process.env["REALTIME_TOKEN_SECRET"];
+  const value = env.REALTIME_TOKEN_SECRET;
   if (!value) throw new Error("REALTIME_TOKEN_SECRET is not set.");
   // The raw string's bytes, exactly as the Worker derives its key.
   const key = new TextEncoder().encode(value);

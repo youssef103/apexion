@@ -6,11 +6,12 @@ import {
   WEBHOOK_BODY_MAX_BYTES,
 } from "@/lib/http/read-bounded-body";
 import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
+import { env } from "@/lib/config/env";
 
 export const runtime = "nodejs";
 
 function signature(workflowId: string): string {
-  const secret = process.env["VISITOR_TOKEN_SECRET"];
+  const secret = env.VISITOR_TOKEN_SECRET;
   if (!secret) return "";
   return createHmac("sha256", secret).update(workflowId).digest("hex");
 }

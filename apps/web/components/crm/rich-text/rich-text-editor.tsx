@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { IconButton } from "@systemcraft/design-system/components";
+import { sanitizeHtml } from "@/lib/sites/html-sanitize";
 
 /**
  * A controlled rich-text editor on TipTap. The value is HTML — only the
@@ -174,7 +175,11 @@ function ToolbarToggle({
   );
 }
 
-/** Renders stored editor HTML; plain backfilled text is rendered as text. */
+/**
+ * Renders stored editor HTML; plain backfilled text is rendered as text.
+ * Stored HTML can come from any member, an import or the API, so it is
+ * re-serialised through the allowlist sanitizer instead of being trusted.
+ */
 export function RichTextContent({ html }: { html: string }) {
   const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(html);
   if (!looksLikeHtml) {
@@ -185,7 +190,7 @@ export function RichTextContent({ html }: { html: string }) {
   return (
     <div
       className="rich-text-prose text-sm [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:ps-5"
-      dangerouslySetInnerHTML={{ __html: html }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(html) }}
     />
   );
 }

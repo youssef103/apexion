@@ -11,7 +11,14 @@ test("read queries and explicit write exceptions retain their classifications", 
   for (const name of ["me", "canPublish", "getAppointment", "listContacts"]) {
     assert.equal(isMutatingProcedure(name), false, name);
   }
-  for (const name of ["getManageLink", "getLink", "listModels", "presence"]) {
+  for (const name of [
+    "getManageLink",
+    "getLink",
+    "listModels",
+    "presence",
+    "testStep",
+    "aiDraft",
+  ]) {
     assert.equal(isMutatingProcedure(name), true, name);
   }
 });

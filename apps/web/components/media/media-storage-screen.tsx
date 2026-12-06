@@ -105,6 +105,9 @@ async function imageDimensions(file: File): Promise<{
   }
 }
 
+/** Non-standard but supported by Chromium and WebKit; absent from React's input types. */
+const FOLDER_PICKER_ATTRIBUTES = { webkitdirectory: "" };
+
 export function MediaStorageScreen() {
   const t = useTranslations("media");
   const sourceLabels: Record<MediaSource, string> = {
@@ -755,8 +758,7 @@ export function MediaStorageScreen() {
             type="file"
             multiple
             className="hidden"
-            // @ts-expect-error non-standard but supported by Chromium/WebKit
-            webkitdirectory=""
+            {...FOLDER_PICKER_ATTRIBUTES}
             onChange={(event) => {
               const chosen = Array.from(event.target.files ?? []);
               if (chosen.length) void uploadFolder(chosen);

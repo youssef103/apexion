@@ -12,12 +12,12 @@
   },
   "dependencies": {
     "@systemcraft/shared": "workspace:*",
-    "jose": "6.2.12",
+    "jose": "6.3.0",
     "partyserver": "0.5.10",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "wrangler": "4.144.0"
+    "typescript": "^7.0.2",
+    "wrangler": "4.171.0"
   }
 }

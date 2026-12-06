@@ -35,6 +35,19 @@
   --sidebar-accent: oklch(0.262 0 0);
 }
 
+/* Safety net for components without their own motion-reduce variant. Spinners
+   stay animated because they are the only signal that work is in progress. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  *:not(.animate-spin)::before,
+  *:not(.animate-spin)::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Workflow edges animate while their target step is running; respect reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   .react-flow__edge.animated path {

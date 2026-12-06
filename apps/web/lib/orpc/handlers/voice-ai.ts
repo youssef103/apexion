@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import twilio from "twilio";
+import { buyLocalNumber, placeOutboundCall } from "@/lib/voice/twilio-adapter";
 import { Temporal } from "temporal-polyfill";
 import type { WorkspaceFeaturesRecord } from "@systemcraft/db";
 import {
@@ -43,6 +43,7 @@ import {
 import { decryptSecret } from "@/lib/crypto/secrets";
 import { assertFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
+import { env } from "@/lib/config/env";
 
 function unconfigured(
   detail: string,
@@ -161,13 +162,9 @@ async function toConfig(
     createdAt: config?.createdAt ?? new Date().toISOString(),
     updatedAt: config?.updatedAt ?? new Date().toISOString(),
     hasCredentials: {
-      elevenLabs: Boolean(
-        process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN,
-      ),
+      elevenLabs: Boolean(env.AI_GATEWAY_API_KEY || env.VERCEL_OIDC_TOKEN),
       openAI: Boolean(creds.apiKey),
-      twilio: Boolean(
-        process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN,
-      ),
+      twilio: Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN),
     },
     hasKnowledge: await hasKnowledge(workspaceId),
   };
@@ -323,9 +320,9 @@ export const buyPhoneNumber = ownerProcedure.voiceAi.buyPhoneNumber.handler(
     ) {
       throw unconfigured("A number purchase is already in progress.");
     }
-    const sid = process.env.TWILIO_ACCOUNT_SID;
-    const token = process.env.TWILIO_AUTH_TOKEN;
-    const webhook = process.env.TWILIO_WEBHOOK_URL;
+    const sid = env.TWILIO_ACCOUNT_SID;
+    const token = env.TWILIO_AUTH_TOKEN;
+    const webhook = env.TWILIO_WEBHOOK_URL;
     if (!sid || !token || !webhook) {
       throw unconfigured("Twilio isn't configured for this deployment.");
     }
@@ -339,26 +336,22 @@ export const buyPhoneNumber = ownerProcedure.voiceAi.buyPhoneNumber.handler(
     });
 
     try {
-      const client = twilio(sid, token);
-      const available = await client.availablePhoneNumbers("US").local.list({
-        areaCode: Number(input.areaCode),
-        limit: 1,
-      });
-      const number = available[0]?.phoneNumber;
-      if (!number) {
+      const purchased = await buyLocalNumber(
+        { sid, token },
+        { areaCode: Number(input.areaCode), voiceUrl: webhook },
+      );
+      if (!purchased) {
         throw unconfigured("No number is available in that area code.");
       }
-      const purchased = await client.incomingPhoneNumbers.create({
-        phoneNumber: number,
-        voiceUrl: webhook,
-        voiceMethod: "POST",
-      });
       const saved = await settleVoicePhoneNumber(
         context.workspaceId,
         provisionKey,
         {
           number: purchased.phoneNumber,
-          friendlyName: input.friendlyName ?? purchased.friendlyName ?? number,
+          friendlyName:
+            input.friendlyName ??
+            purchased.friendlyName ??
+            purchased.phoneNumber,
         },
       );
       if (!saved) {
@@ -593,20 +586,17 @@ export const startOutboundCall =
       if (!from) {
         throw unconfigured("Buy an active phone number before calling out.");
       }
-      const sid = process.env.TWILIO_ACCOUNT_SID;
-      const token = process.env.TWILIO_AUTH_TOKEN;
-      const webhook = process.env.TWILIO_WEBHOOK_URL;
+      const sid = env.TWILIO_ACCOUNT_SID;
+      const token = env.TWILIO_AUTH_TOKEN;
+      const webhook = env.TWILIO_WEBHOOK_URL;
       if (!sid || !token || !webhook) {
         throw unconfigured("Twilio isn't configured for this deployment.");
       }
 
-      const client = twilio(sid, token);
-      const call = await client.calls.create({
-        to: input.to,
-        from: from.number,
-        url: webhook,
-        method: "POST",
-      });
+      const call = await placeOutboundCall(
+        { sid, token },
+        { to: input.to, from: from.number, url: webhook },
+      );
       const config = await getVoiceAiConfig(context.workspaceId);
       await saveVoiceCall(context.workspaceId, {
         providerCallId: call.sid,

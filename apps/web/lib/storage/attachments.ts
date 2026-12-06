@@ -3,6 +3,7 @@ import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { AttachmentMime } from "@systemcraft/shared";
 import { storageClient } from "./s3";
+import { env } from "@/lib/config/env";
 
 export {
   attachmentKey,
@@ -20,7 +21,7 @@ const DOWNLOAD_TTL_SECONDS = 3600;
  * has a file-created trigger which would try to ingest every visitor photo.
  */
 function attachmentsBucket(): string {
-  return process.env["STORAGE_ATTACHMENTS_BUCKET"] ?? "attachments";
+  return env.STORAGE_ATTACHMENTS_BUCKET ?? "attachments";
 }
 
 /** The browser PUTs the file with exactly these signed headers. */

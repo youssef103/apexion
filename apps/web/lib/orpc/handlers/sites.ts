@@ -34,7 +34,6 @@ import {
   SiteFolderNotFoundError,
   SiteKindMismatchError,
   SiteNotFoundError,
-  SiteRateLimitedError,
   SiteSlugExistsError,
   SiteSubmissionInvalidError,
   SiteSubmitTokenInvalidError,
@@ -66,34 +65,18 @@ import {
 } from "@systemcraft/shared";
 import { renderSnapshots } from "@/lib/sites/snapshot";
 import { SITE_PUBLIC_LIMITS } from "@/lib/sites/rate-limit";
-import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
+import { enforcePublicWriteLimit } from "@/lib/security/public-write-limit";
 import { captureWorkflowPayload } from "@/lib/sites/capture-workflow-data";
-
-function clientKey(headers: Headers, endpoint: string): string {
-  const value =
-    headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    headers.get("x-real-ip") ||
-    "unknown";
-  return `${endpoint}:${hashOf(value)}`;
-}
 
 async function enforceLimit(
   headers: Headers,
   endpoint: keyof typeof SITE_PUBLIC_LIMITS,
 ): Promise<void> {
-  const limit = SITE_PUBLIC_LIMITS[endpoint];
-  const result = await checkSharedLimit({
-    key: clientKey(headers, endpoint),
-    limit: limit.limit,
-    windowMs: limit.windowMs,
-  });
-  if (!result.allowed) {
-    throw new SiteRateLimitedError({
-      data: {
-        retryAfterSeconds: Math.max(1, Math.ceil(result.retryAfterMs / 1000)),
-      },
-    });
-  }
+  await enforcePublicWriteLimit(
+    headers,
+    endpoint,
+    SITE_PUBLIC_LIMITS[endpoint],
+  );
 }
 
 const ALL_SITE_FLAGS = SITE_AREAS.map((area) => area.flag);
@@ -604,12 +587,7 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
       triggerKind: submitTrigger,
       contactKey: email ?? object.id,
       contact: email ? { email } : {},
-      data: captureWorkflowPayload(
-        object.id,
-        data,
-        mappedContactValues,
-        email,
-      ),
+      data: captureWorkflowPayload(object.id, data, mappedContactValues, email),
     });
   }
 

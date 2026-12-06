@@ -12,3 +12,4 @@ packages/db/migrations/
 .impeccable/questions/
 .wrangler/
 apps/realtime/worker-configuration.d.ts
+.turbo/

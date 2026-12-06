@@ -2,10 +2,11 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { SignJWT, base64url, jwtVerify } from "jose";
 import { MCP_TOKEN_PREFIX, mcpTokenSchema } from "@systemcraft/shared";
+import { env } from "@/lib/config/env";
 
 /** HS256 key shared by issuance and verification. Missing/short secrets fail closed. */
 function tokenSecret(): Uint8Array {
-  const secret = process.env["MCP_TOKEN_SECRET"];
+  const secret = env.MCP_TOKEN_SECRET;
   if (!secret || secret.length < 32) {
     throw new Error("MCP_TOKEN_SECRET must be set to at least 32 characters");
   }

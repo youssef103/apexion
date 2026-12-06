@@ -849,6 +849,7 @@ model AgentTurn {
 
   @@index([workspaceId, createdAt])
   @@index([messageId])
+  @@index([conversationId])
   @@map("agent_turns")
 }
 
@@ -970,6 +971,8 @@ model Appointment {
 
   @@index([workspaceId, startAt])
   @@index([conversationId])
+  @@index([workspaceId, contactId])
+  @@index([workspaceId, typeId])
   @@map("appointments")
 }
 
@@ -2299,6 +2302,7 @@ model WorkflowLog {
   run       WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
 
   @@index([workflowId, createdAt])
+  @@index([runId])
   @@map("workflow_logs")
 }
 

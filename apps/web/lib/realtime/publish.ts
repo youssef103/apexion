@@ -5,6 +5,7 @@ import {
   type ConversationEvent,
   type WorkspaceEvent,
 } from "@systemcraft/shared";
+import { env } from "@/lib/config/env";
 
 const PUBLISH_TIMEOUT_MS = 2000;
 
@@ -14,8 +15,8 @@ export type Publication =
 
 /** Delivers one event. Never throws: the write it follows has already been saved. */
 async function publish(publication: Publication): Promise<boolean> {
-  const baseUrl = process.env["REALTIME_URL"];
-  const secret = process.env["REALTIME_PUBLISH_SECRET"];
+  const baseUrl = env.REALTIME_URL;
+  const secret = env.REALTIME_PUBLISH_SECRET;
   if (!baseUrl || !secret) return false;
 
   const { party, room, event } = publication;

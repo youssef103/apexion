@@ -29,7 +29,8 @@ const fields = [
   "updatedAt",
 ] as const;
 
-type Row = Omit<KnowledgeGapRecord, "createdAt" | "updatedAt"> & {
+type Row = Omit<KnowledgeGapRecord, "createdAt" | "updatedAt" | "sourceIds"> & {
+  sourceIds: readonly string[];
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
 };

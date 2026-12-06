@@ -71,3 +71,6 @@ docs/audit-2026-12-03
 /*.png
 .playwright-cli/
 .playwright/
+
+# Turborepo
+.turbo/

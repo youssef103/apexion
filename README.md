@@ -97,7 +97,7 @@ To build along with the video, install these agent skills first:
 
 ## Running it locally
 
-You need Node 24, pnpm 10, a [Neon](https://get.neon.com/oxgBLvX) project with Auth, Object Storage, Functions, and the AI Gateway enabled, and a Cloudflare account for the real-time Worker.
+You need Node 26.14, pnpm 12, a [Neon](https://get.neon.com/oxgBLvX) project with Auth, Object Storage, Functions, and the AI Gateway enabled, and a Cloudflare account for the real-time Worker.
 
 1. Install dependencies:
 

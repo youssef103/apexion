@@ -8,6 +8,7 @@ import {
   bookingVisitorErrors,
   AppointmentNotFoundError,
   FeatureDisabledError,
+  SiteRateLimitedError,
   ownerCancelAppointmentErrors,
   ownerErrors,
   selfServiceAvailabilityErrors,
@@ -63,10 +64,14 @@ const appointmentIdInput = z.object({ id: z.string().uuid() });
 const publicCalendarInput = z.object({
   calendarId: z.string().uuid(),
 });
+const rateLimited = {
+  [SiteRateLimitedError.code]: SiteRateLimitedError,
+};
 const publicBookingErrors = {
   ...bookingErrors,
   [AppointmentNotFoundError.code]: AppointmentNotFoundError,
   [FeatureDisabledError.code]: FeatureDisabledError,
+  ...rateLimited,
 };
 
 /** What a visitor may see of an appointment type: only the bookable shape. */
@@ -388,7 +393,7 @@ export const bookingContract = {
     )
     .output(bookingResultSchema),
   lookup: oc
-    .errors(selfServiceErrors)
+    .errors({ ...selfServiceErrors, ...rateLimited })
     .meta(
       openapi({
         method: "POST",
@@ -400,7 +405,7 @@ export const bookingContract = {
     .input(selfServiceLookupSchema)
     .output(appointmentSchema),
   selfServiceAvailability: oc
-    .errors(selfServiceAvailabilityErrors)
+    .errors({ ...selfServiceAvailabilityErrors, ...rateLimited })
     .meta(
       openapi({
         method: "POST",
@@ -414,7 +419,7 @@ export const bookingContract = {
     .input(selfServiceLookupSchema)
     .output(bookingAvailabilitySchema),
   reschedule: oc
-    .errors(selfServiceRescheduleErrors)
+    .errors({ ...selfServiceRescheduleErrors, ...rateLimited })
     .meta(
       openapi({
         method: "POST",
@@ -426,7 +431,7 @@ export const bookingContract = {
     .input(selfServiceRescheduleSchema)
     .output(appointmentSchema),
   cancel: oc
-    .errors(selfServiceErrors)
+    .errors({ ...selfServiceErrors, ...rateLimited })
     .meta(
       openapi({
         method: "POST",
