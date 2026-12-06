@@ -8,33 +8,50 @@ import {
   FieldLabel,
   Input,
 } from "@systemcraft/design-system/components";
+import { useTranslations } from "next-intl";
+import { useId } from "react";
 import { orpc } from "@/lib/orpc/client";
+import { portalLanguage } from "@/lib/sites/portal-ui";
 
 export default function PortalSettingsPage() {
+  const t = useTranslations("sites");
+  const id = useId();
   const { data } = useSuspenseQuery(orpc.portal.me.queryOptions());
+  const language = portalLanguage(data.language);
   return (
     <div className="flex flex-col gap-5">
       <h1 className="font-display text-2xl tracking-[-0.03em]">
-        Account settings
+        {t("portal.visitor.settingsTitle")}
       </h1>
       <Card className="p-5">
         <div className="grid max-w-xl gap-4">
           <Field>
-            <FieldLabel>Email</FieldLabel>
-            <Input value={data.email} readOnly />
+            <FieldLabel htmlFor={`${id}-email`}>
+              {t("portal.visitor.email")}
+            </FieldLabel>
+            <Input id={`${id}-email`} value={data.email} readOnly />
           </Field>
           <Field>
-            <FieldLabel>Language</FieldLabel>
-            <Input value={data.language} readOnly />
+            <FieldLabel htmlFor={`${id}-language`}>
+              {t("portal.language")}
+            </FieldLabel>
+            <Input
+              id={`${id}-language`}
+              value={
+                language ? t(`portal.languages.${language}`) : data.language
+              }
+              readOnly
+            />
           </Field>
           <Field>
-            <FieldLabel>Invite</FieldLabel>
-            <Input value={data.inviteLabel} readOnly />
+            <FieldLabel htmlFor={`${id}-invite`}>
+              {t("portal.visitor.portalInvite")}
+            </FieldLabel>
+            <Input id={`${id}-invite`} value={data.inviteLabel} readOnly />
           </Field>
         </div>
         <p className="mt-5 text-sm text-muted-foreground">
-          To end this session, close this tab or ask the workspace owner to
-          revoke your invite.
+          {t("portal.visitor.signOutNote")}
         </p>
         <Button
           variant="outline"
@@ -42,7 +59,7 @@ export default function PortalSettingsPage() {
           render={<a href="/portal/signout" />}
           nativeButton={false}
         >
-          Sign out
+          {t("portal.visitor.signOut")}
         </Button>
       </Card>
     </div>

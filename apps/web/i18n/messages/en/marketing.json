@@ -92,6 +92,38 @@
       "ofTen": "{count} of 10",
       "rowsPerPageNoColon": "Rows per page"
     },
+    "mergeFields": {
+      "insert": "Insert merge field",
+      "title": "Merge fields",
+      "search": "Search merge fields",
+      "noMatch": "No merge field matches your search.",
+      "fallbackLabel": "Fallback text (used when a contact has no value)",
+      "fallbackPlaceholder": "For example: there",
+      "loading": "Loading your custom fields and values...",
+      "unavailable": "Custom fields and values could not be loaded. Standard contact fields are still available.",
+      "partial": "Some custom fields or values could not be loaded.",
+      "noRoom": "There is not enough room left in this field for that merge field.",
+      "previewAs": "Preview merge fields as",
+      "sampleGeneric": "Sample contact",
+      "previewHint": "Merge fields are filled in from the contact chosen above. Test emails use it too.",
+      "groups": {
+        "contact": "Contact",
+        "custom_fields": "Custom fields",
+        "custom_values": "Custom values"
+      },
+      "contact": {
+        "first_name": "First name",
+        "last_name": "Last name",
+        "full_name": "Full name",
+        "email": "Email",
+        "phone": "Phone",
+        "company": "Company",
+        "job_title": "Job title",
+        "source": "Source",
+        "time_zone": "Time zone",
+        "date_of_birth": "Date of birth"
+      }
+    },
     "emails": {
       "navAria": "Email marketing sections",
       "sideWorkflow": "Workflow",
@@ -113,6 +145,24 @@
       "blockImage": "Image",
       "blockDivider": "Divider",
       "blockSpacer": "Spacer",
+      "blockQuote": "Quote",
+      "blockList": "List",
+      "blockEmpty": "Empty",
+      "blockTextColor": "Text color",
+      "blockButtonBackground": "Button color",
+      "resetColor": "Reset",
+      "blockQuoteAuthor": "Attribution",
+      "blockListItems": "List items",
+      "blockListHint": "One item per line, up to 20.",
+      "blockListOrdered": "Numbered list",
+      "dragBlock": "Reorder {name} block",
+      "duplicateBlock": "Duplicate block",
+      "undo": "Undo",
+      "redo": "Redo",
+      "addBlock": "Add a block",
+      "previewWidth": "Preview width",
+      "previewDesktop": "Desktop preview",
+      "previewMobile": "Mobile preview",
       "blockEditorEmpty": "Add a content block to start designing this email.",
       "moveBlockUp": "Move block up",
       "moveBlockDown": "Move block down",
@@ -132,6 +182,220 @@
       "alignleft": "Left",
       "aligncenter": "Center",
       "alignright": "Right",
+      "builder": {
+        "blockColumns": "Columns",
+        "columnsCount": "Number of columns",
+        "columnN": "Column {n}",
+        "addToColumn": "Add a block to column {n}",
+        "addBlockShort": "Add",
+        "columnEmpty": "Empty column. Use Add to place a block here.",
+        "moveToPreviousColumn": "Move to previous column",
+        "moveToNextColumn": "Move to next column",
+        "styleTitle": "Email style",
+        "styleWidth": "Content width (px)",
+        "styleWidthHint": "Between {min} and {max}. 600 works everywhere.",
+        "styleFont": "Font",
+        "styleBackground": "Background color",
+        "styleLink": "Link color",
+        "font": {
+          "arial": "Arial",
+          "verdana": "Verdana",
+          "tahoma": "Tahoma",
+          "trebuchet": "Trebuchet MS",
+          "georgia": "Georgia",
+          "times": "Times New Roman",
+          "courier": "Courier New"
+        },
+        "templates": "Templates",
+        "galleryTitle": "Start from a template",
+        "galleryDescription": "Pick a ready-made layout or one of your saved templates.",
+        "galleryReplaceWarning": "This replaces the current design. You can undo it right after.",
+        "presetsHeading": "Starter designs",
+        "savedTemplatesHeading": "Your templates",
+        "noSavedTemplates": "You have no saved block templates yet.",
+        "legacyTemplatesNote": "Templates written as raw HTML are not listed because they cannot be opened in the designer.",
+        "savedBlocks": "Saved blocks",
+        "savedBlocksTitle": "Saved blocks",
+        "savedBlocksDescription": "Insert a block you saved earlier after the selected block.",
+        "savedBlocksEmpty": "No saved blocks yet. Open a block and choose Save as reusable block.",
+        "loading": "Loading…",
+        "saveBlock": "Save as reusable block",
+        "saveBlockTitle": "Save as reusable block",
+        "saveBlockHint": "Saved blocks are stored as email snippets, so they also appear under Snippets.",
+        "saveBlockName": "Block name",
+        "saveBlockConfirm": "Save block",
+        "saveBlockTooLarge": "This block is too large to save as a snippet. Remove some content and try again.",
+        "previewScheme": "Preview color scheme",
+        "previewLight": "Light preview",
+        "previewDark": "Dark preview",
+        "previewDarkHint": "Approximation of how apps that auto-invert colors show this email. Check logos and transparent images.",
+        "previewNewTab": "Preview in new tab",
+        "previewNewTabAria": "Preview {name} in a new tab",
+        "previewNewTabSr": "(opens in a new tab)",
+        "previewOpening": "Preparing preview…",
+        "previewBlocked": "Your browser blocked the preview tab. Allow pop-ups for this site and try again.",
+        "previewPageTitle": "Email preview",
+        "previewBannerLabel": "Preview",
+        "previewBannerNote": "Merge fields are filled with {name}. Nothing is sent.",
+        "previewBannerNoteGeneric": "Merge fields are filled with sample data. Nothing is sent.",
+        "checksTitle": "Before you send",
+        "checksPass": "All clear",
+        "checksPassHint": "No issues found. Send yourself a test before the real send.",
+        "checksSummary": "{errors, plural, one {# error} other {# errors}}, {warnings, plural, one {# warning} other {# warnings}}",
+        "goToBlock": "Go to block",
+        "generatePlainText": "Generate from design",
+        "severity": {
+          "error": "Error",
+          "warning": "Warning"
+        },
+        "checks": {
+          "emptyDocument": {
+            "title": "The email has no content",
+            "fix": "Add at least one block, or start from a template."
+          },
+          "imageAlt": {
+            "title": "Image has no description",
+            "fix": "Add short alt text in the image block. It shows when images are blocked and helps screen readers."
+          },
+          "imageUrl": {
+            "title": "Image has no URL",
+            "fix": "Paste a public https image address in the image block or remove the block."
+          },
+          "imageWide": {
+            "title": "Image is about {width}px wide",
+            "fix": "Lower the image width percentage or the content width so it stays under {max}px. Wider images are scaled down unevenly in some clients."
+          },
+          "buttonLabel": {
+            "title": "Button has no label",
+            "fix": "Type the text the button should show."
+          },
+          "buttonUrl": {
+            "title": "Button has no link",
+            "fix": "Enter the full https address the button should open."
+          },
+          "invalidLink": {
+            "title": "A link is not a valid web address",
+            "fix": "Use a full address that starts with https://. Other values are sent as a dead link."
+          },
+          "insecureLink": {
+            "title": "A link does not use https",
+            "fix": "Change http:// to https:// so mail apps do not warn recipients."
+          },
+          "emptyText": {
+            "title": "{block} block is empty",
+            "fix": "Write some content or remove the block."
+          },
+          "plainText": {
+            "title": "No plain text version",
+            "fix": "Add a plain text version for clients that do not show HTML. Generate one from the design, then adjust it."
+          },
+          "mergeUnknown": {
+            "title": "Unknown merge field: {fields}",
+            "fix": "This field does not exist, so subscribers would see it as plain text. Pick a field from the merge field list or remove it."
+          },
+          "mergeMalformed": {
+            "title": "Merge field is written incorrectly: {fields}",
+            "fix": "Use a namespace and a name, for example {example}. Pick the field from the list to get the spelling right."
+          },
+          "mergeLinkOrigin": {
+            "title": "A merge field decides where a link goes",
+            "fix": "Keep the start of the link (https:// and the site address) fixed. A merge field can only be used in the path or after the question mark."
+          },
+          "mergePerRecipient": {
+            "title": "Merge fields are not filled per recipient yet: {fields}",
+            "fix": "Previews and test emails fill them from the sample contact. A provider campaign is one email for the whole list, so sending is blocked until they are removed. Fields from Custom values are fine."
+          }
+        },
+        "testSendLabel": "Send a test",
+        "testSendButton": "Send test",
+        "testSendInvalid": "Enter a valid email address.",
+        "testSendAccountHint": "Test emails are sent to your account email.",
+        "testSendOnlyOwnHint": "Only your signed-in account's email address is accepted.",
+        "testSendSent": "Test sent to {address}.",
+        "testSendFailed": "The test could not be sent. Try again.",
+        "testSendOnlyOwn": "Test emails can only be sent to the email address of your signed-in account.",
+        "testSendRateLimited": "Too many test emails. Try again in {minutes} min.",
+        "testSendSimulated": "Nothing was sent. Connect an email provider in Settings first.",
+        "testSendUnsupported": "This provider can't send one-off test emails.",
+        "testSendNoProvider": "Connect an email provider to send a test.",
+        "testSendProviderFailed": "The provider rejected the test: {message}",
+        "shortcutsHint": "Keyboard: Alt+Up or Alt+Down moves a block, Ctrl+D duplicates it, Delete removes it from the block header.",
+        "movedBlock": "{name} moved to position {position} of {total}",
+        "blockLimit": "No room for more blocks here.",
+        "blockLimitReached": "The block limit of {max} is reached. Remove a block to add another.",
+        "htmlOnlyTitle": "This template is custom HTML",
+        "htmlOnlyBody": "It was not made with the block designer, so its HTML is kept exactly as it is. Convert it to blocks to edit it visually. The current HTML is replaced.",
+        "convertToBlocks": "Convert to blocks",
+        "convertTitle": "Replace the HTML with blocks?",
+        "convertBody": "The template starts from an empty block design and the current HTML is discarded when you save. This can't be undone after saving.",
+        "convertConfirm": "Replace with blocks",
+        "discardTitle": "Discard your changes?",
+        "discardBody": "This template has edits that aren't saved. Closing it now loses them.",
+        "discardConfirm": "Discard changes",
+        "keepEditing": "Keep editing",
+        "presets": {
+          "welcome": {
+            "name": "Welcome",
+            "description": "Greet new subscribers with three first steps.",
+            "subject": "Welcome aboard",
+            "title": "Welcome, we are glad you are here",
+            "intro": "Here is how to get the most out of your first week.",
+            "step1Title": "Set up",
+            "step1Text": "Finish your profile so we can tailor what you see.",
+            "step2Title": "Explore",
+            "step2Text": "Browse the features people use most.",
+            "step3Title": "Ask",
+            "step3Text": "Reply to this email with any question.",
+            "cta": "Get started",
+            "footer": "You are receiving this because you signed up. Reply any time and a person will answer."
+          },
+          "newsletter": {
+            "name": "Newsletter",
+            "description": "A feature image, a short list and two stories.",
+            "subject": "This month at a glance",
+            "title": "This month at a glance",
+            "intro": "A quick roundup of what happened and what is next.",
+            "imageAlt": "Featured story image",
+            "issueTitle": "In this issue",
+            "item1": "What we shipped",
+            "item2": "A customer story",
+            "item3": "What is coming next",
+            "story1Title": "First story",
+            "story1Text": "Two sentences that make people want to read more.",
+            "story2Title": "Second story",
+            "story2Text": "Another short teaser with a clear takeaway.",
+            "readMore": "Read more",
+            "footer": "You can unsubscribe at any time using the link in your email footer."
+          },
+          "promo": {
+            "name": "Promotion",
+            "description": "A single offer with a clear deadline.",
+            "subject": "Your offer ends soon",
+            "title": "Save 25% this week",
+            "text": "Use this offer on anything in the store before it ends.",
+            "cta": "Shop the sale",
+            "benefit1Title": "Free shipping",
+            "benefit1Text": "On every order over the minimum.",
+            "benefit2Title": "Easy returns",
+            "benefit2Text": "Changed your mind? Send it back.",
+            "deadline": "Offer ends Sunday at midnight."
+          },
+          "announcement": {
+            "name": "Announcement",
+            "description": "Share news with an image and key points.",
+            "subject": "Something new is here",
+            "title": "Something new is here",
+            "text": "We have been working on this for a while and wanted you to hear it first.",
+            "imageAlt": "Illustration of the new feature",
+            "listTitle": "What is new",
+            "item1": "The first improvement",
+            "item2": "The second improvement",
+            "item3": "The third improvement",
+            "cta": "Learn more",
+            "signoff": "Thank you for being with us."
+          }
+        }
+      },
       "bodyPreview": "Body preview",
       "bodyPreviewHint": "This is the email body recipients will see.",
       "heading": "Email marketing",

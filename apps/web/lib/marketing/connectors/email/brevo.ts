@@ -2,12 +2,14 @@ import "server-only";
 import {
   asNumber,
   asRecord,
+  asString,
   jsonRequest,
   type ConnectorAuth,
   type CreateCampaignInput,
   type EmailConnectorFactory,
   type EmailProviderConnector,
   type SendCampaignInput,
+  type SendTestEmailInput,
   type UpsertContactInput,
 } from "./types";
 
@@ -30,10 +32,45 @@ function listIds(input: { listId?: string }, auth: ConnectorAuth): number[] {
   return [parsed];
 }
 
+/** Brevo only sends from a verified sender, so use the first active one. */
+async function verifiedSender(
+  auth: ConnectorAuth,
+): Promise<{ name: string; email: string }> {
+  const raw = await jsonRequest("Brevo", `${BASE}/senders`, {
+    method: "GET",
+    headers: headers(auth),
+  });
+  const senders = Array.isArray(raw?.["senders"]) ? raw["senders"] : [];
+  for (const entry of senders) {
+    const sender = asRecord(entry);
+    const email = asString(sender["email"]);
+    if (email && sender["active"] === true) {
+      return { name: asString(sender["name"]) || "systemcraft", email };
+    }
+  }
+  throw new Error("Add and verify a sender in Brevo before sending a test.");
+}
+
 export const createBrevoConnector: EmailConnectorFactory = (
   auth,
 ): EmailProviderConnector => ({
   simulated: false,
+
+  async sendTest(input: SendTestEmailInput) {
+    const sender = await verifiedSender(auth);
+    const raw = await jsonRequest("Brevo", `${BASE}/smtp/email`, {
+      method: "POST",
+      headers: headers(auth),
+      body: JSON.stringify({
+        sender,
+        to: [{ email: input.to }],
+        subject: input.subject,
+        htmlContent: input.html,
+        ...(input.text ? { textContent: input.text } : {}),
+      }),
+    });
+    return { simulated: false, status: "sent" as const, raw: raw ?? {} };
+  },
 
   async upsertContact(input: UpsertContactInput) {
     const body: Record<string, unknown> = {

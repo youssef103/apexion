@@ -101,6 +101,9 @@ export const siteBlockSchema = z
       "divider",
       "countdown",
       "popup",
+      "testimonial",
+      "faq",
+      "logos",
     ]),
     content: z.string().max(20_000).default(""),
     settings: z.record(z.string(), z.string()).default({}),
@@ -115,6 +118,14 @@ const siteSectionSchema = z.strictObject({
     id: z.uuid(),
     blocks: z.array(siteBlockSchema).max(500),
   })).min(1).max(4),
+  /**
+   * Section styling (see `sites-style.ts`): background, color, paddingY, gap,
+   * backgroundImage, minHeight, plus `tablet.*` / `phone.*` overrides. Values
+   * are validated at render, never trusted. Optional with no default so a
+   * document that never set styling round-trips without a new key (an older
+   * strict schema would reject `settings: {}` on rollback); treat undefined as {}.
+   */
+  settings: z.record(z.string(), z.string()).optional(),
 });
 
 export const sitePageSchema = z
@@ -155,7 +166,11 @@ export function sitePages(document: SiteDocument): SitePage[] {
 }
 
 export function sitePageBlocks(page: SitePage): SiteBlock[] {
-  return page.sections?.flatMap((section) => section.columns.flatMap((column) => column.blocks)) ?? page.blocks;
+  // Section mode wins once a page has any section; `blocks` may hold the stale
+  // flat list the sections were created from.
+  return page.sections && page.sections.length > 0
+    ? page.sections.flatMap((section) => section.columns.flatMap((column) => column.blocks))
+    : page.blocks;
 }
 
 export function hasActiveLegacySiteContent(page: SitePage): boolean {
@@ -174,6 +189,34 @@ export function preservesLegacySiteContent(previous: SiteDocument | null, next: 
   }
   return before.size === 0;
 }
+
+/**
+ * CRM contact fields a capture answer may fill. `source` is left out on
+ * purpose (the system sets where a contact came from); the name is mapped as
+ * first and last name or as a full name.
+ */
+export const CAPTURE_CONTACT_TARGETS = [
+  "first_name",
+  "last_name",
+  "full_name",
+  "email",
+  "phone",
+  "company",
+  "job_title",
+  "time_zone",
+  "date_of_birth",
+] as const;
+export type CaptureContactTarget = (typeof CAPTURE_CONTACT_TARGETS)[number];
+
+/** `contact.email` or `custom_fields.<kebab-case-slug>`. */
+export const captureCrmFieldSchema = z
+  .string()
+  .max(140)
+  .regex(
+    new RegExp(
+      `^(?:contact\\.(?:${CAPTURE_CONTACT_TARGETS.join("|")})|custom_fields\\.[a-z0-9][a-z0-9-]{0,119})$`,
+    ),
+  );
 
 export const siteFieldSchema = z
   .object({
@@ -198,6 +241,15 @@ export const siteFieldSchema = z
     options: z.array(z.string().max(120)).max(100).default([]),
     alignment: z.enum(["left", "center", "right"]).default("left"),
     validation: z.enum(["none", "email", "phone"]).default("none"),
+    /**
+     * Optional so documents saved before field mapping keep parsing. The CRM
+     * contact field this answer fills: `contact.<key>` or
+     * `custom_fields.<slug>`. Whether a custom field slug exists is checked
+     * against the workspace when an answer is submitted.
+     */
+    crmField: captureCrmFieldSchema.optional(),
+    /** Optional help text shown under the label; supports merge tokens. */
+    helpText: z.string().max(300).optional(),
   })
   .strict();
 export type SiteField = z.infer<typeof siteFieldSchema>;
@@ -209,6 +261,8 @@ export const siteSlideSchema = z
     fieldIds: z.array(z.string().uuid()).max(100).default([]),
     jumpTo: z.string().uuid().nullable().default(null),
     submitMessage: z.string().max(1000).default("Thanks for your response."),
+    /** Optional intro text under the slide title; supports merge tokens. */
+    description: z.string().max(500).optional(),
   })
   .strict();
 export type SiteSlide = z.infer<typeof siteSlideSchema>;

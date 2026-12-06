@@ -1,71 +1,69 @@
-import { getTranslations } from "next-intl/server";
 import { HydrationBoundary, dehydrate } from "@tanstack/react-query";
-import Link from "next/link";
+import { NextIntlClientProvider } from "next-intl";
 import { redirect } from "next/navigation";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { PortalShell } from "@/components/portal/portal-shell";
 import { Providers } from "@/components/providers";
+import { isRtl } from "@/i18n/locales";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
-
-const links = [
-  { href: "/portal", label: "Dashboard" },
-  { href: "/portal/files", label: "Files" },
-  { href: "/portal/appointments", label: "Appointments" },
-  { href: "/portal/settings", label: "Settings" },
-];
+import { loadPortalMessages } from "@/lib/sites/portal-messages";
+import {
+  isPortalSessionError,
+  portalLanguage,
+  safeBrandColor,
+} from "@/lib/sites/portal-ui";
 
 export default async function PortalLayout({
   children,
 }: {
   children: ReactNode;
 }) {
-  const tA11y = await getTranslations("a11y");
   const queryClient = getQueryClient();
   let session;
   try {
     session = await queryClient.fetchQuery(orpcServer.portal.me.queryOptions());
-  } catch {
-    redirect("/portal-expired");
+  } catch (error) {
+    // Only a dead session means "expired"; an outage must not read as one.
+    redirect(
+      isPortalSessionError(error)
+        ? "/portal-expired"
+        : "/portal-expired?reason=unavailable",
+    );
   }
 
-  const brand = session.branding?.color;
+  // The branding record is free-form on the server: only a hex colour may
+  // reach the style attribute.
+  const brand = safeBrandColor(session.branding?.color);
+  const language = portalLanguage(session.language);
+
+  const shell = (
+    <div
+      className="flex min-h-dvh flex-col bg-muted/20"
+      style={brand ? ({ "--brand": brand } as CSSProperties) : undefined}
+      {...(language
+        ? { lang: language, dir: isRtl(language) ? "rtl" : "ltr" }
+        : {})}
+    >
+      <PortalShell name={session.branding?.name ?? ""} email={session.email}>
+        {children}
+      </PortalShell>
+    </div>
+  );
+
   return (
     <Providers>
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <div
-          className="flex min-h-dvh flex-col bg-muted/20"
-          style={
-            brand ? ({ "--brand": brand } as React.CSSProperties) : undefined
-          }
-        >
-          <header className="border-b bg-background">
-            <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-3 px-4 py-4 sm:px-6">
-              <div className="mr-auto">
-                <p className="font-display text-lg tracking-[-0.03em]">
-                  {session.branding?.name || "Client portal"}
-                </p>
-                <p className="text-xs text-muted-foreground">{session.email}</p>
-              </div>
-              <nav
-                aria-label={tA11y("clientPortal")}
-                className="flex flex-wrap gap-1"
-              >
-                {links.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-            </div>
-          </header>
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-            {children}
-          </main>
-        </div>
+        {language ? (
+          <NextIntlClientProvider
+            locale={language}
+            messages={await loadPortalMessages(language)}
+          >
+            {shell}
+          </NextIntlClientProvider>
+        ) : (
+          shell
+        )}
       </HydrationBoundary>
     </Providers>
   );

@@ -40,6 +40,10 @@ import {
   updateMarketingSocialPostSchema,
   updateMarketingTriggerLinkSchema,
 } from "../schemas/marketing";
+import {
+  marketingTestEmailResultSchema,
+  sendMarketingTestEmailSchema,
+} from "../schemas/marketing-test-send";
 
 const tag = "Marketing";
 const errors = featureDisabledErrors;
@@ -244,6 +248,18 @@ const emails = {
       .input(id)
       .output(marketingEmailCampaignSchema),
   },
+  sendTest: oc
+    .errors(errors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/marketing/emails/test-send",
+        summary: "Send a test copy of an email design to your own address",
+        tags: [tag],
+      }),
+    )
+    .input(sendMarketingTestEmailSchema)
+    .output(marketingTestEmailResultSchema),
 };
 
 const socialPlanner = {

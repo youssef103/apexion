@@ -51,6 +51,16 @@ export const createCustomerIoConnector: EmailConnectorFactory = (
 ): EmailProviderConnector => ({
   simulated: false,
 
+  async sendTest() {
+    return {
+      simulated: false,
+      status: "unsupported",
+      reason:
+        "Customer.io test sends would create a customer profile for the recipient, so they aren't supported.",
+      raw: {},
+    };
+  },
+
   async upsertContact(input: UpsertContactInput) {
     const userId = input.userId ?? input.email;
     const raw = await jsonRequest("Customer.io", `${CDP}/identify`, {

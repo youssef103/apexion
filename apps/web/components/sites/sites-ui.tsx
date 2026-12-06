@@ -129,7 +129,8 @@ export function AreaTabs({
           key={tab.value}
           type="button"
           onClick={() => onValueChange(tab.value)}
-          aria-current={value === tab.value ? "page" : undefined}
+          // An in-page view switch, not navigation: "true" rather than "page".
+          aria-current={value === tab.value ? "true" : undefined}
           className={cn(
             sitesPressClass,
             "relative px-3 py-2.5 text-sm whitespace-nowrap",

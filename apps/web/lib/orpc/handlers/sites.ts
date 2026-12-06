@@ -17,6 +17,8 @@ import {
   listSiteFolders,
   listSiteObjects,
   listSiteSnapshots,
+  listCustomFields,
+  listCustomValues,
   listSiteSubmissions,
   publishSiteObject,
   updateSiteObject,
@@ -41,9 +43,9 @@ import {
   siteFlagForKind,
   siteSubmitDataSchema,
   slugifySiteName,
-  validateSiteAnswers,
   scoreQuiz,
   isSiteDocument,
+  parseMergeTokens,
   type SiteDocument,
 } from "@systemcraft/shared";
 import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
@@ -54,6 +56,14 @@ import {
   newSubmitSecret,
   verifySubmitToken,
 } from "@/lib/sites/capability";
+import {
+  captureMappedValues,
+  captureResolvedSubmitMessage,
+  captureSubmitMessage,
+  captureUsesCustomValues,
+  injectCaptureDocumentCustomValues,
+  validateCaptureJourney,
+} from "../../../../../packages/shared/src/sites-capture-journey.ts";
 import { renderSnapshots } from "@/lib/sites/snapshot";
 import { SITE_PUBLIC_LIMITS } from "@/lib/sites/rate-limit";
 import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
@@ -342,10 +352,28 @@ export const publish = ownerProcedure.sites.publish.handler(
       throw new SiteVersionConflictError();
     }
     const parsed = siteDocumentSchema.parse(record.document);
+    // Forms, surveys and quizzes bake workspace custom values into the page
+    // (contact tokens stay for the submitter's own answers). The stored
+    // document keeps the tokens, so a republish picks up new values.
+    const rendered =
+      (parsed.kind === "forms" ||
+        parsed.kind === "surveys" ||
+        parsed.kind === "quizzes") &&
+      captureUsesCustomValues(parsed)
+        ? injectCaptureDocumentCustomValues(
+            parsed,
+            Object.fromEntries(
+              (await listCustomValues(context.workspaceId)).map((value) => [
+                value.key,
+                value.value,
+              ]),
+            ),
+          )
+        : parsed;
     const snapshots = await renderSnapshots(
       context.workspaceId,
       record,
-      parsed,
+      rendered,
     );
     if (new Set(snapshots.map(({ path }) => path)).size !== snapshots.length) {
       throw new SiteSlugExistsError();
@@ -512,7 +540,9 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
   ) {
     throw new SiteSubmissionInvalidError();
   }
-  const answers = validateSiteAnswers(document.fields, parsed.data);
+  // Only fields on the visitor's path are validated: a required field on a
+  // slide a jump skips must not fail the submission.
+  const answers = validateCaptureJourney(document, parsed.data);
   if (!answers) throw new SiteSubmissionInvalidError();
   const { data, email } = answers;
 
@@ -568,10 +598,33 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
     });
   }
 
-  const message =
-    "slides" in document
-      ? (document.slides[0]?.submitMessage ?? "Thanks for your response.")
-      : "Thanks for your response.";
+  // Tokens in the message come from the workspace's custom values and from
+  // the submitter's own answers only, through the field mapping, checked
+  // against the real CRM targets. The client shows the result as text.
+  const rawMessage = captureSubmitMessage(document);
+  let message = rawMessage;
+  if (parseMergeTokens(rawMessage).length > 0) {
+    try {
+      const [customFields, customValues] = await Promise.all([
+        document.fields.some((field) => field.crmField)
+          ? listCustomFields(object.workspaceId)
+          : [],
+        listCustomValues(object.workspaceId),
+      ]);
+      message = captureResolvedSubmitMessage(
+        document,
+        Object.fromEntries(
+          customValues.map((value) => [value.key, value.value]),
+        ),
+        captureMappedValues(document, data, customFields),
+      );
+    } catch (error) {
+      // The answers are already stored: never fail the visitor over a
+      // message. Tokens fall back to their fallback text.
+      console.error("capture message merge failed", error);
+      message = captureResolvedSubmitMessage(document, {}, {});
+    }
+  }
   return { ok: true as const, message, score, resultLabel };
 });
 

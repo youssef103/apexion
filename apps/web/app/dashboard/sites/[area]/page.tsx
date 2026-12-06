@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { SITE_AREAS } from "@systemcraft/shared";
-import { SitesAreaScreen } from "@/components/sites/sites-area-screen";
+import { SitesAreaWithTemplates } from "@/components/sites/templates/sites-area-with-templates";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
@@ -62,7 +62,7 @@ export default async function SitesAreaPage({
           defaultShouldDehydrateQuery(query) && matchQuery({ queryKey }, query),
       })}
     >
-      <SitesAreaScreen key={area.kind} area={area.kind} />
+      <SitesAreaWithTemplates key={area.kind} area={area.kind} />
     </HydrationBoundary>
   );
 }

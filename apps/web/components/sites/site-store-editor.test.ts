@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   addStoreProduct,
+  duplicateStoreProduct,
+  moveStoreProduct,
+  parsePrice,
   removeStoreProduct,
   setStoreSetup,
+  storeReadiness,
   updateStoreProduct,
 } from "./site-store-editor";
 
@@ -32,4 +36,37 @@ test("store editor adds, updates, removes products and toggles setup", () => {
   const enabled = setStoreSetup(renamed, "payments", true);
   assert.equal(enabled.setup.payments, true);
   assert.deepEqual(removeStoreProduct(enabled, productId).products, []);
+});
+
+test("parsePrice accepts decimals and localized digits, rejects junk", () => {
+  assert.equal(parsePrice("19.99"), 19.99);
+  assert.equal(parsePrice("19,5"), 19.5);
+  assert.equal(parsePrice("٢٥"), 25);
+  assert.equal(parsePrice(".5"), 0.5);
+  assert.equal(parsePrice(""), null);
+  assert.equal(parsePrice("-3"), null);
+  assert.equal(parsePrice("1.234"), null);
+  assert.equal(parsePrice("abc"), null);
+});
+
+test("store products can be reordered and duplicated", () => {
+  let doc = addStoreProduct(store, "A", 1);
+  doc = addStoreProduct(doc, "B", 2);
+  const [a, b] = doc.products;
+  const moved = moveStoreProduct(doc, b!.id, -1);
+  assert.deepEqual(moved.products.map((product) => product.name), ["B", "A"]);
+  assert.equal(moveStoreProduct(doc, a!.id, -1), doc);
+  const copied = duplicateStoreProduct(doc, a!.id, "(copy)");
+  assert.deepEqual(copied.products.map((product) => product.name), ["A", "A (copy)", "B"]);
+  assert.notEqual(copied.products[1]!.id, a!.id);
+});
+
+test("storeReadiness reports what is missing", () => {
+  assert.deepEqual(storeReadiness(store).issues, ["noProducts", "setupIncomplete"]);
+  let doc = addStoreProduct(store, "Same", 0);
+  doc = addStoreProduct(doc, "same", 5);
+  doc = setStoreSetup(doc, "catalog", true);
+  const result = storeReadiness(doc);
+  assert.deepEqual(result.issues, ["freeProducts", "duplicateNames", "setupIncomplete"]);
+  assert.equal(result.setupDone, 1);
 });

@@ -181,6 +181,12 @@ const FEATURE_ROWS: readonly FeatureRow[] = [
     name: "Ad Manager",
     description: "Campaigns and performance across ad platforms.",
   },
+  {
+    flag: "siteAi",
+    name: "Site AI",
+    description:
+      "AI writing, rewriting, SEO and translation in the Sites builders.",
+  },
 ];
 
 export function FeaturesScreen() {

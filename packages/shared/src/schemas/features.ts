@@ -35,6 +35,7 @@ export const featureFlagSchema = z.enum([
   "triggerLinks",
   "brandBoards",
   "adManager",
+  "siteAi",
 ]);
 export type FeatureFlagId = z.infer<typeof featureFlagSchema>;
 
@@ -75,6 +76,7 @@ export const workspaceFeaturesSchema = z
     triggerLinks: z.boolean(),
     brandBoards: z.boolean(),
     adManager: z.boolean(),
+    siteAi: z.boolean(),
   })
   .strict();
 export type WorkspaceFeatures = z.infer<typeof workspaceFeaturesSchema>;

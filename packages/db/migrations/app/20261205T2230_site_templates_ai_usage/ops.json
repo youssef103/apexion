@@ -1,0 +1,566 @@
+[
+  {
+    "id": "table.site_ai_requests",
+    "label": "Create table \"site_ai_requests\"",
+    "summary": "Creates table \"site_ai_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_ai_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_ai_requests\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_requests\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_ai_requests\"",
+        "sql": "CREATE TABLE \"public\".\"site_ai_requests\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"input_tokens\" int4 DEFAULT 0 NOT NULL,\n  \"operation\" character varying(32) NOT NULL,\n  \"output_tokens\" int4 DEFAULT 0 NOT NULL,\n  \"period\" character varying(7) NOT NULL,\n  \"request_id\" character varying(80) NOT NULL,\n  \"state\" text DEFAULT 'reserved' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"site_ai_requests_state_check_fbf69690\" CHECK (\"state\" IN ('reserved', 'committed', 'refunded'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_ai_requests\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_requests\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_ai_usage",
+    "label": "Create table \"site_ai_usage\"",
+    "summary": "Creates table \"site_ai_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_ai_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_ai_usage\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_ai_usage\"",
+        "sql": "CREATE TABLE \"public\".\"site_ai_usage\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"input_tokens\" int4 DEFAULT 0 NOT NULL,\n  \"output_tokens\" int4 DEFAULT 0 NOT NULL,\n  \"period\" character varying(7) NOT NULL,\n  \"requests\" int4 DEFAULT 0 NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_ai_usage\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.site_templates",
+    "label": "Create table \"site_templates\"",
+    "summary": "Creates table \"site_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "site_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"site_templates\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_templates\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"site_templates\"",
+        "sql": "CREATE TABLE \"public\".\"site_templates\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"description\" character varying(500),\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"name\" character varying(120) NOT NULL,\n  \"payload\" jsonb NOT NULL,\n  \"site_kind\" character varying(40),\n  \"thumbnail\" character varying(2000),\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"site_templates_kind_check_e4e61813\" CHECK (\"kind\" IN ('section', 'page'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"site_templates\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_templates\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.site_ai",
+    "label": "Add column \"site_ai\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "site_ai",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"site_ai\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "site_ai"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"site_ai\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"site_ai\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"site_ai\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "site_ai"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_ai_requests.site_ai_requests_workspace_id_request_id_key",
+    "label": "Add unique constraint on \"site_ai_requests\" (workspace_id, request_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_ai_requests_workspace_id_request_id_key",
+        "table": "site_ai_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_ai_requests_workspace_id_request_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_requests_workspace_id_request_id_key",
+          "public",
+          "\"public\".\"site_ai_requests\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_ai_requests_workspace_id_request_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_ai_requests\" ADD CONSTRAINT \"site_ai_requests_workspace_id_request_id_key\" UNIQUE (\"workspace_id\", \"request_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_ai_requests_workspace_id_request_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_requests_workspace_id_request_id_key",
+          "public",
+          "\"public\".\"site_ai_requests\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.site_ai_usage.site_ai_usage_workspace_id_period_key",
+    "label": "Add unique constraint on \"site_ai_usage\" (workspace_id, period)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "site_ai_usage_workspace_id_period_key",
+        "table": "site_ai_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"site_ai_usage_workspace_id_period_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_usage_workspace_id_period_key",
+          "public",
+          "\"public\".\"site_ai_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"site_ai_usage_workspace_id_period_key\"",
+        "sql": "ALTER TABLE \"public\".\"site_ai_usage\" ADD CONSTRAINT \"site_ai_usage_workspace_id_period_key\" UNIQUE (\"workspace_id\", \"period\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"site_ai_usage_workspace_id_period_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_usage_workspace_id_period_key",
+          "public",
+          "\"public\".\"site_ai_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_ai_requests.site_ai_requests_workspace_id_created_at_idx_3f0db799",
+    "label": "Create index \"site_ai_requests_workspace_id_created_at_idx_3f0db799\" on \"site_ai_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_ai_requests_workspace_id_created_at_idx_3f0db799",
+        "table": "site_ai_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_ai_requests_workspace_id_created_at_idx_3f0db799\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_requests_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_ai_requests_workspace_id_created_at_idx_3f0db799\"",
+        "sql": "CREATE INDEX \"site_ai_requests_workspace_id_created_at_idx_3f0db799\" ON \"public\".\"site_ai_requests\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_ai_requests_workspace_id_created_at_idx_3f0db799\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_requests_workspace_id_created_at_idx_3f0db799\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_ai_requests.site_ai_requests_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_ai_requests_workspace_id_idx_90a9f461\" on \"site_ai_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_ai_requests_workspace_id_idx_90a9f461",
+        "table": "site_ai_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_ai_requests_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_requests_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_ai_requests_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_ai_requests_workspace_id_idx_90a9f461\" ON \"public\".\"site_ai_requests\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_ai_requests_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_requests_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_ai_usage.site_ai_usage_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_ai_usage_workspace_id_idx_90a9f461\" on \"site_ai_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_ai_usage_workspace_id_idx_90a9f461",
+        "table": "site_ai_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_ai_usage_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_usage_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_ai_usage_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_ai_usage_workspace_id_idx_90a9f461\" ON \"public\".\"site_ai_usage\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_ai_usage_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_ai_usage_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_templates.site_templates_workspace_id_idx_90a9f461",
+    "label": "Create index \"site_templates_workspace_id_idx_90a9f461\" on \"site_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_templates_workspace_id_idx_90a9f461",
+        "table": "site_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_templates_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_templates_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_templates_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"site_templates_workspace_id_idx_90a9f461\" ON \"public\".\"site_templates\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_templates_workspace_id_idx_90a9f461\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_templates_workspace_id_idx_90a9f461\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.site_templates.site_templates_workspace_id_kind_created_at_idx_67c8a567",
+    "label": "Create index \"site_templates_workspace_id_kind_created_at_idx_67c8a567\" on \"site_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "site_templates_workspace_id_kind_created_at_idx_67c8a567",
+        "table": "site_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"site_templates_workspace_id_kind_created_at_idx_67c8a567\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_templates_workspace_id_kind_created_at_idx_67c8a567\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"site_templates_workspace_id_kind_created_at_idx_67c8a567\"",
+        "sql": "CREATE INDEX \"site_templates_workspace_id_kind_created_at_idx_67c8a567\" ON \"public\".\"site_templates\" (\"workspace_id\", \"kind\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"site_templates_workspace_id_kind_created_at_idx_67c8a567\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"site_templates_workspace_id_kind_created_at_idx_67c8a567\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_ai_requests.site_ai_requests_workspace_id_fkey",
+    "label": "Add foreign key \"site_ai_requests_workspace_id_fkey\" on \"site_ai_requests\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_ai_requests_workspace_id_fkey",
+        "table": "site_ai_requests"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_ai_requests_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_requests_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_ai_requests\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_ai_requests_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_ai_requests\"\nADD CONSTRAINT \"site_ai_requests_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_ai_requests_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_requests_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_ai_requests\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_ai_usage.site_ai_usage_workspace_id_fkey",
+    "label": "Add foreign key \"site_ai_usage_workspace_id_fkey\" on \"site_ai_usage\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_ai_usage_workspace_id_fkey",
+        "table": "site_ai_usage"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_ai_usage_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_usage_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_ai_usage\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_ai_usage_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_ai_usage\"\nADD CONSTRAINT \"site_ai_usage_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_ai_usage_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_ai_usage_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_ai_usage\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.site_templates.site_templates_workspace_id_fkey",
+    "label": "Add foreign key \"site_templates_workspace_id_fkey\" on \"site_templates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "site_templates_workspace_id_fkey",
+        "table": "site_templates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"site_templates_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_templates_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_templates\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"site_templates_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"site_templates\"\nADD CONSTRAINT \"site_templates_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"site_templates_workspace_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "site_templates_workspace_id_fkey",
+          "public",
+          "\"public\".\"site_templates\""
+        ]
+      }
+    ]
+  }
+]

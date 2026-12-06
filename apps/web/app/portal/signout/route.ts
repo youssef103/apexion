@@ -3,7 +3,7 @@ import { PORTAL_COOKIE } from "@/lib/sites/portal-session";
 
 export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(
-    new URL("/portal-expired", request.url),
+    new URL("/portal-expired?reason=signedOut", request.url),
   );
   response.cookies.set(PORTAL_COOKIE, "", {
     path: "/",
@@ -11,5 +11,6 @@ export async function GET(request: NextRequest) {
     httpOnly: true,
     sameSite: "lax",
   });
+  response.headers.set("cache-control", "no-store");
   return response;
 }

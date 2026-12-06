@@ -140,6 +140,9 @@ model Workspace {
   siteSubmissions  SiteSubmission[]
   siteEvents       SiteEvent[]
   siteDomains      SiteDomain[]
+  siteTemplates    SiteTemplate[]
+  siteAiUsage      SiteAiUsage[]
+  siteAiRequests   SiteAiRequest[]
   portalInvites    PortalInvite[]
   portalSessions   PortalSession[]
   portalFiles      PortalFile[]
@@ -1773,6 +1776,7 @@ model WorkspaceFeatures {
   triggerLinks   Boolean @default(true) @map("trigger_links")
   brandBoards    Boolean @default(true) @map("brand_boards")
   adManager      Boolean @default(true) @map("ad_manager")
+  siteAi         Boolean @default(true) @map("site_ai")
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    temporal.updatedAt() @map("updated_at")
 
@@ -1805,6 +1809,19 @@ enum SiteObjectKind {
   Quizzes      = "quizzes"
   ChatWidget   = "chatWidget"
   QrCodes      = "qrCodes"
+}
+
+enum SiteTemplateKind {
+  @@type("pg/text@1")
+  Section = "section"
+  Page    = "page"
+}
+
+enum SiteAiRequestState {
+  @@type("pg/text@1")
+  Reserved  = "reserved"
+  Committed = "committed"
+  Refunded  = "refunded"
 }
 
 enum SiteEventType {
@@ -1941,6 +1958,65 @@ model SiteDomain {
   @@unique([host])
   @@index([workspaceId])
   @@map("site_domains")
+}
+
+/// A reusable section or page layout saved by the workspace. The payload is
+/// validated by the shared Zod schema for its kind before it is stored.
+model SiteTemplate {
+  id          Uuid             @id @default(uuid(7))
+  workspaceId Uuid             @map("workspace_id")
+  kind        SiteTemplateKind
+  name        VarChar(120)
+  description VarChar(500)?
+  siteKind    VarChar(40)?     @map("site_kind")
+  thumbnail   VarChar(2000)?
+  payload     Jsonb
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, kind, createdAt])
+  @@map("site_templates")
+}
+
+/// Monthly AI request and token totals per workspace. `requests` counts
+/// reserved plus committed requests, so a guarded increment enforces the cap.
+model SiteAiUsage {
+  id           Uuid     @id @default(uuid(7))
+  workspaceId  Uuid     @map("workspace_id")
+  period       VarChar(7)
+  requests     Int      @default(0)
+  inputTokens  Int      @default(0) @map("input_tokens")
+  outputTokens Int      @default(0) @map("output_tokens")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, period])
+  @@map("site_ai_usage")
+}
+
+/// One row per client request id: the idempotency key and the reserve /
+/// commit / refund state of a single AI call.
+model SiteAiRequest {
+  id           Uuid               @id @default(uuid(7))
+  workspaceId  Uuid               @map("workspace_id")
+  requestId    VarChar(80)        @map("request_id")
+  period       VarChar(7)
+  operation    VarChar(32)
+  state        SiteAiRequestState @default(Reserved)
+  inputTokens  Int                @default(0) @map("input_tokens")
+  outputTokens Int                @default(0) @map("output_tokens")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    temporal.updatedAt() @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, requestId])
+  @@index([workspaceId, createdAt])
+  @@map("site_ai_requests")
 }
 
 /// An owner-issued Client Portal invite. Only the hash of the random link

@@ -2,8 +2,16 @@ import type { SiteDocument, SiteKind } from "@systemcraft/shared";
 
 const id = () => crypto.randomUUID();
 
+export type DefaultDocumentOptions = {
+  /** The object's name, used to seed documents that repeat it (webinars). */
+  name?: string;
+};
+
 /** A sensible starting document for each kind, used by the create dialogs. */
-export function defaultDocument(kind: SiteKind): SiteDocument {
+export function defaultDocument(
+  kind: SiteKind,
+  options: DefaultDocumentOptions = {},
+): SiteDocument {
   switch (kind) {
     case "funnels":
       return {
@@ -125,7 +133,7 @@ export function defaultDocument(kind: SiteKind): SiteDocument {
         kind,
         version: 1,
         mode: "live",
-        name: "",
+        name: (options.name ?? "").trim().slice(0, 160),
         timezone: "UTC",
         startsAt: null,
         recurring: false,
@@ -158,7 +166,15 @@ export function defaultDocument(kind: SiteKind): SiteDocument {
         kind,
         version: 1,
         fields: [],
-        slides: [],
+        slides: [
+          {
+            id: id(),
+            title: "Slide 1",
+            fieldIds: [],
+            jumpTo: null,
+            submitMessage: "Thanks for your response.",
+          },
+        ],
         categories: [],
         tiers: [
           { label: "Low", min: 0, max: 39, message: "" },

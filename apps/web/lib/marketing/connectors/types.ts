@@ -97,8 +97,27 @@ export type EmailStatsResult = ConnectorResult & {
   series?: Record<string, number[]>;
 };
 
+export type SendTestEmailInput = {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string | null;
+};
+
+/**
+ * `simulated` = a fake handled the call and nothing was delivered.
+ * `unsupported` = the provider has no single-address send for custom HTML.
+ */
+export type SendTestEmailResult = ConnectorResult &
+  (
+    | { status: "sent" | "simulated" }
+    | { status: "unsupported"; reason: string }
+  );
+
 export interface EmailProviderConnector {
   readonly simulated: boolean;
+  /** One transactional message to one address. No campaign, list or contact is created. */
+  sendTest(input: SendTestEmailInput): Promise<SendTestEmailResult>;
   upsertContact(input: UpsertContactInput): Promise<ConnectorResult>;
   createCampaign(
     input: CreateCampaignInput,

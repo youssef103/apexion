@@ -4,89 +4,142 @@ import {
   Badge,
   Button,
   Card,
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
   Field,
+  FieldDescription,
   FieldLabel,
+  IconButton,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Table,
   TableBody,
   TableCell,
   TableHead,
   TableHeader,
   TableRow,
-  Textarea,
 } from "@systemcraft/design-system/components";
-import { PlusIcon } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { type BlogPost, type SiteDocument } from "@systemcraft/shared";
+import { CopyIcon, FileTextIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import type { BlogPost, SiteDocument } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
-import { RichTextEditor } from "@/components/crm/rich-text/rich-text-editor";
+import {
+  createBlogPost,
+  duplicateBlogPost,
+  matchesPostQuery,
+  postStats,
+} from "./blog-editor-logic";
+import { BlogPostEditor } from "./object/blog-post-editor";
 import { sitesPressClass } from "./sites-ui";
 
-const newId = () => crypto.randomUUID();
-
-function newPost(title: string, category: string): BlogPost {
-  return {
-    id: newId(),
-    title,
-    slug: `post-${Date.now().toString(36)}`,
-    content: "",
-    description: "",
-    status: "draft",
-    category,
-    author: "",
-    keywords: [],
-    coverImageKey: null,
-    scheduledAt: null,
-    seo: { title: "", description: "" },
-    updatedAt: new Date().toISOString(),
-  };
+function PostWords({ content }: { content: string }) {
+  const format = useFormatter();
+  const words = useMemo(() => postStats({ content }).words, [content]);
+  return <>{format.number(words)}</>;
 }
+
+type BlogDocument = Extract<SiteDocument, { kind: "blogs" }>;
+type StatusFilter = "all" | BlogPost["status"];
+
+const MAX_POSTS = 500;
+const STATUS_FILTERS: StatusFilter[] = ["all", "draft", "published"];
+
+/**
+ * A request to open a post. `seq` changes on every request, so asking for the
+ * same post again (after closing it) opens it again.
+ */
+export type BlogPostRequest = { id: string; seq: number };
 
 export function BlogPanel({
   document,
   onChange,
+  blogPath,
+  requestedPostId = null,
 }: {
-  document: Extract<SiteDocument, { kind: "blogs" }>;
+  document: BlogDocument;
   onChange: (next: SiteDocument) => void;
+  /** Public base path of the blog, shown in URL previews. */
+  blogPath: string;
+  /** A post to open, for example from the publish checklist. */
+  requestedPostId?: BlogPostRequest | null;
 }) {
+  const t = useTranslations("sites");
+  const format = useFormatter();
   const [view, setView] = useState("posts");
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [handledSeq, setHandledSeq] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<StatusFilter>("all");
+
+  // Adjust state while rendering when a new post is requested (no effect needed).
+  if (requestedPostId && requestedPostId.seq !== handledSeq) {
+    setHandledSeq(requestedPostId.seq);
+    if (document.posts.some((post) => post.id === requestedPostId.id)) {
+      setView("posts");
+      setActiveId(requestedPostId.id);
+    }
+  }
+
   const active = document.posts.find((post) => post.id === activeId) ?? null;
-  const updatePost = (post: BlogPost) =>
+  const visible = useMemo(
+    () =>
+      document.posts.filter(
+        (post) =>
+          (filter === "all" || post.status === filter) &&
+          matchesPostQuery(post, query),
+      ),
+    [document.posts, filter, query],
+  );
+  const atLimit = document.posts.length >= MAX_POSTS;
+
+  const replacePost = (post: BlogPost) =>
     onChange({
       ...document,
-      posts: document.posts.map((item) =>
-        item.id === post.id
-          ? { ...post, updatedAt: new Date().toISOString() }
-          : item,
-      ),
+      posts: document.posts.map((item) => (item.id === post.id ? post : item)),
     });
-  const t = useTranslations("sites");
   const addPost = () => {
-    const post = newPost(t("blog.newPost"), t("blog.defaultCategory"));
-    onChange({ ...document, posts: [...document.posts, post] });
+    if (atLimit) return;
+    const post = createBlogPost(
+      t("blog.newPost"),
+      t("blog.defaultCategory"),
+      document.posts.map((item) => item.slug),
+    );
+    onChange({ ...document, posts: [post, ...document.posts] });
+    setFilter("all");
+    setQuery("");
     setActiveId(post.id);
   };
+  const duplicate = (post: BlogPost) => {
+    if (atLimit) return;
+    const copy = duplicateBlogPost(post, t("blog.copySuffix"), document.posts);
+    const index = document.posts.findIndex((item) => item.id === post.id);
+    const posts = [...document.posts];
+    posts.splice(index + 1, 0, copy);
+    onChange({ ...document, posts });
+    setActiveId(copy.id);
+  };
+  const remove = (id: string) => {
+    onChange({
+      ...document,
+      posts: document.posts.filter((post) => post.id !== id),
+    });
+    setActiveId(null);
+  };
+
+  const views = [
+    ["posts", t("blog.posts")],
+    ["imported", t("blog.imported")],
+    ["csv", t("blog.csvImports")],
+    ["rss", t("blog.rssImports")],
+    ["comments", t("blog.comments")],
+  ] as const;
 
   return (
     <div className="flex flex-col gap-4">
-      <nav
-        aria-label={t("blog.views")}
-        className="flex flex-wrap gap-4 border-b"
-      >
-        {[
-          ["posts", t("blog.posts")],
-          ["imported", t("blog.imported")],
-          ["csv", t("blog.csvImports")],
-          ["rss", t("blog.rssImports")],
-          ["comments", t("blog.comments")],
-        ].map(([value, label]) => (
+      <nav aria-label={t("blog.views")} className="flex flex-wrap gap-4 border-b">
+        {views.map(([value, label]) => (
           <button
             key={value}
             type="button"
@@ -105,219 +158,7 @@ export function BlogPanel({
         ))}
       </nav>
 
-      {view === "posts" ? (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={addPost}>
-              <PlusIcon className="size-4" /> {t("blog.newPost")}
-            </Button>
-            <Field>
-              <FieldLabel htmlFor="blogeditor-siteaddress">
-                {t("blog.siteAddress")}
-              </FieldLabel>
-              <Input
-                id="blogeditor-siteaddress"
-                value={document.slug}
-                onChange={(e) =>
-                  onChange({ ...document, slug: e.target.value })
-                }
-                placeholder="my-blog"
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="blogeditor-description">
-                {t("common.description")}
-              </FieldLabel>
-              <Input
-                id="blogeditor-description"
-                value={document.metaDescription}
-                maxLength={100}
-                onChange={(e) =>
-                  onChange({ ...document, metaDescription: e.target.value })
-                }
-                placeholder="A short description of your blog"
-              />
-            </Field>
-          </div>
-          <Card className="py-0">
-            {document.posts.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-4 py-16 text-center">
-                <p className="text-sm font-medium">{t("blog.noPosts")}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t("blog.noPostsHint")}
-                </p>
-                <Button onClick={addPost}>{t("blog.newPost")}</Button>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("blog.post")}</TableHead>
-                    <TableHead>{t("common.lastUpdated")}</TableHead>
-                    <TableHead>{t("blog.category")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {document.posts.map((post) => (
-                    <TableRow
-                      key={post.id}
-                      onClick={() => setActiveId(post.id)}
-                      className="cursor-pointer"
-                    >
-                      <TableCell className="font-medium">
-                        {post.title}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {new Date(post.updatedAt).toLocaleDateString()}
-                      </TableCell>
-                      <TableCell>{post.category}</TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{post.status}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </Card>
-          {active ? (
-            <Card className="p-5">
-              <h2 className="text-lg font-semibold">{active.title}</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field>
-                  <FieldLabel htmlFor="blogeditor-title">
-                    {t("common.title")}
-                  </FieldLabel>
-                  <Input
-                    id="blogeditor-title"
-                    value={active.title}
-                    onChange={(e) =>
-                      updatePost({ ...active, title: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="blogeditor-urlslug">
-                    {t("blog.urlSlug")}
-                  </FieldLabel>
-                  <Input
-                    id="blogeditor-urlslug"
-                    value={active.slug}
-                    onChange={(e) =>
-                      updatePost({ ...active, slug: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="blogeditor-publishsettings">
-                    {t("blog.publishSettings")}
-                  </FieldLabel>
-                  <Select
-                    value={active.status}
-                    onValueChange={(value) =>
-                      updatePost({
-                        ...active,
-                        status: value as BlogPost["status"],
-                      })
-                    }
-                  >
-                    <SelectTrigger id="blogeditor-publishsettings">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="draft">{t("blog.draft")}</SelectItem>
-                      <SelectItem value="published">
-                        {t("blog.publish")}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="blogeditor-category">
-                    {t("blog.category")}
-                  </FieldLabel>
-                  <Input
-                    id="blogeditor-category"
-                    value={active.category}
-                    onChange={(e) =>
-                      updatePost({ ...active, category: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor="blogeditor-author">
-                    {t("blog.author")}
-                  </FieldLabel>
-                  <Input
-                    id="blogeditor-author"
-                    value={active.author}
-                    onChange={(e) =>
-                      updatePost({ ...active, author: e.target.value })
-                    }
-                  />
-                </Field>
-              </div>
-              <Field>
-                <FieldLabel htmlFor="blogeditor-keywords">
-                  {t("blog.keywords")}
-                </FieldLabel>
-                <Input
-                  id="blogeditor-keywords"
-                  className="mt-3"
-                  value={active.keywords.join(", ")}
-                  onChange={(e) =>
-                    updatePost({
-                      ...active,
-                      keywords: e.target.value
-                        .split(",")
-                        .map((item) => item.trim()),
-                    })
-                  }
-                />
-              </Field>
-              <Field>
-                <FieldLabel>{t("blog.postDescription")}</FieldLabel>
-                <Textarea
-                  aria-label={t("blog.postDescription")}
-                  className="mt-3"
-                  maxLength={250}
-                  value={active.description}
-                  onChange={(e) =>
-                    updatePost({ ...active, description: e.target.value })
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  {active.description.length}/250
-                </p>
-              </Field>
-              <Field>
-                <FieldLabel>{t("blog.content")}</FieldLabel>
-                <div className="mt-3">
-                  <RichTextEditor
-                    value={active.content}
-                    onChange={(html) =>
-                      updatePost({ ...active, content: html })
-                    }
-                    placeholder={t("blog.writePost")}
-                    ariaLabel={t("blog.postContent")}
-                    minHeight="14rem"
-                  />
-                </div>
-              </Field>
-              <Button
-                size="sm"
-                variant="outline"
-                className="mt-3"
-                disabled
-                title={t("blog.contentAiPlanned")}
-              >
-                {t("blog.contentAi")}
-              </Button>
-            </Card>
-          ) : null}
-        </>
-      ) : (
+      {view !== "posts" ? (
         <Card className="p-5">
           <p className="text-sm text-muted-foreground">
             {view === "imported"
@@ -327,6 +168,169 @@ export function BlogPanel({
                 : t("blog.importsPlanned")}
           </p>
         </Card>
+      ) : active ? (
+        <BlogPostEditor
+          key={active.id}
+          post={active}
+          posts={document.posts}
+          blogPath={blogPath}
+          onChange={replacePost}
+          onBack={() => setActiveId(null)}
+          onDuplicate={() => duplicate(active)}
+          onDelete={() => remove(active.id)}
+        />
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field>
+              <FieldLabel htmlFor="blogeditor-siteaddress">{t("blog.siteAddress")}</FieldLabel>
+              <Input
+                id="blogeditor-siteaddress"
+                dir="ltr"
+                value={document.slug}
+                maxLength={120}
+                onChange={(event) => onChange({ ...document, slug: event.target.value })}
+                placeholder={t("blog.siteAddressPlaceholder")}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="blogeditor-description">{t("common.description")}</FieldLabel>
+              <Input
+                id="blogeditor-description"
+                dir="auto"
+                value={document.metaDescription}
+                maxLength={100}
+                onChange={(event) =>
+                  onChange({ ...document, metaDescription: event.target.value })
+                }
+                placeholder={t("blog.blogDescriptionPlaceholder")}
+              />
+              <FieldDescription className="tabular-nums">
+                {document.metaDescription.length}/100
+              </FieldDescription>
+            </Field>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={addPost} disabled={atLimit}>
+              <PlusIcon className="size-4" /> {t("blog.newPost")}
+            </Button>
+            {document.posts.length > 0 ? (
+              <>
+                <div className="relative min-w-48 flex-1 sm:max-w-xs sm:flex-none">
+                  <SearchIcon
+                    className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <Input
+                    type="search"
+                    className="ps-8"
+                    aria-label={t("blog.searchPosts")}
+                    placeholder={t("blog.searchPosts")}
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                </div>
+                <div role="group" aria-label={t("blog.filterByStatus")} className="flex gap-1">
+                  {STATUS_FILTERS.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={filter === value}
+                      onClick={() => setFilter(value)}
+                      className={cn(
+                        sitesPressClass,
+                        "h-7 rounded-md px-2.5 text-xs font-medium",
+                        filter === value
+                          ? "bg-secondary text-foreground"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      {value === "all" ? t("blog.filterAll") : t(`blog.status.${value}`)}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </div>
+
+          <Card className="py-0">
+            {document.posts.length === 0 ? (
+              <Empty className="py-16">
+                <EmptyHeader>
+                  <FileTextIcon className="size-6 text-muted-foreground" aria-hidden />
+                  <EmptyTitle>{t("blog.noPosts")}</EmptyTitle>
+                  <EmptyDescription>{t("blog.noPostsHint")}</EmptyDescription>
+                </EmptyHeader>
+                <Button onClick={addPost}>
+                  <PlusIcon className="size-4" /> {t("blog.newPost")}
+                </Button>
+              </Empty>
+            ) : visible.length === 0 ? (
+              <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+                {t("blog.noMatches")}
+              </p>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("blog.post")}</TableHead>
+                    <TableHead>{t("common.lastUpdated")}</TableHead>
+                    <TableHead>{t("blog.category")}</TableHead>
+                    <TableHead className="text-end">{t("blog.words")}</TableHead>
+                    <TableHead>{t("common.status")}</TableHead>
+                    <TableHead className="w-12" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {visible.map((post) => (
+                    <TableRow key={post.id}>
+                      <TableCell className="max-w-xs">
+                        <button
+                          type="button"
+                          onClick={() => setActiveId(post.id)}
+                          className={cn(
+                            sitesPressClass,
+                            "block max-w-full truncate rounded-sm text-start font-medium hover:underline",
+                          )}
+                        >
+                          {post.title || t("blog.untitled")}
+                        </button>
+                        <p className="truncate text-xs text-muted-foreground" dir="ltr">
+                          /{post.slug}
+                        </p>
+                      </TableCell>
+                      <TableCell
+                        className="whitespace-nowrap text-muted-foreground"
+                        suppressHydrationWarning
+                      >
+                        {format.dateTime(new Date(post.updatedAt), { dateStyle: "medium" })}
+                      </TableCell>
+                      <TableCell>{post.category}</TableCell>
+                      <TableCell className="text-end tabular-nums">
+                        <PostWords content={post.content} />
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={post.status === "published" ? "default" : "secondary"}>
+                          {t(`blog.status.${post.status}`)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <IconButton
+                          label={t("blog.duplicatePost")}
+                          disabled={atLimit}
+                          onClick={() => duplicate(post)}
+                        >
+                          <CopyIcon />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </Card>
+        </>
       )}
     </div>
   );

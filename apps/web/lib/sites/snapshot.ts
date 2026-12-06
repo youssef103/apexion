@@ -1,6 +1,6 @@
 import "server-only";
 import type {
-  BrandBoardTokens,
+  SiteBlock,
   SiteDocument,
   SiteField,
   SitePage,
@@ -10,12 +10,30 @@ import {
   getCountdownTimer,
   getPublishedSiteDocument,
   getSiteObject,
+  listCustomValues,
   type SiteObjectRecord,
 } from "@systemcraft/db";
 import { issueSubmitToken } from "./capability";
-import { publishedSitePath, siteDocumentSchema } from "@systemcraft/shared";
+import {
+  globalStyleToCss,
+  hasStyle,
+  parseFaqItems,
+  parseLogos,
+  publishedSitePath,
+  resolveStyle,
+  sanitizeSiteUrl,
+  siteDocumentSchema,
+  sitePageBlocks,
+  styleClassName,
+  stylesToCss,
+  type StyleCssEntry,
+  type StyleScope,
+} from "@systemcraft/shared";
+import { safeHref, sanitizedHtmlToText, sanitizeHtml } from "./html-sanitize";
+import { safeLogoUrl, themeCss } from "./brand-theme";
 import { publicSiteCss } from "./snapshot-style";
 import { renderCapture } from "./capture-render";
+import { createSiteMerger, type SiteMerger } from "./merge-publish";
 
 /** Every value written into a snapshot passes through here. */
 function esc(value: string): string {
@@ -27,97 +45,80 @@ function esc(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Post content is owner-authored HTML; strip executable markup before publishing. */
-function safeBlogHtml(html: string): string {
-  return html
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*')/gi, "");
-}
+/** Post content is owner-authored HTML served from our origin: allowlist-sanitize it. */
+const safeBlogHtml = sanitizeHtml;
 
-/** CSS values are validated before they ever reach a snapshot's style tag. */
-function cssColor(value: string): string | null {
-  return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$/.test(value) ||
-    /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/.test(value)
-    ? value
-    : null;
-}
-
-function cssFont(value: string): string | null {
-  return /^[A-Za-z0-9 ,_-]{1,80}$/.test(value) ? value : null;
-}
-
-const STYLE_SELECTORS: Record<string, string> = {
-  "Heading 1": "h1",
-  "Heading 2": "h2",
-  "Heading 3": "h3",
-  "Subtitle 1": "h2",
-  "Subtitle 2": "h3",
-  "Body 1": "p",
-  "Body 2": "p",
-  Caption: "small",
+export type PageMeta = {
+  /** Document title; falls back to the page name when `seoTitle` is empty. */
+  title: string;
+  seoTitle?: string;
+  description?: string;
+  /** `og:type`; defaults to "website". */
+  type?: "website" | "article";
+  author?: string;
+  /** BCP 47-ish language tag from the document settings, if valid. */
+  lang?: string;
 };
 
-function safeCssNumber(value: number, min: number, max: number): number | null {
-  return Number.isFinite(value) && value >= min && value <= max ? value : null;
+const RTL_LANGUAGES = new Set(["ar", "he", "fa", "ur", "ps", "yi", "dv"]);
+
+/** A language tag is only emitted when it is a plain, well-formed subtag list. */
+function safeLang(value: string | undefined): string | null {
+  const tag = (value ?? "").trim();
+  return /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$/.test(tag) ? tag : null;
 }
 
-function themeCss(tokens: BrandBoardTokens | null): string {
-  if (!tokens) return "";
-  const declarations: string[] = [];
-  const colors = tokens.colors
-    .map((color) => cssColor(color.hex))
-    .filter((value): value is string => value !== null)
-    .slice(0, 10);
-  colors.forEach((color, index) =>
-    declarations.push(`--brand-color-${index + 1}:${color}`),
-  );
-  const font = cssFont(tokens.fontFamily);
-  if (font) declarations.push(`--brand-font:${font}`);
-  const styleRules: string[] = [];
-  for (const style of tokens.styles) {
-    const selector = STYLE_SELECTORS[style.label];
-    if (!selector) continue;
-    const rule: string[] = [];
-    const family = cssFont(style.fontFamily);
-    if (family) rule.push(`font-family:${family}`);
-    const size = safeCssNumber(style.fontSize, 8, 96);
-    if (size !== null) rule.push(`font-size:${size}px`);
-    const weight = safeCssNumber(style.fontWeight, 100, 900);
-    if (weight !== null) rule.push(`font-weight:${weight}`);
-    if (rule.length) styleRules.push(`${selector}{${rule.join(";")}}`);
-  }
-  if (!declarations.length && !styleRules.length) return "";
-  return `${declarations.length ? `:root{${declarations.join(";")}}` : ""}
-body{font-family:var(--brand-font,system-ui),system-ui,-apple-system,Segoe UI,sans-serif}
-.button{background:var(--brand-color-1,#18181b);color:#fff}
-a{color:var(--brand-color-1,#2563eb)}
-.countdown{color:var(--brand-color-1,#18181b)}
-${styleRules.join("\n")}
-`;
+function oneLine(value: string | undefined, max: number): string {
+  const text = (value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
-/** Only https image URLs with no quotes or whitespace reach a snapshot. */
-function safeLogoUrl(value: string | null): string | null {
-  if (!value || !/^https:\/\/[^\s"'<>]{1,1000}$/.test(value)) return null;
-  return value;
+/** `<html>` attributes and `<head>` tags derived from a page's SEO fields. */
+function headMeta(meta: PageMeta): { htmlAttrs: string; head: string; title: string } {
+  const title = oneLine(meta.seoTitle, 160) || oneLine(meta.title, 160);
+  const description = oneLine(meta.description, 300);
+  const lang = safeLang(meta.lang);
+  const rtl = lang !== null && RTL_LANGUAGES.has(lang.split("-")[0]!.toLowerCase());
+  const tags = [
+    description ? `<meta name="description" content="${esc(description)}">` : "",
+    meta.author ? `<meta name="author" content="${esc(oneLine(meta.author, 80))}">` : "",
+    `<meta property="og:title" content="${esc(title)}">`,
+    description
+      ? `<meta property="og:description" content="${esc(description)}">`
+      : "",
+    `<meta property="og:type" content="${meta.type ?? "website"}">`,
+    `<meta name="twitter:card" content="summary">`,
+  ].filter(Boolean);
+  return {
+    title,
+    htmlAttrs: `lang="${esc(lang ?? "en")}"${rtl ? ' dir="rtl"' : ""}`,
+    head: tags.join(""),
+  };
+}
+
+function documentLang(document: SiteDocument): string | undefined {
+  return document.kind === "funnels" || document.kind === "websites"
+    ? document.settings["global.lang"]
+    : undefined;
 }
 
 function pageShell(
-  title: string,
+  meta: PageMeta,
   body: string,
   token: string,
   brandCss = "",
   logoUrl: string | null = null,
+  pageCss = "",
 ): string {
   const logo = logoUrl
     ? `<img class="brand-logo" src="${esc(logoUrl)}" alt="">`
     : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><style>
+  const head = headMeta(meta);
+  return `<!doctype html><html ${head.htmlAttrs}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(head.title)}</title>${head.head}<style>
 ${publicSiteCss()}
-.site-content .countdown-simple{font-size:1rem;letter-spacing:.04em;color:var(--brand-color-1,#4f46e5)}
-.site-content .countdown-progress{display:inline-block;border:2px solid var(--brand-color-2,#10b981);border-radius:999px;padding:10px 18px}
-.site-content .countdown-ring{display:inline-flex;align-items:center;justify-content:center;width:140px;height:140px;border:6px solid var(--brand-color-1,#e11d48);border-radius:50%;text-align:center;font-size:1rem}
 ${brandCss}
+${pageCss}
 </style></head><body class="site-body"><main class="site-shell"><div class="site-content">${logo}${body}</div></main><script nonce="__SC_NONCE__">
 fetch('/api/v1/public/sites/view', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: ${JSON.stringify(token)}, path: location.pathname }) }).catch(function () {});
 document.querySelectorAll('.countdown').forEach(function (node) {
@@ -159,87 +160,193 @@ function safeMediaUrl(value: string | undefined): string | null {
   return null;
 }
 
-function blockStyle(settings: Record<string, string>): string {
-  const rules: string[] = [];
-  const color = settings["color"];
-  const background = settings["background"];
-  const align = settings["align"];
-  const fontSize = settings["fontSize"];
-  const padding = settings["padding"];
-  if (color && /^#[\da-f]{3,8}$/i.test(color)) rules.push(`color:${color}`);
-  if (background && /^#[\da-f]{3,8}$/i.test(background))
-    rules.push(`background:${background}`);
-  if (align && ["left", "center", "right", "justify"].includes(align))
-    rules.push(`text-align:${align}`);
-  if (fontSize && /^\d{1,3}px$/.test(fontSize))
-    rules.push(`font-size:${fontSize}`);
-  if (padding && /^\d{1,3}px( \d{1,3}px){0,3}$/.test(padding))
-    rules.push(`padding:${padding}`);
-  return rules.length ? ` style="${rules.join(";")}"` : "";
+/**
+ * Styling reaches a snapshot only as CSS rules in the page's `<style>` block,
+ * addressed by a class derived from the block/section id. Values come from the
+ * shared `sites-style` module, which validates every one of them.
+ */
+function createStyleCollector() {
+  const entries: StyleCssEntry[] = [];
+  const used = new Map<string, number>();
+  return {
+    entries,
+    /** Registers an element's styles; returns its class name or "" when it has none. */
+    classFor(
+      kind: "b" | "s",
+      id: string,
+      settings: Record<string, string>,
+      scope: StyleScope,
+    ): string {
+      if (!hasStyle(settings, scope)) return "";
+      const base = styleClassName(kind, id);
+      const seen = used.get(base) ?? 0;
+      used.set(base, seen + 1);
+      // The same id twice on one page must not share rules.
+      const name = seen === 0 ? base : `${base}-${seen + 1}`;
+      entries.push({
+        selector:
+          kind === "s" ? `.site-content .site-section.${name}` : `.site-content .${name}`,
+        settings,
+        scope,
+      });
+      return name;
+    },
+    css: () => stylesToCss(entries),
+  };
+}
+
+function classAttr(...names: string[]): string {
+  const value = names.filter(Boolean).join(" ");
+  return value ? ` class="${value}"` : "";
+}
+
+function logoAlt(url: string, alt: string, index: number): string {
+  if (alt) return alt;
+  try {
+    const host = new URL(url, "https://site.invalid").hostname;
+    if (host && host !== "site.invalid") return host.replace(/^www\./, "");
+  } catch {
+    // fall through
+  }
+  return `Logo ${index + 1}`;
 }
 
 function renderPage(
   page: SitePage,
   timers: Map<string, { endsAt: string; template: string }>,
   forms: Map<string, { fields: SiteField[]; token: string }>,
-): string {
-  const blocks = page.blocks
-    .map((block) => {
-      const style = blockStyle(block.settings);
-      switch (block.type) {
-        case "heading":
-          return `<h2${style}>${esc(block.content)}</h2>`;
-        case "text":
-          return `<p${style}>${esc(block.content)}</p>`;
-        case "divider":
-          return `<hr${style}>`;
-        case "form": {
-          const form = forms.get(block.settings["formId"] ?? "");
-          if (!form) return "";
-          return `<section${style}>${block.content ? `<h2>${esc(block.content)}</h2>` : ""}${renderForm(block.id, form.fields, form.token)}</section>`;
-        }
-        case "image": {
-          const url = safeMediaUrl(block.settings["url"]);
-          return url
-            ? `<p${style}><img src="${esc(url)}" alt="${esc(block.content)}" style="max-width:100%"></p>`
-            : `<p${style}>${esc(block.content || "Image")}</p>`;
-        }
-        case "video": {
-          const url = safeMediaUrl(block.settings["url"]);
-          return url
-            ? `<p${style}><video src="${esc(url)}" controls style="max-width:100%"></video></p>`
-            : `<p${style}>${esc(block.content || "Video")}</p>`;
-        }
-        case "button": {
-          const match = /^(https?:\/\/\S+)\s+(.*)$/.exec(block.content);
-          if (!match) return `<p${style}>${esc(block.content)}</p>`;
-          return `<p${style}><a class="button" href="${esc(match[1]!)}">${esc(match[2]!)}</a></p>`;
-        }
-        case "countdown": {
-          const timerId = block.settings["timerId"];
-          const timer = timerId ? timers.get(timerId) : undefined;
-          if (!timer)
-            return `<p${style}>${esc(block.content || "Countdown timer")}</p>`;
-          const template = [
-            "minimalist",
-            "simple",
-            "progress",
-            "ring",
-          ].includes(timer.template)
-            ? timer.template
-            : "minimalist";
-          return `<div class="countdown countdown-${template}" data-deadline="${esc(timer.endsAt)}" aria-label="Countdown timer"></div>`;
-        }
-        case "popup": {
-          const popupId = `site-popup-${block.id}`;
-          return `<div${style}><button class="button" type="button" data-popup-open="${esc(popupId)}">${esc(block.content || "Learn more")}</button><dialog id="${esc(popupId)}" aria-labelledby="${esc(popupId)}-title"><h2 id="${esc(popupId)}-title">${esc(block.settings["title"] || block.content || "Learn more")}</h2><p>${esc(block.settings["message"] || "Thanks for visiting.")}</p><button type="button" data-popup-close>Close</button></dialog></div>`;
-        }
-        default:
-          return `<p${style}>${esc(block.content)}</p>`;
+  merger: SiteMerger,
+): { body: string; css: string } {
+  const styles = createStyleCollector();
+  const renderBlock = (source: SiteBlock): string => {
+    // Merge fields resolve first; every renderer below then validates and
+    // escapes the resolved text and URLs exactly as it does for typed ones.
+    const block = merger.block(source);
+    const scope: StyleScope = block.type === "spacer" ? "spacer" : "block";
+    // A spacer's height defaults to 32px and is capped at 400px, as before.
+    const settings =
+      block.type === "spacer"
+        ? {
+            ...block.settings,
+            height: String(
+              /^\d{1,3}$/.test(block.settings["height"] ?? "")
+                ? Math.min(Number(block.settings["height"]), 400)
+                : 32,
+            ),
+          }
+        : block.settings;
+    const cls = styles.classFor("b", block.id, settings, scope);
+    const style = classAttr(cls);
+    switch (block.type) {
+      case "heading":
+        return `<h2${style}>${esc(block.content)}</h2>`;
+      case "text":
+        return `<p${style}>${esc(block.content)}</p>`;
+      case "divider":
+        return `<hr${style}>`;
+      case "spacer":
+        return `<div${style} aria-hidden="true"></div>`;
+      case "form": {
+        const form = forms.get(block.settings["formId"] ?? "");
+        if (!form) return "";
+        return `<section${style}>${block.content ? `<h2>${esc(block.content)}</h2>` : ""}${renderForm(block.id, form.fields, form.token)}</section>`;
       }
-    })
-    .join("\n");
-  return `<h1>${esc(page.name)}</h1>${blocks}`;
+      case "image": {
+        const url = safeMediaUrl(block.settings["url"]);
+        return url
+          ? `<p${style}><img src="${esc(url)}" alt="${esc(block.content)}" style="max-width:100%"></p>`
+          : `<p${style}>${esc(block.content || "Image")}</p>`;
+      }
+      case "video": {
+        const url = safeMediaUrl(block.settings["url"]);
+        return url
+          ? `<p${style}><video src="${esc(url)}" controls style="max-width:100%"></video></p>`
+          : `<p${style}>${esc(block.content || "Video")}</p>`;
+      }
+      case "button": {
+        const match = /^(https?:\/\/\S+)\s+(.*)$/.exec(block.content);
+        const href = match ? safeHref(match[1]!) : null;
+        if (!match || !href) return `<p${style}>${esc(block.content)}</p>`;
+        return `<p${style}><a class="button" href="${esc(href)}">${esc(match[2]!)}</a></p>`;
+      }
+      case "countdown": {
+        const timerId = block.settings["timerId"];
+        const timer = timerId ? timers.get(timerId) : undefined;
+        if (!timer)
+          return `<p${style}>${esc(block.content || "Countdown timer")}</p>`;
+        const template = ["minimalist", "simple", "progress", "ring"].includes(
+          timer.template,
+        )
+          ? timer.template
+          : "minimalist";
+        const countdown = `<div class="countdown countdown-${template}" data-deadline="${esc(timer.endsAt)}" aria-label="Countdown timer"></div>`;
+        return cls ? `<div${style}>${countdown}</div>` : countdown;
+      }
+      case "popup": {
+        const popupId = `site-popup-${block.id}`;
+        return `<div${style}><button class="button" type="button" data-popup-open="${esc(popupId)}">${esc(block.content || "Learn more")}</button><dialog id="${esc(popupId)}" aria-labelledby="${esc(popupId)}-title"><h2 id="${esc(popupId)}-title">${esc(block.settings["title"] || block.content || "Learn more")}</h2><p>${esc(block.settings["message"] || "Thanks for visiting.")}</p><button type="button" data-popup-close>Close</button></dialog></div>`;
+      }
+      case "testimonial": {
+        const avatar = sanitizeSiteUrl(block.settings["avatar"]);
+        const author = (block.settings["author"] ?? "").trim();
+        const role = (block.settings["role"] ?? "").trim();
+        if (!block.content.trim() && !author) return "";
+        const caption =
+          author || role || avatar
+            ? `<figcaption>${avatar ? `<img class="testimonial-avatar" src="${esc(avatar)}" alt="" loading="lazy">` : ""}<span>${author ? `<strong>${esc(author)}</strong>` : ""}${role ? `<span class="testimonial-role">${esc(role)}</span>` : ""}</span></figcaption>`
+            : "";
+        return `<figure class="testimonial${cls ? ` ${cls}` : ""}"><blockquote><p>${esc(block.content)}</p></blockquote>${caption}</figure>`;
+      }
+      case "faq": {
+        const items = parseFaqItems(block.content);
+        if (!items.length) return "";
+        return `<div class="faq${cls ? ` ${cls}` : ""}">${items
+          .map(
+            (item) =>
+              `<details><summary>${esc(item.question)}</summary>${item.answer.map((line) => `<p>${esc(line)}</p>`).join("")}</details>`,
+          )
+          .join("")}</div>`;
+      }
+      case "logos": {
+        const logos = parseLogos(block.settings["urls"] ?? "");
+        if (!logos.length) return "";
+        const caption = block.content.trim()
+          ? `<p class="logos-caption">${esc(block.content.trim())}</p>`
+          : "";
+        return `<div class="logos${cls ? ` ${cls}` : ""}">${caption}<ul>${logos
+          .map(
+            (logo, index) =>
+              `<li><img src="${esc(logo.url)}" alt="${esc(logoAlt(logo.url, logo.alt, index))}" loading="lazy"></li>`,
+          )
+          .join("")}</ul></div>`;
+      }
+      default:
+        return `<p${style}>${esc(block.content)}</p>`;
+    }
+  };
+
+  const renderSection = (section: NonNullable<SitePage["sections"]>[number]) => {
+    const cls = styles.classFor("s", section.id, (section.settings ?? {}), "section");
+    // Sections with their own surface or vertical padding also get side padding.
+    const surfaced = ["background", "paddingY", "backgroundImage"].some(
+      (prop) =>
+        prop in resolveStyle((section.settings ?? {}), "phone", "section"),
+    );
+    return `<div${classAttr("site-section", cls, surfaced ? "is-styled" : "")}><div class="site-columns" style="--cols:${section.columns.length}">${section.columns
+      .map(
+        (column) =>
+          `<div class="site-column">${column.blocks.map(renderBlock).join("\n")}</div>`,
+      )
+      .join("")}</div></div>`;
+  };
+
+  // Section mode wins over the flat list, matching `sitePageBlocks` and the
+  // builder, so what the editor shows is what gets published.
+  const body =
+    page.sections && page.sections.length > 0
+      ? page.sections.map(renderSection).join("\n")
+      : page.blocks.map(renderBlock).join("\n");
+  return { body: `<h1>${esc(page.name)}</h1>${body}`, css: styles.css() };
 }
 
 function renderField(field: SiteField): string {
@@ -318,8 +425,9 @@ siteForm.addEventListener('submit', async function (event) {
 export type SnapshotDraft = { path: string; html: string };
 
 /**
- * Builds one immutable snapshot per page. Visual layouts are isolated in a
- * sandbox; brand tokens are validated before becoming CSS variables.
+ * Builds one immutable snapshot per page. Block and section styling is emitted
+ * as class-addressed CSS rules from the shared `sites-style` module; brand
+ * tokens and global styles are validated before becoming CSS.
  */
 export async function renderSnapshots(
   workspaceId: string,
@@ -333,7 +441,12 @@ export async function renderSnapshots(
   const boardId =
     brandBoardId && /^[0-9a-f-]{36}$/i.test(brandBoardId) ? brandBoardId : null;
   const board = boardId ? await getBrandBoard(workspaceId, boardId) : null;
-  const brandCss = themeCss(board?.tokens ?? null);
+  // Global styles come after the brand board theme so they override it.
+  const globalCss =
+    document.kind === "funnels" || document.kind === "websites"
+      ? globalStyleToCss(document.settings)
+      : "";
+  const brandCss = `${themeCss(board?.tokens ?? null)}${globalCss}`;
   const logoUrl = safeLogoUrl(board?.tokens.logoUrl ?? null);
 
   const timers = new Map<string, { endsAt: string; template: string }>();
@@ -341,7 +454,7 @@ export async function renderSnapshots(
   if (document.kind === "funnels") pagesWithBlocks = document.steps;
   else if (document.kind === "websites") pagesWithBlocks = document.pages;
   const usedTimerIds = pagesWithBlocks
-    .flatMap((page) => page.blocks)
+    .flatMap(sitePageBlocks)
     .filter((block) => block.type === "countdown")
     .map((block) => block.settings["timerId"])
     .filter(
@@ -355,7 +468,7 @@ export async function renderSnapshots(
   }
   const formIds = new Set(
     pagesWithBlocks
-      .flatMap((page) => page.blocks)
+      .flatMap(sitePageBlocks)
       .filter((block) => block.type === "form")
       .map((block) => block.settings["formId"])
       .filter((id) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)),
@@ -381,38 +494,74 @@ export async function renderSnapshots(
     }),
   );
 
+  // `{{custom_values.*}}` are baked in at publish time: one read per render,
+  // and only when a page mentions one. A failed read fails the publish rather
+  // than shipping pages with raw tokens.
+  const usesCustomValues = /custom_values\./i.test(
+    JSON.stringify(pagesWithBlocks),
+  );
+  const merger = createSiteMerger({
+    customValues: usesCustomValues
+      ? (await listCustomValues(workspaceId)).map((value) => ({
+          key: value.key,
+          name: value.name,
+          value: value.value,
+          folderName: value.folderName,
+        }))
+      : [],
+  });
+
+  const lang = documentLang(document);
   const base = publishedSitePath(workspaceId, object.kind, object.slug);
   const token = issueSubmitToken(object.id, object.submitTokenHash);
   switch (document.kind) {
     case "funnels":
-      return document.steps.map((page) => ({
-        path: `${base}/${page.slug}`,
-        html: pageShell(
-          page.name,
-          renderPage(page, timers, forms),
-          token,
-          brandCss,
-          logoUrl,
-        ),
-      }));
+      return document.steps.map((page) => {
+        const rendered = renderPage(page, timers, forms, merger);
+        return {
+          path: `${base}/${page.slug}`,
+          html: pageShell(
+            {
+              title: page.name,
+              seoTitle: merger.text(page.seo.title),
+              description: merger.text(page.seo.description),
+              lang,
+            },
+            rendered.body,
+            token,
+            brandCss,
+            logoUrl,
+            rendered.css,
+          ),
+        };
+      });
     case "websites":
-      return document.pages.map((page) => ({
-        path: `${base}/${page.slug}`,
-        html: pageShell(
-          page.name,
-          renderPage(page, timers, forms),
-          token,
-          brandCss,
-          logoUrl,
-        ),
-      }));
+      return document.pages.map((page) => {
+        const rendered = renderPage(page, timers, forms, merger);
+        return {
+          path: `${base}/${page.slug}`,
+          html: pageShell(
+            {
+              title: page.name,
+              seoTitle: merger.text(page.seo.title),
+              description: merger.text(page.seo.description),
+              lang,
+            },
+            rendered.body,
+            token,
+            brandCss,
+            logoUrl,
+            rendered.css,
+          ),
+        };
+      });
     case "blogs": {
       const published = document.posts.filter(
         (post) => post.status === "published",
       );
       const index = pageShell(
-        object.name,
-        `<h1>${esc(object.name)}</h1>${esc(document.metaDescription)}${
+        { title: object.name, description: document.metaDescription, lang },
+        `<h1>${esc(object.name)}</h1>${document.metaDescription ? `<p>${esc(document.metaDescription)}</p>` : ""}${
           published.length
             ? `<ul>${published
                 .map(
@@ -428,16 +577,29 @@ export async function renderSnapshots(
       );
       return [
         { path: `${base}`, html: index },
-        ...published.map((post) => ({
+        ...published.map((post) => {
+          const content = safeBlogHtml(post.content);
+          return {
           path: `${base}/${post.slug}`,
           html: pageShell(
-            post.title,
-            `<article><h1>${esc(post.title)}</h1>${post.description ? `<p>${esc(post.description)}</p>` : ""}${safeBlogHtml(post.content)}</article>`,
+            {
+              title: post.title,
+              seoTitle: post.seo.title,
+              description:
+                post.seo.description ||
+                post.description ||
+                sanitizedHtmlToText(content),
+              type: "article",
+              author: post.author,
+              lang,
+            },
+            `<article><h1>${esc(post.title)}</h1>${post.description ? `<p>${esc(post.description)}</p>` : ""}${content}</article>`,
             token,
             brandCss,
             logoUrl,
           ),
-        })),
+          };
+        }),
       ];
     }
     case "forms":
@@ -446,7 +608,7 @@ export async function renderSnapshots(
       return [
         {
           path: `${base}`,
-          html: pageShell(object.name, renderCapture({ id: object.id, document, token }), token, brandCss, logoUrl),
+          html: pageShell({ title: object.name }, renderCapture({ id: object.id, document, token }), token, brandCss, logoUrl),
         },
       ];
     }
@@ -463,7 +625,7 @@ export async function renderSnapshots(
         {
           path: base,
           html: pageShell(
-            object.name,
+            { title: object.name },
             `<h1>${esc(object.name)}</h1>${products.length ? `<ul>${products.join("")}</ul>` : ""}`,
             token,
             brandCss,
@@ -477,7 +639,7 @@ export async function renderSnapshots(
         {
           path: `${base}`,
           html: pageShell(
-            object.name,
+            { title: object.name },
             `<h1>${esc(object.name)}</h1><p>This page is published at a generated address. Custom domains are coming later.</p>`,
             token,
             brandCss,

@@ -35,6 +35,7 @@ export type WorkspaceFeaturesRecord = {
   triggerLinks: boolean;
   brandBoards: boolean;
   adManager: boolean;
+  siteAi: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -71,6 +72,7 @@ export type WorkspaceFeaturesUpdate = {
   triggerLinks?: boolean;
   brandBoards?: boolean;
   adManager?: boolean;
+  siteAi?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -109,6 +111,7 @@ const workspaceFeaturesFields = [
   "triggerLinks",
   "brandBoards",
   "adManager",
+  "siteAi",
 ] as const;
 
 type WorkspaceFeaturesRow = {
@@ -144,6 +147,7 @@ type WorkspaceFeaturesRow = {
   triggerLinks: boolean;
   brandBoards: boolean;
   adManager: boolean;
+  siteAi: boolean;
 };
 
 function toWorkspaceFeaturesRecord(
@@ -180,6 +184,7 @@ function toWorkspaceFeaturesRecord(
     triggerLinks: row.triggerLinks,
     brandBoards: row.brandBoards,
     adManager: row.adManager,
+    siteAi: row.siteAi,
   };
 }
 
@@ -303,6 +308,7 @@ export async function updateWorkspaceFeatures(
         ...(update.adManager !== undefined
           ? { adManager: update.adManager }
           : {}),
+        ...(update.siteAi !== undefined ? { siteAi: update.siteAi } : {}),
       });
     if (!row) throw new Error("The workspace features row is gone.");
   });

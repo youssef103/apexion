@@ -39,6 +39,8 @@ import * as billing from "./handlers/billing";
 import * as agencyBilling from "./handlers/agency-billing";
 import * as sites from "./handlers/sites";
 import * as siteDomains from "./handlers/site-domains";
+import * as siteTemplates from "./handlers/sites-templates";
+import * as siteAi from "./handlers/sites-ai";
 import * as portal from "./handlers/portal";
 import * as workflows from "./handlers/workflows";
 import * as media from "./handlers/media";
@@ -507,6 +509,14 @@ export const router = base.router({
       domainCreate: siteDomains.domainCreate,
       domainVerify: siteDomains.domainVerify,
       domainRemove: siteDomains.domainRemove,
+      listTemplates: siteTemplates.listTemplates,
+      createTemplate: siteTemplates.createTemplate,
+      removeTemplate: siteTemplates.removeTemplate,
+      getAiUsage: siteAi.getAiUsage,
+      aiGenerateSection: siteAi.aiGenerateSection,
+      aiRewrite: siteAi.aiRewrite,
+      aiSeo: siteAi.aiSeo,
+      aiTranslate: siteAi.aiTranslate,
     },
     "settings.manage",
     ["submit", "recordPageView"],

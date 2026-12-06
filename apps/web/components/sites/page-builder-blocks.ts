@@ -6,6 +6,7 @@ export type BuilderSection = {
   id: string;
   name: string;
   columns: BuilderColumn[];
+  settings?: Record<string, string>;
 };
 export type BuilderPage = SitePage & { sections?: BuilderSection[] };
 export type BlockType = BuilderBlock["type"];
@@ -46,6 +47,9 @@ export const PAGE_BUILDER_BLOCK_TYPES = [
   "spacer",
   "countdown",
   "popup",
+  "testimonial",
+  "faq",
+  "logos",
 ] as const;
 
 export const PAGE_BUILDER_STARTER_BLOCKS: StarterBlockTemplate[] = [
@@ -165,7 +169,12 @@ export function normalizeSections(
 ): BuilderSection[] {
   if (!Array.isArray(sections) || sections.length === 0) {
     return [
-      { id: id(), name: fallbackName, columns: [{ id: id(), blocks: [] }] },
+      {
+        id: id(),
+        name: fallbackName,
+        settings: {},
+        columns: [{ id: id(), blocks: [] }],
+      },
     ];
   }
   return sections.map((section, index) => {
@@ -179,6 +188,7 @@ export function normalizeSections(
       id: section.id || id(),
       name: section.name || `${fallbackName} ${index + 1}`,
       columns: kept,
+      settings: { ...section.settings },
     };
   });
 }
@@ -192,6 +202,7 @@ export function blocksToSections(
     {
       id: id(),
       name: sectionName,
+      settings: {},
       columns: [
         {
           id: id(),
@@ -263,46 +274,53 @@ export function moveBlockInSections(
   return next;
 }
 
+/**
+ * Applies `fn` to the flat block list and to every column's block list. Lists
+ * `fn` returns unchanged (same reference) keep their parent objects, so React
+ * memoization downstream only sees the touched section and column change.
+ */
+export function mapPageBlocks(
+  page: BuilderPage,
+  fn: (blocks: BuilderBlock[]) => BuilderBlock[],
+): BuilderPage {
+  const blocks = fn(page.blocks);
+  let changed = blocks !== page.blocks;
+  let sections = page.sections;
+  if (isSectionMode(page)) {
+    sections = page.sections!.map((section) => {
+      let sectionChanged = false;
+      const columns = section.columns.map((column) => {
+        const next = fn(column.blocks);
+        if (next === column.blocks) return column;
+        sectionChanged = true;
+        return { ...column, blocks: next };
+      });
+      if (!sectionChanged) return section;
+      changed = true;
+      return { ...section, columns };
+    });
+  }
+  return changed ? { ...page, blocks, ...(sections ? { sections } : {}) } : page;
+}
+
 export function updateBlockInPage(
   page: BuilderPage,
   blockId: string,
   patch: Partial<BuilderBlock>,
 ): BuilderPage {
-  const update = (block: BuilderBlock) =>
-    block.id === blockId ? { ...block, ...patch } : block;
-  return {
-    ...page,
-    blocks: page.blocks.map(update),
-    ...(isSectionMode(page)
-      ? {
-          sections: page.sections!.map((section) => ({
-            ...section,
-            columns: section.columns.map((column) => ({
-              ...column,
-              blocks: column.blocks.map(update),
-            })),
-          })),
-        }
-      : {}),
-  };
+  return mapPageBlocks(page, (blocks) =>
+    blocks.some((block) => block.id === blockId)
+      ? blocks.map((block) => (block.id === blockId ? { ...block, ...patch } : block))
+      : blocks,
+  );
 }
 
 export function removeBlockFromPage(page: BuilderPage, blockId: string): BuilderPage {
-  return {
-    ...page,
-    blocks: page.blocks.filter((block) => block.id !== blockId),
-    ...(isSectionMode(page)
-      ? {
-          sections: page.sections!.map((section) => ({
-            ...section,
-            columns: section.columns.map((column) => ({
-              ...column,
-              blocks: column.blocks.filter((block) => block.id !== blockId),
-            })),
-          })),
-        }
-      : {}),
-  };
+  return mapPageBlocks(page, (blocks) =>
+    blocks.some((block) => block.id === blockId)
+      ? blocks.filter((block) => block.id !== blockId)
+      : blocks,
+  );
 }
 
 export function removeSectionFromPage(
@@ -320,7 +338,12 @@ export function removeSectionFromPage(
     return {
       ...page,
       sections: [
-        { id: id(), name: removed.name, columns: [{ id: id(), blocks }] },
+        {
+          id: id(),
+          name: removed.name,
+          settings: { ...removed.settings },
+          columns: [{ id: id(), blocks }],
+        },
       ],
     };
   }
@@ -362,6 +385,64 @@ export function removeColumnFromSection(
   };
 }
 
+export function cloneBlockWithNewId(block: BuilderBlock, id: () => string): BuilderBlock {
+  return { ...block, id: id(), settings: { ...block.settings } };
+}
+
+/** Insert a copy of a block right after the original; returns the new id. */
+export function duplicateBlockInPage(
+  page: BuilderPage,
+  blockId: string,
+  id: () => string = createId,
+): { page: BuilderPage; blockId: string | null } {
+  let created: string | null = null;
+  const expand = (blocks: BuilderBlock[]) =>
+    blocks.flatMap((block) => {
+      if (block.id !== blockId || created) return [block];
+      const copy = cloneBlockWithNewId(block, id);
+      created = copy.id;
+      return [block, copy];
+    });
+  const next: BuilderPage = isSectionMode(page)
+    ? {
+        ...page,
+        sections: page.sections!.map((section) => ({
+          ...section,
+          columns: section.columns.map((column) => ({
+            ...column,
+            blocks: expand(column.blocks),
+          })),
+        })),
+      }
+    : { ...page, blocks: expand(page.blocks) };
+  return { page: created ? next : page, blockId: created };
+}
+
+/** Insert a deep copy of a section right after the original. */
+export function duplicateSectionInPage(
+  page: BuilderPage,
+  sectionId: string,
+  copyName: (name: string) => string,
+  id: () => string = createId,
+): { page: BuilderPage; sectionId: string | null } {
+  if (!isSectionMode(page)) return { page, sectionId: null };
+  const index = page.sections!.findIndex((section) => section.id === sectionId);
+  if (index < 0) return { page, sectionId: null };
+  const source = page.sections![index]!;
+  const copy: BuilderSection = {
+    id: id(),
+    name: copyName(source.name),
+    settings: { ...source.settings },
+    columns: source.columns.map((column) => ({
+      id: id(),
+      blocks: column.blocks.map((block) => cloneBlockWithNewId(block, id)),
+    })),
+  };
+  const sections = [...page.sections!];
+  sections.splice(index + 1, 0, copy);
+  return { page: { ...page, sections }, sectionId: copy.id };
+}
+
 export function withoutStepLink(settings: Record<string, string>): Record<string, string> {
   const next = { ...settings };
   delete next.stepId;
@@ -376,23 +457,13 @@ export function setStepLink(block: BuilderBlock, stepId: string): BuilderBlock {
 }
 
 export function clearStepReferences(page: BuilderPage, stepId: string): BuilderPage {
-  const update = (block: BuilderBlock) =>
-    block.settings.stepId === stepId ? setStepLink(block, "") : block;
-  return {
-    ...page,
-    blocks: page.blocks.map(update),
-    ...(isSectionMode(page)
-      ? {
-          sections: page.sections!.map((section) => ({
-            ...section,
-            columns: section.columns.map((column) => ({
-              ...column,
-              blocks: column.blocks.map(update),
-            })),
-          })),
-        }
-      : {}),
-  };
+  return mapPageBlocks(page, (blocks) =>
+    blocks.some((block) => block.settings.stepId === stepId)
+      ? blocks.map((block) =>
+          block.settings.stepId === stepId ? setStepLink(block, "") : block,
+        )
+      : blocks,
+  );
 }
 
 export function clonePageWithNewIds(
@@ -455,6 +526,7 @@ export function createStarterSection(
   return {
     id: id(),
     name,
+    settings: {},
     columns: columns.length > 0 ? columns : [{ id: id(), blocks: [] }],
   };
 }

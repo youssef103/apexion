@@ -130,6 +130,13 @@ export default async function proxy(request: NextRequest) {
   const development = process.env.NODE_ENV !== "production";
   const appCsp = appContentSecurityPolicy({ nonce, development });
 
+  // These routes set their own strict Content-Security-Policy (per-response
+  // nonce / sandbox); the proxy must not replace it with the app policy.
+  const ownsCsp =
+    pathname.startsWith("/api/media/") ||
+    pathname.startsWith("/s/preview/") ||
+    pathname.startsWith("/api/marketing/email-preview/");
+
   const withLocale = (response: NextResponse): NextResponse => {
     if (response.headers.get("x-middleware-next") === null) {
       response.headers.set(
@@ -138,7 +145,7 @@ export default async function proxy(request: NextRequest) {
       );
       if (
         !response.headers.has("content-security-policy") &&
-        !pathname.startsWith("/api/media/")
+        !ownsCsp
       ) {
         response.headers.set("Content-Security-Policy", appCsp);
       }
@@ -152,7 +159,7 @@ export default async function proxy(request: NextRequest) {
     });
     if (
       !localized.headers.has("content-security-policy") &&
-      !pathname.startsWith("/api/media/")
+      !ownsCsp
     ) {
       localized.headers.set("Content-Security-Policy", appCsp);
     }

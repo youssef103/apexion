@@ -32,6 +32,29 @@ import {
   siteSubmissionSchema,
   updateSiteObjectSchema,
 } from "../schemas/sites";
+import {
+  aiGenerateSectionInputSchema,
+  aiGenerateSectionResultSchema,
+  aiRewriteInputSchema,
+  aiRewriteResultSchema,
+  aiSeoInputSchema,
+  aiSeoResultSchema,
+  aiTranslateInputSchema,
+  aiTranslateResultSchema,
+  siteAiUsageSchema,
+} from "../schemas/sites-ai";
+import {
+  createSiteTemplateSchema,
+  listSiteTemplatesResultSchema,
+  listSiteTemplatesSchema,
+  siteTemplateIdSchema,
+  siteTemplateSchema,
+} from "../schemas/sites-templates";
+import {
+  siteAiErrors,
+  siteAiUsageErrors,
+  siteTemplateErrors,
+} from "../sites-ai-errors";
 
 const tag = "Sites";
 
@@ -194,6 +217,101 @@ export const sitesOwnerContract = {
     )
     .input(siteDomainIdSchema)
     .output(z.object({ ok: z.literal(true) })),
+  listTemplates: oc
+    .errors(siteTemplateErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/sites/templates",
+        summary: "List saved section and page templates",
+        tags: [tag],
+      }),
+    )
+    .input(listSiteTemplatesSchema)
+    .output(listSiteTemplatesResultSchema),
+  createTemplate: oc
+    .errors(siteTemplateErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/sites/templates",
+        summary: "Save a section or page template",
+        tags: [tag],
+      }),
+    )
+    .input(createSiteTemplateSchema)
+    .output(siteTemplateSchema),
+  removeTemplate: oc
+    .errors(siteTemplateErrors)
+    .meta(
+      openapi({
+        method: "DELETE",
+        path: "/sites/templates/{id}",
+        summary: "Delete a saved template",
+        tags: [tag],
+      }),
+    )
+    .input(siteTemplateIdSchema)
+    .output(z.object({ ok: z.literal(true) })),
+  getAiUsage: oc
+    .errors(siteAiUsageErrors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/sites/ai/usage",
+        summary: "Sites AI requests used this month",
+        tags: [tag],
+      }),
+    )
+    .output(siteAiUsageSchema),
+  aiGenerateSection: oc
+    .errors(siteAiErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/sites/ai/section",
+        summary: "Generate a section with AI",
+        tags: [tag],
+      }),
+    )
+    .input(aiGenerateSectionInputSchema)
+    .output(aiGenerateSectionResultSchema),
+  aiRewrite: oc
+    .errors(siteAiErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/sites/ai/rewrite",
+        summary: "Rewrite block text with AI",
+        tags: [tag],
+      }),
+    )
+    .input(aiRewriteInputSchema)
+    .output(aiRewriteResultSchema),
+  aiSeo: oc
+    .errors(siteAiErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/sites/ai/seo",
+        summary: "Suggest a page title and description with AI",
+        tags: [tag],
+      }),
+    )
+    .input(aiSeoInputSchema)
+    .output(aiSeoResultSchema),
+  aiTranslate: oc
+    .errors(siteAiErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/sites/ai/translate",
+        summary: "Translate texts with AI",
+        tags: [tag],
+      }),
+    )
+    .input(aiTranslateInputSchema)
+    .output(aiTranslateResultSchema),
   rotateSubmitToken: oc
     .errors(siteOwnerErrors)
     .meta(

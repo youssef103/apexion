@@ -6,6 +6,8 @@ import type {
   EmailProviderConnector,
   EmailStatsResult,
   SendCampaignInput,
+  SendTestEmailInput,
+  SendTestEmailResult,
   UpsertContactInput,
 } from "../types";
 
@@ -22,5 +24,7 @@ export type {
   EmailProviderConnector,
   EmailStatsResult,
   SendCampaignInput,
+  SendTestEmailInput,
+  SendTestEmailResult,
   UpsertContactInput,
 };

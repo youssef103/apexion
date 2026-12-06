@@ -1,160 +1,38 @@
 "use client";
 
-import { QrCodeIcon } from "lucide-react";
+import { RotateCcwIcon, QrCodeIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import qrcode from "qrcode-generator";
-import { useId, useMemo } from "react";
-import { PhoneFrame } from "@/components/phone-frame";
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@systemcraft/design-system/components";
+import { buildQrMatrix } from "./qr-matrix";
+import { QrSegmented } from "./qr-preview-controls";
+import { QrDeviceFrame, type QrDevice } from "./qr-preview-device";
 import {
-  qrBackgroundRadius,
+  qrDestination,
+  qrLogoHref,
   qrPayload,
-  type QrDesign,
+  qrPrintGuide,
+  qrScanOutcome,
+  qrSurfaceColor,
+  readableTextColor,
   type QrDocument,
+  type QrSurface,
 } from "./qr-preview-logic";
+import { QrCodeImage } from "./qr-preview-image";
+import { QrScanScene, type QrScanPhase } from "./qr-preview-scan";
 
 export { qrPayload } from "./qr-preview-logic";
+export { QrCodeImage } from "./qr-preview-image";
 
-function buildMatrix(value: string): boolean[][] | null {
-  if (!value.trim()) return null;
-  try {
-    const qr = qrcode(0, "M");
-    const bytes = new TextEncoder().encode(value);
-    qr.addData(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
-    qr.make();
-    const count = qr.getModuleCount();
-    return Array.from({ length: count }, (_, row) =>
-      Array.from({ length: count }, (_, column) => qr.isDark(row, column)),
-    );
-  } catch {
-    return null;
-  }
-}
+type View = "code" | "scan";
+type Appearance = "light" | "dark";
 
-function finderCell(
-  row: number,
-  column: number,
-  count: number,
-): "outer" | "inner" | "blank" | null {
-  const origins = [
-    [0, 0],
-    [0, count - 7],
-    [count - 7, 0],
-  ];
-  for (const [top, left] of origins) {
-    const y = row - top;
-    const x = column - left;
-    if (y < 0 || y > 6 || x < 0 || x > 6) continue;
-    if (y === 0 || y === 6 || x === 0 || x === 6) return "outer";
-    if (y >= 2 && y <= 4 && x >= 2 && x <= 4) return "inner";
-    return "blank";
-  }
-  return null;
-}
+const SCAN_DURATION_MS = 1700;
 
-export function QrCodeImage({
-  value,
-  design,
-  size = 220,
-  decorative = false,
-}: {
-  value: string;
-  design: QrDesign;
-  size?: number;
-  decorative?: boolean;
-}) {
-  const t = useTranslations("sites");
-  const clipId = `qr-clip-${useId().replace(/:/g, "")}`;
-  const matrix = useMemo(() => buildMatrix(value), [value]);
-
-  if (!matrix) {
-    return (
-      <div
-        className="flex items-center justify-center rounded-lg border border-dashed text-center text-xs text-muted-foreground"
-        style={{ width: size, height: size }}
-      >
-        {t("qr.previewEmpty")}
-      </div>
-    );
-  }
-
-  const count = matrix.length;
-  const quiet = 4;
-  const extent = count + quiet * 2;
-  const radius = qrBackgroundRadius(count, quiet, design.shape);
-  const logoHref =
-    design.logoKey &&
-    (design.logoKey.startsWith("https://") ||
-      (design.logoKey.startsWith("/") && !design.logoKey.startsWith("//")))
-      ? design.logoKey
-      : null;
-
+function prefersReducedMotion(): boolean {
   return (
-    <svg
-      viewBox={`${-quiet} ${-quiet} ${extent} ${extent}`}
-      width={size}
-      height={size}
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : t("qr.previewAlt")}
-      aria-hidden={decorative || undefined}
-    >
-      <defs>
-        <clipPath id={clipId}>
-          <rect
-            x={-quiet}
-            y={-quiet}
-            width={extent}
-            height={extent}
-            rx={radius}
-          />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clipId})`}>
-        <rect
-          x={-quiet}
-          y={-quiet}
-          width={extent}
-          height={extent}
-          fill={design.background}
-        />
-        {matrix.flatMap((row, rowIndex) =>
-          row.map((dark, columnIndex) => {
-            const finder = finderCell(rowIndex, columnIndex, count);
-            const fill =
-              finder === "outer"
-                ? design.markerBorder
-                : finder === "inner"
-                  ? design.markerCenter
-                  : finder === "blank"
-                    ? null
-                    : dark
-                      ? design.color
-                      : null;
-            if (!fill) return null;
-            return (
-              <rect
-                key={`${rowIndex}-${columnIndex}`}
-                x={columnIndex}
-                y={rowIndex}
-                width={1.02}
-                height={1.02}
-                rx={design.shape === "rounded" ? 0.18 : 0}
-                fill={fill}
-              />
-            );
-          }),
-        )}
-        {logoHref ? (
-          <image
-            href={logoHref}
-            x={count * 0.38}
-            y={count * 0.38}
-            width={count * 0.24}
-            height={count * 0.24}
-            preserveAspectRatio="xMidYMid meet"
-          />
-        ) : null}
-      </g>
-    </svg>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
 
@@ -166,39 +44,193 @@ export function QrPhonePreview({
   name: string;
 }) {
   const t = useTranslations("sites");
+  const [view, setView] = useState<View>("code");
+  const [device, setDevice] = useState<QrDevice>("iphone");
+  const [surface, setSurface] = useState<QrSurface>("page");
+  const [appearance, setAppearance] = useState<Appearance>("light");
+  const [phase, setPhase] = useState<QrScanPhase>("scanning");
+
   const value = qrPayload(document);
+  const hasLogo = qrLogoHref(document.design) !== null;
+  const built = useMemo(
+    () => (value ? buildQrMatrix(value, hasLogo) : null),
+    [value, hasLogo],
+  );
+  const outcome = qrScanOutcome(document, built !== null);
+  const destination = outcome === "ok" ? qrDestination(document) : null;
+  const guide = built ? qrPrintGuide(built.matrix.length) : null;
+
+  const pageBackground = qrSurfaceColor(
+    surface,
+    document.design.pageBackground,
+  );
+  const ink = readableTextColor(pageBackground);
+  const displayName = name || t("qr.untitled");
+  const rim = document.design.rimContent.trim();
+  const codeLabel = t("qr.preview.codeLabel", {
+    value: value.length > 80 ? `${value.slice(0, 79)}…` : value,
+  });
+
+  // The scan runs once per entry; reduced motion skips straight to the result.
+  useEffect(() => {
+    if (view !== "scan" || phase !== "scanning") return;
+    const timer = window.setTimeout(() => setPhase("done"), SCAN_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [view, phase]);
+
+  const startScan = () =>
+    setPhase(prefersReducedMotion() ? "done" : "scanning");
+  const changeView = (next: View) => {
+    setView(next);
+    if (next === "scan") startScan();
+  };
+
+  const showScan = view === "scan";
+  const frameBackground = showScan ? "#18181b" : pageBackground;
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="flex items-center gap-2 text-sm font-medium">
-        <QrCodeIcon className="size-4 text-muted-foreground" />{" "}
-        {t("qr.livePreview")}
-      </p>
-      <PhoneFrame className="h-[380px]">
-        <div
-          className="flex h-full flex-col items-center justify-center gap-4 p-4"
-          style={{ background: document.design.pageBackground }}
-        >
-          {value ? (
-            <div className="rounded-xl bg-white p-3 shadow-sm">
-              <QrCodeImage value={value} design={document.design} size={170} />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-center text-xs text-zinc-500">
-              <QrCodeIcon className="size-8" />
-              <span>{t("qr.addDetails")}</span>
-            </div>
-          )}
-          {document.design.rimContent ? (
-            <p className="text-center text-xs text-zinc-900">
-              {document.design.rimContent}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <QrCodeIcon className="size-4 text-muted-foreground" aria-hidden />
+          {t("qr.livePreview")}
+        </p>
+        <QrSegmented
+          label={t("qr.preview.view")}
+          hideLabel
+          value={view}
+          onChange={changeView}
+          options={[
+            { value: "code", label: t("qr.preview.viewCode") },
+            { value: "scan", label: t("qr.preview.viewScan") },
+          ]}
+        />
+      </div>
+
+      <QrDeviceFrame
+        device={device}
+        label={t("qr.preview.frameLabel", {
+          device: t(`qr.preview.${device}`),
+        })}
+        background={frameBackground}
+        tone={showScan || ink === "#fafafa" ? "light" : "dark"}
+      >
+        {showScan ? (
+          <QrScanScene
+            value={value}
+            design={document.design}
+            surface={qrSurfaceColor(surface, document.design.pageBackground)}
+            appearance={appearance}
+            phase={phase}
+            outcome={outcome}
+            destination={destination}
+          />
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-3 px-5 pt-8 pb-6 text-center">
+            {value ? (
+              <QrCodeImage
+                value={value}
+                design={document.design}
+                size={164}
+                label={codeLabel}
+              />
+            ) : (
+              <div
+                className="flex flex-col items-center gap-2 text-xs opacity-70"
+                style={{ color: ink }}
+              >
+                <QrCodeIcon className="size-8" aria-hidden />
+                <span>{t("qr.addDetails")}</span>
+              </div>
+            )}
+            {rim ? (
+              <p
+                dir="auto"
+                className="line-clamp-3 max-w-full text-xs text-balance [overflow-wrap:anywhere]"
+                style={{ color: ink }}
+              >
+                {rim}
+              </p>
+            ) : null}
+            <p
+              dir="auto"
+              title={displayName}
+              className="line-clamp-2 max-w-full text-sm font-medium text-balance [overflow-wrap:anywhere]"
+              style={{ color: ink }}
+            >
+              {displayName}
             </p>
-          ) : null}
-          <p className="max-w-full truncate text-center text-sm font-medium text-zinc-900">
-            {name || t("qr.untitled")}
+          </div>
+        )}
+      </QrDeviceFrame>
+
+      <p role="status" className="sr-only">
+        {showScan && phase === "done"
+          ? destination
+            ? t("qr.preview.detected", { title: destination.title })
+            : t("qr.preview.noCode")
+          : ""}
+      </p>
+
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <QrSegmented
+          label={t("qr.preview.device")}
+          value={device}
+          onChange={setDevice}
+          options={[
+            { value: "iphone", label: t("qr.preview.iphone") },
+            { value: "android", label: t("qr.preview.android") },
+          ]}
+        />
+        {showScan ? (
+          <>
+            <QrSegmented
+              label={t("qr.preview.screen")}
+              value={appearance}
+              onChange={setAppearance}
+              options={[
+                { value: "light", label: t("qr.preview.light") },
+                { value: "dark", label: t("qr.preview.dark") },
+              ]}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={outcome === "empty"}
+              onClick={startScan}
+            >
+              <RotateCcwIcon className="size-3.5" aria-hidden />
+              {t("qr.preview.replay")}
+            </Button>
+          </>
+        ) : (
+          <QrSegmented
+            label={t("qr.preview.surface")}
+            value={surface}
+            onChange={setSurface}
+            options={[
+              { value: "page", label: t("qr.preview.surfacePage") },
+              { value: "light", label: t("qr.preview.light") },
+              { value: "dark", label: t("qr.preview.dark") },
+            ]}
+          />
+        )}
+      </div>
+
+      <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+        {guide ? (
+          <p>
+            {t("qr.preview.printGuide", {
+              size: guide.minCm,
+              distance: guide.distanceCm,
+            })}
           </p>
-        </div>
-      </PhoneFrame>
+        ) : null}
+        <p>
+          {showScan ? t("qr.preview.simulation") : t("qr.preview.downloadNote")}
+        </p>
+      </div>
     </div>
   );
 }

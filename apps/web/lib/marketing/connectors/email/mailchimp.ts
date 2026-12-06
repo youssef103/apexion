@@ -39,6 +39,16 @@ export const createMailchimpConnector: EmailConnectorFactory = (
 ): EmailProviderConnector => ({
   simulated: false,
 
+  async sendTest() {
+    return {
+      simulated: false,
+      status: "unsupported",
+      reason:
+        "Mailchimp can only send tests of saved campaigns; one-off HTML needs a separate transactional product.",
+      raw: {},
+    };
+  },
+
   async upsertContact(input: UpsertContactInput) {
     const listId = encodeURIComponent(audienceId({}, auth));
     const hash = crypto

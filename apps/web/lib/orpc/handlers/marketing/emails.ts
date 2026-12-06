@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import {
   createEmailCampaign,
   createEmailTemplate,
@@ -12,6 +13,7 @@ import {
   updateEmailCampaign,
   updateEmailTemplate,
   listContacts,
+  listCustomValues,
 } from "@systemcraft/db";
 import { marketingEmailProviderSchema } from "@systemcraft/shared";
 import {
@@ -19,6 +21,13 @@ import {
   type EmailStatsResult,
 } from "@/lib/marketing/connectors/types";
 import { getEmailConnector } from "@/lib/marketing/connectors/email/registry";
+import {
+  campaignHasMergeTokens,
+  resolveCampaignMerge,
+} from "@/lib/marketing/campaign-merge";
+import { loadWorkspaceMergeContext } from "@/lib/marketing/merge-context";
+import { sendTestEmail } from "@/lib/marketing/test-send";
+import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
 import { assertFeature } from "../../feature-guard";
 import { ownerProcedure } from "../../procedures";
 
@@ -136,6 +145,28 @@ const campaigns = {
         });
       }
 
+      // Merge fields: only workspace-wide values can be filled in a provider
+      // campaign; recipient-dependent tokens are refused (see campaign-merge).
+      let content = {
+        subject: campaign.subject,
+        html: campaign.html,
+        text: campaign.text,
+      };
+      if (campaignHasMergeTokens(content)) {
+        const merged = resolveCampaignMerge(
+          content,
+          await listCustomValues(context.workspaceId),
+        );
+        if (!merged.ok) {
+          return patchState(context.workspaceId, input.id, {
+            provider: input.provider,
+            status: "draft",
+            lastError: merged.error,
+          });
+        }
+        content = merged.content;
+      }
+
       const wanted = new Set(input.audience.contactIds);
       const contacts =
         wanted.size > 0 ? await listContacts(context.workspaceId) : [];
@@ -171,9 +202,9 @@ const campaigns = {
         if (!providerCampaignId) {
           const created = await connector.createCampaign({
             name: campaign.name,
-            subject: campaign.subject,
-            html: campaign.html,
-            text: campaign.text,
+            subject: content.subject,
+            html: content.html,
+            text: content.text,
             senderName: campaign.senderName,
             senderEmail: campaign.senderEmail,
             listId,
@@ -249,6 +280,35 @@ export const statistics = ownerProcedure.marketing.emails.statistics.handler(
   ({ context, input }) => {
     assertFeature(context.workspaceFeatures, FLAG);
     return getEmailStatistics(context.workspaceId, input.range);
+  },
+);
+
+/**
+ * Same gate as `campaigns.send`: the marketingEmails feature plus the
+ * settings.manage write capability applied to every mutating marketing
+ * procedure in the router (`sendTest` is classified as a write).
+ */
+export const sendTest = ownerProcedure.marketing.emails.sendTest.handler(
+  ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, FLAG);
+    return sendTestEmail(
+      {
+        workspaceId: context.workspaceId,
+        accountEmail: context.user.email,
+        checkLimit: checkSharedLimit,
+        hashKey: (value) =>
+          createHash("sha256").update(value).digest("hex").slice(0, 32),
+        getConnector: (provider) =>
+          getEmailConnector(context.workspaceId, provider),
+        loadMergeContext: (sampleContactId) =>
+          loadWorkspaceMergeContext({
+            workspaceId: context.workspaceId,
+            features: context.workspaceFeatures,
+            sampleContactId,
+          }),
+      },
+      input,
+    );
   },
 );
 

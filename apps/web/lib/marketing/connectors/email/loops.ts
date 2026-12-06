@@ -53,6 +53,16 @@ export const createLoopsConnector: EmailConnectorFactory = (
 ): EmailProviderConnector => ({
   simulated: false,
 
+  async sendTest() {
+    return {
+      simulated: false,
+      status: "unsupported",
+      reason:
+        "Loops only sends one-off emails from saved transactional templates, not custom HTML.",
+      raw: {},
+    };
+  },
+
   async upsertContact(input: UpsertContactInput) {
     const body: Record<string, unknown> = { email: input.email };
     if (input.subscribed !== undefined) body.subscribed = input.subscribed;

@@ -57,10 +57,12 @@ import type {
   MarketingEmailTemplate,
 } from "@systemcraft/shared";
 import {
+  GENERIC_MERGE_CONTACT,
   decodeEmailTemplateDocument,
   encodeEmailTemplateDocument,
   renderEmailTemplateBlocks,
-  type EmailTemplateBlock,
+  resolveMergeTokensInHtml,
+  type EmailTemplateDocument,
 } from "@systemcraft/shared";
 import {
   ChartColumnIncreasingIcon,
@@ -83,7 +85,11 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
+import { MergeInput } from "../merge-fields";
 import { EmailBlockEditor } from "./email-block-editor";
+import { EmailPreview } from "./email-preview";
+import { EmailPreviewLink } from "./email-preview-link";
+import { describeTestSend } from "./email-test-send-result";
 import { cn } from "@/lib/utils";
 
 type EmailTab = "statistics" | "campaigns" | "templates";
@@ -142,6 +148,13 @@ function statusVariant(
       return exhaustive;
     }
   }
+}
+
+function snapshotTemplate(
+  fields: { name: string; subject: string; html: string; text: string },
+  doc: EmailTemplateDocument | null,
+): string {
+  return JSON.stringify({ fields, doc });
 }
 
 function ErrorNote({ message }: { message: string }) {
@@ -277,7 +290,15 @@ export function EmailsScreen() {
     html: "",
     text: "",
   });
-  const [templateBlocks, setTemplateBlocks] = useState<EmailTemplateBlock[] | null>(null);
+  // null means a legacy HTML-only template that the designer cannot represent.
+  const [templateDoc, setTemplateDoc] = useState<EmailTemplateDocument | null>(
+    null,
+  );
+  // Serialised state at the moment the template dialog opened; used to detect
+  // unsaved edits before the dialog closes.
+  const [templateSnapshot, setTemplateSnapshot] = useState("");
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [convertOpen, setConvertOpen] = useState(false);
   const [fromCampaignOpen, setFromCampaignOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [importHtml, setImportHtml] = useState("");
@@ -525,6 +546,40 @@ export function EmailsScreen() {
     sendFor && provider && sendSupported && audienceReady,
   );
 
+  /** Throws on any non-delivery so the test box shows its failed state. */
+  async function sendTestEmail(
+    address: string,
+    options?: { sampleContactId?: string },
+  ) {
+    const testProvider = provider || providers[0];
+    if (!testProvider) {
+      toast.error(t("emails.builder.testSendNoProvider"));
+      throw new Error("no provider");
+    }
+    const html = templateDoc
+      ? renderEmailTemplateBlocks(templateDoc)
+      : templateFields.html;
+    const [err, result] = await safe(
+      client.marketing.emails.sendTest({
+        provider: testProvider,
+        to: address,
+        subject: templateFields.subject.trim() || t("emails.yourSubjectLine"),
+        html,
+        text: templateFields.text.trim() ? templateFields.text : null,
+        sampleContactId: options?.sampleContactId,
+      }),
+    );
+    if (err) {
+      toast.error(readableError(err));
+      throw err;
+    }
+    const outcome = describeTestSend(result);
+    if (!outcome.ok) {
+      toast.error(t(outcome.key, outcome.values));
+      throw new Error(outcome.key);
+    }
+  }
+
   async function confirmSend() {
     if (!sendFor || !provider || !canSend) return;
     setError(null);
@@ -572,11 +627,11 @@ export function EmailsScreen() {
 
   function openTemplateEditor(template: MarketingEmailTemplate | "new") {
     const html = template === "new" ? "" : template.html;
-    const document = template === "new" ? null : decodeEmailTemplateDocument(html);
-    setTemplateBlocks(
-      template === "new" ? [] : (document?.blocks ?? null),
-    );
-    setTemplateFields(
+    const document =
+      template === "new" ? null : decodeEmailTemplateDocument(html);
+    const nextDoc: EmailTemplateDocument | null =
+      template === "new" ? { version: 1, blocks: [] } : document;
+    const nextFields =
       template === "new"
         ? { name: "", subject: "", html: "", text: "" }
         : {
@@ -584,9 +639,21 @@ export function EmailsScreen() {
             subject: template.subject,
             html,
             text: template.text ?? "",
-          },
-    );
+          };
+    setTemplateDoc(nextDoc);
+    setTemplateFields(nextFields);
+    setTemplateSnapshot(snapshotTemplate(nextFields, nextDoc));
     setTemplateEditor(template);
+  }
+
+  const templateDirty =
+    templateEditor !== null &&
+    snapshotTemplate(templateFields, templateDoc) !== templateSnapshot;
+
+  /** Closes the template dialog, asking first when there are unsaved edits. */
+  function requestCloseTemplate() {
+    if (templateDirty) setDiscardOpen(true);
+    else setTemplateEditor(null);
   }
 
   async function saveTemplate() {
@@ -594,10 +661,10 @@ export function EmailsScreen() {
     setError(null);
     try {
       const html =
-        templateBlocks !== null
+        templateDoc !== null
           ? encodeEmailTemplateDocument(
-              renderEmailTemplateBlocks({ version: 1, blocks: templateBlocks }),
-              { version: 1, blocks: templateBlocks },
+              renderEmailTemplateBlocks(templateDoc),
+              templateDoc,
             )
           : templateFields.html;
       if (templateEditor === "new") {
@@ -1107,7 +1174,9 @@ export function EmailsScreen() {
                 </Badge>
               </div>
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button size="sm" />}>
+                <DropdownMenuTrigger
+                  render={<Button size="sm" data-template-new />}
+                >
                   <PlusIcon className="size-4" /> {t("common.new")}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -1155,12 +1224,15 @@ export function EmailsScreen() {
                       <TableHead>{t("common.name")}</TableHead>
                       <TableHead>{t("common.subject")}</TableHead>
                       <TableHead>{t("common.lastUpdated")}</TableHead>
-                      <TableHead className="w-24" />
+                      <TableHead className="w-32" />
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {templates.map((template) => (
-                      <TableRow key={template.id}>
+                      <TableRow
+                        key={template.id}
+                        data-template-row={template.id}
+                      >
                         <TableCell className="font-medium">
                           {template.name}
                         </TableCell>
@@ -1178,10 +1250,18 @@ export function EmailsScreen() {
                               aria-label={t("common.editItem", {
                                 name: template.name,
                               })}
+                              data-template-focus
                               onClick={() => openTemplateEditor(template)}
                             >
                               <PenLineIcon className="size-4" />
                             </Button>
+                            <EmailPreviewLink
+                              iconOnly
+                              href={`/api/marketing/email-preview/${encodeURIComponent(template.id)}`}
+                              label={t("emails.builder.previewNewTabAria", {
+                                name: template.name,
+                              })}
+                            />
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -1203,12 +1283,26 @@ export function EmailsScreen() {
                               className="text-destructive"
                               onClick={async () => {
                                 setError(null);
+                                const at = templates.indexOf(template);
+                                const neighbour =
+                                  templates[at + 1] ?? templates[at - 1];
                                 try {
                                   await removeTemplate.mutateAsync({
                                     id: template.id,
                                   });
                                   await refresh();
                                   toast.success(t("emails.templateDeleted"));
+                                  // The deleted row held focus: hand it on.
+                                  requestAnimationFrame(() =>
+                                    (neighbour
+                                      ? document.querySelector<HTMLElement>(
+                                          `[data-template-row="${CSS.escape(neighbour.id)}"] [data-template-focus]`,
+                                        )
+                                      : document.querySelector<HTMLElement>(
+                                          "[data-template-new]",
+                                        )
+                                    )?.focus(),
+                                  );
                                 } catch (err) {
                                   setError(readableError(err));
                                 }
@@ -1317,13 +1411,11 @@ export function EmailsScreen() {
             </Field>
             <Field>
               <FieldLabel>{t("emails.subjectLine")}</FieldLabel>
-              <Input
+              <MergeInput
                 value={editingFields.subject}
-                onChange={(event) =>
-                  setEditingFields({
-                    ...editingFields,
-                    subject: event.target.value,
-                  })
+                maxLength={300}
+                onValueChange={(subject) =>
+                  setEditingFields({ ...editingFields, subject })
                 }
               />
             </Field>
@@ -1439,25 +1531,22 @@ export function EmailsScreen() {
                   </Field>
                   <Field>
                     <FieldLabel>{t("emails.subjectLine")}</FieldLabel>
-                    <Input
+                    <MergeInput
                       value={sendFor?.subject ?? ""}
-                      onChange={(event) =>
-                        sendFor &&
-                        setSendFor({ ...sendFor, subject: event.target.value })
+                      maxLength={300}
+                      onValueChange={(subject) =>
+                        sendFor && setSendFor({ ...sendFor, subject })
                       }
                     />
                   </Field>
                   <Field>
                     <FieldLabel>{t("emails.previewText")}</FieldLabel>
-                    <Input
+                    <MergeInput
                       placeholder={t("emails.previewTextHint")}
                       value={sendFor?.previewText ?? ""}
-                      onChange={(event) =>
-                        sendFor &&
-                        setSendFor({
-                          ...sendFor,
-                          previewText: event.target.value,
-                        })
+                      maxLength={300}
+                      onValueChange={(previewText) =>
+                        sendFor && setSendFor({ ...sendFor, previewText })
                       }
                     />
                   </Field>
@@ -1637,7 +1726,20 @@ export function EmailsScreen() {
               </div>
 
               <div className="flex flex-col gap-3 rounded-xl bg-muted/40 p-4">
-                <h4 className="text-sm font-semibold">{t("emails.preview")}</h4>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold">
+                    {t("emails.preview")}
+                  </h4>
+                  {sendFor ? (
+                    <EmailPreviewLink
+                      getHtml={() =>
+                        resolveMergeTokensInHtml(sendFor.html, {
+                          contact: GENERIC_MERGE_CONTACT,
+                        })
+                      }
+                    />
+                  ) : null}
+                </div>
                 <div className="rounded-lg border bg-background p-4">
                   <p className="text-sm font-medium">
                     {sendFor?.subject || t("emails.yourSubjectLine")}
@@ -1745,10 +1847,10 @@ export function EmailsScreen() {
 
       <Dialog
         open={templateEditor !== null}
-        onOpenChange={(open) => !open && setTemplateEditor(null)}
+        onOpenChange={(open) => !open && requestCloseTemplate()}
       >
-        <DialogContent className="sm:max-w-3xl">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
+          <DialogHeader className="border-b px-4 py-3 pe-12">
             <DialogTitle>
               {templateEditor === "new"
                 ? t("emails.newTemplate")
@@ -1758,8 +1860,8 @@ export function EmailsScreen() {
               {t("emails.templateDescription")}
             </DialogDescription>
           </DialogHeader>
-          {error ? <ErrorNote message={error} /> : null}
-          <div className="flex flex-col gap-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
+            {error ? <ErrorNote message={error} /> : null}
             <Field>
               <FieldLabel>{t("common.name")}</FieldLabel>
               <Input
@@ -1774,26 +1876,68 @@ export function EmailsScreen() {
             </Field>
             <Field>
               <FieldLabel>{t("common.subject")}</FieldLabel>
-              <Input
+              <MergeInput
                 value={templateFields.subject}
-                onChange={(event) =>
-                  setTemplateFields({
-                    ...templateFields,
-                    subject: event.target.value,
-                  })
+                maxLength={300}
+                onValueChange={(subject) =>
+                  setTemplateFields({ ...templateFields, subject })
                 }
               />
             </Field>
             <Field>
               <FieldLabel>{t("emails.design")}</FieldLabel>
-              <EmailBlockEditor
-                blocks={templateBlocks ?? []}
-                onChange={setTemplateBlocks}
-              />
+              {templateDoc ? (
+                <EmailBlockEditor
+                  value={templateDoc}
+                  onChange={setTemplateDoc}
+                  workspaceTemplates={templates}
+                  plainText={templateFields.text}
+                  subject={templateFields.subject}
+                  onPlainTextChange={(text) =>
+                    setTemplateFields((fields) => ({ ...fields, text }))
+                  }
+                  onSubjectSuggestion={(subject) =>
+                    setTemplateFields((fields) =>
+                      fields.subject.trim() ? fields : { ...fields, subject },
+                    )
+                  }
+                  onSendTest={sendTestEmail}
+                />
+              ) : (
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="flex min-w-0 flex-col items-start gap-3 rounded-xl border bg-muted/30 p-4">
+                    <p className="text-sm font-medium">
+                      {t("emails.builder.htmlOnlyTitle")}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {t("emails.builder.htmlOnlyBody")}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setConvertOpen(true)}
+                    >
+                      {t("emails.builder.convertToBlocks")}
+                    </Button>
+                  </div>
+                  <div className="min-w-0">
+                    <EmailPreview html={templateFields.html} />
+                  </div>
+                </div>
+              )}
             </Field>
             <Field>
               <FieldLabel>{t("common.html")}</FieldLabel>
-              <Textarea rows={5} value={templateFields.html} readOnly />
+              <Textarea
+                rows={5}
+                value={
+                  templateDoc
+                    ? renderEmailTemplateBlocks(templateDoc)
+                    : templateFields.html
+                }
+                readOnly
+              />
             </Field>
             <Field>
               <FieldLabel>{t("common.plainText")}</FieldLabel>
@@ -1809,8 +1953,8 @@ export function EmailsScreen() {
               />
             </Field>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTemplateEditor(null)}>
+          <DialogFooter className="mx-0 mb-0 rounded-none border-t px-4 py-3">
+            <Button variant="outline" onClick={requestCloseTemplate}>
               {t("common.cancel")}
             </Button>
             <Button
@@ -1823,6 +1967,56 @@ export function EmailsScreen() {
               onClick={() => void saveTemplate()}
             >
               {t("emails.saveTemplate")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("emails.builder.discardTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("emails.builder.discardBody")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDiscardOpen(false)}>
+              {t("emails.builder.keepEditing")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setDiscardOpen(false);
+                setTemplateEditor(null);
+              }}
+            >
+              {t("emails.builder.discardConfirm")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={convertOpen} onOpenChange={setConvertOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("emails.builder.convertTitle")}</DialogTitle>
+            <DialogDescription>
+              {t("emails.builder.convertBody")}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConvertOpen(false)}>
+              {t("common.cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConvertOpen(false);
+                setTemplateDoc({ version: 1, blocks: [] });
+              }}
+            >
+              {t("emails.builder.convertConfirm")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1884,12 +2078,24 @@ export function EmailsScreen() {
             <Button
               disabled={!importHtml.trim()}
               onClick={() => {
+                // Imported HTML stays HTML-only (templateDoc null) until the
+                // user converts it, unless it was exported by the designer.
+                const importedDoc = decodeEmailTemplateDocument(importHtml);
+                setTemplateDoc(importedDoc);
                 setTemplateFields({
                   name: "",
                   subject: "",
                   html: importHtml,
                   text: "",
                 });
+                // Baseline is the blank new template so the import counts as
+                // an unsaved edit.
+                setTemplateSnapshot(
+                  snapshotTemplate(
+                    { name: "", subject: "", html: "", text: "" },
+                    { version: 1, blocks: [] },
+                  ),
+                );
                 setImportOpen(false);
                 setTemplateEditor("new");
               }}

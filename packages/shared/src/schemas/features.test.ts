@@ -86,3 +86,12 @@ test("the disabled error validates its flag data", async () => {
   assert.ok("issues" in bad);
   assert.ok(bad.issues, "the failed data carries issues");
 });
+
+test("siteAi is a registered flag, on by default in the all-on record", () => {
+  assert.equal(featureFlagSchema.safeParse("siteAi").success, true);
+  assert.equal(ALL_ON.siteAi, true);
+  assert.equal(workspaceFeaturesSchema.parse(ALL_ON).siteAi, true);
+  assert.deepEqual(saveWorkspaceFeaturesSchema.parse({ siteAi: false }), {
+    siteAi: false,
+  });
+});

@@ -44,6 +44,9 @@ export const fakeSocialConnector: SocialConnector = {
 
 export const fakeEmailConnector: EmailProviderConnector = {
   simulated: true,
+  async sendTest() {
+    return { simulated: true, status: "simulated", raw: EXPLANATION };
+  },
   async upsertContact() {
     return { simulated: true, raw: EXPLANATION };
   },

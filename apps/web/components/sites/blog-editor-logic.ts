@@ -32,6 +32,26 @@ export function parseKeywords(value: string): string[] {
   return keywords;
 }
 
+/** A slug based on `value` that no other post uses. `ignoreId` is the post being edited. */
+export function uniquePostSlug(
+  value: string,
+  posts: readonly BlogPost[],
+  ignoreId?: string,
+): string {
+  const base = slugify(value) || "post";
+  const taken = new Set(
+    posts.filter((post) => post.id !== ignoreId).map((post) => post.slug),
+  );
+  let slug = base;
+  let suffix = 2;
+  while (taken.has(slug)) {
+    const tail = `-${suffix}`;
+    slug = `${base.slice(0, 120 - tail.length)}${tail}`;
+    suffix += 1;
+  }
+  return slug;
+}
+
 export function createBlogPost(
   title: string,
   category: string,
@@ -74,4 +94,100 @@ export function setBlogStatus(
 ): BlogPost {
   // scheduledAt is left untouched: legacy scheduled rows keep their data.
   return updateBlogPost(post, { status });
+}
+
+/**
+ * While a post is still a draft and its slug is just the slug of its previous
+ * title, editing the title keeps the slug in step. Once the author edits the
+ * slug by hand, or the post is live, the slug is left alone so URLs stay stable.
+ */
+export function followsTitleSlug(
+  post: BlogPost,
+  posts: readonly BlogPost[],
+): boolean {
+  return (
+    post.status === "draft" &&
+    post.slug === uniquePostSlug(post.title, posts, post.id)
+  );
+}
+
+export function retitlePost(
+  post: BlogPost,
+  title: string,
+  posts: readonly BlogPost[],
+): BlogPost {
+  return updateBlogPost(post, {
+    title,
+    ...(followsTitleSlug(post, posts)
+      ? { slug: uniquePostSlug(title, posts, post.id) }
+      : {}),
+  });
+}
+
+export function duplicateBlogPost(
+  post: BlogPost,
+  copyLabel: string,
+  posts: readonly BlogPost[],
+): BlogPost {
+  const title = `${post.title} ${copyLabel}`.slice(0, 200);
+  return {
+    ...post,
+    id: crypto.randomUUID(),
+    title,
+    slug: uniquePostSlug(title, posts),
+    status: "draft",
+    scheduledAt: null,
+    keywords: [...post.keywords],
+    seo: { ...post.seo },
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+const ENTITIES: Record<string, string> = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+};
+
+/** Plain text of stored blog HTML: block ends become spaces, tags and entities are dropped. */
+export function htmlToText(html: string): string {
+  return html
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|pre|tr)>|<br\s*\/?>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:nbsp|amp|lt|gt|quot|#39);/g, (entity) => ENTITIES[entity] ?? entity)
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+const WORD = /[\p{L}\p{N}]+(?:['\u2019-][\p{L}\p{N}]+)*/gu;
+
+export function countWords(text: string): number {
+  return text.match(WORD)?.length ?? 0;
+}
+
+export const READING_WORDS_PER_MINUTE = 200;
+
+/** Whole minutes, never zero for a non-empty post. */
+export function readingMinutes(words: number): number {
+  return words <= 0 ? 0 : Math.max(1, Math.ceil(words / READING_WORDS_PER_MINUTE));
+}
+
+export function postStats(post: Pick<BlogPost, "content">): {
+  words: number;
+  minutes: number;
+} {
+  const words = countWords(htmlToText(post.content));
+  return { words, minutes: readingMinutes(words) };
+}
+
+/** Case-insensitive match over title, category and keywords. */
+export function matchesPostQuery(post: BlogPost, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  return [post.title, post.category, post.author, ...post.keywords].some((value) =>
+    value.toLowerCase().includes(needle),
+  );
 }
