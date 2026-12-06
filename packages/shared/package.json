@@ -10,7 +10,11 @@
     "./schemas/source": "./src/schemas/source.ts",
     "./schemas/appointments": "./src/schemas/appointments.ts",
     "./schemas/crm": "./src/schemas/crm.ts",
-    "./schemas/media": "./src/schemas/media.ts"
+    "./schemas/media": "./src/schemas/media.ts",
+    "./custom-code": "./src/custom-code.ts",
+    "./workflow-executor": "./src/workflow-executor.ts",
+    "./workflow-node-definitions": "./src/workflow-node-definitions.ts",
+    "./schemas/workflows": "./src/schemas/workflows.ts"
   },
   "scripts": {
     "lint": "eslint .",

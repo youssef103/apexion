@@ -4,6 +4,7 @@ import { SITE_AI_LIMITS } from "@systemcraft/shared";
 import { isValidRequestId } from "./ai/ai-logic";
 import {
   applyTranslations,
+  applyTranslationsToDocument,
   assembleTranslations,
   collectTranslatable,
   createTranslatePlan,
@@ -103,6 +104,47 @@ test("the collector lists copy with a path each and never urls, ids or styles", 
       !["form-1", "timer-1", "step-2", "#ff0000", "Sam Lee"].includes(text),
     );
   }
+});
+
+test("SEO title and description are collected and applied without overwriting later edits", () => {
+  const page = { ...flatPage([]), seo: { title: "A title", description: "A summary" } };
+  const collected = collectTranslatable(page);
+  assert.deepEqual(collected.items.map((item) => item.path), [
+    { kind: "seo", key: "title" },
+    { kind: "seo", key: "description" },
+  ]);
+  const updated = applyTranslations(page, collected.items, ["Un titre", "Résumé"]);
+  assert.deepEqual(updated.page.seo, { title: "Un titre", description: "Résumé" });
+});
+
+test("applying a translation commits page copy, SEO and language as one document update", () => {
+  const page = {
+    ...flatPage([block("heading", "Welcome")]),
+    seo: { title: "A title", description: "A summary" },
+  };
+  const collected = collectTranslatable(page);
+  const document = {
+    kind: "websites",
+    version: 1,
+    pages: [page],
+    settings: { "global.font": "serif" },
+  } as unknown as import("./page-builder/types").BuilderDocument;
+  const updated = applyTranslationsToDocument(
+    document,
+    page.id,
+    collected.items,
+    fake(collected.items.map((item) => item.text)),
+    "fr",
+  );
+  assert.equal(updated.settings["global.lang"], "fr");
+  assert.equal(updated.settings["global.font"], "serif");
+  assert.equal(updated.kind, "websites");
+  if (updated.kind !== "websites") throw new Error("expected a website document");
+  assert.deepEqual(updated.pages[0]?.seo, {
+    title: "«A title»",
+    description: "«A summary»",
+  });
+  assert.equal(updated.pages[0]?.blocks[0]?.content, "«Welcome»");
 });
 
 test("section pages are collected too, with optional section names, and locked blocks are skipped", () => {

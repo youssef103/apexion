@@ -1,4 +1,5 @@
 import {
+  GLOBAL_STYLE_KEYS,
   STYLE_BREAKPOINT_IDS,
   ownStyle,
   parseStyleKey,
@@ -9,6 +10,7 @@ import {
   type StylePropId,
   type StyleScope,
 } from "@systemcraft/shared";
+import { PAGE_LANGUAGE_KEY } from "./page-language";
 
 /**
  * Pure helpers behind the builder's Style inspector. They read and write the
@@ -20,6 +22,13 @@ export type Device = "desktop" | "tablet" | "phone";
 export type StyleSettingsRecord = Record<string, string>;
 
 export const DEVICES: readonly Device[] = ["desktop", "tablet", "phone"];
+
+export function resetGlobalSettings(settings: StyleSettingsRecord): StyleSettingsRecord {
+  const next = { ...settings };
+  for (const key of GLOBAL_STYLE_KEYS) delete next[key];
+  delete next[PAGE_LANGUAGE_KEY];
+  return next;
+}
 
 export function deviceBreakpoint(device: Device): StyleBreakpoint {
   return device === "desktop" ? "base" : device;

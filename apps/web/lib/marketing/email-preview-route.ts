@@ -33,6 +33,11 @@ export type EmailPreviewDeps = {
   resolveWorkspaceId(headers: Headers, userId: string): Promise<string | null>;
   /** Feature flags of the workspace, keyed by flag name. */
   getFeatures(workspaceId: string): Promise<Readonly<Record<string, unknown>>>;
+  rateLimitedMessage(): Promise<string>;
+  checkRateLimit(input: { workspaceId: string }): Promise<{
+    allowed: boolean;
+    retryAfterMs: number;
+  }>;
   /** Must filter by workspace: another workspace's id yields null. */
   getTemplate(
     workspaceId: string,
@@ -107,6 +112,18 @@ export async function handleEmailPreviewRequest(
 
   const sample = parseSample(new URL(request.url).searchParams.get("sample"));
   if (!sample.ok) return plain(400, "Invalid sample.");
+
+  const limit = await deps.checkRateLimit({ workspaceId });
+  if (!limit.allowed) {
+    return new Response(await deps.rateLimitedMessage(), {
+      status: 429,
+      headers: {
+        ...PRIVATE_HEADERS,
+        "content-type": "text/plain; charset=utf-8",
+        "retry-after": String(Math.ceil(limit.retryAfterMs / 1000)),
+      },
+    });
+  }
 
   const merge = await deps.loadMergeContext({
     workspaceId,

@@ -82,6 +82,43 @@ export type MarketingEmailProvider = z.infer<
   typeof marketingEmailProviderSchema
 >;
 
+export const emailProviderFieldSchema = z.strictObject({
+  id: z.string().min(1).max(255),
+  label: z.string().min(1).max(255),
+  type: z.string().min(1).max(255).optional(),
+});
+export type EmailProviderField = z.infer<typeof emailProviderFieldSchema>;
+
+export const emailProviderFieldSourceSchema = z.discriminatedUnion("mode", [
+  z.strictObject({
+    mode: z.literal("catalog"),
+    fields: z.array(emailProviderFieldSchema),
+  }),
+  z.strictObject({ mode: z.literal("manualKey") }),
+]);
+export type EmailProviderFieldSource = z.infer<
+  typeof emailProviderFieldSourceSchema
+>;
+
+export const emailFieldMappingSchema = z.strictObject({
+  customFieldId: idSchema,
+  providerFieldId: z.string().min(1).max(255),
+});
+export type EmailFieldMapping = z.infer<typeof emailFieldMappingSchema>;
+export const emailFieldMappingsSchema = z
+  .array(emailFieldMappingSchema)
+  .max(100)
+  .refine(
+    (mappings) =>
+      new Set(mappings.map((mapping) => mapping.customFieldId)).size ===
+      mappings.length,
+    "Custom field IDs must be unique",
+  );
+export const storedEmailFieldMappingsSchema = z.strictObject({
+  version: z.literal(1),
+  byAudience: z.record(z.string().min(1).max(255), emailFieldMappingsSchema),
+});
+
 export const marketingSocialPlatformSchema = z.enum([
   "facebook",
   "instagram",

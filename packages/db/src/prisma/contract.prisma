@@ -2588,6 +2588,11 @@ model MarketingEmailCampaign {
   status             MarketingEmailStatus  @default(Draft)
   provider           VarChar(40)?
   providerCampaignId String?               @map("provider_campaign_id")
+  providerSendAttemptId String?             @map("provider_send_attempt_id")
+  providerAudienceId String?                @map("provider_audience_id")
+  providerAudienceKind VarChar(20)?          @map("provider_audience_kind")
+  audienceCleanupState VarChar(20)           @default("none") @map("audience_cleanup_state")
+  audienceCleanupClaimId String?            @map("audience_cleanup_claim_id")
   scheduledAt        DateTime?             @map("scheduled_at")
   sentAt             DateTime?             @map("sent_at")
   stats              Jsonb?
@@ -2697,6 +2702,7 @@ model MarketingConnectorCredential {
   tokenIv         String   @map("token_iv")
   tokenTag        String   @map("token_tag")
   accountLabel    String?  @map("account_label")
+  emailFieldMappings Jsonb @default(sql`'{}'::jsonb`) @map("email_field_mappings")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       temporal.updatedAt() @map("updated_at")
 

@@ -23,8 +23,8 @@ import { encryptSecret } from "@/lib/crypto/secrets";
 import { CREDENTIAL_KIND } from "@/lib/marketing/connectors/registry";
 import { getAdConnector } from "@/lib/marketing/connectors/ads/registry";
 import { NO_CREDENTIAL_MESSAGE } from "@/lib/marketing/connectors/types";
-import { assertFeature } from "../../feature-guard";
-import { ownerProcedure } from "../../procedures";
+import { assertFeature } from "@/lib/orpc/feature-guard";
+import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "adManager";
 

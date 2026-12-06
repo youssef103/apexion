@@ -4,7 +4,6 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import {
-  GLOBAL_STYLE_KEYS,
   nextAvailableSiteSlug,
   sanitizeGlobalStyleValue,
   type SiteDocument,
@@ -59,6 +58,7 @@ import {
   isHiddenAt,
   setVisibleAt,
   withGlobalValue,
+  resetGlobalSettings,
   type StyleSettingsRecord,
 } from "../page-builder-style";
 import type { BuilderData } from "./contexts";
@@ -113,7 +113,8 @@ export function useBuilderData(enableForms: boolean): BuilderData {
       features: {
         countdownTimers: Boolean(features.countdownTimers),
         forms: Boolean(features.forms),
-        brandBoards: Boolean(features.brandBoards),
+          brandBoards: Boolean(features.brandBoards),
+          contacts: Boolean(features.contacts),
       },
       timers:
         timers.data?.items.map((item) => ({
@@ -307,6 +308,10 @@ export function usePageBuilder({
     renamePage: (name: string) => commitPage((page) => ({ ...page, name })),
     setPageSlug: (slug: string) => commitPage((page) => ({ ...page, slug })),
     updatePage: commitPage,
+    updateDocument: (
+      update: (document: BuilderDocument) => BuilderDocument,
+      options?: { forceBoundary?: boolean },
+    ) => onChange(update(document), options),
 
     addSection: (index?: number, columns = 1) => {
       if (!active) return;
@@ -493,8 +498,7 @@ export function usePageBuilder({
       return result.valid;
     },
     resetGlobalStyles: () => {
-      const next = { ...(document.settings as StyleSettingsRecord) };
-      for (const key of GLOBAL_STYLE_KEYS) delete next[key];
+      const next = resetGlobalSettings(document.settings as StyleSettingsRecord);
       onChange({ ...document, settings: next } as SiteDocument);
     },
     setDocumentSetting: (key: string, value: string) =>
@@ -531,6 +535,7 @@ export function usePageBuilder({
       insertSections: actions.insertSections,
       insertBlocks: actions.insertBlocks,
       updatePage: actions.updatePage,
+      updateDocument: actions.updateDocument,
       updateBlock: actions.updateBlock,
       updateSection: actions.updateSection,
       selectBlock: actions.selectBlock,

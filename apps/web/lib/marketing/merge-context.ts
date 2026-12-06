@@ -1,8 +1,8 @@
 import "server-only";
 import {
-  listContacts,
   listCustomFields,
   listCustomValues,
+  readActiveContactFull,
   type WorkspaceFeaturesRecord,
 } from "@systemcraft/db";
 import {
@@ -29,10 +29,10 @@ export async function loadWorkspaceMergeContext(input: {
   const [customFields, contacts] = await Promise.all([
     listCustomFields(input.workspaceId),
     input.sampleContactId
-      ? listContacts(input.workspaceId)
-      : Promise.resolve([]),
+      ? readActiveContactFull(input.workspaceId, input.sampleContactId)
+      : Promise.resolve(null),
   ]);
-  const contact = contacts.find((entry) => entry.id === input.sampleContactId);
+  const contact = contacts;
   return {
     contact: contact ?? buildSampleContact(customFields),
     customFields,

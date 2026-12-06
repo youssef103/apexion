@@ -61,11 +61,20 @@ const templates: EmailPreviewTemplate[] = [
 ];
 
 function deps(overrides: Partial<EmailPreviewDeps> = {}) {
-  const calls = { template: [] as string[], merge: [] as (string | undefined)[] };
+  const calls = {
+    template: [] as string[],
+    merge: [] as (string | undefined)[],
+    rate: [] as string[],
+  };
   const value: EmailPreviewDeps = {
     getSessionUser: async () => ({ id: "user-1" }),
     resolveWorkspaceId: async () => WS_A,
     getFeatures: async () => ({ marketingEmails: true }),
+    rateLimitedMessage: async () => "Too many previews.",
+    checkRateLimit: async ({ workspaceId }) => {
+      calls.rate.push(workspaceId);
+      return { allowed: true, retryAfterMs: 0 };
+    },
     getTemplate: async (workspaceId, id) => {
       calls.template.push(`${workspaceId}:${id}`);
       return (
@@ -99,6 +108,22 @@ test("signed-out callers get 401 and nothing is loaded", async () => {
   const res = await handleEmailPreviewRequest(get(T_A), T_A, d);
   assert.equal(res.status, 401);
   assert.deepEqual(d.calls.template, []);
+  assert.deepEqual(d.calls.rate, []);
+});
+
+test("only valid, authorized previews consume rate-limit budget", async () => {
+  const d = deps({
+    checkRateLimit: async ({ workspaceId }) => {
+      d.calls.rate.push(workspaceId);
+      return { allowed: false, retryAfterMs: 1_500 };
+    },
+  });
+  const malformed = await handleEmailPreviewRequest(get("nope"), "nope", d);
+  const denied = await handleEmailPreviewRequest(get(T_A), T_A, d);
+  assert.equal(malformed.status, 404);
+  assert.equal(denied.status, 429);
+  assert.equal(denied.headers.get("retry-after"), "2");
+  assert.deepEqual(d.calls.rate, [WS_A]);
 });
 
 test("a template of another workspace looks exactly like a missing one", async () => {

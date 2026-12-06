@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 import { createHash, randomUUID } from "node:crypto";
 import type { WorkflowNode } from "@systemcraft/shared";
-import { WORKFLOW_ACTION_DEFINITIONS } from "../../../packages/shared/src/workflow-node-definitions.ts";
+import { WORKFLOW_ACTION_DEFINITIONS } from "@systemcraft/shared/workflow-node-definitions";
 
 type Call = { args: unknown[] };
 const calls = new Map<string, Call[]>();
@@ -62,7 +62,7 @@ const dbExports: Record<string, unknown> = Object.fromEntries(
 );
 dbExports["OPEN_STATES"] = ["ai", "waiting", "human"];
 
-import { evaluateCustomCode as realEvaluateCustomCode } from "../../../packages/shared/src/custom-code.ts";
+import { evaluateCustomCode as realEvaluateCustomCode } from "@systemcraft/shared/custom-code";
 
 mock.module("@systemcraft/db", { namedExports: dbExports });
 mock.module("@systemcraft/shared", {

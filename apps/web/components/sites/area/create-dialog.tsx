@@ -35,6 +35,7 @@ import {
   type CreateSource,
   type SitesAreaExtensions,
 } from "./area-meta";
+import { canChangeCreateDialogOpen } from "./create-dialog-logic";
 
 const WIZARD_KINDS: readonly SiteKind[] = ["webinars", "qrCodes", "stores"];
 const SOURCE_KINDS: readonly SiteKind[] = ["funnels", "websites", "stores"];
@@ -116,6 +117,7 @@ export function CreateDialog({
   });
 
   const handleOpenChange = (next: boolean) => {
+    if (!canChangeCreateDialogOpen(create.isPending, next)) return;
     if (!next) {
       setName("");
       setSource("blank");
@@ -241,6 +243,7 @@ export function CreateDialog({
               <Button
                 type="button"
                 variant="ghost"
+                disabled={create.isPending}
                 onClick={() => handleOpenChange(false)}
               >
                 {t("common.cancel")}

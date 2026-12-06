@@ -20,7 +20,7 @@ import type {
 } from "@systemcraft/shared";
 import { client } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
-import { MergeTextarea, useMergeCatalog } from "../../merge-fields";
+import { MergeTextarea, useMergeCatalog } from "@/components/merge-fields";
 import type { BuilderSection } from "../page-builder-blocks";
 import { PAGE_LANGUAGES } from "../page-language";
 import {

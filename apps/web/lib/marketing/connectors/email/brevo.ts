@@ -1,5 +1,7 @@
 import "server-only";
 import {
+  EmailProviderUnsupportedError,
+  unsupportedEmailOperations,
   asNumber,
   asRecord,
   asString,
@@ -55,6 +57,76 @@ export const createBrevoConnector: EmailConnectorFactory = (
   auth,
 ): EmailProviderConnector => ({
   simulated: false,
+  ...unsupportedEmailOperations,
+
+  renderCampaignToken(input) {
+    if (input.fallback !== undefined || input.context === "htmlUrl")
+      return null;
+    let name: string | undefined;
+    if (input.namespace === "contact") {
+      switch (input.key) {
+        case "email":
+          name = "EMAIL";
+          break;
+        case "first_name":
+          name = "FIRSTNAME";
+          break;
+        case "last_name":
+          name = "LASTNAME";
+          break;
+      }
+    } else {
+      name = input.providerFieldId;
+    }
+    return name && /^[A-Z][A-Z0-9_]*$/.test(name)
+      ? `{{ contact.${name} }}`
+      : null;
+  },
+
+  async listContactFields() {
+    const raw = await jsonRequest("Brevo", `${BASE}/contacts/attributes`, {
+      method: "GET",
+      headers: headers(auth),
+    });
+    if (!Array.isArray(raw?.["attributes"]))
+      throw new EmailProviderUnsupportedError();
+    const fields: { id: string; label: string; type: string }[] = [];
+    for (const entry of raw["attributes"]) {
+      const field = asRecord(entry);
+      const name = asString(field["name"]);
+      const category = asString(field["category"]);
+      const type = asString(field["type"]);
+      if (!name || !category || !type)
+        throw new EmailProviderUnsupportedError();
+      if (
+        category === "normal" &&
+        ["text", "float", "boolean", "date"].includes(type)
+      ) {
+        fields.push({ id: name, label: name, type });
+      }
+    }
+    return { mode: "catalog", fields };
+  },
+
+  async getCampaignStatus({ providerCampaignId }) {
+    const raw = await jsonRequest(
+      "Brevo",
+      `${BASE}/emailCampaigns/${encodeURIComponent(providerCampaignId)}`,
+      { method: "GET", headers: headers(auth) },
+    );
+    switch (raw?.["status"]) {
+      case "sent":
+        return "sent";
+      case "queued":
+        return "scheduled";
+      case "in_process":
+        return "sending";
+      case "cancelled":
+        return "failed";
+      default:
+        return "unknown";
+    }
+  },
 
   async sendTest(input: SendTestEmailInput) {
     const sender = await verifiedSender(auth);
@@ -73,6 +145,8 @@ export const createBrevoConnector: EmailConnectorFactory = (
   },
 
   async upsertContact(input: UpsertContactInput) {
+    if (input.attributes !== undefined)
+      throw new EmailProviderUnsupportedError();
     const body: Record<string, unknown> = {
       email: input.email,
       updateEnabled: true,
@@ -90,6 +164,8 @@ export const createBrevoConnector: EmailConnectorFactory = (
   },
 
   async createCampaign(input: CreateCampaignInput) {
+    if ("attemptId" in input || "audience" in input)
+      throw new EmailProviderUnsupportedError();
     if (!input.senderEmail) {
       throw new Error("Add a sender email before sending with Brevo.");
     }

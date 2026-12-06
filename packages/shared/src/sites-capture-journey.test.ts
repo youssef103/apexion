@@ -540,6 +540,21 @@ test("the submit message resolves from workspace values and the submitter's answ
   );
 });
 
+test("hidden mapped fields cannot flow into a capture confirmation message", () => {
+  const document = {
+    kind: "forms",
+    version: 1,
+    fields: [
+      { ...baseField, id: ids.c, type: "text", label: "Internal", hidden: true, crmField: "contact.first_name" },
+    ],
+    slides: [
+      { id: ids.d, title: "t", fieldIds: [ids.c], jumpTo: null, submitMessage: "Hello {{contact.first_name | friend}}" },
+    ],
+  } as unknown as CaptureDocument;
+  const mapped = captureMappedValues(document, { [ids.c]: "Spoofed" }, []);
+  assert.equal(captureResolvedSubmitMessage(document, {}, mapped), "Hello friend");
+});
+
 test("field types are matched to the CRM field they fill", () => {
   assert.equal(captureFieldFitsTarget("email", "contact.email", []), true);
   assert.equal(captureFieldFitsTarget("number", "contact.email", []), false);

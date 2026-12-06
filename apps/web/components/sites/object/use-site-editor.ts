@@ -15,6 +15,7 @@ import {
   replacePresent,
   undoHistory,
   type HistoryState,
+  type HistoryCommitOptions,
 } from "./history";
 import {
   AUTOSAVE_DELAY_MS,
@@ -27,7 +28,7 @@ import {
 } from "./save-state";
 
 type HistoryAction =
-  | { type: "commit"; next: SiteDocument; now: number }
+  | { type: "commit"; next: SiteDocument; now: number; options?: HistoryCommitOptions }
   | { type: "undo" }
   | { type: "redo" }
   /** Adopt the server's copy, but only if the draft is still the one that was sent. */
@@ -40,7 +41,7 @@ export function historyReducer(
 ): HistoryState<SiteDocument> {
   switch (action.type) {
     case "commit":
-      return commitHistory(state, action.next, action.now);
+      return commitHistory(state, action.next, action.now, action.options);
     case "undo":
       return undoHistory(state);
     case "redo":
@@ -150,8 +151,8 @@ export function useSiteEditor({
     }
   }, []);
 
-  const commit = useCallback((next: SiteDocument) => {
-    dispatch({ type: "commit", next, now: Date.now() });
+  const commit = useCallback((next: SiteDocument, options?: HistoryCommitOptions) => {
+    dispatch({ type: "commit", next, now: Date.now(), options });
   }, []);
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);

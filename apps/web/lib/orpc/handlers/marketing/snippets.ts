@@ -8,8 +8,8 @@ import {
   listSnippets,
   updateSnippet,
 } from "@systemcraft/db";
-import { assertFeature } from "../../feature-guard";
-import { ownerProcedure } from "../../procedures";
+import { assertFeature } from "@/lib/orpc/feature-guard";
+import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "snippets";
 

@@ -20,7 +20,7 @@ export function useBuilderView(): BuilderView {
 }
 
 export type BuilderData = {
-  features: { countdownTimers: boolean; forms: boolean; brandBoards: boolean };
+  features: { countdownTimers: boolean; forms: boolean; brandBoards: boolean; contacts: boolean };
   timers: { id: string; name: string; template: string; endsAt: string }[];
   /** True while the countdown timers query is loading, so the canvas can hold the block's space. */
   timersLoading: boolean;
@@ -29,7 +29,7 @@ export type BuilderData = {
 };
 
 export const BuilderDataContext = createContext<BuilderData>({
-  features: { countdownTimers: false, forms: false, brandBoards: false },
+  features: { countdownTimers: false, forms: false, brandBoards: false, contacts: false },
   timers: [],
   timersLoading: false,
   boards: [],

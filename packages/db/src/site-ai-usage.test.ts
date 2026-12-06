@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import test, { mock } from "node:test";
 
 type Plan = { text: string; values: unknown[] };
-type RequestRow = { state: string; period: string };
+type RequestRow = { state: string; period: string; updatedAt: number };
 type UsageRow = { requests: number; inputTokens: number; outputTokens: number };
 
 const requests = new Map<string, RequestRow>();
 const usage = new Map<string, UsageRow>();
 let failWith: unknown = null;
+let globalQueriesDuringTransaction = 0;
+let transactionActive = false;
 
 type Record_ = (undo: () => void) => void;
 const noRecord: Record_ = () => {};
@@ -16,19 +18,51 @@ function queryWith(record: Record_) {
   return (plan: Plan): Promise<Record<string, unknown>[]> =>
     Promise.resolve().then(() => run(plan, record));
 }
-const query = queryWith(noRecord);
+const query = (plan: Plan) => {
+  if (transactionActive) globalQueriesDuringTransaction += 1;
+  return queryWith(noRecord)(plan);
+};
 
 function run(
   { text, values }: Plan,
   record: Record_,
 ): Record<string, unknown>[] {
   if (failWith) throw failWith;
+  if (text.includes("WITH stale AS")) {
+    const [ws] = values as string[];
+    const expired = new Map<string, number>();
+    const previousStates = new Map<string, string>();
+    const previousCounts = new Map<string, number>();
+    for (const [key, request] of requests) {
+      if (
+        key.startsWith(`${ws}|`) &&
+        request.state === "reserved" &&
+        request.updatedAt < Date.now() - 10 * 60_000
+      ) {
+        previousStates.set(key, request.state);
+        request.state = "refunded";
+        expired.set(request.period, (expired.get(request.period) ?? 0) + 1);
+      }
+    }
+    for (const [expiredPeriod, count] of expired) {
+      const row = usage.get(`${ws}|${expiredPeriod}`);
+      if (row) {
+        previousCounts.set(`${ws}|${expiredPeriod}`, row.requests);
+        row.requests = Math.max(row.requests - count, 0);
+      }
+    }
+    record(() => {
+      for (const [key, state] of previousStates) requests.get(key)!.state = state;
+      for (const [key, count] of previousCounts) usage.get(key)!.requests = count;
+    });
+    return [];
+  }
   if (text.includes("INSERT INTO site_ai_requests")) {
     const [ws, rid, period] = values as string[];
     const key = `${ws}|${rid}`;
     const existing = requests.get(key);
     if (!existing) {
-      requests.set(key, { state: "reserved", period: period! });
+      requests.set(key, { state: "reserved", period: period!, updatedAt: Date.now() });
       record(() => requests.delete(key));
       return [{ id: key }];
     }
@@ -36,6 +70,7 @@ function run(
     const before = { ...existing };
     existing.state = "reserved";
     existing.period = period!;
+    existing.updatedAt = Date.now();
     record(() => Object.assign(existing, before));
     return [{ id: key }];
   }
@@ -108,11 +143,14 @@ const db = {
   runtime: () => ({ query }),
   transaction: async <T>(work: (tx: { query: typeof query }) => Promise<T>) => {
     const log: (() => void)[] = [];
+    transactionActive = true;
     try {
       return await work({ query: queryWith((undo) => log.push(undo)) });
     } catch (error) {
       for (const undo of log.reverse()) undo();
       throw error;
+    } finally {
+      transactionActive = false;
     }
   },
 };
@@ -128,6 +166,7 @@ function reset() {
   requests.clear();
   usage.clear();
   failWith = null;
+  globalQueriesDuringTransaction = 0;
 }
 
 test("reserve takes one unit per request and stops at the limit", async () => {
@@ -160,6 +199,58 @@ test("concurrent reservations cannot exceed the limit", async () => {
   assert.equal(results.filter((r) => r.status === "reserved").length, 3);
   assert.equal(results.filter((r) => r.status === "exhausted").length, 9);
   assert.equal(usage.get(`${ws}|${period}`)!.requests, 3);
+});
+
+test("quota exhaustion reads usage on the reservation transaction connection", async () => {
+  reset();
+  const limited = { ...base, limit: 1 };
+  await ledger.reserveSiteAiRequest({ ...limited, requestId: "pool-1" });
+  await ledger.reserveSiteAiRequest({ ...limited, requestId: "pool-2" });
+  assert.equal(globalQueriesDuringTransaction, 0);
+});
+
+test("an abandoned reservation older than ten minutes is refunded before the next claim", async () => {
+  reset();
+  const limited = { ...base, limit: 1 };
+  await ledger.reserveSiteAiRequest({ ...limited, requestId: "stale-1" });
+  requests.get(`${ws}|stale-1`)!.updatedAt = Date.now() - 11 * 60_000;
+  assert.deepEqual(
+    await ledger.reserveSiteAiRequest({ ...limited, requestId: "fresh-1" }),
+    { status: "reserved", used: 1 },
+  );
+  assert.equal(requests.get(`${ws}|stale-1`)?.state, "refunded");
+});
+
+test("stale reservation cleanup persists even when the new reservation is exhausted", async () => {
+  reset();
+  const normalLimit = { ...base, limit: 2 };
+  await ledger.reserveSiteAiRequest({ ...normalLimit, requestId: "stale-2" });
+  await ledger.reserveSiteAiRequest({ ...normalLimit, requestId: "fresh-2" });
+  requests.get(`${ws}|stale-2`)!.updatedAt = Date.now() - 11 * 60_000;
+  const result = await ledger.reserveSiteAiRequest({
+    ...base,
+    limit: 1,
+    requestId: "over-limit",
+  });
+  assert.deepEqual(result, { status: "exhausted", used: 1 });
+  assert.equal(requests.get(`${ws}|stale-2`)?.state, "refunded");
+  assert.equal(usage.get(`${ws}|${period}`)?.requests, 1);
+  assert.equal(requests.has(`${ws}|over-limit`), false);
+});
+
+test("zero quota still reclaims stale reservations", async () => {
+  reset();
+  await ledger.reserveSiteAiRequest({ ...base, requestId: "stale-disabled" });
+  requests.get(`${ws}|stale-disabled`)!.updatedAt = Date.now() - 11 * 60_000;
+  assert.deepEqual(
+    await ledger.reserveSiteAiRequest({
+      ...base,
+      limit: 0,
+      requestId: "disabled-request",
+    }),
+    { status: "exhausted", used: 0 },
+  );
+  assert.equal(requests.get(`${ws}|stale-disabled`)?.state, "refunded");
 });
 
 test("the same request id is never charged twice", async () => {

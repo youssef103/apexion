@@ -8,7 +8,7 @@ import {
   type MergeNamespace,
   type SitePage,
 } from "@systemcraft/shared";
-import { mergeFieldsOf } from "../../../lib/sites/merge-publish";
+import { mergeFieldsOf } from "@/lib/sites/merge-publish";
 import { blocksOfPage } from "./document-helpers";
 import type { ChecklistIssue, IssueCode } from "./publish-checklist";
 

@@ -1,6 +1,13 @@
 import { getDb } from "../client";
 import { isUniqueViolation } from "../errors";
 import { asVarchar } from "../varchar";
+import {
+  emailFieldMappingsSchema,
+  marketingEmailProviderSchema,
+  storedEmailFieldMappingsSchema,
+  type EmailFieldMapping,
+  type MarketingEmailProvider,
+} from "@systemcraft/shared";
 
 /** Metadata only. Encrypted token material is never returned by this layer. */
 export type MarketingCredentialMetadata = {
@@ -160,4 +167,62 @@ export async function deleteConnectorCredential(
     .where({ id, workspaceId })
     .delete();
   return true;
+}
+
+function mappingScope(provider: MarketingEmailProvider, audienceId?: string): string {
+  marketingEmailProviderSchema.parse(provider);
+  if (provider === "mailchimp" && !audienceId) {
+    throw new Error("Mailchimp mappings require an audience.");
+  }
+  if (audienceId !== undefined && (audienceId.length === 0 || audienceId.length > 255)) {
+    throw new Error("Invalid audience ID.");
+  }
+  return provider === "mailchimp" ? audienceId! : "account";
+}
+
+function parseMappings(value: unknown) {
+  if (value !== null && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) {
+    return { version: 1 as const, byAudience: {} as Record<string, EmailFieldMapping[]> };
+  }
+  return storedEmailFieldMappingsSchema.parse(value);
+}
+
+export async function getEmailProviderMappings(
+  workspaceId: string,
+  provider: MarketingEmailProvider,
+  audienceId?: string,
+): Promise<EmailFieldMapping[]> {
+  const scope = mappingScope(provider, audienceId);
+  const db = getDb();
+  const plan = db.raw.sql`SELECT email_field_mappings FROM marketing_connector_credentials
+    WHERE workspace_id = ${workspaceId}::uuid AND provider = ${provider} AND kind = 'email'`
+    .returnsRow({ email_field_mappings: "pg/jsonb@1" }).build();
+  const [row] = await db.runtime().query(plan);
+  return row ? parseMappings(row.email_field_mappings).byAudience[scope] ?? [] : [];
+}
+
+export async function saveEmailProviderMappings(
+  workspaceId: string,
+  provider: MarketingEmailProvider,
+  audienceId: string | undefined,
+  mappings: EmailFieldMapping[],
+): Promise<EmailFieldMapping[]> {
+  const scope = mappingScope(provider, audienceId);
+  const validated = emailFieldMappingsSchema.parse(mappings);
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const select = db.raw.sql`SELECT email_field_mappings FROM marketing_connector_credentials
+      WHERE workspace_id = ${workspaceId}::uuid AND provider = ${provider} AND kind = 'email' FOR UPDATE`
+      .returnsRow({ email_field_mappings: "pg/jsonb@1" }).build();
+    const [row] = await tx.query(select);
+    if (!row) throw new Error("Email provider is not connected.");
+    const stored = parseMappings(row.email_field_mappings);
+    const next = { version: 1, byAudience: { ...stored.byAudience, [scope]: validated } };
+    storedEmailFieldMappingsSchema.parse(next);
+    const update = db.raw.sql`UPDATE marketing_connector_credentials SET email_field_mappings = ${JSON.stringify(next)}::jsonb
+      WHERE workspace_id = ${workspaceId}::uuid AND provider = ${provider} AND kind = 'email' RETURNING id`
+      .returnsRow({ id: "pg/uuid@1" }).build();
+    await tx.query(update);
+    return validated;
+  });
 }

@@ -27,6 +27,7 @@ import { describeAiError, type AiErrorInfo } from "./ai-logic";
 import { AiUsageMeter } from "./ai-ui";
 import {
   applyTranslations,
+  applyTranslationsToDocument,
   assembleTranslations,
   collectTranslatable,
   createTranslatePlan,
@@ -191,7 +192,17 @@ export function AiTranslatePanel({ api }: { api: BuilderApi }) {
       return;
     }
     const preview = applyTranslations(current, job.items, texts);
-    api.updatePage((page) => applyTranslations(page, job.items, texts).page);
+    api.updateDocument(
+      (document) =>
+        applyTranslationsToDocument(
+          document,
+          job.pageId,
+          job.items,
+          texts,
+          job.target,
+        ),
+      { forceBoundary: true },
+    );
     setPhase({
       kind: "applied",
       applied: preview.applied,

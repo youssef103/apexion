@@ -1,13 +1,13 @@
 import type {
   QuizTier,
   SiteField,
-} from "../../../../packages/shared/src/schemas/sites.ts";
+} from "@systemcraft/shared";
 import {
   captureMergeValues,
   fillCaptureParts,
   scoreCaptureJourney,
   type CaptureTextPart,
-} from "../../../../packages/shared/src/sites-capture-journey.ts";
+} from "@systemcraft/shared";
 import type { CaptureCopy } from "./capture-copy.ts";
 
 export type CaptureRuntimeField = Pick<
@@ -207,7 +207,11 @@ export function captureRuntimeScript(config: CaptureRuntimeConfig): string {
   function mergeValues(data) {
     var mapped = [];
     for (var m = 0; m < config.fields.length; m += 1) {
-      mapped.push({ id: config.fields[m].id, crm: config.fields[m].crm });
+      mapped.push({
+        id: config.fields[m].id,
+        crm: config.fields[m].crm,
+        hidden: config.fields[m].hidden,
+      });
     }
     return captureMergeValues(data, mapped, null);
   }

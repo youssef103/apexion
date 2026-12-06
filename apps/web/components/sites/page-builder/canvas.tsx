@@ -70,8 +70,9 @@ type CanvasProps = {
 
 /** The canvas: breadcrumbs, the device frame with the published look, and add affordances. */
 export function Canvas(props: CanvasProps) {
+  const { features } = useContext(BuilderDataContext);
   return (
-    <MergePreviewProvider>
+    <MergePreviewProvider contactsEnabled={features.contacts}>
       <CanvasView {...props} />
     </MergePreviewProvider>
   );

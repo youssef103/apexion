@@ -1,5 +1,7 @@
 import "server-only";
 import {
+  EmailProviderUnsupportedError,
+  unsupportedEmailOperations,
   asNumber,
   asRecord,
   asString,
@@ -52,6 +54,7 @@ export const createLoopsConnector: EmailConnectorFactory = (
   auth,
 ): EmailProviderConnector => ({
   simulated: false,
+  ...unsupportedEmailOperations,
 
   async sendTest() {
     return {
@@ -64,6 +67,8 @@ export const createLoopsConnector: EmailConnectorFactory = (
   },
 
   async upsertContact(input: UpsertContactInput) {
+    if (input.attributes !== undefined)
+      throw new EmailProviderUnsupportedError();
     const body: Record<string, unknown> = { email: input.email };
     if (input.subscribed !== undefined) body.subscribed = input.subscribed;
     const raw = await jsonRequest("Loops", `${BASE}/v1/contacts/update`, {
@@ -75,6 +80,8 @@ export const createLoopsConnector: EmailConnectorFactory = (
   },
 
   async createCampaign(input: CreateCampaignInput) {
+    if ("attemptId" in input || "audience" in input)
+      throw new EmailProviderUnsupportedError();
     const raw = await jsonRequest("Loops", `${BASE}/v1/campaigns`, {
       method: "POST",
       headers: headers(auth),

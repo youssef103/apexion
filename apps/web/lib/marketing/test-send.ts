@@ -67,12 +67,6 @@ export function testSubject(subject: string): string {
     : `${TEST_SUBJECT_PREFIX}${clean}`;
 }
 
-function readableError(error: unknown): string {
-  return error instanceof Error && error.message
-    ? error.message.slice(0, 500)
-    : "The provider request failed.";
-}
-
 function retrySeconds(retryAfterMs: number): number {
   return Math.max(1, Math.ceil(retryAfterMs / 1000));
 }
@@ -132,7 +126,10 @@ export async function sendTestEmail(
       return { status: "unsupported", message: result.reason.slice(0, 500) };
     }
     return { status: result.status };
-  } catch (error) {
-    return { status: "failed", message: readableError(error) };
+  } catch {
+    return {
+      status: "failed",
+      message: "The test email could not be sent. Check the provider connection and try again.",
+    };
   }
 }

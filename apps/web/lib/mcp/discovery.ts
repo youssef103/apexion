@@ -40,7 +40,7 @@ export const EXPOSED_DOMAINS = [
 ] as const satisfies readonly McpDomain[];
 
 /** Public form/analytics endpoints are not workspace CRUD. */
-const SKIPPED_PROCEDURES = new Set(["submit", "recordPageView"]);
+const SKIPPED_PROCEDURES = new Set(["submit", "recordPageView", "sendTest"]);
 
 /** Mirrors `gateWrites` in the router so annotations match enforcement. */
 const DESTRUCTIVE_VERB =

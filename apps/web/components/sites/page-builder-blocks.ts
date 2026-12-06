@@ -333,35 +333,25 @@ export function removeSectionFromPage(
   const removed = sections.find((section) => section.id === sectionId);
   if (!removed) return page;
   const remaining = sections.filter((section) => section.id !== sectionId);
-  const blocks = removed.columns.flatMap((column) => column.blocks);
+  const removedBlockIds = new Set(
+    removed.columns.flatMap((column) => column.blocks.map((block) => block.id)),
+  );
+  const blocks = page.blocks.filter((block) => !removedBlockIds.has(block.id));
   if (remaining.length === 0) {
     return {
       ...page,
+      blocks,
       sections: [
         {
           id: id(),
           name: removed.name,
           settings: { ...removed.settings },
-          columns: [{ id: id(), blocks }],
+          columns: [{ id: id(), blocks: [] }],
         },
       ],
     };
   }
-  return {
-    ...page,
-    sections: remaining.map((section, index) =>
-      index === 0
-        ? {
-            ...section,
-            columns: section.columns.map((column, columnIndex) =>
-              columnIndex === 0
-                ? { ...column, blocks: [...column.blocks, ...blocks] }
-                : column,
-            ),
-          }
-        : section,
-    ),
-  };
+  return { ...page, blocks, sections: remaining };
 }
 
 export function removeColumnFromSection(

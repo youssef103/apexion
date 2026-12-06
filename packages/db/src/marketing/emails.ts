@@ -231,6 +231,17 @@ export async function listEmailTemplates(
   return pageOf(items, input.page, input.pageSize);
 }
 
+export async function getEmailTemplate(
+  workspaceId: string,
+  id: string,
+): Promise<MarketingEmailTemplateRecord | null> {
+  const row = await getDb()
+    .orm.public.MarketingEmailTemplate.select(...templateFields)
+    .where({ id, workspaceId })
+    .first();
+  return row ? toTemplateRecord(row as TemplateRow) : null;
+}
+
 export async function createEmailTemplate(
   workspaceId: string,
   input: MarketingEmailTemplateCreate,
@@ -390,6 +401,126 @@ export async function patchEmailCampaignState(
       ...(patch.lastError !== undefined ? { lastError: patch.lastError } : {}),
     });
   return row ? toCampaignRecord(row as CampaignRow) : null;
+}
+
+export type EmailAudienceCleanupRow = {
+  workspaceId: string;
+  campaignId: string;
+  provider: string;
+  providerCampaignId: string | null;
+  providerSendAttemptId: string;
+  providerAudienceId: string;
+  providerAudienceKind: string;
+  status: string;
+  scheduledAt: string | null;
+};
+
+const cleanupResult = {
+  workspace_id: "pg/text@1",
+  campaign_id: "pg/text@1",
+  provider: "pg/text@1",
+  provider_campaign_id: { codecId: "pg/text@1", nullable: true },
+  provider_send_attempt_id: "pg/text@1",
+  provider_audience_id: "pg/text@1",
+  provider_audience_kind: "pg/text@1",
+  status: "pg/text@1",
+  scheduled_at: { codecId: "pg/text@1", nullable: true },
+} as const;
+
+type CleanupQueryRow = {
+  workspace_id: string; campaign_id: string; provider: string;
+  provider_campaign_id: string | null; provider_send_attempt_id: string;
+  provider_audience_id: string; provider_audience_kind: string;
+  status: string; scheduled_at: string | null;
+};
+
+function toCleanupRow(row: CleanupQueryRow): EmailAudienceCleanupRow {
+  return { workspaceId: row.workspace_id, campaignId: row.campaign_id,
+    provider: row.provider, providerCampaignId: row.provider_campaign_id,
+    providerSendAttemptId: row.provider_send_attempt_id,
+    providerAudienceId: row.provider_audience_id, providerAudienceKind: row.provider_audience_kind,
+    status: row.status, scheduledAt: row.scheduled_at };
+}
+
+export async function claimEmailCampaignSend(input: {
+  workspaceId: string; campaignId: string; provider: string; attemptId: string;
+}): Promise<MarketingEmailCampaignRecord | null> {
+  const db = getDb();
+  const plan = db.raw.sql`UPDATE marketing_email_campaigns SET status = 'sending', provider = ${input.provider},
+    provider_send_attempt_id = ${input.attemptId}, provider_campaign_id = NULL,
+    provider_audience_id = NULL, provider_audience_kind = NULL, audience_cleanup_state = 'none', audience_cleanup_claim_id = NULL,
+    scheduled_at = NULL, sent_at = NULL, last_error = NULL, updated_at = now()
+    WHERE workspace_id = ${input.workspaceId}::uuid AND id = ${input.campaignId}::uuid
+    AND status IN ('draft', 'failed') AND audience_cleanup_state IN ('none', 'done')
+    AND (provider_send_attempt_id IS NULL OR provider_send_attempt_id <> ${input.attemptId}) RETURNING id`
+    .returnsRow({ id: "pg/uuid@1" }).build();
+  const [row] = await db.runtime().query(plan);
+  return row ? getEmailCampaign(input.workspaceId, input.campaignId) : null;
+}
+
+export async function saveEmailCampaignAudience(input: {
+  workspaceId: string; campaignId: string; attemptId: string;
+  audience: { id: string; kind: string };
+}): Promise<MarketingEmailCampaignRecord | null> {
+  const db = getDb();
+  const plan = db.raw.sql`UPDATE marketing_email_campaigns SET provider_audience_id = ${input.audience.id},
+    provider_audience_kind = ${input.audience.kind}, audience_cleanup_state = 'pending', updated_at = now()
+    WHERE workspace_id = ${input.workspaceId}::uuid AND id = ${input.campaignId}::uuid
+    AND provider_send_attempt_id = ${input.attemptId} AND status = 'sending' AND audience_cleanup_state = 'none'
+    RETURNING id`.returnsRow({ id: "pg/uuid@1" }).build();
+  const [row] = await db.runtime().query(plan);
+  return row ? getEmailCampaign(input.workspaceId, input.campaignId) : null;
+}
+
+export async function listDueEmailAudienceCleanup(input: {
+  now: string; staleCheckingBefore: string; limit: number;
+}): Promise<EmailAudienceCleanupRow[]> {
+  const db = getDb();
+  const limit = Math.max(0, Math.min(50, Math.trunc(input.limit)));
+  const plan = db.raw.sql`SELECT workspace_id::text AS workspace_id, id::text AS campaign_id,
+    provider::text AS provider, provider_campaign_id::text AS provider_campaign_id,
+    provider_send_attempt_id::text AS provider_send_attempt_id, provider_audience_id::text AS provider_audience_id,
+    provider_audience_kind::text AS provider_audience_kind, status::text AS status, scheduled_at::text AS scheduled_at
+    FROM marketing_email_campaigns WHERE provider IS NOT NULL AND provider_send_attempt_id IS NOT NULL
+    AND provider_audience_id IS NOT NULL AND provider_audience_kind IS NOT NULL
+    AND status IN ('scheduled', 'sent', 'failed')
+    AND (scheduled_at IS NULL OR scheduled_at <= ${input.now}::timestamptz)
+    AND (audience_cleanup_state = 'pending' OR (audience_cleanup_state = 'checking' AND updated_at <= ${input.staleCheckingBefore}::timestamptz))
+    ORDER BY updated_at ASC, id ASC LIMIT ${limit}::int`.returnsRow(cleanupResult).build();
+  const rows = await db.runtime().query(plan);
+  return rows.map(toCleanupRow);
+}
+
+export async function claimEmailAudienceCleanup(input: {
+  workspaceId: string; campaignId: string; attemptId: string; claimId: string; staleCheckingBefore: string;
+}): Promise<EmailAudienceCleanupRow | null> {
+  const db = getDb();
+  const plan = db.raw.sql`UPDATE marketing_email_campaigns SET audience_cleanup_state = 'checking', audience_cleanup_claim_id = ${input.claimId}, updated_at = now()
+    WHERE workspace_id = ${input.workspaceId}::uuid AND id = ${input.campaignId}::uuid
+    AND provider_send_attempt_id = ${input.attemptId} AND provider IS NOT NULL
+    AND provider_audience_id IS NOT NULL AND provider_audience_kind IS NOT NULL
+    AND status IN ('scheduled', 'sent', 'failed')
+    AND (audience_cleanup_claim_id IS NULL OR audience_cleanup_claim_id <> ${input.claimId})
+    AND (audience_cleanup_state = 'pending' OR (audience_cleanup_state = 'checking' AND updated_at <= ${input.staleCheckingBefore}::timestamptz))
+    RETURNING workspace_id::text AS workspace_id, id::text AS campaign_id, provider::text AS provider,
+    provider_campaign_id::text AS provider_campaign_id, provider_send_attempt_id::text AS provider_send_attempt_id,
+    provider_audience_id::text AS provider_audience_id, provider_audience_kind::text AS provider_audience_kind,
+    status::text AS status, scheduled_at::text AS scheduled_at`.returnsRow(cleanupResult).build();
+  const [row] = await db.runtime().query(plan);
+  return row ? toCleanupRow(row) : null;
+}
+
+export async function finishEmailAudienceCleanup(input: {
+  workspaceId: string; campaignId: string; attemptId: string; claimId: string; outcome: "retry" | "done";
+}): Promise<boolean> {
+  const db = getDb();
+  const state = input.outcome === "done" ? "done" : "pending";
+  const plan = db.raw.sql`UPDATE marketing_email_campaigns SET audience_cleanup_state = ${state}, audience_cleanup_claim_id = NULL, updated_at = now()
+    WHERE workspace_id = ${input.workspaceId}::uuid AND id = ${input.campaignId}::uuid
+    AND provider_send_attempt_id = ${input.attemptId} AND audience_cleanup_claim_id = ${input.claimId} AND audience_cleanup_state = 'checking'
+    RETURNING id`.returnsRow({ id: "pg/uuid@1" }).build();
+  const [row] = await db.runtime().query(plan);
+  return !!row;
 }
 
 export async function deleteEmailCampaign(

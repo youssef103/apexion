@@ -7,6 +7,7 @@ import {
 } from "@systemcraft/db";
 import type { WorkflowTriggerKind } from "@systemcraft/shared";
 import { requestWorkflow } from "@/lib/functions/client";
+import { workflowTriggerIdempotencyKey } from "./dispatch-key";
 
 /**
  * Fires a workflow trigger from a server-side handler. `workspaceId` always
@@ -35,7 +36,6 @@ export async function dispatchWorkflowTriggers(
 
     const contact = input.contact ?? {};
     const data = input.data ?? {};
-    const dataKey = stableKey(data);
     for (const workflow of workflows) {
       const result = await enqueueWorkflowJob({
         workspaceId: input.workspaceId,
@@ -51,7 +51,12 @@ export async function dispatchWorkflowTriggers(
           contact,
           data,
         } as Parameters<typeof enqueueWorkflowJob>[0]["payload"],
-        idempotencyKey: `${workflow.id}:${input.triggerKind}:${input.contactKey}:${dataKey}`,
+        idempotencyKey: workflowTriggerIdempotencyKey({
+          workflowId: workflow.id,
+          triggerKind: input.triggerKind,
+          contactKey: input.contactKey,
+          data,
+        }),
       });
       if (!result.duplicate) {
         after(requestWorkflow(input.workspaceId));
@@ -63,13 +68,4 @@ export async function dispatchWorkflowTriggers(
     if (options.strict) throw error;
     console.error("workflow dispatch failed", error);
   }
-}
-
-/** Short deterministic key over untrusted event data, for idempotency. */
-function stableKey(value: Record<string, unknown>): string {
-  const keys = Object.keys(value).sort();
-  return keys
-    .map((key) => `${key}=${String(value[key]).slice(0, 80)}`)
-    .join("&")
-    .slice(0, 200);
 }

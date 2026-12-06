@@ -106,6 +106,7 @@ export function BlockToolbar({
   const scope = block.type === "spacer" ? "spacer" : "block";
   const hidden = isHiddenAt(block.settings, breakpoint, scope);
   const Icon = BLOCK_ICONS[block.type];
+  const extensionToolbar = extensions?.blockToolbar?.(api, block);
   return (
     <div className={barClass} role="toolbar" aria-label={t("builder.toolbar.block", { name })} {...isolate}>
       <button
@@ -147,10 +148,10 @@ export function BlockToolbar({
           <CornerLeftUpIcon className="size-3.5" />
         </IconButton>
       ) : null}
-      {extensions?.blockToolbar ? (
+      {extensionToolbar ? (
         <>
           <Divider />
-          {extensions.blockToolbar(api, block)}
+          {extensionToolbar}
         </>
       ) : null}
       <Divider />

@@ -1,4 +1,5 @@
 import "server-only";
+import type { EmailProviderFieldSource } from "@systemcraft/shared";
 
 /** Shown when a deterministic fake handled a call instead of a real provider. */
 export const NO_CREDENTIAL_MESSAGE =
@@ -67,7 +68,52 @@ export type UpsertContactInput = {
   email: string;
   userId?: string;
   subscribed?: boolean;
+  attributes?: Record<string, string | number | boolean | null>;
 };
+
+export class EmailProviderUnsupportedError extends Error {
+  readonly code = "email_provider_unsupported";
+
+  constructor() {
+    super("Email provider capability is unsupported.");
+    this.name = "EmailProviderUnsupportedError";
+  }
+}
+
+export class EmailProviderOutcomeUnknownError extends Error {
+  readonly code = "email_provider_outcome_unknown";
+
+  constructor() {
+    super("Email provider outcome is unknown.");
+    this.name = "EmailProviderOutcomeUnknownError";
+  }
+}
+
+export type ProviderEmailContact = {
+  email: string;
+  userId: string;
+  firstName: string | null;
+  lastName: string | null;
+  attributes: Record<string, string | number | boolean | null>;
+};
+
+export type CampaignAudience =
+  | { type: "resource"; kind: "list" | "segment"; id: string }
+  | {
+      type: "filter";
+      filter: {
+        match: "any";
+        conditions: {
+          type: "property";
+          key: "email";
+          operator: "equals";
+          value: string;
+        }[];
+      };
+    };
+
+export type ProviderCampaignStatus =
+  "scheduled" | "sending" | "sent" | "failed" | "unknown";
 
 export type CreateCampaignInput = {
   name: string;
@@ -110,8 +156,7 @@ export type SendTestEmailInput = {
  */
 export type SendTestEmailResult = ConnectorResult &
   (
-    | { status: "sent" | "simulated" }
-    | { status: "unsupported"; reason: string }
+    { status: "sent" | "simulated" } | { status: "unsupported"; reason: string }
   );
 
 export interface EmailProviderConnector {
@@ -119,9 +164,46 @@ export interface EmailProviderConnector {
   /** One transactional message to one address. No campaign, list or contact is created. */
   sendTest(input: SendTestEmailInput): Promise<SendTestEmailResult>;
   upsertContact(input: UpsertContactInput): Promise<ConnectorResult>;
+  listContactFields(input: {
+    audienceId?: string;
+  }): Promise<EmailProviderFieldSource>;
+  findOrCreateCampaignAudience(input: {
+    campaignId: string;
+    attemptId: string;
+    audienceId?: string;
+    contacts: readonly ProviderEmailContact[];
+  }): Promise<CampaignAudience>;
+  findCampaignAudienceByAttemptId(input: {
+    campaignId: string;
+    attemptId: string;
+    audienceId?: string;
+  }): Promise<Extract<CampaignAudience, { type: "resource" }> | null>;
+  createCampaign(
+    input: CreateCampaignInput & {
+      attemptId: string;
+      audience: CampaignAudience;
+    },
+  ): Promise<{ providerCampaignId: string }>;
   createCampaign(
     input: CreateCampaignInput,
   ): Promise<ConnectorResult & { providerCampaignId: string }>;
+  findCampaignByAttemptId(input: { attemptId: string }): Promise<{
+    providerCampaignId: string;
+    status: ProviderCampaignStatus;
+  } | null>;
+  getCampaignStatus(input: {
+    providerCampaignId: string;
+  }): Promise<ProviderCampaignStatus>;
+  deleteCampaignAudience(
+    audience: Extract<CampaignAudience, { type: "resource" }>,
+  ): Promise<void>;
+  renderCampaignToken(input: {
+    namespace: "contact" | "custom_fields";
+    key: string;
+    providerFieldId?: string;
+    fallback?: string;
+    context: "subject" | "text" | "htmlText" | "htmlUrl";
+  }): string | null;
   sendCampaign(input: SendCampaignInput): Promise<ConnectorResult>;
   getStats(input: { providerCampaignId: string }): Promise<EmailStatsResult>;
 }

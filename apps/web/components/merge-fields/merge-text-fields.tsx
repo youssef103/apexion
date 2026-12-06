@@ -60,7 +60,7 @@ export function MergeInput({
           maxLength={maxLength}
           disabled={disabled}
           onChange={(event) => onValueChange(event.target.value)}
-          className={cn(!noPicker && "pe-9", className)}
+          className={cn(!noPicker && "pe-9 sm:pe-40", className)}
         />
         {noPicker ? null : (
           <MergeFieldPicker
@@ -107,7 +107,7 @@ export function MergeTextarea({
           maxLength={maxLength}
           disabled={disabled}
           onChange={(event) => onValueChange(event.target.value)}
-          className={cn(!noPicker && "pe-9", className)}
+          className={cn(!noPicker && "pe-9 sm:pe-40", className)}
         />
         {noPicker ? null : (
           <MergeFieldPicker

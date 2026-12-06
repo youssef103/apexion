@@ -9,13 +9,13 @@ import {
   visitCount,
   waitDurationMs,
   WORKFLOW_MAX_LOOP_VISITS,
-} from "../../../packages/shared/src/workflow-executor.ts";
+} from "@systemcraft/shared/workflow-executor";
 import {
   emptyWorkflowDocument,
   WORKFLOW_LOG_DURATION_MAX_MS,
   WORKFLOW_STEP_TIMEOUT,
-} from "../../../packages/shared/src/schemas/workflows.ts";
-import type { WorkflowNode } from "../../../packages/shared/src/schemas/workflows.ts";
+} from "@systemcraft/shared/schemas/workflows";
+import type { WorkflowNode } from "@systemcraft/shared/schemas/workflows";
 
 type Job = {
   id: string;

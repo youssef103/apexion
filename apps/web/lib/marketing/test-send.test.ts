@@ -179,13 +179,14 @@ test("provider errors become a failed result with a bounded message", async () =
   const result = await sendTestEmail(deps(connector), input);
   assert.equal(result.status, "failed");
   assert.ok((result.message ?? "").length <= 500);
+  assert.ok(!(result.message ?? "").includes("Brevo"));
   const resolveFailure = await sendTestEmail(
     { ...deps(connector), getConnector: async () => Promise.reject("boom") },
     input,
   );
   assert.deepEqual(resolveFailure, {
     status: "failed",
-    message: "The provider request failed.",
+    message: "The test email could not be sent. Check the provider connection and try again.",
   });
 });
 

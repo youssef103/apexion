@@ -570,7 +570,7 @@ export function EmailsScreen() {
       }),
     );
     if (err) {
-      toast.error(readableError(err));
+      toast.error(t("emails.builder.testSendProviderFailed"));
       throw err;
     }
     const outcome = describeTestSend(result);
@@ -1282,6 +1282,14 @@ export function EmailsScreen() {
                               })}
                               className="text-destructive"
                               onClick={async () => {
+                                if (
+                                  !window.confirm(
+                                    t("emails.confirmDeleteTemplate", {
+                                      name: template.name,
+                                    }),
+                                  )
+                                )
+                                  return;
                                 setError(null);
                                 const at = templates.indexOf(template);
                                 const neighbour =

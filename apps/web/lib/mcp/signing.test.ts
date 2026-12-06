@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { hashMcpToken } from "../../../../packages/db/src/mcp-tokens.ts";
+import { hashMcpToken } from "@systemcraft/db/mcp-tokens";
 import { signMcpToken, verifyMcpSignature } from "./signing.ts";
 
 const SECRET_A = "a".repeat(48);

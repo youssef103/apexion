@@ -2,11 +2,12 @@ import "server-only";
 import {
   findMembershipByUserId,
   getWorkspaceFeatures,
-  listEmailTemplates,
+  getEmailTemplate,
 } from "@systemcraft/db";
 import { ForbiddenError } from "@systemcraft/shared";
 import { getLocale, getTranslations } from "next-intl/server";
 import { auth } from "@/lib/auth/server";
+import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
 import { resolveWorkspaceTenant } from "@/lib/orpc/procedures";
 import { isRtl, type Locale } from "@/i18n/locales";
 import type { EmailPreviewDeps } from "./email-preview-route";
@@ -40,14 +41,17 @@ export const emailPreviewDeps: EmailPreviewDeps = {
   },
   resolveWorkspaceId: workspaceFor,
   getFeatures: (workspaceId) => getWorkspaceFeatures(workspaceId),
-  async getTemplate(workspaceId, id) {
-    // The listing is already scoped by workspace; a template of another
-    // workspace is never in it. (There is no single-row lookup yet.)
-    const { items } = await listEmailTemplates(workspaceId, {
-      page: 1,
-      pageSize: Number.MAX_SAFE_INTEGER,
+  async rateLimitedMessage() {
+    const t = await getTranslations("marketing");
+    return t("emails.previewRateLimited");
+  },
+  getTemplate: (workspaceId, id) => getEmailTemplate(workspaceId, id),
+  async checkRateLimit({ workspaceId }) {
+    return checkSharedLimit({
+      key: `email-preview:${workspaceId}`,
+      limit: 30,
+      windowMs: 60_000,
     });
-    return items.find((item) => item.id === id) ?? null;
   },
   async loadMergeContext({ workspaceId, sampleContactId }) {
     return loadWorkspaceMergeContext({

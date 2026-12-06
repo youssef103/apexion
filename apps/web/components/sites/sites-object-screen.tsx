@@ -289,6 +289,7 @@ function SitesObjectEditor({ area, id }: { area: SiteKind; id: string }) {
                     setActiveSlideId,
                   }}
                   blogPath={publicPath}
+                  onFlushForPreview={save}
                   requestedPostId={requestedPostId}
                   formsEnabled={features.forms}
                   qr={{

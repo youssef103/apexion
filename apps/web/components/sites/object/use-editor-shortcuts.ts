@@ -14,7 +14,15 @@ export function useEditorShortcuts(handlers: {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null;
-      const shortcut = resolveShortcut(event, isTextEditingTarget(target));
+      const shortcut = resolveShortcut(
+        event,
+        isTextEditingTarget({
+          tagName: target?.tagName,
+          isContentEditable: target?.isContentEditable,
+          isInDialog:
+            target !== null && target.closest('[role="dialog"]') !== null,
+        }),
+      );
       if (!shortcut) return;
       event.preventDefault();
       if (shortcut === "save") save();

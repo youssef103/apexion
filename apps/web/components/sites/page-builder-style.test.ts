@@ -16,6 +16,7 @@ import {
   styleState,
   visibilityMap,
   withGlobalValue,
+  resetGlobalSettings,
 } from "./page-builder-style";
 import { sanitizeGlobalStyleValue } from "@systemcraft/shared";
 
@@ -164,4 +165,11 @@ test("global values validate through the shared sanitizer", () => {
     { other: "x" },
   );
   assert.equal(withGlobalValue({}, "global.contentWidth", "5000", sanitizeGlobalStyleValue).valid, false);
+});
+
+test("resetting global styles clears the page language but preserves unrelated settings", () => {
+  assert.deepEqual(
+    resetGlobalSettings({ "global.font": "serif", "global.lang": "ar", brandBoardId: "board-id" }),
+    { brandBoardId: "board-id" },
+  );
 });

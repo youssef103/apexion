@@ -41,17 +41,19 @@ import {
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  buildSampleContact,
   type SiteDocument,
   type SiteField,
   type SiteSlide,
 } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
+import { createSiteMerger } from "@/lib/sites/merge-publish";
 import {
   MergeInput,
   MergeTextarea,
   useMergeCatalog,
 } from "@/components/merge-fields";
-import { captureSlidePath } from "../../../../packages/shared/src/sites-capture-journey.ts";
+import { captureSlidePath } from "@systemcraft/shared";
 import {
   CAPTURE_FIELD_TYPES,
   CAPTURE_WIDTH_PRESETS,
@@ -61,6 +63,7 @@ import {
   captureIssues,
   captureSlideFields,
   captureTargetOptions,
+  resolveCaptureFieldPreview,
   changeCaptureFieldType,
   clampScore,
   clampWidth,
@@ -157,6 +160,14 @@ export function FormBuilder({
     slideFields[0] ??
     null;
   const catalog = useMergeCatalog();
+  const previewMerger = useMemo(
+    () => createSiteMerger({
+      contact: buildSampleContact(catalog.customFields),
+      customFields: catalog.customFields,
+      customValues: catalog.customValues,
+    }),
+    [catalog.customFields, catalog.customValues],
+  );
   const issues = useMemo(
     () => captureIssues(document, catalog),
     [document, catalog],
@@ -502,7 +513,7 @@ export function FormBuilder({
                 {slideFields.map((field, index) => (
                   <PreviewItem
                     key={field.id}
-                    field={field}
+                    field={resolveCaptureFieldPreview(field, previewMerger.text)}
                     selected={active?.id === field.id}
                     narrow={device === "phone"}
                     first={index === 0}

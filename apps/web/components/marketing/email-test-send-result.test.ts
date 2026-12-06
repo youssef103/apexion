@@ -26,14 +26,14 @@ test("each failure maps to its own translation key", () => {
   assert.equal(new Set(keys).size, 5);
 });
 
-test("retry time rounds up to whole minutes and the provider message passes through", () => {
+test("retry time rounds up and provider failures use a translated generic message", () => {
   const limited = describeTestSend({
     status: "rate_limited",
     retryAfterSeconds: 61,
   });
   assert.deepEqual(limited.ok ? null : limited.values, { minutes: 2 });
   const failed = describeTestSend({ status: "failed", message: "bad key" });
-  assert.deepEqual(failed.ok ? null : failed.values, { message: "bad key" });
+  assert.deepEqual(failed.ok ? null : failed.values, {});
 });
 
 test("the account email is used and locked whenever it is known", () => {

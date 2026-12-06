@@ -11,8 +11,8 @@ import {
   updateBrandBoard,
 } from "@systemcraft/db";
 import type { BrandBoardTokens } from "@systemcraft/shared";
-import { assertFeature } from "../../feature-guard";
-import { ownerProcedure } from "../../procedures";
+import { assertFeature } from "@/lib/orpc/feature-guard";
+import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "brandBoards";
 const MAX_BYTES = 2_000_000;

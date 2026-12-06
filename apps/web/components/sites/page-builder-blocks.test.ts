@@ -7,6 +7,7 @@ import {
   mapPageBlocks,
   normalizeSections,
   removeBlockFromPage,
+  removeSectionFromPage,
   updateBlockInPage,
   type BuilderPage,
 } from "./page-builder-blocks";
@@ -73,6 +74,31 @@ test("duplicating a section deep-copies ids, blocks and settings", () => {
   assert.equal(sections[1]!.settings?.background, "#111111");
   assert.notEqual(sections[1]!.columns[0]!.id, "c1");
   assert.notEqual(sections[1]!.columns[0]!.blocks[0]!.id, "b1");
+});
+
+test("removing a section removes its blocks instead of moving them to another section", () => {
+  const second = {
+    id: "s2",
+    name: "Footer",
+    settings: {},
+    columns: [{ id: "c2", blocks: [{ id: "b2", type: "text" as const, content: "Keep", settings: {} }] }],
+  };
+  const source = { ...page, sections: [...page.sections!, second] };
+  const result = removeSectionFromPage(source, "s1", id);
+  assert.deepEqual(result.sections?.map((section) => section.id), ["s2"]);
+  assert.deepEqual(result.sections?.[0]?.columns[0]?.blocks.map((block) => block.id), ["b2"]);
+});
+
+test("removing a section also removes its ids from the legacy flat block copy", () => {
+  const source = { ...page, blocks: [page.sections![0]!.columns[0]!.blocks[0]!] };
+  const result = removeSectionFromPage(source, "s1", id);
+  assert.deepEqual(result.blocks, []);
+});
+
+test("removing the last section leaves one empty section for the builder", () => {
+  const result = removeSectionFromPage(page, "s1", id);
+  assert.equal(result.sections?.length, 1);
+  assert.deepEqual(result.sections?.[0]?.columns[0]?.blocks, []);
 });
 
 test("normalizing sections keeps their styling", () => {

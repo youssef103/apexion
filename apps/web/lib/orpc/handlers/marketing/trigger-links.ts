@@ -7,8 +7,8 @@ import {
   updateTriggerLink,
 } from "@systemcraft/db";
 import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
-import { assertFeature } from "../../feature-guard";
-import { ownerProcedure } from "../../procedures";
+import { assertFeature } from "@/lib/orpc/feature-guard";
+import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "triggerLinks";
 

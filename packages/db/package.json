@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./mcp-tokens": "./src/mcp-tokens.ts"
   },
   "scripts": {
     "contract:emit": "prisma contract emit",
@@ -18,6 +19,7 @@
   "dependencies": {
     "@prisma/orm-extension-pgvector": "8.0.0-rc.13",
     "@prisma/orm-postgres": "8.0.0-rc.13",
+    "@systemcraft/shared": "workspace:*",
     "dotenv": "18.0.4",
     "temporal-polyfill": "1.0.5"
   },

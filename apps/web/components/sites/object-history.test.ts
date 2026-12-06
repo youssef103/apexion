@@ -35,6 +35,18 @@ test("rapid commits coalesce into one undo step", () => {
   assert.equal(undoHistory(state).present, "abc");
 });
 
+test("a forced boundary keeps a completed translation separate from recent typing", () => {
+  let state = createHistory("saved");
+  state = commitHistory(state, "typed", 1000);
+  state = commitHistory(
+    state,
+    "translated",
+    1200,
+    { forceBoundary: true },
+  );
+  assert.equal(undoHistory(state).present, "typed");
+});
+
 test("identical values are ignored and undo/redo are inverse", () => {
   let state = createHistory({ n: 1 });
   const same = commitHistory(state, state.present, 10);

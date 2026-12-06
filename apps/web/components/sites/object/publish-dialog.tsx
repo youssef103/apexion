@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQueries } from "@tanstack/react-query";
 import {
   Badge,
   Button,
@@ -24,7 +24,9 @@ import { useMergeCatalog } from "@/components/merge-fields";
 import { orpc } from "@/lib/orpc/client";
 import {
   buildPublishChecklist,
+  canPublishChecklist,
   linkedFormIds,
+  linkedFormsFromRecords,
   type ChecklistIssue,
   type LinkedForm,
 } from "./publish-checklist";
@@ -69,31 +71,31 @@ function PublishReview({
   const t = useTranslations("sites");
   const formIds = useMemo(() => linkedFormIds(document), [document]);
   const needsForms = open && formsEnabled && formIds.length > 0;
-  const forms = useQuery({
-    ...orpc.sites.list.queryOptions({
-      input: {
-        kind: "forms",
-        folderId: null,
-        view: "list",
-        search: "",
-        sort: "name",
-        direction: "asc",
-        page: 1,
-        pageSize: 100,
-      },
-    }),
-    enabled: needsForms,
+  const formQueries = useQueries({
+    queries: formIds.map((id) => ({
+      ...orpc.sites.get.queryOptions({ input: { id } }),
+      enabled: needsForms,
+      retry: false,
+    })),
   });
+  const formsLoading = needsForms && formQueries.some((query) => query.isPending);
+  const formsFailed = needsForms && formQueries.some((query) => query.isError);
   const formMap = useMemo<ReadonlyMap<string, LinkedForm> | null>(() => {
     if (!needsForms) return formIds.length === 0 ? new Map() : null;
-    if (!forms.data) return null;
-    return new Map(
-      forms.data.items.map((item) => [
-        item.id,
-        { published: item.status === "published" && item.publishedVersion !== null },
-      ]),
+    if (formsLoading || formsFailed) return null;
+    return linkedFormsFromRecords(
+      formIds,
+      formQueries.flatMap((query) =>
+        query.data
+          ? [{
+              id: query.data.id,
+              status: query.data.status,
+              publishedVersion: query.data.publishedVersion,
+            }]
+          : [],
+      ),
     );
-  }, [forms.data, formIds.length, needsForms]);
+  }, [formIds, formQueries, formsFailed, formsLoading, needsForms]);
   const mergeCatalog = useMergeCatalog();
   // Keys are judged only once the workspace's fields and values have loaded.
   const merge = useMemo(
@@ -165,6 +167,19 @@ function PublishReview({
             {error}
           </p>
         ) : null}
+        {formsFailed ? (
+          <p className="text-sm text-destructive" role="alert">
+            {t("editor.checklist.formsCheckFailed")}{" "}
+            <Button
+              type="button"
+              size="xs"
+              variant="link"
+              onClick={() => void Promise.all(formQueries.map((query) => query.refetch()))}
+            >
+              {t("common.retry")}
+            </Button>
+          </p>
+        ) : null}
         <div className="flex max-h-[55vh] flex-col gap-4 overflow-y-auto">
           {checklist && checklist.issues.length === 0 ? (
             <p className="flex items-center gap-2 text-sm">
@@ -202,7 +217,12 @@ function PublishReview({
             {t("common.cancel")}
           </Button>
           <Button
-            disabled={publishing || (checklist?.blockers.length ?? 0) > 0}
+            disabled={!canPublishChecklist({
+              publishing,
+              formsLoading,
+              formsFailed,
+              blockers: checklist?.blockers.length ?? 0,
+            })}
             onClick={onPublish}
           >
             {publishing

@@ -567,6 +567,8 @@ test("countdown blocks keep their markup and only gain a wrapper when styled", a
     page.html,
     /<div class="sc-b-[0-9a-z]+"><div class="countdown countdown-ring"/,
   );
+  const { formatCountdown } = await import("./countdown.ts");
+  assert.ok(page.html.includes(formatCountdown.toString()));
 });
 
 test("a published form and a countdown inside a section column render with their token and deadline", async (t) => {

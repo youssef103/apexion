@@ -214,6 +214,7 @@ export const updateSettings = ownerProcedure.portal.updateSettings.handler(
       object.id,
       object.revision,
       {
+        bumpVersion: true,
         document: {
           ...parsed.data,
           branding: input.branding,

@@ -6,8 +6,8 @@ import {
   type MergeCatalogGroup,
   type MergeCustomField,
   type MergeNamespace,
-} from "../../../../packages/shared/src/merge-fields.ts";
-import { CAPTURE_CONTACT_TARGETS } from "../../../../packages/shared/src/schemas/sites.ts";
+} from "@systemcraft/shared";
+import { CAPTURE_CONTACT_TARGETS } from "@systemcraft/shared";
 import {
   captureFieldFitsTarget,
   captureJumpIssue,
@@ -15,7 +15,7 @@ import {
   captureTargetExists,
   updateCaptureJump,
   type CaptureDocument,
-} from "../../../../packages/shared/src/sites-capture-journey.ts";
+} from "@systemcraft/shared";
 
 export type { CaptureDocument };
 
@@ -55,6 +55,20 @@ export function createCaptureField(
     alignment: "left",
     validation:
       type === "email" ? "email" : type === "phone" ? "phone" : "none",
+  };
+}
+
+export function resolveCaptureFieldPreview(
+  field: SiteField,
+  resolve: (value: string) => string,
+): SiteField {
+  return {
+    ...field,
+    label: resolve(field.label),
+    placeholder: resolve(field.placeholder ?? ""),
+    shortLabel: resolve(field.shortLabel ?? ""),
+    helpText: resolve(field.helpText ?? ""),
+    options: field.options.map(resolve),
   };
 }
 

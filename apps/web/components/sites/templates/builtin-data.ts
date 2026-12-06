@@ -67,12 +67,6 @@ export const PAGE_CATEGORIES: readonly PageCategory[] = [
   "thankYou",
 ];
 
-/**
- * Buttons only publish with an absolute http(s) address, so a template button
- * points here until the author sets the real link.
- */
-export const PLACEHOLDER_LINK = "https://example.com";
-
 const DARK = "#0f172a";
 const LIGHT = "#f8fafc";
 const ACCENT = "#2563eb";
@@ -96,7 +90,7 @@ const heading = (ctx: BuildContext, key: string, settings?: Settings) =>
 const text = (ctx: BuildContext, key: string, settings?: Settings) =>
   block(ctx, "text", ctx.text(key), settings);
 const button = (ctx: BuildContext, key: string, settings?: Settings) =>
-  block(ctx, "button", `${PLACEHOLDER_LINK} ${ctx.text(key)}`, settings);
+  block(ctx, "button", ctx.text(key), settings);
 const image = (ctx: BuildContext, key: string, settings?: Settings) =>
   block(ctx, "image", ctx.text(key), settings);
 const form = (ctx: BuildContext, key: string, settings?: Settings) =>

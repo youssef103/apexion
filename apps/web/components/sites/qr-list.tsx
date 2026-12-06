@@ -40,6 +40,7 @@ import {
 import {
   DownloadIcon,
   EllipsisIcon,
+  CircleAlertIcon,
   LayoutGridIcon,
   LinkIcon,
   ListIcon,
@@ -76,7 +77,27 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced;
 }
 
-function QrThumbnail({ document }: { document: QrDocument | null }) {
+function QrThumbnail({
+  document,
+  error,
+  unavailable,
+}: {
+  document: QrDocument | null;
+  error: boolean;
+  unavailable: string;
+}) {
+  if (!document && error) {
+    return (
+      <span
+        role="img"
+        aria-label={unavailable}
+        title={unavailable}
+        className="grid size-10 place-items-center rounded border bg-muted text-muted-foreground"
+      >
+        <CircleAlertIcon className="size-4" aria-hidden />
+      </span>
+    );
+  }
   if (!document) return <Skeleton className="size-10 rounded border" />;
   return (
     <div className="size-10 overflow-hidden rounded border bg-white p-0.5">
@@ -139,6 +160,9 @@ export function QrList() {
       staleTime: 60_000,
     })),
   });
+  const documentQueries = new Map(
+    items.map((item, index) => [item.id, documents[index]]),
+  );
   const docById = new Map<string, QrDocument>();
   documents.forEach((query, index) => {
     const item = items[index];
@@ -498,6 +522,7 @@ export function QrList() {
             <TableBody>
               {visible.map((item) => {
                 const doc = docById.get(item.id) ?? null;
+                const detailQuery = documentQueries.get(item.id);
                 return (
                   <TableRow
                     key={item.id}
@@ -523,7 +548,11 @@ export function QrList() {
                         )}
                         onClick={() => open(item.id)}
                       >
-                        <QrThumbnail document={doc} />
+                        <QrThumbnail
+                          document={doc}
+                          error={detailQuery?.isError ?? false}
+                          unavailable={t("qr.detailsUnavailable")}
+                        />
                         <span className="max-w-64 truncate">{item.name}</span>
                       </button>
                     </TableCell>
@@ -533,6 +562,10 @@ export function QrList() {
                           <LinkIcon className="size-3" />
                           {t(`qr.typeLabel.${doc.type}`)}
                         </Badge>
+                      ) : detailQuery?.isError ? (
+                        <span className="text-xs text-destructive">
+                          {t("qr.detailsUnavailable")}
+                        </span>
                       ) : (
                         <Skeleton className="h-5 w-16" />
                       )}
@@ -573,6 +606,7 @@ export function QrList() {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {visible.map((item) => {
               const doc = docById.get(item.id) ?? null;
+              const detailQuery = documentQueries.get(item.id);
               return (
                 <div
                   key={item.id}
@@ -608,6 +642,14 @@ export function QrList() {
                         size={110}
                         decorative
                       />
+                    ) : detailQuery?.isError ? (
+                      <div
+                        role="img"
+                        aria-label={t("qr.detailsUnavailable")}
+                        className="grid size-28 place-items-center rounded-lg border bg-muted text-muted-foreground"
+                      >
+                        <CircleAlertIcon className="size-5" aria-hidden />
+                      </div>
                     ) : (
                       <Skeleton className="size-28" />
                     )}

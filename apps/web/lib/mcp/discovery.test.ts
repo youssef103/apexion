@@ -29,6 +29,13 @@ test("omits procedures whose input takes workspaceId from the caller", () => {
   }
 });
 
+test("does not expose test email sending to synthetic MCP accounts", () => {
+  assert.equal(
+    tools.some((tool) => tool.path.join(".") === "marketing.emails.sendTest"),
+    false,
+  );
+});
+
 test("never exposes visitor, public, tenant or token-broker domains", () => {
   const excluded = new Set([
     "widget",

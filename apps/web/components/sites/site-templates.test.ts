@@ -200,6 +200,21 @@ test("built-ins use the new block types and responsive overrides", () => {
   assert.ok(phoneKeys > 0);
 });
 
+test("built-in button templates never link to the placeholder example domain", () => {
+  for (const template of BUILTIN_PAGE_TEMPLATES) {
+    const page = template.build(realContext(en));
+    const blocks = (page.sections ?? []).flatMap((section) =>
+      section.columns.flatMap((column) => column.blocks),
+    );
+    assert.ok(
+      blocks.filter((block) => block.type === "button").every(
+        (block) => !block.content.includes("example.com"),
+      ),
+      template.id,
+    );
+  }
+});
+
 test("every message key a built-in reads exists in English and Arabic, and Arabic is translated", () => {
   const builders = [
     ...BUILTIN_SECTION_TEMPLATES.map((template) => ({

@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   voiceProviderSchema,
   type VoiceProvider,
-} from "../../../../packages/shared/src/schemas/voice-ai.ts";
+} from "@systemcraft/shared";
 import {
   listVoiceProviders,
   registerVoiceProvider,

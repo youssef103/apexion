@@ -60,12 +60,8 @@ function clampTokens(value: number): number {
   return Math.min(MAX_TOKENS, Math.max(0, Math.trunc(value)));
 }
 
-export async function getSiteAiUsageForPeriod(
-  workspaceId: string,
-  period: string,
-): Promise<SiteAiUsageRecord> {
-  const db = getDb();
-  const plan = db.raw.sql`
+function usagePlan(workspaceId: string, period: string) {
+  return getDb().raw.sql`
     SELECT requests::int AS requests, input_tokens::int AS input_tokens,
       output_tokens::int AS output_tokens
     FROM site_ai_usage
@@ -76,8 +72,15 @@ export async function getSiteAiUsageForPeriod(
       output_tokens: "pg/int4@1",
     })
     .build();
+}
+
+export async function getSiteAiUsageForPeriod(
+  workspaceId: string,
+  period: string,
+): Promise<SiteAiUsageRecord> {
+  const db = getDb();
   try {
-    const [row] = await db.runtime().query(plan);
+    const [row] = await db.runtime().query(usagePlan(workspaceId, period));
     return {
       used: row?.requests ?? 0,
       inputTokens: row?.input_tokens ?? 0,
@@ -103,13 +106,6 @@ export async function reserveSiteAiRequest(input: {
   period: string;
   limit: number;
 }): Promise<SiteAiReservation> {
-  if (input.limit <= 0) {
-    const current = await getSiteAiUsageForPeriod(
-      input.workspaceId,
-      input.period,
-    );
-    return { status: "exhausted", used: current.used };
-  }
   const db = getDb();
   const claim = db.raw.sql`
     INSERT INTO site_ai_requests
@@ -137,17 +133,48 @@ export async function reserveSiteAiRequest(input: {
     RETURNING requests::int AS requests`
     .returnsRow({ requests: "pg/int4@1" })
     .build();
+  const reap = db.raw.sql`
+    WITH stale AS (
+      UPDATE site_ai_requests SET state = 'refunded', updated_at = now()
+      WHERE workspace_id = ${input.workspaceId}::uuid
+        AND state = 'reserved'
+        AND updated_at < now() - interval '10 minutes'
+      RETURNING period
+    ), expired AS (
+      SELECT period, count(*)::int AS requests FROM stale GROUP BY period
+    )
+    UPDATE site_ai_usage u SET
+      requests = GREATEST(u.requests - expired.requests, 0),
+      updated_at = now()
+    FROM expired
+    WHERE u.workspace_id = ${input.workspaceId}::uuid AND u.period = expired.period`
+    .returnsRow({ period: "sql/varchar@1" })
+    .build();
   try {
+    await db.transaction(async (tx) => {
+      await tx.query(reap);
+    });
+    if (input.limit <= 0) {
+      const current = await getSiteAiUsageForPeriod(
+        input.workspaceId,
+        input.period,
+      );
+      return { status: "exhausted", used: current.used };
+    }
     return await db.transaction(async (tx) => {
       const [claimed] = await tx.query(claim);
       if (!claimed) return { status: "duplicate" } as const;
       const [counted] = await tx.query(bump);
       if (!counted) {
-        const current = await getSiteAiUsageForPeriod(
-          input.workspaceId,
-          input.period,
-        ).catch(() => ({ used: input.limit }));
-        throw new QuotaExhausted(current.used);
+        try {
+          const [current] = await tx.query(
+            usagePlan(input.workspaceId, input.period),
+          );
+          throw new QuotaExhausted(current?.requests ?? 0);
+        } catch (error) {
+          if (error instanceof QuotaExhausted) throw error;
+          throw new QuotaExhausted(input.limit);
+        }
       }
       return { status: "reserved", used: counted.requests } as const;
     });

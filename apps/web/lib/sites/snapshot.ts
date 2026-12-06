@@ -34,6 +34,7 @@ import { safeLogoUrl, themeCss } from "./brand-theme";
 import { publicSiteCss } from "./snapshot-style";
 import { renderCapture } from "./capture-render";
 import { createSiteMerger, type SiteMerger } from "./merge-publish";
+import { formatCountdown } from "./countdown";
 
 /** Every value written into a snapshot passes through here. */
 function esc(value: string): string {
@@ -121,19 +122,12 @@ ${brandCss}
 ${pageCss}
 </style></head><body class="site-body"><main class="site-shell"><div class="site-content">${logo}${body}</div></main><script nonce="__SC_NONCE__">
 fetch('/api/v1/public/sites/view', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: ${JSON.stringify(token)}, path: location.pathname }) }).catch(function () {});
+var formatCountdown = ${formatCountdown.toString()};
 document.querySelectorAll('.countdown').forEach(function (node) {
   var end = new Date(node.getAttribute('data-deadline')).getTime();
   function tick() {
     var left = Math.max(0, end - Date.now());
-    var seconds = Math.floor(left / 1000);
-    var days = Math.floor(seconds / 86400);
-    seconds -= days * 86400;
-    var hours = Math.floor(seconds / 3600);
-    seconds -= hours * 3600;
-    var minutes = Math.floor(seconds / 60);
-    seconds -= minutes * 60;
-    function pad(n) { return n < 10 ? '0' + n : String(n); }
-    node.textContent = days + 'd ' + pad(hours) + 'h ' + pad(minutes) + 'm ' + pad(seconds) + 's';
+    node.textContent = formatCountdown(left);
   }
   tick();
  if (end > Date.now()) setInterval(tick, 1000);

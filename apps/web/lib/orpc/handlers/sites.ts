@@ -63,10 +63,11 @@ import {
   captureUsesCustomValues,
   injectCaptureDocumentCustomValues,
   validateCaptureJourney,
-} from "../../../../../packages/shared/src/sites-capture-journey.ts";
+} from "@systemcraft/shared";
 import { renderSnapshots } from "@/lib/sites/snapshot";
 import { SITE_PUBLIC_LIMITS } from "@/lib/sites/rate-limit";
 import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
+import { captureWorkflowPayload } from "@/lib/sites/capture-workflow-data";
 
 function clientKey(headers: Headers, endpoint: string): string {
   const value =
@@ -580,6 +581,15 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
     type: "opt_in",
     path: publishedSitePath(object.workspaceId, kind, object.slug),
   });
+  let customFields: Awaited<ReturnType<typeof listCustomFields>> = [];
+  if (document.fields.some((field) => field.crmField)) {
+    try {
+      customFields = await listCustomFields(object.workspaceId);
+    } catch (error) {
+      console.error("capture mapping lookup failed", error);
+    }
+  }
+  const mappedContactValues = captureMappedValues(document, data, customFields);
   const submitTrigger =
     kind === "forms"
       ? "formSubmitted"
@@ -594,7 +604,12 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
       triggerKind: submitTrigger,
       contactKey: email ?? object.id,
       contact: email ? { email } : {},
-      data: { objectId: object.id, ...data, ...(email ? { email } : {}) },
+      data: captureWorkflowPayload(
+        object.id,
+        data,
+        mappedContactValues,
+        email,
+      ),
     });
   }
 
@@ -605,18 +620,13 @@ export const submit = base.sites.submit.handler(async ({ context, input }) => {
   let message = rawMessage;
   if (parseMergeTokens(rawMessage).length > 0) {
     try {
-      const [customFields, customValues] = await Promise.all([
-        document.fields.some((field) => field.crmField)
-          ? listCustomFields(object.workspaceId)
-          : [],
-        listCustomValues(object.workspaceId),
-      ]);
+      const customValues = await listCustomValues(object.workspaceId);
       message = captureResolvedSubmitMessage(
         document,
         Object.fromEntries(
           customValues.map((value) => [value.key, value.value]),
         ),
-        captureMappedValues(document, data, customFields),
+        mappedContactValues,
       );
     } catch (error) {
       // The answers are already stored: never fail the visitor over a

@@ -12,7 +12,12 @@ import {
   uniquePostSlug,
 } from "./blog-editor-logic";
 import { createPage, pagesOf, setPageSeo, withPages } from "./object/document-helpers";
-import { buildPublishChecklist, linkedFormIds } from "./object/publish-checklist";
+import {
+  buildPublishChecklist,
+  canPublishChecklist,
+  linkedFormIds,
+  linkedFormsFromRecords,
+} from "./object/publish-checklist";
 import {
   deriveSaveIndicator,
   isVersionConflict,
@@ -155,6 +160,28 @@ test("step links, urls and form publication are understood", () => {
   assert.deepEqual(ready.issues.map((entry) => entry.code), ["brokenStepLink"]);
 });
 
+test("linked form lookup treats missing or failed records as unpublished", () => {
+  const statuses = linkedFormsFromRecords(
+    ["published", "draft", "failed"],
+    [
+      { id: "published", status: "published", publishedVersion: 2 },
+      { id: "draft", status: "draft", publishedVersion: null },
+    ],
+  );
+  assert.deepEqual([...statuses], [
+    ["published", { published: true }],
+    ["draft", { published: false }],
+    ["failed", { published: false }],
+  ]);
+});
+
+test("publishing waits for linked form verification and blocks failed checks", () => {
+  assert.equal(canPublishChecklist({ publishing: false, formsLoading: true, formsFailed: false, blockers: 0 }), false);
+  assert.equal(canPublishChecklist({ publishing: false, formsLoading: false, formsFailed: true, blockers: 0 }), false);
+  assert.equal(canPublishChecklist({ publishing: true, formsLoading: false, formsFailed: false, blockers: 0 }), false);
+  assert.equal(canPublishChecklist({ publishing: false, formsLoading: false, formsFailed: false, blockers: 0 }), true);
+});
+
 test("blog checklist covers empty, duplicate and scheduled posts", () => {
   const one = post({ status: "published", content: "", description: "" });
   const two = post({ status: "published", slug: one.slug });
@@ -236,6 +263,7 @@ test("keyboard shortcuts resolve and respect text fields", () => {
   assert.equal(isTextEditingTarget({ tagName: "input" }), true);
   assert.equal(isTextEditingTarget({ tagName: "DIV", isContentEditable: true }), true);
   assert.equal(isTextEditingTarget({ tagName: "BUTTON" }), false);
+  assert.equal(isTextEditingTarget({ tagName: "DIV", isInDialog: true }), true);
   assert.equal(isTextEditingTarget(null), false);
 });
 

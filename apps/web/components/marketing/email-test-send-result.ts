@@ -45,11 +45,11 @@ export function describeTestSend(
         key: "emails.builder.testSendUnsupported",
         values: {},
       };
-    case "failed":
+      case "failed":
       return {
         ok: false,
         key: "emails.builder.testSendProviderFailed",
-        values: { message: result.message ?? "" },
+        values: {},
       };
   }
 }

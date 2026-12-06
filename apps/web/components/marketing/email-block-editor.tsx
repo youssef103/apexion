@@ -141,7 +141,10 @@ export function EmailBlockEditor({
   const snippetsEnabled = features.data?.snippets === true;
 
   const mergeCatalog = useMergeCatalog();
-  const samples = useMergeSamples(mergeCatalog.customFields);
+  const samples = useMergeSamples(
+    mergeCatalog.customFields,
+    features.data?.contacts === true,
+  );
   const [sampleId, setSampleId] = useState<string | null>(null);
   const realSample = samples.real.find((option) => option.id === sampleId);
   // A chosen contact that is no longer in the list falls back to the generic sample.

@@ -10,8 +10,8 @@ import {
   type MarketingEmailProvider,
 } from "@systemcraft/shared";
 import { CREDENTIAL_KIND } from "@/lib/marketing/connectors/registry";
-import { assertAnyFeature, assertFeature } from "../../feature-guard";
-import { ownerProcedure } from "../../procedures";
+import { assertAnyFeature, assertFeature } from "@/lib/orpc/feature-guard";
+import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "marketingEmails";
 // Credentials are shared by three tabs, so any active tab keeps them usable.

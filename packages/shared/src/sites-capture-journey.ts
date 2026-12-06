@@ -324,12 +324,13 @@ export function resolveCaptureText(
  */
 export function captureMergeValues(
   answers: Readonly<Record<string, unknown>>,
-  fields: readonly { id: string; crm?: string | null }[],
+  fields: readonly { id: string; crm?: string | null; hidden?: boolean }[],
   accept?: ((target: string, value: string) => boolean) | null,
 ): Record<string, string> {
   const values: Record<string, string> = {};
   for (let index = 0; index < fields.length; index += 1) {
     const field = fields[index]!;
+    if (field.hidden) continue;
     const target = field.crm;
     if (!target || Object.prototype.hasOwnProperty.call(values, target)) {
       continue;
@@ -439,7 +440,11 @@ export function captureMappedValues(
 ): Record<string, string> {
   return captureMergeValues(
     answers,
-    document.fields.map((field) => ({ id: field.id, crm: field.crmField })),
+    document.fields.map((field) => ({
+      id: field.id,
+      crm: field.crmField,
+      hidden: field.hidden,
+    })),
     (target, value) => captureTargetAccepts(target, value, customFields),
   );
 }

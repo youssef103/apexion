@@ -1,6 +1,8 @@
 import "server-only";
 import crypto from "node:crypto";
 import {
+  EmailProviderUnsupportedError,
+  unsupportedEmailOperations,
   asNumber,
   asRecord,
   asString,
@@ -38,6 +40,83 @@ export const createMailchimpConnector: EmailConnectorFactory = (
   auth,
 ): EmailProviderConnector => ({
   simulated: false,
+  ...unsupportedEmailOperations,
+
+  renderCampaignToken(input) {
+    if (input.fallback !== undefined || input.context === "htmlUrl")
+      return null;
+    const tag =
+      input.namespace === "contact"
+        ? (
+            {
+              email: "EMAIL",
+              first_name: "FNAME",
+              last_name: "LNAME",
+            } as Record<string, string>
+          )[input.key]
+        : input.providerFieldId;
+    return tag && /^[A-Z0-9_]{1,10}$/.test(tag) ? `*|${tag}|*` : null;
+  },
+
+  async listContactFields(input) {
+    const listId = encodeURIComponent(
+      audienceId({ listId: input.audienceId }, auth),
+    );
+    const fields: { id: string; label: string; type: string }[] = [];
+    let offset = 0;
+    for (;;) {
+      const raw = await jsonRequest(
+        "Mailchimp",
+        `${baseUrl(auth)}/lists/${listId}/merge-fields?count=1000&offset=${offset}`,
+        {
+          method: "GET",
+          headers: headers(auth),
+        },
+      );
+      const entries = raw?.["merge_fields"];
+      const total = raw?.["total_items"];
+      if (
+        !Array.isArray(entries) ||
+        typeof total !== "number" ||
+        !Number.isSafeInteger(total) ||
+        total < 0 ||
+        offset + entries.length > total ||
+        (entries.length === 0 && offset < total)
+      )
+        throw new EmailProviderUnsupportedError();
+      for (const entry of entries) {
+        const field = asRecord(entry);
+        const id = asString(field["tag"]);
+        const label = asString(field["name"]);
+        const type = asString(field["type"]);
+        if (!id || !label || !type) throw new EmailProviderUnsupportedError();
+        fields.push({ id, label, type });
+      }
+      offset += entries.length;
+      if (offset === total) break;
+    }
+    return { mode: "catalog", fields };
+  },
+
+  async getCampaignStatus({ providerCampaignId }) {
+    const raw = await jsonRequest(
+      "Mailchimp",
+      `${baseUrl(auth)}/campaigns/${encodeURIComponent(providerCampaignId)}`,
+      { method: "GET", headers: headers(auth) },
+    );
+    switch (raw?.["status"]) {
+      case "sent":
+        return "sent";
+      case "schedule":
+        return "scheduled";
+      case "sending":
+        return "sending";
+      case "canceled":
+        return "failed";
+      default:
+        return "unknown";
+    }
+  },
 
   async sendTest() {
     return {
@@ -50,6 +129,8 @@ export const createMailchimpConnector: EmailConnectorFactory = (
   },
 
   async upsertContact(input: UpsertContactInput) {
+    if (input.attributes !== undefined)
+      throw new EmailProviderUnsupportedError();
     const listId = encodeURIComponent(audienceId({}, auth));
     const hash = crypto
       .createHash("md5")
@@ -72,6 +153,8 @@ export const createMailchimpConnector: EmailConnectorFactory = (
   },
 
   async createCampaign(input: CreateCampaignInput) {
+    if ("attemptId" in input || "audience" in input)
+      throw new EmailProviderUnsupportedError();
     const listId = audienceId(input, auth);
     const raw = await jsonRequest("Mailchimp", `${baseUrl(auth)}/campaigns`, {
       method: "POST",

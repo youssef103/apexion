@@ -8,7 +8,7 @@ import {
   CAPTURE_COPY_EN,
 } from "./capture-copy.ts";
 import { jsonForScript } from "./capture-runtime.ts";
-import type { CaptureDocument } from "../../../../packages/shared/src/sites-capture-journey.ts";
+import type { CaptureDocument } from "@systemcraft/shared";
 
 const ID = {
   a: "11111111-1111-4111-8111-111111111111",
@@ -16,6 +16,7 @@ const ID = {
   c: "33333333-3333-4333-8333-333333333333",
   s1: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   s2: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  s3: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
 };
 
 const field = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -164,6 +165,25 @@ test("a field assigned to two slides renders once and a honeypot is present", ()
   assert.equal((html.match(new RegExp(`name="${ID.b}"`, "g")) ?? []).length, 1);
   assert.ok(html.includes("data-hp"));
   assert.ok(html.includes(`type="number"`));
+});
+
+test("a field also assigned to a skipped slide renders on its first visited slide", () => {
+  const html = renderCapture({
+    id: "obj",
+    document: doc(
+      [field(ID.a, { required: true })],
+      [
+        slide(ID.s1, [], "Start", ID.s3),
+        slide(ID.s2, [ID.a], "Skipped"),
+        slide(ID.s3, [ID.a], "Visited"),
+      ],
+    ),
+  });
+  const skippedStart = html.indexOf(`data-slide-id="${ID.s2}"`);
+  const visitedStart = html.indexOf(`data-slide-id="${ID.s3}"`);
+  const control = html.indexOf(`name="${ID.a}"`);
+  assert.ok(skippedStart >= 0 && visitedStart > skippedStart);
+  assert.ok(control > visitedStart);
 });
 
 test("hidden query fields travel on the first slide and select options are unique", () => {

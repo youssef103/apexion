@@ -924,9 +924,10 @@ export async function listContacts(
  * Exported for the merge flow, which re-reads the survivor after its
  * transaction.
  */
-export async function readContactFull(
+async function readContactFullRecord(
   workspaceId: string,
   id: string,
+  activeOnly: boolean,
 ): Promise<CrmContactRecord | null> {
   const row = await getDb()
     .orm.public.CrmContact.select(...contactFields)
@@ -937,7 +938,7 @@ export async function readContactFull(
     .include("phones", (phones) =>
       phones.select("id", "value", "position").orderBy((p) => p.position.asc()),
     )
-    .where({ id, workspaceId })
+    .where(activeOnly ? { id, workspaceId, deletedAt: null } : { id, workspaceId })
     .first();
   if (!row) return null;
   const [tags, customValues] = await Promise.all([
@@ -949,6 +950,20 @@ export async function readContactFull(
     tags: tags.get(id) ?? [],
     customValues: customValues.get(id) ?? [],
   });
+}
+
+export function readContactFull(
+  workspaceId: string,
+  id: string,
+): Promise<CrmContactRecord | null> {
+  return readContactFullRecord(workspaceId, id, false);
+}
+
+export async function readActiveContactFull(
+  workspaceId: string,
+  id: string,
+): Promise<CrmContactRecord | null> {
+  return readContactFullRecord(workspaceId, id, true);
 }
 
 export async function createContact(

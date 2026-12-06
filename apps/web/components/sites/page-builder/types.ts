@@ -20,7 +20,7 @@ export type BuilderDocument = Extract<SiteDocument, { kind: "funnels" | "website
 /** The editor shell's contract with the builder. Frozen; extensions are optional. */
 export type PageBuilderProps = {
   document: BuilderDocument;
-  onChange: (next: SiteDocument) => void;
+  onChange: (next: SiteDocument, options?: { forceBoundary?: boolean }) => void;
   device: Device;
   zoom: number;
   activePageId: string | null;
@@ -42,6 +42,10 @@ export type BuilderApi = {
   /** Inserts blocks (fresh ids are applied) at a target, default after the selection. */
   insertBlocks: (blocks: BuilderBlock[], target?: InsertTarget) => void;
   updatePage: (update: (page: BuilderPage) => BuilderPage) => void;
+  updateDocument: (
+    update: (document: BuilderDocument) => BuilderDocument,
+    options?: { forceBoundary?: boolean },
+  ) => void;
   updateBlock: (id: string, patch: Partial<BuilderBlock>) => void;
   updateSection: (id: string, update: (section: BuilderSection) => BuilderSection) => void;
   selectBlock: (id: string) => void;
@@ -88,6 +92,10 @@ export type BuilderActions = {
   renamePage: (name: string) => void;
   setPageSlug: (slug: string) => void;
   updatePage: (update: (page: BuilderPage) => BuilderPage) => void;
+  updateDocument: (
+    update: (document: BuilderDocument) => BuilderDocument,
+    options?: { forceBoundary?: boolean },
+  ) => void;
   // sections
   addSection: (index?: number, columns?: number) => void;
   addStarterSection: (template: StarterSectionTemplate, index?: number) => void;

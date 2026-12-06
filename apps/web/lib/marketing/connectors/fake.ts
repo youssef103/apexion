@@ -44,6 +44,25 @@ export const fakeSocialConnector: SocialConnector = {
 
 export const fakeEmailConnector: EmailProviderConnector = {
   simulated: true,
+  async findCampaignAudienceByAttemptId() {
+    return null;
+  },
+  async listContactFields() {
+    return { mode: "catalog", fields: [] };
+  },
+  async findOrCreateCampaignAudience({ attemptId }) {
+    return { type: "resource", kind: "list", id: `simulated-${attemptId}` };
+  },
+  async findCampaignByAttemptId() {
+    return null;
+  },
+  async getCampaignStatus() {
+    return "unknown";
+  },
+  async deleteCampaignAudience() {},
+  renderCampaignToken() {
+    return null;
+  },
   async sendTest() {
     return { simulated: true, status: "simulated", raw: EXPLANATION };
   },

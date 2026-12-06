@@ -7,6 +7,11 @@ import {
 import { publishedSitePath, siteFlagForKind } from "@systemcraft/shared";
 import { normalizeSiteDomain } from "@/lib/sites/domain-verification";
 import { snapshotCsp } from "@/lib/sites/csp";
+import {
+  isPublishedSnapshotPath,
+  publishedSnapshotRequestHeaders,
+  siteRouteOwnsCsp,
+} from "@/lib/sites/published-csp";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
@@ -99,8 +104,10 @@ async function customDomainProxy(
     publishedSitePath(domain.workspaceId, object.kind, object.slug) +
     (pathname === "/" ? "" : pathname);
   const nonce = randomBytes(16).toString("base64");
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-snapshot-nonce", nonce);
+  const requestHeaders = publishedSnapshotRequestHeaders(
+    request.headers,
+    nonce,
+  );
   const response = NextResponse.rewrite(target, {
     request: { headers: requestHeaders },
   });
@@ -132,10 +139,7 @@ export default async function proxy(request: NextRequest) {
 
   // These routes set their own strict Content-Security-Policy (per-response
   // nonce / sandbox); the proxy must not replace it with the app policy.
-  const ownsCsp =
-    pathname.startsWith("/api/media/") ||
-    pathname.startsWith("/s/preview/") ||
-    pathname.startsWith("/api/marketing/email-preview/");
+  const ownsCsp = siteRouteOwnsCsp(pathname);
 
   const withLocale = (response: NextResponse): NextResponse => {
     if (response.headers.get("x-middleware-next") === null) {
@@ -143,10 +147,7 @@ export default async function proxy(request: NextRequest) {
         `x-middleware-request-${LOCALE_HEADER}`,
         activeLocale,
       );
-      if (
-        !response.headers.has("content-security-policy") &&
-        !ownsCsp
-      ) {
+      if (!response.headers.has("content-security-policy") && !ownsCsp) {
         response.headers.set("Content-Security-Policy", appCsp);
       }
       return response;
@@ -157,10 +158,7 @@ export default async function proxy(request: NextRequest) {
     response.headers.forEach((value, key) => {
       if (!key.startsWith("x-middleware")) localized.headers.set(key, value);
     });
-    if (
-      !localized.headers.has("content-security-policy") &&
-      !ownsCsp
-    ) {
+    if (!localized.headers.has("content-security-policy") && !ownsCsp) {
       localized.headers.set("Content-Security-Policy", appCsp);
     }
     return localized;
@@ -168,6 +166,14 @@ export default async function proxy(request: NextRequest) {
 
   const custom = await customDomainProxy(request, rawPathname);
   if (custom) return withLocale(custom);
+
+  if (isPublishedSnapshotPath(pathname)) {
+    const snapshotNonce = randomBytes(16).toString("base64");
+    requestHeaders.set("x-snapshot-nonce", snapshotNonce);
+    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    response.headers.set("Content-Security-Policy", snapshotCsp(snapshotNonce));
+    return withLocale(response);
+  }
 
   const movedSettings = pathname.match(/^\/dashboard\/settings\/([^/]+)\/?$/);
   if (movedSettings?.[1] && agencySettingsSlugs.includes(movedSettings[1])) {

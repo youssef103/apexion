@@ -16,6 +16,7 @@ import {
   isBlockLocked,
   parseButtonContent,
 } from "../page-builder-content";
+import type { BuilderDocument } from "../page-builder/types";
 import { createRequestId, describeAiError } from "./ai-logic";
 
 /**
@@ -35,6 +36,7 @@ export type TranslatePath =
   | { kind: "setting"; blockId: string; key: TranslatableSetting }
   /** A FAQ question (`part: "question"`) or one answer line (`part: index`). */
   | { kind: "faq"; blockId: string; item: number; part: "question" | number }
+  | { kind: "seo"; key: "title" | "description" }
   | { kind: "sectionName"; sectionId: string };
 
 export type TranslatableSetting = "title" | "message" | "role";
@@ -163,6 +165,13 @@ export function collectTranslatable(
         multiline: MULTILINE_SETTINGS.has(key),
       });
     }
+  }
+  for (const key of ["title", "description"] as const) {
+    push({
+      path: { kind: "seo", key },
+      text: page.seo[key],
+      multiline: false,
+    });
   }
   return { items, tooLong };
 }
@@ -297,6 +306,8 @@ function oneLine(value: string): string {
 
 const CONTENT_MAX = 20_000;
 const SECTION_NAME_MAX = 120;
+const SEO_TITLE_MAX = 160;
+const SEO_DESCRIPTION_MAX = 320;
 
 /**
  * The answer to store, or "" when it must not be applied. Merge fields
@@ -310,7 +321,13 @@ function normalize(item: TranslateItem, answer: string): string {
   const text = item.multiline ? restored.trim() : oneLine(restored);
   return truncateKeepingMergeTokens(
     text,
-    item.path.kind === "sectionName" ? SECTION_NAME_MAX : CONTENT_MAX,
+    item.path.kind === "sectionName"
+      ? SECTION_NAME_MAX
+      : item.path.kind === "seo"
+        ? item.path.key === "title"
+          ? SEO_TITLE_MAX
+          : SEO_DESCRIPTION_MAX
+        : CONTENT_MAX,
   );
 }
 
@@ -406,6 +423,7 @@ export function applyTranslations(
   const counters = { applied: 0, skipped: 0 };
   const byBlock = new Map<string, { item: TranslateItem; answer: string }[]>();
   const bySection = new Map<string, { item: TranslateItem; answer: string }>();
+  const bySeo = new Map<"title" | "description", { item: TranslateItem; answer: string }>();
   items.forEach((item, index) => {
     const answer = translated[index];
     if (typeof answer !== "string") {
@@ -414,6 +432,10 @@ export function applyTranslations(
     }
     if (item.path.kind === "sectionName") {
       bySection.set(item.path.sectionId, { item, answer });
+      return;
+    }
+    if (item.path.kind === "seo") {
+      bySeo.set(item.path.key, { item, answer });
       return;
     }
     const list = byBlock.get(item.path.blockId) ?? [];
@@ -462,7 +484,42 @@ export function applyTranslations(
   } else {
     next = { ...page, blocks: mapBlocks(page.blocks) };
   }
+  if (bySeo.size > 0) {
+    const seo = { ...next.seo };
+    let changed = false;
+    for (const [key, { item, answer: rawAnswer }] of bySeo) {
+      const answer = normalize(item, rawAnswer);
+      if (!answer || seo[key] !== item.text) {
+        counters.skipped += 1;
+        continue;
+      }
+      seo[key] = answer;
+      changed = true;
+      counters.applied += 1;
+    }
+    if (changed) next = { ...next, seo };
+  }
   return { page: next, applied: counters.applied, skipped: counters.skipped };
+}
+
+export function applyTranslationsToDocument(
+  document: BuilderDocument,
+  pageId: string,
+  items: readonly TranslateItem[],
+  translated: readonly string[],
+  targetLanguage: string,
+): BuilderDocument {
+  const pages = document.kind === "funnels" ? document.steps : document.pages;
+  const page = pages.find((candidate) => candidate.id === pageId);
+  if (!page) return document;
+  const result = applyTranslations(page, items, translated);
+  const nextPages = pages.map((candidate) =>
+    candidate.id === pageId ? result.page : candidate,
+  );
+  const settings = { ...document.settings, "global.lang": targetLanguage };
+  return document.kind === "funnels"
+    ? { ...document, steps: nextPages, settings }
+    : { ...document, pages: nextPages, settings };
 }
 
 export function translateItemCount(items: readonly TranslateItem[]): {

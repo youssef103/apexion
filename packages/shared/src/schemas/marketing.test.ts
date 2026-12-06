@@ -7,7 +7,65 @@ import {
   MARKETING_AREAS,
   marketingFlagForArea,
   sendMarketingEmailSchema,
+  emailFieldMappingsSchema,
+  emailProviderFieldSourceSchema,
+  storedEmailFieldMappingsSchema,
 } from "./marketing.ts";
+
+test("provider mappings reject duplicate custom field IDs and unknown properties", () => {
+  const mapping = { customFieldId: "11111111-1111-4111-8111-111111111111", providerFieldId: "target" };
+  assert.equal(emailFieldMappingsSchema.safeParse([mapping]).success, true);
+  assert.equal(
+    emailFieldMappingsSchema.safeParse([mapping, mapping]).success,
+    false,
+  );
+  assert.equal(
+    emailFieldMappingsSchema.safeParse([{ ...mapping, extra: true }]).success,
+    false,
+  );
+});
+
+test("provider mappings enforce count and identifier bounds", () => {
+  const mappings = Array.from({ length: 101 }, (_, index) => ({
+    customFieldId: `11111111-1111-4111-8111-${String(index).padStart(12, "0")}`,
+    providerFieldId: "target",
+  }));
+  assert.equal(emailFieldMappingsSchema.safeParse(mappings.slice(0, 100)).success, true);
+  assert.equal(emailFieldMappingsSchema.safeParse(mappings).success, false);
+  assert.equal(emailFieldMappingsSchema.safeParse([{ customFieldId: "x".repeat(256), providerFieldId: "target" }]).success, false);
+  assert.equal(emailFieldMappingsSchema.safeParse([{ customFieldId: "not-a-uuid", providerFieldId: "target" }]).success, false);
+});
+
+test("provider field sources and stored mappings are strict", () => {
+  assert.equal(
+    emailProviderFieldSourceSchema.safeParse({ mode: "manualKey" }).success,
+    true,
+  );
+  assert.equal(
+    emailProviderFieldSourceSchema.safeParse({
+      mode: "catalog",
+      fields: [{ id: "a", label: "A" }],
+    }).success,
+    true,
+  );
+  assert.equal(
+    emailProviderFieldSourceSchema.safeParse({ mode: "manualKey", fields: [] })
+      .success,
+    false,
+  );
+  assert.equal(
+    storedEmailFieldMappingsSchema.safeParse({
+      version: 1,
+      byAudience: { account: [] },
+    }).success,
+    true,
+  );
+  assert.equal(
+    storedEmailFieldMappingsSchema.safeParse({ version: 2, byAudience: {} })
+      .success,
+    false,
+  );
+});
 
 test("every Marketing tab has a valid, unique flag and slug", () => {
   assert.equal(MARKETING_AREAS.length, 7);

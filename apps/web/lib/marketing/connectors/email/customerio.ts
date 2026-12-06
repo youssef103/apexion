@@ -1,5 +1,7 @@
 import "server-only";
 import {
+  EmailProviderUnsupportedError,
+  unsupportedEmailOperations,
   asNumber,
   asRecord,
   asString,
@@ -50,6 +52,7 @@ export const createCustomerIoConnector: EmailConnectorFactory = (
   auth,
 ): EmailProviderConnector => ({
   simulated: false,
+  ...unsupportedEmailOperations,
 
   async sendTest() {
     return {
@@ -62,6 +65,8 @@ export const createCustomerIoConnector: EmailConnectorFactory = (
   },
 
   async upsertContact(input: UpsertContactInput) {
+    if (input.attributes !== undefined)
+      throw new EmailProviderUnsupportedError();
     const userId = input.userId ?? input.email;
     const raw = await jsonRequest("Customer.io", `${CDP}/identify`, {
       method: "POST",
@@ -75,6 +80,8 @@ export const createCustomerIoConnector: EmailConnectorFactory = (
   },
 
   async createCampaign(input: CreateCampaignInput) {
+    if ("attemptId" in input || "audience" in input)
+      throw new EmailProviderUnsupportedError();
     const segmentId = input.listId ?? auth.accountId;
     if (!segmentId) {
       throw new Error(

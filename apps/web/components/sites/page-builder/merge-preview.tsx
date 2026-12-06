@@ -72,9 +72,15 @@ function useStored(key: string): string | null {
  * Provides the canvas merge resolver: the chosen sample contact (generic by
  * default, remembered for the session) with the workspace's custom values.
  */
-export function MergePreviewProvider({ children }: { children: ReactNode }) {
+export function MergePreviewProvider({
+  children,
+  contactsEnabled,
+}: {
+  children: ReactNode;
+  contactsEnabled: boolean;
+}) {
   const catalog = useMergeCatalog();
-  const samples = useMergeSamples(catalog.customFields);
+  const samples = useMergeSamples(catalog.customFields, contactsEnabled);
   const sampleId = useStored(SAMPLE_KEY);
   const published = useStored(PUBLISHED_KEY) === "1";
 

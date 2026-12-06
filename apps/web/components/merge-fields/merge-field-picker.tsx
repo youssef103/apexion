@@ -143,20 +143,24 @@ export function MergeFieldPicker({
         render={
           <Button
             type="button"
-            variant="ghost"
-            size="icon-xs"
+            variant="outline"
+            size="sm"
             disabled={disabled}
             aria-label={t("mergeFields.insert")}
             title={t("mergeFields.insert")}
-            className={className}
+            className={cn(
+              "h-6 w-6 gap-0 px-0 sm:h-7 sm:w-auto sm:gap-1 sm:px-2",
+              className,
+            )}
           />
         }
       >
         <BracesIcon className="size-3.5" aria-hidden />
+        <span className="hidden sm:inline">{t("mergeFields.insert")}</span>
       </PopoverTrigger>
       <PopoverContent
         align="end"
-        className="w-80 gap-0 p-0"
+        className="w-80 max-w-[calc(100vw-1rem)] gap-0 p-0"
         initialFocus={searchRef}
         finalFocus={returnFocusRef ?? true}
       >

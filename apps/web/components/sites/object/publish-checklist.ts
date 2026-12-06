@@ -48,6 +48,29 @@ export type ChecklistIssue = {
 
 export type LinkedForm = { published: boolean };
 
+export function linkedFormsFromRecords(
+  ids: readonly string[],
+  records: readonly {
+    id: string;
+    status: string;
+    publishedVersion: number | null;
+  }[],
+): ReadonlyMap<string, LinkedForm> {
+  const byId = new Map(records.map((record) => [record.id, record]));
+  return new Map(
+    ids.map((id) => {
+      const record = byId.get(id);
+      return [
+        id,
+        {
+          published:
+            record?.status === "published" && record.publishedVersion !== null,
+        },
+      ];
+    }),
+  );
+}
+
 export type ChecklistContext = {
   /** Linked forms by id; `null` while still loading so unknown is not reported. */
   forms: ReadonlyMap<string, LinkedForm> | null;
@@ -62,6 +85,20 @@ export type ChecklistResult = {
   /** Notes that never need a fix, such as custom values being copied in at publish. */
   infos: ChecklistIssue[];
 };
+
+export function canPublishChecklist(input: {
+  publishing: boolean;
+  formsLoading: boolean;
+  formsFailed: boolean;
+  blockers: number;
+}): boolean {
+  return (
+    !input.publishing &&
+    !input.formsLoading &&
+    !input.formsFailed &&
+    input.blockers === 0
+  );
+}
 
 const URL_BUTTON = /^https?:\/\/\S+\s+\S/;
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;

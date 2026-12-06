@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Temporal } from "temporal-polyfill";
-import { CalendarNotConnectedError } from "../../../../packages/shared/src/errors.ts";
+import { CalendarNotConnectedError } from "@systemcraft/shared";
 import type { GoogleCalendarFetch } from "../google-calendar/client.ts";
 import { GoogleCalendarConnectionInvalidError } from "../google-calendar/tokens.ts";
 import {

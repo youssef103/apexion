@@ -43,7 +43,7 @@ test("global style rules scope the same way", () => {
   assert.match(out, /\.sc-canvas \.site-shell\{max-width:var\(--site-content-width\)\}/);
 });
 
-import { publicSiteCss } from "../../lib/sites/snapshot-style";
+import { publicSiteCss } from "@/lib/sites/snapshot-style";
 
 test("the real published stylesheet scopes cleanly and keeps the new block styles", () => {
   const out = scopeSiteCss(publicSiteCss());

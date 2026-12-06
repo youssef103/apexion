@@ -16,7 +16,7 @@ import type { PreviewDeps } from "./preview-route";
 import {
   captureUsesCustomValues,
   injectCaptureDocumentCustomValues,
-} from "../../../../packages/shared/src/sites-capture-journey.ts";
+} from "@systemcraft/shared";
 import { renderSnapshots } from "./snapshot";
 
 /**

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "column.public.marketing_email_campaigns.audience_cleanup_claim_id",
+    "label": "Add column \"audience_cleanup_claim_id\" to \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "audience_cleanup_claim_id",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"audience_cleanup_claim_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "audience_cleanup_claim_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"audience_cleanup_claim_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaigns\" ADD COLUMN \"audience_cleanup_claim_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"audience_cleanup_claim_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "audience_cleanup_claim_id"
+        ]
+      }
+    ]
+  }
+]

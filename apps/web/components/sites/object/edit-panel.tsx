@@ -18,11 +18,13 @@ export type CaptureFocus = {
 /** The "Edit" tab: picks the right editor for the object's kind. */
 export function EditPanel({
   area,
+  objectId,
   objectName,
   document,
   onChange,
   capture,
   blogPath,
+  onFlushForPreview,
   requestedPostId,
   formsEnabled,
   qr,
@@ -34,6 +36,7 @@ export function EditPanel({
   onChange: (next: SiteDocument) => void;
   capture: CaptureFocus;
   blogPath: string;
+  onFlushForPreview: () => Promise<boolean>;
   requestedPostId: BlogPostRequest | null;
   formsEnabled: boolean;
   qr: {
@@ -67,6 +70,8 @@ export function EditPanel({
         document={document}
         onChange={onChange}
         blogPath={blogPath}
+        objectId={objectId}
+        onFlushForPreview={onFlushForPreview}
         requestedPostId={requestedPostId}
       />
     );

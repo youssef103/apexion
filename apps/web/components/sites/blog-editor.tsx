@@ -56,12 +56,16 @@ export function BlogPanel({
   document,
   onChange,
   blogPath,
+  objectId,
+  onFlushForPreview,
   requestedPostId = null,
 }: {
   document: BlogDocument;
   onChange: (next: SiteDocument) => void;
   /** Public base path of the blog, shown in URL previews. */
   blogPath: string;
+  objectId: string;
+  onFlushForPreview: () => Promise<boolean>;
   /** A post to open, for example from the publish checklist. */
   requestedPostId?: BlogPostRequest | null;
 }) {
@@ -174,6 +178,8 @@ export function BlogPanel({
           post={active}
           posts={document.posts}
           blogPath={blogPath}
+          objectId={objectId}
+          onFlushForPreview={onFlushForPreview}
           onChange={replacePost}
           onBack={() => setActiveId(null)}
           onDuplicate={() => duplicate(active)}

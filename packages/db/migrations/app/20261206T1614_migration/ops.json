@@ -1,0 +1,212 @@
+[
+  {
+    "id": "column.public.marketing_connector_credentials.email_field_mappings",
+    "label": "Add column \"email_field_mappings\" to \"marketing_connector_credentials\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_field_mappings",
+        "table": "marketing_connector_credentials"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_field_mappings\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_connector_credentials",
+          "email_field_mappings"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_field_mappings\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_connector_credentials\" ADD COLUMN \"email_field_mappings\" jsonb DEFAULT ('{}'::jsonb) NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_field_mappings\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_connector_credentials",
+          "email_field_mappings"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaigns.audience_cleanup_state",
+    "label": "Add column \"audience_cleanup_state\" to \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "audience_cleanup_state",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"audience_cleanup_state\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "audience_cleanup_state"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"audience_cleanup_state\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaigns\" ADD COLUMN \"audience_cleanup_state\" character varying(20) DEFAULT 'none' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"audience_cleanup_state\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "audience_cleanup_state"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaigns.provider_audience_id",
+    "label": "Add column \"provider_audience_id\" to \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "provider_audience_id",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"provider_audience_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "provider_audience_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"provider_audience_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaigns\" ADD COLUMN \"provider_audience_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"provider_audience_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "provider_audience_id"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaigns.provider_audience_kind",
+    "label": "Add column \"provider_audience_kind\" to \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "provider_audience_kind",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"provider_audience_kind\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "provider_audience_kind"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"provider_audience_kind\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaigns\" ADD COLUMN \"provider_audience_kind\" character varying(20)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"provider_audience_kind\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "provider_audience_kind"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaigns.provider_send_attempt_id",
+    "label": "Add column \"provider_send_attempt_id\" to \"marketing_email_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "provider_send_attempt_id",
+        "table": "marketing_email_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"provider_send_attempt_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "provider_send_attempt_id"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"provider_send_attempt_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaigns\" ADD COLUMN \"provider_send_attempt_id\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"provider_send_attempt_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaigns",
+          "provider_send_attempt_id"
+        ]
+      }
+    ]
+  }
+]

@@ -303,6 +303,7 @@ export {
   updateCrmSettings,
   updateOpportunity,
   readContactFull,
+  readActiveContactFull,
   type CrmCompanyRecord,
   type CrmCompanySave,
   type CrmCompanyUpdate,

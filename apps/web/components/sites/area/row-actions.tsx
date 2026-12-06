@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   Button,
   DropdownMenu,
@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import {
   isPublishableSiteKind,
   publishedSitePath,
@@ -38,24 +39,6 @@ import {
   summaryPublishState,
 } from "@/lib/sites/preview";
 import { areaFor } from "./area-meta";
-
-/** Resolve an item's published URL to copy it (needs the workspace id from the detail). */
-function useLiveUrl(item: SiteObjectSummary) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async () => {
-      const object = await queryClient.fetchQuery(
-        orpc.sites.get.queryOptions({ input: { id: item.id } }),
-      );
-      const path = publishedSitePath(
-        object.workspaceId,
-        object.kind,
-        object.slug,
-      );
-      return new URL(path, window.location.origin).href;
-    },
-  });
-}
 
 /** Per-row menu. Base UI makes the trigger and items keyboard operable. */
 export function RowActions({
@@ -80,25 +63,39 @@ export function RowActions({
   onSaveAsTemplate?: (item: SiteObjectSummary) => void;
 }) {
   const t = useTranslations("sites");
-  const liveUrl = useLiveUrl(item);
   const published = isPublishableSiteKind(item.kind) && !!item.publishedVersion;
   const controls = previewControls(item.kind, summaryPublishState(item));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const liveObject = useQuery({
+    ...orpc.sites.get.queryOptions({ input: { id: item.id } }),
+    enabled: menuOpen && published,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const liveUrl = liveObject.data
+    ? publishedSitePath(
+        liveObject.data.workspaceId,
+        liveObject.data.kind,
+        liveObject.data.slug,
+      )
+    : null;
 
-  const copyLink = () =>
-    liveUrl.mutate(undefined, {
-      onSuccess: async (url) => {
-        try {
-          await navigator.clipboard.writeText(url);
-          onNotice(t("common.linkCopied"));
-        } catch {
-          onError(t("list.copyFailed"));
-        }
-      },
-      onError: (err) => onError(err.message || t("list.actionFailed")),
-    });
+  const copyLink = () => {
+    if (!liveUrl) return;
+    try {
+      void navigator.clipboard
+        .writeText(new URL(liveUrl, window.location.origin).href)
+        .then(
+          () => onNotice(t("common.linkCopied")),
+          () => onError(t("list.copyFailed")),
+        );
+    } catch {
+      onError(t("list.copyFailed"));
+    }
+  };
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -146,10 +143,15 @@ export function RowActions({
         </DropdownMenuSub>
         {isPublishableSiteKind(item.kind) ? (
           <DropdownMenuItem
-            disabled={!published || liveUrl.isPending}
+            disabled={!published || !liveUrl}
             onClick={copyLink}
           >
-            <LinkIcon className="size-4" /> {t("common.copyLink")}
+            <LinkIcon className="size-4" />
+            {liveObject.isPending
+              ? t("list.copyLinkLoading")
+              : liveObject.isError
+                ? t("list.copyFailed")
+                : t("common.copyLink")}
           </DropdownMenuItem>
         ) : null}
         {controls.preview ? (

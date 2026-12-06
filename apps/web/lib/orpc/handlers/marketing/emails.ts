@@ -28,8 +28,8 @@ import {
 import { loadWorkspaceMergeContext } from "@/lib/marketing/merge-context";
 import { sendTestEmail } from "@/lib/marketing/test-send";
 import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
-import { assertFeature } from "../../feature-guard";
-import { ownerProcedure } from "../../procedures";
+import { assertFeature } from "@/lib/orpc/feature-guard";
+import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "marketingEmails";
 

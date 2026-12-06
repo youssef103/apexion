@@ -24,11 +24,14 @@ import {
 import {
   ArrowLeftIcon,
   CopyIcon,
+  EyeIcon,
   SparklesIcon,
   Trash2Icon,
   WandSparklesIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { PreviewLink } from "./preview-link";
+import { sitePreviewPath } from "@/lib/sites/preview";
 import { useId, useState } from "react";
 import type { BlogPost } from "@systemcraft/shared";
 import {
@@ -68,6 +71,8 @@ export function BlogPostEditor({
   post,
   posts,
   blogPath,
+  objectId,
+  onFlushForPreview,
   onChange,
   onBack,
   onDuplicate,
@@ -77,6 +82,8 @@ export function BlogPostEditor({
   posts: readonly BlogPost[];
   /** Public base path of the blog, for the URL preview. */
   blogPath: string;
+  objectId: string;
+  onFlushForPreview: () => Promise<boolean>;
   onChange: (post: BlogPost) => void;
   onBack: () => void;
   onDuplicate: () => void;
@@ -117,6 +124,12 @@ export function BlogPostEditor({
           {t(`blog.status.${post.status}`)}
         </Badge>
         <div className="ms-auto flex items-center gap-1">
+          <PreviewLink
+            href={sitePreviewPath(objectId, { page: post.slug })}
+            label={t("blog.previewPost")}
+            icon={<EyeIcon className="size-4" />}
+            flush={onFlushForPreview}
+          />
           <IconButton label={t("blog.duplicatePost")} onClick={onDuplicate}>
             <CopyIcon />
           </IconButton>

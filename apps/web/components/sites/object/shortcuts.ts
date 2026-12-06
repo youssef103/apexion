@@ -23,9 +23,14 @@ export function resolveShortcut(
 }
 
 export function isTextEditingTarget(
-  target: { tagName?: string; isContentEditable?: boolean } | null,
+  target: {
+    tagName?: string;
+    isContentEditable?: boolean;
+    isInDialog?: boolean;
+  } | null,
 ): boolean {
   if (!target) return false;
+  if (target.isInDialog) return true;
   const tag = target.tagName?.toUpperCase();
   return (
     tag === "INPUT" ||

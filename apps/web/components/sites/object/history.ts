@@ -13,6 +13,7 @@ export type HistoryState<T> = {
 
 export const HISTORY_LIMIT = 50;
 export const COALESCE_WINDOW_MS = 500;
+export type HistoryCommitOptions = { forceBoundary?: boolean };
 
 export function createHistory<T>(present: T): HistoryState<T> {
   return { past: [], present, future: [], lastCommitAt: 0 };
@@ -22,9 +23,11 @@ export function commitHistory<T>(
   state: HistoryState<T>,
   next: T,
   now: number,
+  options: HistoryCommitOptions = {},
 ): HistoryState<T> {
   if (Object.is(next, state.present)) return state;
   const coalesce =
+    !options.forceBoundary &&
     state.past.length > 0 &&
     state.future.length === 0 &&
     now - state.lastCommitAt < COALESCE_WINDOW_MS;

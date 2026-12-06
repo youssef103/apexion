@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildMergeCatalog } from "../../../../packages/shared/src/merge-fields.ts";
+import { buildMergeCatalog } from "@systemcraft/shared";
 import {
   addCaptureField,
   addQuizTier,
@@ -10,6 +10,7 @@ import {
   setCaptureFieldTarget,
   changeCaptureFieldType,
   createCaptureField,
+  resolveCaptureFieldPreview,
   deleteCaptureSlide,
   duplicateCaptureField,
   duplicateCaptureSlide,
@@ -359,6 +360,26 @@ const mergeCatalog = (skip: ("custom_fields" | "custom_values")[] = []) => ({
   }),
   customFields: [slugField],
   skipNamespaces: skip,
+});
+
+test("capture editor preview resolves sample merge fields in field copy", () => {
+  const field = {
+    ...createCaptureField("f1", "select", "{{contact.first_name}}"),
+    placeholder: "{{custom_values.brand}}",
+    helpText: "{{custom_fields.plan}}",
+    options: ["{{contact.email}}"],
+  };
+  const resolved = resolveCaptureFieldPreview(field, (value) =>
+    value
+      .replace("{{contact.first_name}}", "Sam")
+      .replace("{{custom_values.brand}}", "Acme")
+      .replace("{{custom_fields.plan}}", "Plan")
+      .replace("{{contact.email}}", "sam@example.com"),
+  );
+  assert.equal(resolved.label, "Sam");
+  assert.equal(resolved.placeholder, "Acme");
+  assert.equal(resolved.helpText, "Plan");
+  assert.deepEqual(resolved.options, ["sam@example.com"]);
 });
 
 test("target options are the mappable contact fields and active custom fields", () => {

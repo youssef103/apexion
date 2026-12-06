@@ -3,7 +3,7 @@ import {
   compileCaptureText,
   resolveCaptureText,
   type CaptureDocument,
-} from "../../../../packages/shared/src/sites-capture-journey.ts";
+} from "@systemcraft/shared";
 import {
   captureCopyFor,
   captureDirection,
@@ -212,10 +212,14 @@ export function renderCapture({
   const hasAssignments = document.slides.some(
     (slide) => slide.fieldIds.length > 0,
   );
+  const pathIds = captureSlidePath(document.slides);
+  const onPath = new Set(pathIds);
   const placed = new Set<string>();
   const slideFieldIds = document.slides.map((slide, index) => {
     const assigned = hasAssignments
-      ? slide.fieldIds.filter((fieldId) => fieldById.has(fieldId))
+      ? onPath.has(slide.id)
+        ? slide.fieldIds.filter((fieldId) => fieldById.has(fieldId))
+        : []
       : index === 0
         ? document.fields.map((field) => field.id)
         : [];
@@ -225,7 +229,7 @@ export function renderCapture({
             .filter((field) => field.hidden)
             .map((field) => field.id)
         : [];
-    // A field renders once, on the first slide that lists it: duplicate
+    // A field renders once, on the first visited slide that lists it: duplicate
     // controls would share one name and one element id.
     const unique = [...new Set([...assigned, ...queryFields])].filter(
       (fieldId) => {
@@ -236,7 +240,7 @@ export function renderCapture({
     );
     return unique;
   });
-  const path = captureSlidePath(document.slides)
+  const path = pathIds
     .map((slideId) =>
       document.slides.findIndex((slide) => slide.id === slideId),
     )

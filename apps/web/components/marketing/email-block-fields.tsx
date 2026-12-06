@@ -17,7 +17,9 @@ import type {
   EmailTemplateBlockAlignment,
 } from "@systemcraft/shared";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { MergeInput, MergeTextarea } from "../merge-fields";
+import { normalizeBoundedNumber } from "./email-block-fields-logic";
 
 const ALIGNMENTS = ["left", "center", "right"] as const;
 const COLOR_FALLBACK = {
@@ -77,6 +79,52 @@ export function ColorField({
         ) : null}
       </div>
     </Field>
+  );
+}
+
+function BoundedNumberField({
+  label,
+  value,
+  min,
+  max,
+  fallback,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  fallback: number;
+  onCommit: (value: number) => void;
+}) {
+  const [draftState, setDraftState] = useState({ value, draft: String(value) });
+  let draft = draftState.draft;
+  if (draftState.value !== value) {
+    draft = String(value);
+    setDraftState({ value, draft });
+  }
+
+  const commit = () => {
+    const next = normalizeBoundedNumber(draft, min, max, fallback);
+    setDraftState({ value: next, draft: String(next) });
+    onCommit(next);
+  };
+
+  return (
+    <Input
+      type="number"
+      aria-label={label}
+      min={min}
+      max={max}
+      value={draft}
+      onChange={(event) =>
+        setDraftState({ value, draft: event.target.value })
+      }
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") commit();
+      }}
+    />
   );
 }
 
@@ -265,16 +313,13 @@ export function BlockFields({
           </Field>
           <Field>
             <FieldLabel>{t("emails.blockImageWidth")}</FieldLabel>
-            <Input
-              type="number"
+            <BoundedNumberField
+              label={t("emails.blockImageWidth")}
+              value={block.width}
               min={10}
               max={100}
-              value={block.width}
-              onChange={(event) =>
-                update({
-                  width: clamp(Number(event.target.value), 10, 100, 10),
-                })
-              }
+              fallback={10}
+              onCommit={(width) => update({ width })}
             />
           </Field>
           <AlignField
@@ -340,14 +385,13 @@ export function BlockFields({
       return (
         <Field>
           <FieldLabel>{t("emails.blockSpacerHeight")}</FieldLabel>
-          <Input
-            type="number"
+          <BoundedNumberField
+            label={t("emails.blockSpacerHeight")}
+            value={block.height}
             min={8}
             max={160}
-            value={block.height}
-            onChange={(event) =>
-              update({ height: clamp(Number(event.target.value), 8, 160, 8) })
-            }
+            fallback={8}
+            onCommit={(height) => update({ height })}
           />
         </Field>
       );
