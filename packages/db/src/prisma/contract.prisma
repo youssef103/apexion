@@ -85,8 +85,8 @@ model Workspace {
   // the document types the workspace accepts.
   knowledgeMaxFileBytes Int             @default(10485760) @map("knowledge_max_file_bytes")
   knowledgeEnabledTypes String[]        @default([".pdf", ".docx", ".md", ".txt"]) @map("knowledge_enabled_types")
-  createdAt      DateTime              @default(now()) @map("created_at")
-  updatedAt      temporal.updatedAt() @map("updated_at")
+  createdAt      TimestamptzTemporal              @default(now()) @map("created_at")
+  updatedAt      temporal.UpdatedAt @map("updated_at")
 
   widgets       Widget[]
   members       Member[]
@@ -176,8 +176,8 @@ model DashboardLayout {
   workspaceId Uuid      @unique @map("workspace_id")
   widgets     Jsonb
   note        String    @default("")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -218,9 +218,9 @@ model Widget {
   knowledgeBaseIds Uuid[]          @default([]) @map("knowledge_base_ids")
   // Optional lead card config; null means the feature is off.
   leadCapture        Jsonb?        @map("lead_capture")
-  snippetInstalledAt DateTime?     @map("snippet_installed_at")
-  createdAt         DateTime       @default(now()) @map("created_at")
-  updatedAt         temporal.updatedAt() @map("updated_at")
+  snippetInstalledAt TimestamptzTemporal?     @map("snippet_installed_at")
+  createdAt         TimestamptzTemporal       @default(now()) @map("created_at")
+  updatedAt         temporal.UpdatedAt @map("updated_at")
 
   workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   visitors      Visitor[]
@@ -240,8 +240,8 @@ model Member {
   name        String
   avatarUrl   String?               @map("avatar_url")
   avatarKey   String?               @map("avatar_key")
-  createdAt   DateTime              @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal              @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   customRole CustomRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
@@ -270,8 +270,8 @@ model WorkspaceTracking {
   enabled     Boolean   @default(false)
   headerCode  String?   @map("header_code")
   footerCode  String?   @map("footer_code")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -284,7 +284,7 @@ model ExternalTrackingEvent {
   token     String
   path      String?
   referrer  String?
-  createdAt DateTime  @default(now()) @map("created_at")
+  createdAt TimestamptzTemporal  @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -298,8 +298,8 @@ model WorkspaceInvitation {
   email          String
   role           MemberRole
   neonInvitationId String  @unique @map("neon_invitation_id")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      temporal.updatedAt() @map("updated_at")
+  createdAt      TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt      temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -371,8 +371,8 @@ model Visitor {
   externalId  String?  @map("external_id")
   details     Jsonb
   visitCount  Int      @default(1) @map("visit_count")
-  firstSeenAt DateTime @default(now()) @map("first_seen_at")
-  lastSeenAt  DateTime @default(now()) @map("last_seen_at")
+  firstSeenAt TimestamptzTemporal @default(now()) @map("first_seen_at")
+  lastSeenAt  TimestamptzTemporal @default(now()) @map("last_seen_at")
 
   workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   widget        Widget?        @relation(fields: [widgetId], references: [id], onDelete: SetNull)
@@ -391,13 +391,13 @@ model Conversation {
   widgetId             Uuid?             @map("widget_id")
   state                ConversationState
   handoffReason        HandoffReason?    @map("handoff_reason")
-  lastMessageAt        DateTime          @default(now()) @map("last_message_at")
-  lastVisitorMessageAt DateTime?         @map("last_visitor_message_at")
-  ownerReadAt          DateTime?         @map("owner_read_at")
+  lastMessageAt        TimestamptzTemporal          @default(now()) @map("last_message_at")
+  lastVisitorMessageAt TimestamptzTemporal?         @map("last_visitor_message_at")
+  ownerReadAt          TimestamptzTemporal?         @map("owner_read_at")
   // Bumped with clock_timestamp() on every state change and message, so clients can drop stale copies.
-  updatedAt            DateTime          @default(now()) @map("updated_at")
-  createdAt            DateTime          @default(now()) @map("created_at")
-  closedAt             DateTime?         @map("closed_at")
+  updatedAt            TimestamptzTemporal          @default(now()) @map("updated_at")
+  createdAt            TimestamptzTemporal          @default(now()) @map("created_at")
+  closedAt             TimestamptzTemporal?         @map("closed_at")
   // Offline contact form: who to follow up with when nobody can answer live.
   contactName          String?           @map("contact_name")
   contactEmail         String?           @map("contact_email")
@@ -442,8 +442,8 @@ model Message {
   // Operator snapshot when the writer is not a workspace member. Not a foreign key:
   // members.user_id is unique, so an agency operator cannot also be a member here.
   actorUserId    Uuid?                  @map("actor_user_id")
-  actorName      VarChar(200)?          @map("actor_name")
-  createdAt      DateTime               @default(now()) @map("created_at")
+  actorName      String(storage: varchar, length: 200)?          @map("actor_name")
+  createdAt      TimestamptzTemporal               @default(now()) @map("created_at")
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   workspace    Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -470,8 +470,8 @@ model ChannelAccount {
   /// Why setup is incomplete after a connect that saved credentials but failed
   /// a follow-up step (Telegram webhook registration). Null when the channel is clean.
   warning            String?
-  createdAt          DateTime @default(now()) @map("created_at")
-  updatedAt          temporal.updatedAt() @map("updated_at")
+  createdAt          TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt          temporal.UpdatedAt @map("updated_at")
 
   workspace  Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   deliveries MessageDelivery[]
@@ -493,8 +493,8 @@ model MessageDelivery {
   status          MessageDeliveryStatus @default(Pending)
   error           String?
   attempts        Int                  @default(0)
-  createdAt       DateTime             @default(now()) @map("created_at")
-  updatedAt       temporal.updatedAt() @map("updated_at")
+  createdAt       TimestamptzTemporal             @default(now()) @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
 
   workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   message        Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
@@ -539,8 +539,8 @@ model KnowledgeBase {
   name               String
   description        String?
   suggestedQuestions String[]    @default([]) @map("suggested_questions")
-  createdAt          DateTime    @default(now()) @map("created_at")
-  updatedAt          temporal.updatedAt() @map("updated_at")
+  createdAt          TimestamptzTemporal    @default(now()) @map("created_at")
+  updatedAt          temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   sources   Source[]
@@ -564,8 +564,8 @@ model KnowledgeGap {
   // Sources whose chunks were retrieved for this unanswered question, so the
   // dashboard can flag exactly which files/FAQs/links have a coverage gap.
   sourceIds   Uuid[]             @default([]) @map("source_ids")
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal           @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -605,12 +605,12 @@ model Source {
   // Null only for legacy rows before the lazy default KB is created.
   knowledgeBaseId Uuid?    @map("knowledge_base_id")
   refreshCadence RefreshCadence @default(Off) @map("refresh_cadence")
-  nextRefreshAt DateTime?       @map("next_refresh_at")
+  nextRefreshAt TimestamptzTemporal?       @map("next_refresh_at")
   crawlRoot String?            @map("crawl_root")
   question String?
   answer   String?
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @default(now()) @map("updated_at")
+  createdAt   TimestamptzTemporal     @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal     @default(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   knowledgeBase KnowledgeBase? @relation(fields: [knowledgeBaseId], references: [id], onDelete: Cascade)
@@ -631,7 +631,7 @@ model Chunk {
   content     String
   tokenCount  Int                           @map("token_count")
   embedding   pgvector.Vector(length: 1024)
-  createdAt   DateTime                      @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal                      @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   source    Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
@@ -657,7 +657,7 @@ model DemoEvent {
   workspaceId Uuid     @map("workspace_id")
   // One line of demo text a live query shows in the dashboard.
   label       String
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -679,8 +679,8 @@ model AgentConfig {
   model           String          @default("")
   reasoningEffort String          @default("none") @map("reasoning_effort")
   enabled         Boolean         @default(false)
-  createdAt       DateTime        @default(now()) @map("created_at")
-  updatedAt       DateTime        @default(now()) @map("updated_at")
+  createdAt       TimestamptzTemporal        @default(now()) @map("created_at")
+  updatedAt       TimestamptzTemporal        @default(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -714,8 +714,8 @@ model VoiceAiConfig {
   reporting                 Jsonb
   outbound                  Jsonb
   advanced                  Jsonb
-  createdAt                 DateTime @default(now()) @map("created_at")
-  updatedAt                 DateTime @default(now()) @map("updated_at")
+  createdAt                 TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt                 TimestamptzTemporal @default(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -733,7 +733,7 @@ model VoicePhoneNumber {
   active       Boolean  @default(true)
   /// Set while a billable Twilio purchase is in flight, then cleared on settle.
   provisionKey String?  @unique @map("provision_key")
-  createdAt    DateTime @default(now()) @map("created_at")
+  createdAt    TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -762,8 +762,8 @@ model VoiceCall {
   primaryLanguage String    @map("primary_language")
   voiceId         String    @map("voice_id")
   model           String
-  startedAt       DateTime  @map("started_at")
-  endedAt         DateTime? @map("ended_at")
+  startedAt       TimestamptzTemporal  @map("started_at")
+  endedAt         TimestamptzTemporal? @map("ended_at")
   durationSeconds Int?      @map("duration_seconds")
   recordingUrl    String?   @map("recording_url")
   transcript      String[]  @default([])
@@ -772,7 +772,7 @@ model VoiceCall {
   /// Transcript translated by the post-call translation setting.
   translatedTranscript String[] @default([]) @map("translated_transcript")
   error           String?
-  createdAt       DateTime  @default(now()) @map("created_at")
+  createdAt       TimestamptzTemporal  @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -790,9 +790,9 @@ model AgentProviderCatalog {
   provider    AgentProvider
   // Endpoint identity only; API credentials remain in the encrypted agent config.
   baseUrl     String       @map("base_url")
-  refreshedAt DateTime     @default(now()) @map("refreshed_at")
-  createdAt   DateTime     @default(now()) @map("created_at")
-  updatedAt   DateTime     @default(now()) @map("updated_at")
+  refreshedAt TimestamptzTemporal     @default(now()) @map("refreshed_at")
+  createdAt   TimestamptzTemporal     @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal     @default(now()) @map("updated_at")
 
   workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   models    AgentModelCatalog[]
@@ -812,7 +812,7 @@ model AgentModelCatalog {
   outputCostPerToken Decimal?            @map("output_cost_per_token")
   pricingSource     String?              @map("pricing_source")
   unavailableReason String?              @map("unavailable_reason")
-  createdAt         DateTime             @default(now()) @map("created_at")
+  createdAt         TimestamptzTemporal             @default(now()) @map("created_at")
 
   provider AgentProviderCatalog @relation(fields: [providerId], references: [id], onDelete: Cascade)
 
@@ -842,7 +842,7 @@ model AgentTurn {
   latencyMs        Int                    @map("latency_ms")
   firstTokenMs     Int?                   @map("first_token_ms")
   error            String?
-  createdAt        DateTime               @default(now()) @map("created_at")
+  createdAt        TimestamptzTemporal               @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   message   Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
@@ -867,9 +867,9 @@ model AppointmentType {
   location        String?   @map("location")
   // Archived types stop being bookable; their rows stay so the dashboard
   // keeps showing history and existing appointments keep their FK.
-  archivedAt      DateTime? @map("archived_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       temporal.updatedAt() @map("updated_at")
+  archivedAt      TimestamptzTemporal? @map("archived_at")
+  createdAt       TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
 
   workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   appointments Appointment[]
@@ -886,8 +886,8 @@ model AppointmentConfig {
   schedule         Jsonb
   horizonDays      Int     @default(30) @map("horizon_days")
   minNoticeMinutes Int     @default(1440) @map("min_notice_minutes")
-  createdAt        DateTime @default(now()) @map("created_at")
-  updatedAt        temporal.updatedAt() @map("updated_at")
+  createdAt        TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -906,9 +906,9 @@ model CalendarConnection {
   encryptedTokens String  @map("encrypted_tokens")
   tokenIv         String  @map("token_iv")
   tokenTag        String  @map("token_tag")
-  tokenExpiresAt  DateTime? @map("token_expires_at")
-  connectedAt     DateTime @default(now()) @map("connected_at")
-  updatedAt       temporal.updatedAt() @map("updated_at")
+  tokenExpiresAt  TimestamptzTemporal? @map("token_expires_at")
+  connectedAt     TimestamptzTemporal @default(now()) @map("connected_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -919,10 +919,10 @@ model CalendarBlock {
   id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   title       String
-  startAt     DateTime  @map("start_at")
-  endAt       DateTime  @map("end_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  startAt     TimestamptzTemporal  @map("start_at")
+  endAt       TimestamptzTemporal  @map("end_at")
+  createdAt   TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -948,8 +948,8 @@ model Appointment {
   opportunityId  Uuid?             @map("opportunity_id")
   meetingType    MeetingType       @default(Remote) @map("meeting_type")
   location       String?           @map("location")
-  startAt        DateTime          @map("start_at")
-  endAt          DateTime          @map("end_at")
+  startAt        TimestamptzTemporal          @map("start_at")
+  endAt          TimestamptzTemporal          @map("end_at")
   status         AppointmentStatus
   googleEventId  String?           @map("google_event_id")
   googleMeetLink String?           @map("google_meet_link")
@@ -960,8 +960,8 @@ model Appointment {
   // Snapshot an in-flight reschedule keeps so a failed remote move can
   // revert; JSON `{ previousStartAt, previousEndAt, previousStatus }`.
   pendingOperationData String?               @map("pending_operation_data")
-  createdAt      DateTime          @default(now()) @map("created_at")
-  updatedAt      temporal.updatedAt() @map("updated_at")
+  createdAt      TimestamptzTemporal          @default(now()) @map("created_at")
+  updatedAt      temporal.UpdatedAt @map("updated_at")
 
   workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   conversation Conversation?    @relation(fields: [conversationId], references: [id], onDelete: SetNull)
@@ -1030,19 +1030,19 @@ enum CrmContactType {
 model CrmCompany {
   id         Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid       @map("workspace_id")
-  name       VarChar(120)
-  website    VarChar(2048)?
+  name       String(storage: varchar, length: 120)
+  website    String(storage: varchar, length: 2048)?
   notes      String?
-  domain     VarChar(255)?
-  phone      VarChar(40)?
-  email      VarChar(320)?
-  street     VarChar(200)?
-  city       VarChar(100)?
-  state      VarChar(100)?
-  postalCode VarChar(20)? @map("postal_code")
-  country    VarChar(100)?
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  temporal.updatedAt() @map("updated_at")
+  domain     String(storage: varchar, length: 255)?
+  phone      String(storage: varchar, length: 40)?
+  email      String(storage: varchar, length: 320)?
+  street     String(storage: varchar, length: 200)?
+  city       String(storage: varchar, length: 100)?
+  state      String(storage: varchar, length: 100)?
+  postalCode String(storage: varchar, length: 20)? @map("postal_code")
+  country    String(storage: varchar, length: 100)?
+  createdAt  TimestamptzTemporal    @default(now()) @map("created_at")
+  updatedAt  temporal.UpdatedAt @map("updated_at")
 
   workspace     Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   contacts      CrmContact[]
@@ -1057,25 +1057,25 @@ model CrmContact {
   workspaceId Uuid       @map("workspace_id")
   companyId   Uuid?      @map("company_id")
   ownerId     Uuid?      @map("owner_id")
-  name        VarChar(120)
-  jobTitle    VarChar(120)? @map("job_title")
+  name        String(storage: varchar, length: 120)
+  jobTitle    String(storage: varchar, length: 120)? @map("job_title")
   // Set through the avatar upload flow, never through the contact form.
   avatarKey   String?    @map("avatar_key")
   type        CrmContactType?
-  timeZone    VarChar(64)? @map("time_zone")
-  dateOfBirth DateTime?  @map("date_of_birth")
-  source      VarChar(60)?
+  timeZone    String(storage: varchar, length: 64)? @map("time_zone")
+  dateOfBirth TimestamptzTemporal?  @map("date_of_birth")
+  source      String(storage: varchar, length: 60)?
   // Do-not-disturb switches are data-only in v1: they gate nothing yet.
   dnd         Boolean    @default(false) @map("dnd")
   dndEmail    Boolean    @default(false) @map("dnd_email")
   dndSms      Boolean    @default(false) @map("dnd_sms")
   dndCalls    Boolean    @default(false) @map("dnd_calls")
   dndInbound  Boolean    @default(false) @map("dnd_inbound")
-  createdAt   DateTime   @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal   @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
   // Tombstone for undoable deletes: null while the contact is live, set at
   // delete time, cleared on restore. Hard deletes (merge) still remove rows.
-  deletedAt   DateTime?  @map("deleted_at")
+  deletedAt   TimestamptzTemporal?  @map("deleted_at")
 
   workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   company   CrmCompany?   @relation(fields: [companyId], references: [id], onDelete: SetNull)
@@ -1100,7 +1100,7 @@ model CrmContact {
 model CrmContactEmail {
   id        Uuid       @id @onCreate(uuid(7))
   contactId Uuid       @map("contact_id")
-  value     VarChar(320)
+  value     String(storage: varchar, length: 320)
   position  Int
   contact   CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
@@ -1112,7 +1112,7 @@ model CrmContactEmail {
 model CrmContactPhone {
   id        Uuid       @id @onCreate(uuid(7))
   contactId Uuid       @map("contact_id")
-  value     VarChar(40)
+  value     String(storage: varchar, length: 40)
   position  Int
   contact   CrmContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
 
@@ -1124,12 +1124,12 @@ model CrmContactPhone {
 model CrmPipeline {
   id                            Uuid                @id @onCreate(uuid(7))
   workspaceId                   Uuid                @map("workspace_id")
-  name                          VarChar(120)
+  name                          String(storage: varchar, length: 120)
   position                      Int
   useOpportunityLevelProbability Boolean             @default(false) @map("use_opportunity_level_probability")
   displayColors                 CrmPipelineColorStyle @default(None) @map("display_colors")
-  createdAt                     DateTime            @default(now()) @map("created_at")
-  updatedAt                     temporal.updatedAt() @map("updated_at")
+  createdAt                     TimestamptzTemporal            @default(now()) @map("created_at")
+  updatedAt                     temporal.UpdatedAt @map("updated_at")
 
   workspace   Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   stages      CrmStage[]
@@ -1144,13 +1144,13 @@ model CrmStage {
   id                    Uuid        @id @onCreate(uuid(7))
   workspaceId           Uuid        @map("workspace_id")
   pipelineId            Uuid?       @map("pipeline_id")
-  name                  VarChar(60)
+  name                  String(storage: varchar, length: 60)
   position              Int
   probability           Int         @default(0)
   showInFunnelChart     Boolean     @default(true) @map("show_in_funnel_chart")
   showInStageDistribution Boolean   @default(true) @map("show_in_stage_distribution")
-  createdAt             DateTime    @default(now()) @map("created_at")
-  updatedAt             temporal.updatedAt() @map("updated_at")
+  createdAt             TimestamptzTemporal    @default(now()) @map("created_at")
+  updatedAt             temporal.UpdatedAt @map("updated_at")
 
   workspace     Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   pipeline      CrmPipeline? @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
@@ -1171,19 +1171,19 @@ model CrmOpportunity {
   ownerId           Uuid?    @map("owner_id")
   stageId           Uuid     @map("stage_id")
   status            CrmOpportunityStatus @default(Open)
-  title             VarChar(140)
+  title             String(storage: varchar, length: 140)
   amount            Numeric(12, 2)?
   probability       Int?
-  primaryEmail      VarChar(320)?       @map("primary_email")
-  primaryPhone      VarChar(50)?       @map("primary_phone")
-  businessName      VarChar(160)?      @map("business_name")
+  primaryEmail      String(storage: varchar, length: 320)?       @map("primary_email")
+  primaryPhone      String(storage: varchar, length: 50)?       @map("primary_phone")
+  businessName      String(storage: varchar, length: 160)?      @map("business_name")
   expectedCloseDate DateString?         @map("expected_close_date")
-  source            VarChar(120)?
-  lostReason        VarChar(200)?       @map("lost_reason")
+  source            String(storage: varchar, length: 120)?
+  lostReason        String(storage: varchar, length: 200)?       @map("lost_reason")
   notes             String?
   conversationId    Uuid?         @map("conversation_id")
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         temporal.updatedAt() @map("updated_at")
+  createdAt         TimestamptzTemporal      @default(now()) @map("created_at")
+  updatedAt         temporal.UpdatedAt @map("updated_at")
 
   workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   pipeline       CrmPipeline?   @relation(fields: [pipelineId], references: [id], onDelete: Restrict)
@@ -1251,7 +1251,7 @@ model CrmOpportunityCustomValue {
   workspaceId   Uuid @map("workspace_id")
   fieldId       Uuid @map("field_id")
   opportunityId Uuid @map("opportunity_id")
-  value         VarChar(1000)?
+  value         String(storage: varchar, length: 1000)?
 
   workspace   Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   field       CrmCustomField  @relation(fields: [fieldId], references: [id], onDelete: Cascade)
@@ -1266,7 +1266,7 @@ model CrmOpportunityCustomValue {
 model CrmOpportunitySmartList {
   id               Uuid                        @id @onCreate(uuid(7))
   workspaceId      Uuid                        @map("workspace_id")
-  name             VarChar(80)
+  name             String(storage: varchar, length: 80)
   viewType         CrmOpportunitySmartListViewType @map("view_type")
   filters          Jsonb
   sort             Jsonb?
@@ -1275,8 +1275,8 @@ model CrmOpportunitySmartList {
   isDefault        Boolean                     @default(false) @map("is_default")
   sharedWithAll    Boolean                     @default(true) @map("shared_with_all")
   position         Int
-  createdAt        DateTime                    @default(now()) @map("created_at")
-  updatedAt        temporal.updatedAt()        @map("updated_at")
+  createdAt        TimestamptzTemporal                    @default(now()) @map("created_at")
+  updatedAt        temporal.UpdatedAt        @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   shares    CrmOpportunitySmartListShare[]
@@ -1328,12 +1328,12 @@ model CrmBulkJob {
   processed   Int               @default(0)
   succeeded   Int               @default(0)
   failed      Int               @default(0)
-  error       VarChar(500)?
+  error       String(storage: varchar, length: 500)?
   actorId     Uuid?             @map("actor_id")
-  createdAt   DateTime          @default(now()) @map("created_at")
-  startedAt   DateTime?         @map("started_at")
-  completedAt DateTime?         @map("completed_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal          @default(now()) @map("created_at")
+  startedAt   TimestamptzTemporal?         @map("started_at")
+  completedAt TimestamptzTemporal?         @map("completed_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   actor     Member?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
@@ -1350,8 +1350,8 @@ model CrmBulkJobResult {
   jobId     Uuid        @map("job_id")
   targetId  Uuid        @map("target_id")
   success   Boolean
-  message   VarChar(300)?
-  createdAt DateTime    @default(now()) @map("created_at")
+  message   String(storage: varchar, length: 300)?
+  createdAt TimestamptzTemporal    @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   job       CrmBulkJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
@@ -1364,13 +1364,13 @@ model CrmBulkJobResult {
 model CrmSettings {
   id          Uuid    @id @onCreate(uuid(7))
   workspaceId Uuid    @unique @map("workspace_id")
-  currency    VarChar(3) @default("USD")
+  currency    String(storage: varchar, length: 3) @default("USD")
   riskHighSlips Int   @default(2) @map("risk_high_slips")
   riskHighDays  Int   @default(14) @map("risk_high_days")
   riskMediumSlips Int @default(1) @map("risk_medium_slips")
   riskMediumDays  Int @default(7) @map("risk_medium_days")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -1413,10 +1413,10 @@ enum CrmTaskActivityStatus {
 model CrmTag {
   id          Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid        @map("workspace_id")
-  name        VarChar(60)
-  color       VarChar(20)?
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  name        String(storage: varchar, length: 60)
+  color       String(storage: varchar, length: 20)?
+  createdAt   TimestamptzTemporal    @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   contacts  CrmContactTag[]
@@ -1445,16 +1445,16 @@ model CrmContactTag {
 model CrmCustomField {
   id          Uuid               @id @onCreate(uuid(7))
   workspaceId Uuid               @map("workspace_id")
-  name        VarChar(120)
+  name        String(storage: varchar, length: 120)
   // Server-owned kebab-case of the name; unique per workspace.
-  slug        VarChar(120)
+  slug        String(storage: varchar, length: 120)
   type        CrmCustomFieldType
   // Select fields only: a json array of option strings.
   options     Jsonb?
   // Archived fields keep their rows and values but leave the editable surface.
-  archivedAt  DateTime?          @map("archived_at")
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  archivedAt  TimestamptzTemporal?          @map("archived_at")
+  createdAt   TimestamptzTemporal           @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   values    CrmCustomValue[]
@@ -1471,7 +1471,7 @@ model CrmCustomValue {
   fieldId   Uuid @map("field_id")
   contactId Uuid @map("contact_id")
   // Text payload; number and date fields serialize at the boundary.
-  value     VarChar(1000)?
+  value     String(storage: varchar, length: 1000)?
 
   field   CrmCustomField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
   contact CrmContact     @relation(fields: [contactId], references: [id], onDelete: Cascade)
@@ -1484,11 +1484,11 @@ model CrmCustomValue {
 model CrmTask {
   id          Uuid       @id @onCreate(uuid(7))
   workspaceId Uuid       @map("workspace_id")
-  title       VarChar(200)
+  title       String(storage: varchar, length: 200)
   description String?
-  dueAt       DateTime?  @map("due_at")
+  dueAt       TimestamptzTemporal?  @map("due_at")
   // Null while the task is open; completion is a timestamp, not a boolean.
-  doneAt      DateTime?  @map("done_at")
+  doneAt      TimestamptzTemporal?  @map("done_at")
   // The board and column the task sits in; null until the default board is
   // ensured, which adopts unplaced tasks by `doneAt`.
   boardId     Uuid?      @map("board_id")
@@ -1496,8 +1496,8 @@ model CrmTask {
   // Urgency for ordering within a column.
   priority    CrmTaskPriority @default(None)
   assigneeId  Uuid?      @map("assignee_id")
-  createdAt   DateTime   @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal   @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   assignee  Member?   @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
@@ -1522,8 +1522,8 @@ model CrmTaskActivity {
   channel     CrmTaskActivityChannel?
   status      CrmTaskActivityStatus   @default(Sent)
   body        String
-  error       VarChar(500)?
-  createdAt   DateTime                @default(now()) @map("created_at")
+  error       String(storage: varchar, length: 500)?
+  createdAt   TimestamptzTemporal                @default(now()) @map("created_at")
 
   workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   task      CrmTask     @relation(fields: [taskId], references: [id], onDelete: Cascade)
@@ -1538,10 +1538,10 @@ model CrmTaskActivity {
 model CrmTaskBoard {
   id          Uuid   @id @onCreate(uuid(7))
   workspaceId Uuid   @map("workspace_id")
-  name        VarChar(120)
+  name        String(storage: varchar, length: 120)
   position    Int    @default(0)
-  createdAt   DateTime           @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal           @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   columns   CrmTaskColumn[]
@@ -1557,7 +1557,7 @@ model CrmTaskBoard {
 model CrmTaskColumn {
   id       Uuid    @id @onCreate(uuid(7))
   boardId  Uuid    @map("board_id")
-  name     VarChar(60)
+  name     String(storage: varchar, length: 60)
   position Int     @default(0)
   terminal Boolean @default(false)
 
@@ -1600,12 +1600,12 @@ model CrmTaskTag {
 model CrmNote {
   id          Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid        @map("workspace_id")
-  title       VarChar(200)?
+  title       String(storage: varchar, length: 200)?
   body        String?
   // A preset color key interpreted by the UI.
-  color       VarChar(20)?
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  color       String(storage: varchar, length: 20)?
+  createdAt   TimestamptzTemporal    @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   contacts  CrmNoteContact[]
@@ -1648,9 +1648,9 @@ enum CrmAuditAction {
 
 /// Fixed-window counters shared across server instances. Keys are opaque.
 model RateLimitBucket {
-  key         VarChar(200) @id
+  key         String(storage: varchar, length: 200) @id
   count       Int
-  windowStart DateTime     @map("window_start")
+  windowStart TimestamptzTemporal     @map("window_start")
 
   @@map("rate_limit_buckets")
 }
@@ -1661,14 +1661,14 @@ model CrmAuditEvent {
   entityType  CrmAuditEntityType @map("entity_type")
   entityId    Uuid               @map("entity_id")
   // Name/title snapshot, so history stays readable after a delete.
-  entityLabel VarChar(200)       @map("entity_label")
+  entityLabel String(storage: varchar, length: 200)       @map("entity_label")
   action      CrmAuditAction
   // Short field-level change text.
-  summary     VarChar(500)?
+  summary     String(storage: varchar, length: 500)?
   actorId     Uuid?              @map("actor_id")
   // Name snapshot when actorId is null (impersonation without a membership).
-  actorName   VarChar(200)?      @map("actor_name")
-  createdAt   DateTime           @default(now()) @map("created_at")
+  actorName   String(storage: varchar, length: 200)?      @map("actor_name")
+  createdAt   TimestamptzTemporal           @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   actor     Member?   @relation(fields: [actorId], references: [id], onDelete: SetNull)
@@ -1681,7 +1681,7 @@ model CrmAuditEvent {
 model CrmSmartList {
   id          Uuid  @id @onCreate(uuid(7))
   workspaceId Uuid  @map("workspace_id")
-  name        VarChar(80)
+  name        String(storage: varchar, length: 80)
   // The shared filter AST; validated at the boundary.
   filters     Jsonb
   // `{ field, direction }` or `null`; validated at the boundary.
@@ -1689,8 +1689,8 @@ model CrmSmartList {
   // Ordered column ids: core ids and `custom:{fieldId}`.
   columns     Jsonb
   position    Int
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -1727,7 +1727,7 @@ model CrmImportRun {
   object       CrmImportObject
   mode         CrmImportMode
   status       CrmImportStatus @default(Running)
-  fileName     VarChar(255)    @map("file_name")
+  fileName     String(storage: varchar, length: 255)    @map("file_name")
   totalRows    Int             @default(0) @map("total_rows")
   createdCount Int             @default(0) @map("created_count")
   updatedCount Int             @default(0) @map("updated_count")
@@ -1735,8 +1735,8 @@ model CrmImportRun {
   failedCount  Int             @default(0) @map("failed_count")
   // At most 100 `{ row, message }` entries, capped client-side.
   errors       Jsonb?
-  startedAt    DateTime        @default(now()) @map("started_at")
-  completedAt  DateTime?       @map("completed_at")
+  startedAt    TimestamptzTemporal        @default(now()) @map("started_at")
+  completedAt  TimestamptzTemporal?       @map("completed_at")
   createdBy    Uuid?           @map("created_by")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -1780,8 +1780,8 @@ model WorkspaceFeatures {
   brandBoards    Boolean @default(true) @map("brand_boards")
   adManager      Boolean @default(true) @map("ad_manager")
   siteAi         Boolean @default(true) @map("site_ai")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    temporal.updatedAt() @map("updated_at")
+  createdAt    TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -1837,8 +1837,8 @@ enum SiteEventType {
 model SiteFolder {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
-  name        VarChar(120)
-  createdAt   DateTime @default(now()) @map("created_at")
+  name        String(storage: varchar, length: 120)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   objects   SiteObject[]
@@ -1855,8 +1855,8 @@ model SiteObject {
   id               Uuid            @id @onCreate(uuid(7))
   workspaceId      Uuid            @map("workspace_id")
   kind             SiteObjectKind
-  name             VarChar(200)
-  slug             VarChar(120)
+  name             String(storage: varchar, length: 200)
+  slug             String(storage: varchar, length: 120)
   folderId         Uuid?           @map("folder_id")
   status           SiteObjectStatus @default(Draft)
   document         Jsonb
@@ -1865,8 +1865,8 @@ model SiteObject {
   publishedDocument Jsonb?          @map("published_document")
   revision         Int             @default(0)
   submitTokenHash  String          @map("submit_token_hash")
-  createdAt        DateTime        @default(now()) @map("created_at")
-  updatedAt        temporal.updatedAt() @map("updated_at")
+  createdAt        TimestamptzTemporal        @default(now()) @map("created_at")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
 
   workspace    Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   folder       SiteFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
@@ -1890,9 +1890,9 @@ model SiteSnapshot {
   workspaceId Uuid     @map("workspace_id")
   objectId    Uuid     @map("object_id")
   version     Int
-  path        VarChar(500)
+  path        String(storage: varchar, length: 500)
   html        String
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
@@ -1912,8 +1912,8 @@ model SiteSubmission {
   kind        SiteObjectKind
   data        Jsonb
   score       Int?
-  resultLabel VarChar(120)? @map("result_label")
-  createdAt   DateTime      @default(now()) @map("created_at")
+  resultLabel String(storage: varchar, length: 120)? @map("result_label")
+  createdAt   TimestamptzTemporal      @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
@@ -1929,12 +1929,12 @@ model SiteEvent {
   objectId    Uuid?         @map("object_id")
   kind        SiteObjectKind
   type        SiteEventType
-  path        VarChar(500)?
-  ipHash      VarChar(64)?  @map("ip_hash")
-  browser     VarChar(80)?
-  device      VarChar(40)?
-  country     VarChar(80)?
-  createdAt   DateTime      @default(now()) @map("created_at")
+  path        String(storage: varchar, length: 500)?
+  ipHash      String(storage: varchar, length: 64)?  @map("ip_hash")
+  browser     String(storage: varchar, length: 80)?
+  device      String(storage: varchar, length: 40)?
+  country     String(storage: varchar, length: 80)?
+  createdAt   TimestamptzTemporal      @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   object    SiteObject? @relation(fields: [objectId], references: [id], onDelete: Cascade)
@@ -1950,10 +1950,10 @@ model SiteDomain {
   id                Uuid      @id @onCreate(uuid(7))
   workspaceId       Uuid      @map("workspace_id")
   objectId          Uuid      @map("object_id")
-  host              VarChar(253)
+  host              String(storage: varchar, length: 253)
   verificationToken String    @map("verification_token")
-  verifiedAt        DateTime? @map("verified_at")
-  createdAt         DateTime  @default(now()) @map("created_at")
+  verifiedAt        TimestamptzTemporal? @map("verified_at")
+  createdAt         TimestamptzTemporal  @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
@@ -1969,13 +1969,13 @@ model SiteTemplate {
   id          Uuid             @id @onCreate(uuid(7))
   workspaceId Uuid             @map("workspace_id")
   kind        SiteTemplateKind
-  name        VarChar(120)
-  description VarChar(500)?
-  siteKind    VarChar(40)?     @map("site_kind")
-  thumbnail   VarChar(2000)?
+  name        String(storage: varchar, length: 120)
+  description String(storage: varchar, length: 500)?
+  siteKind    String(storage: varchar, length: 40)?     @map("site_kind")
+  thumbnail   String(storage: varchar, length: 2000)?
   payload     Jsonb
-  createdAt   DateTime         @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal         @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -1988,12 +1988,12 @@ model SiteTemplate {
 model SiteAiUsage {
   id           Uuid     @id @onCreate(uuid(7))
   workspaceId  Uuid     @map("workspace_id")
-  period       VarChar(7)
+  period       String(storage: varchar, length: 7)
   requests     Int      @default(0)
   inputTokens  Int      @default(0) @map("input_tokens")
   outputTokens Int      @default(0) @map("output_tokens")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    temporal.updatedAt() @map("updated_at")
+  createdAt    TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2006,14 +2006,14 @@ model SiteAiUsage {
 model SiteAiRequest {
   id           Uuid               @id @onCreate(uuid(7))
   workspaceId  Uuid               @map("workspace_id")
-  requestId    VarChar(80)        @map("request_id")
-  period       VarChar(7)
-  operation    VarChar(32)
+  requestId    String(storage: varchar, length: 80)        @map("request_id")
+  period       String(storage: varchar, length: 7)
+  operation    String(storage: varchar, length: 32)
   state        SiteAiRequestState @default(Reserved)
   inputTokens  Int                @default(0) @map("input_tokens")
   outputTokens Int                @default(0) @map("output_tokens")
-  createdAt    DateTime           @default(now()) @map("created_at")
-  updatedAt    temporal.updatedAt() @map("updated_at")
+  createdAt    TimestamptzTemporal           @default(now()) @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2028,12 +2028,12 @@ model PortalInvite {
   id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   objectId    Uuid      @map("object_id")
-  label       VarChar(120)
-  email       VarChar(320)
+  label       String(storage: varchar, length: 120)
+  email       String(storage: varchar, length: 320)
   tokenHash   String    @unique @map("token_hash")
-  revokedAt   DateTime? @map("revoked_at")
-  lastUsedAt  DateTime? @map("last_used_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  revokedAt   TimestamptzTemporal? @map("revoked_at")
+  lastUsedAt  TimestamptzTemporal? @map("last_used_at")
+  createdAt   TimestamptzTemporal  @default(now()) @map("created_at")
 
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   object    SiteObject     @relation(fields: [objectId], references: [id], onDelete: Cascade)
@@ -2050,8 +2050,8 @@ model PortalSession {
   workspaceId Uuid      @map("workspace_id")
   inviteId    Uuid      @map("invite_id")
   tokenHash   String    @unique @map("token_hash")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  expiresAt   DateTime? @map("expires_at")
+  createdAt   TimestamptzTemporal  @default(now()) @map("created_at")
+  expiresAt   TimestamptzTemporal? @map("expires_at")
 
   workspace Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   invite    PortalInvite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
@@ -2066,11 +2066,11 @@ model PortalFile {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   objectId    Uuid     @map("object_id")
-  name        VarChar(200)
+  name        String(storage: varchar, length: 200)
   storageKey  String   @map("storage_key")
-  mime        VarChar(100)
+  mime        String(storage: varchar, length: 100)
   size        Int
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   object    SiteObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
@@ -2100,8 +2100,8 @@ model WorkflowGlobalSettings {
   pauseFrom       String?              @map("pause_from")
   pauseTo         String?              @map("pause_to")
   workflowAi      Boolean              @default(true) @map("workflow_ai")
-  createdAt       DateTime             @default(now()) @map("created_at")
-  updatedAt       temporal.updatedAt() @map("updated_at")
+  createdAt       TimestamptzTemporal             @default(now()) @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2162,8 +2162,8 @@ enum WorkflowLogStatus {
 model WorkflowFolder {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
-  name        VarChar(120)
-  createdAt   DateTime @default(now()) @map("created_at")
+  name        String(storage: varchar, length: 120)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflows  Workflow[]
@@ -2178,18 +2178,18 @@ model WorkflowFolder {
 model Workflow {
   id               Uuid            @id @onCreate(uuid(7))
   workspaceId      Uuid            @map("workspace_id")
-  name             VarChar(200)
+  name             String(storage: varchar, length: 200)
   folderId         Uuid?           @map("folder_id")
   status           WorkflowStatus  @default(Draft)
   needsReview      Boolean         @default(false) @map("needs_review")
-  deletedAt        DateTime?       @map("deleted_at")
+  deletedAt        TimestamptzTemporal?       @map("deleted_at")
   createdByUserId  Uuid?           @map("created_by_user_id")
   document         Jsonb
   version          Int             @default(1)
   publishedVersion Int?            @map("published_version")
   revision         Int             @default(0)
-  createdAt        DateTime        @default(now()) @map("created_at")
-  updatedAt        temporal.updatedAt() @map("updated_at")
+  createdAt        TimestamptzTemporal        @default(now()) @map("created_at")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
 
   workspace    Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   folder       WorkflowFolder?      @relation(fields: [folderId], references: [id], onDelete: SetNull)
@@ -2217,7 +2217,7 @@ model WorkflowVersion {
   number      Int
   document    Jsonb
   status      String   @default("draft")
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
@@ -2233,7 +2233,7 @@ model WorkflowSnapshot {
   workflowId  Uuid     @map("workflow_id")
   version     Int
   document    Jsonb
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
@@ -2247,10 +2247,10 @@ model WorkflowEnrollment {
   id          Uuid                   @id @onCreate(uuid(7))
   workspaceId Uuid                   @map("workspace_id")
   workflowId  Uuid                   @map("workflow_id")
-  contactKey  VarChar(200)           @map("contact_key")
+  contactKey  String(storage: varchar, length: 200)           @map("contact_key")
   status      WorkflowEnrollmentStatus @default(Active)
-  startedAt   DateTime               @default(now()) @map("started_at")
-  finishedAt  DateTime?              @map("finished_at")
+  startedAt   TimestamptzTemporal               @default(now()) @map("started_at")
+  finishedAt  TimestamptzTemporal?              @map("finished_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflow  Workflow   @relation(fields: [workflowId], references: [id], onDelete: Cascade)
@@ -2270,8 +2270,8 @@ model WorkflowRun {
   context     Jsonb
   revision    Int              @default(0)
   attempts    Int              @default(0)
-  startedAt   DateTime         @default(now()) @map("started_at")
-  finishedAt  DateTime?        @map("finished_at")
+  startedAt   TimestamptzTemporal         @default(now()) @map("started_at")
+  finishedAt  TimestamptzTemporal?        @map("finished_at")
 
   workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflow    Workflow           @relation(fields: [workflowId], references: [id], onDelete: Cascade)
@@ -2290,10 +2290,10 @@ model WorkflowLog {
   workflowId  Uuid              @map("workflow_id")
   runId       Uuid              @map("run_id")
   stepId      Uuid?             @map("step_id")
-  stepName    VarChar(160)      @map("step_name")
+  stepName    String(storage: varchar, length: 160)      @map("step_name")
   status      WorkflowLogStatus
-  message     VarChar(500)
-  createdAt   DateTime          @default(now()) @map("created_at")
+  message     String(storage: varchar, length: 500)
+  createdAt   TimestamptzTemporal          @default(now()) @map("created_at")
   durationMs  Int?              @map("duration_ms")
   attempt     Int?
 
@@ -2319,11 +2319,11 @@ model WorkflowJob {
   idempotencyKey String           @unique @map("idempotency_key")
   status         WorkflowJobStatus @default(Queued)
   attempts       Int              @default(0)
-  runAt          DateTime         @default(now()) @map("run_at")
+  runAt          TimestamptzTemporal         @default(now()) @map("run_at")
   revision       Int              @default(0)
   error          String?
-  createdAt      DateTime         @default(now()) @map("created_at")
-  completedAt    DateTime?        @map("completed_at")
+  createdAt      TimestamptzTemporal         @default(now()) @map("created_at")
+  completedAt    TimestamptzTemporal?        @map("completed_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflow  Workflow    @relation(fields: [workflowId], references: [id], onDelete: Cascade)
@@ -2342,7 +2342,7 @@ model WorkflowStepResult {
   stepId         Uuid     @map("step_id")
   idempotencyKey String   @map("idempotency_key")
   output         Jsonb
-  createdAt      DateTime @default(now()) @map("created_at")
+  createdAt      TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   run       WorkflowRun @relation(fields: [runId], references: [id], onDelete: Cascade)
@@ -2362,11 +2362,11 @@ model MediaFolder {
   id           Uuid      @id @onCreate(uuid(7))
   workspaceId  Uuid      @map("workspace_id")
   parentId     Uuid?     @map("parent_id")
-  name         VarChar(200)
+  name         String(storage: varchar, length: 200)
   trashBatchId String?   @map("trash_batch_id")
-  deletedAt    DateTime? @map("deleted_at")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    temporal.updatedAt() @map("updated_at")
+  deletedAt    TimestamptzTemporal? @map("deleted_at")
+  createdAt    TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   parent    MediaFolder?   @relation("MediaFolderTree", fields: [parentId], references: [id], onDelete: SetNull)
@@ -2386,21 +2386,21 @@ model MediaFile {
   id             Uuid      @id @onCreate(uuid(7))
   workspaceId    Uuid      @map("workspace_id")
   folderId       Uuid?     @map("folder_id")
-  name           VarChar(255)
+  name           String(storage: varchar, length: 255)
   storageKey     String    @map("storage_key")
-  mime           VarChar(150)
+  mime           String(storage: varchar, length: 150)
   size           Int
   width          Int?
   height         Int?
   tags           String[]  @default([])
   description    String    @default("")
   altText        String    @default("") @map("alt_text")
-  uploadedByName VarChar(200) @map("uploaded_by_name")
+  uploadedByName String(storage: varchar, length: 200) @map("uploaded_by_name")
   shareTokenHash String?   @unique @map("share_token_hash")
   trashBatchId   String?   @map("trash_batch_id")
-  deletedAt      DateTime? @map("deleted_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      temporal.updatedAt() @map("updated_at")
+  deletedAt      TimestamptzTemporal? @map("deleted_at")
+  createdAt      TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt      temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   folder    MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
@@ -2420,9 +2420,9 @@ model MediaDriveConnection {
   tokenTag        String    @map("token_tag")
   scopes          String[]
   accountEmail    String?   @map("account_email")
-  tokenExpiresAt  DateTime? @map("token_expires_at")
+  tokenExpiresAt  TimestamptzTemporal? @map("token_expires_at")
   needsReconsent  Boolean   @default(false) @map("needs_reconsent")
-  connectedAt     DateTime  @default(now()) @map("connected_at")
+  connectedAt     TimestamptzTemporal  @default(now()) @map("connected_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2480,8 +2480,8 @@ enum MarketingAdCampaignStatus {
 model MarketingSnippetFolder {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
-  name        VarChar(120)
-  createdAt   DateTime @default(now()) @map("created_at")
+  name        String(storage: varchar, length: 120)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   snippets  MarketingSnippet[]
@@ -2496,12 +2496,12 @@ model MarketingSnippet {
   id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
   folderId    Uuid?               @map("folder_id")
-  name        VarChar(120)
-  subject     VarChar(160)?
+  name        String(storage: varchar, length: 120)
+  subject     String(storage: varchar, length: 160)?
   body        String
   type        MarketingSnippetType @default(Text)
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   folder    MarketingSnippetFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
@@ -2515,11 +2515,11 @@ model MarketingSnippet {
 model MarketingTriggerLink {
   id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
-  name        VarChar(120)
+  name        String(storage: varchar, length: 120)
   url         String
   clicks      Int                 @default(0)
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2531,12 +2531,12 @@ model MarketingTriggerLink {
 model MarketingCountdownTimer {
   id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
-  name        VarChar(120)
-  template    VarChar(60)
-  endsAt      DateTime            @map("ends_at")
+  name        String(storage: varchar, length: 120)
+  template    String(storage: varchar, length: 60)
+  endsAt      TimestamptzTemporal            @map("ends_at")
   settings    Jsonb
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2548,11 +2548,11 @@ model MarketingCountdownTimer {
 model MarketingBrandBoard {
   id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
-  name        VarChar(120)
+  name        String(storage: varchar, length: 120)
   tokens      Jsonb
   sourceUrl   String?             @map("source_url")
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2564,12 +2564,12 @@ model MarketingBrandBoard {
 model MarketingEmailTemplate {
   id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
-  name        VarChar(120)
+  name        String(storage: varchar, length: 120)
   subject     String
   html        String
   text        String?
-  createdAt   DateTime            @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2581,7 +2581,7 @@ model MarketingEmailTemplate {
 model MarketingEmailCampaign {
   id                 Uuid                  @id @onCreate(uuid(7))
   workspaceId        Uuid                  @map("workspace_id")
-  name               VarChar(160)
+  name               String(storage: varchar, length: 160)
   subject            String
   html               String
   text               String?
@@ -2590,19 +2590,19 @@ model MarketingEmailCampaign {
   senderEmail        String?               @map("sender_email")
   kind               MarketingEmailKind    @default(Campaign)
   status             MarketingEmailStatus  @default(Draft)
-  provider           VarChar(40)?
+  provider           String(storage: varchar, length: 40)?
   providerCampaignId String?               @map("provider_campaign_id")
   providerSendAttemptId String?             @map("provider_send_attempt_id")
   providerAudienceId String?                @map("provider_audience_id")
-  providerAudienceKind VarChar(20)?          @map("provider_audience_kind")
-  audienceCleanupState VarChar(20)           @default("none") @map("audience_cleanup_state")
+  providerAudienceKind String(storage: varchar, length: 20)?          @map("provider_audience_kind")
+  audienceCleanupState String(storage: varchar, length: 20)           @default("none") @map("audience_cleanup_state")
   audienceCleanupClaimId String?            @map("audience_cleanup_claim_id")
-  scheduledAt        DateTime?             @map("scheduled_at")
-  sentAt             DateTime?             @map("sent_at")
+  scheduledAt        TimestamptzTemporal?             @map("scheduled_at")
+  sentAt             TimestamptzTemporal?             @map("sent_at")
   stats              Jsonb?
   lastError          String?               @map("last_error")
-  createdAt          DateTime              @default(now()) @map("created_at")
-  updatedAt          temporal.updatedAt()  @map("updated_at")
+  createdAt          TimestamptzTemporal              @default(now()) @map("created_at")
+  updatedAt          temporal.UpdatedAt  @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2614,13 +2614,13 @@ model MarketingEmailCampaign {
 model MarketingSocialAccount {
   id          Uuid                     @id @onCreate(uuid(7))
   workspaceId Uuid                     @map("workspace_id")
-  platform    VarChar(40)
+  platform    String(storage: varchar, length: 40)
   externalId  String                   @map("external_id")
-  name        VarChar(160)
+  name        String(storage: varchar, length: 160)
   status      MarketingConnectionStatus @default(Connected)
   capabilities Jsonb
-  createdAt   DateTime                 @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt()     @map("updated_at")
+  createdAt   TimestamptzTemporal                 @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt     @map("updated_at")
 
   workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   posts     MarketingSocialPost[]
@@ -2638,12 +2638,12 @@ model MarketingSocialPost {
   content     String
   mediaUrls   Jsonb                   @map("media_urls")
   status      MarketingSocialPostStatus @default(Draft)
-  scheduledAt DateTime?               @map("scheduled_at")
-  publishedAt DateTime?               @map("published_at")
+  scheduledAt TimestamptzTemporal?               @map("scheduled_at")
+  publishedAt TimestamptzTemporal?               @map("published_at")
   providerPostId String?              @map("provider_post_id")
   lastError   String?                 @map("last_error")
-  createdAt   DateTime                @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt()    @map("updated_at")
+  createdAt   TimestamptzTemporal                @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt    @map("updated_at")
 
   workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   account   MarketingSocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -2657,12 +2657,12 @@ model MarketingSocialPost {
 model MarketingAdAccount {
   id          Uuid                     @id @onCreate(uuid(7))
   workspaceId Uuid                     @map("workspace_id")
-  platform    VarChar(40)
+  platform    String(storage: varchar, length: 40)
   externalId  String                   @map("external_id")
-  name        VarChar(160)
+  name        String(storage: varchar, length: 160)
   status      MarketingConnectionStatus @default(Connected)
-  createdAt   DateTime                 @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt()     @map("updated_at")
+  createdAt   TimestamptzTemporal                 @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt     @map("updated_at")
 
   workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   campaigns MarketingAdCampaign[]
@@ -2677,16 +2677,16 @@ model MarketingAdCampaign {
   id          Uuid                    @id @onCreate(uuid(7))
   workspaceId Uuid                    @map("workspace_id")
   accountId   Uuid                    @map("account_id")
-  name        VarChar(160)
-  objective   VarChar(60)
+  name        String(storage: varchar, length: 160)
+  objective   String(storage: varchar, length: 60)
   status      MarketingAdCampaignStatus @default(Draft)
   budget      Float?
-  currency    VarChar(8)
+  currency    String(storage: varchar, length: 8)
   providerCampaignId String?          @map("provider_campaign_id")
   stats       Jsonb?
   lastError   String?                 @map("last_error")
-  createdAt   DateTime                @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt()    @map("updated_at")
+  createdAt   TimestamptzTemporal                @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt    @map("updated_at")
 
   workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   account   MarketingAdAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
@@ -2700,15 +2700,15 @@ model MarketingAdCampaign {
 model MarketingConnectorCredential {
   id              Uuid     @id @onCreate(uuid(7))
   workspaceId     Uuid     @map("workspace_id")
-  provider        VarChar(40)
-  kind            VarChar(20)
+  provider        String(storage: varchar, length: 40)
+  kind            String(storage: varchar, length: 20)
   encryptedTokens String   @map("encrypted_tokens")
   tokenIv         String   @map("token_iv")
   tokenTag        String   @map("token_tag")
   accountLabel    String?  @map("account_label")
   emailFieldMappings Jsonb @default(sql`'{}'::jsonb`) @map("email_field_mappings")
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       temporal.updatedAt() @map("updated_at")
+  createdAt       TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt       temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2722,8 +2722,8 @@ model MarketingSettings {
   id           Uuid    @id @onCreate(uuid(7))
   workspaceId  Uuid    @unique @map("workspace_id")
   adsActivated Boolean @default(false) @map("ads_activated")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    temporal.updatedAt() @map("updated_at")
+  createdAt    TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2738,8 +2738,8 @@ model MarketingSettings {
 model CustomValueFolder {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
-  name        VarChar(120)
-  createdAt   DateTime @default(now()) @map("created_at")
+  name        String(storage: varchar, length: 120)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   workspace Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   values    CustomValue[]
@@ -2755,11 +2755,11 @@ model CustomValue {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   folderId    Uuid?    @map("folder_id")
-  name        VarChar(120)
-  key         VarChar(120)
+  name        String(storage: varchar, length: 120)
+  key         String(storage: varchar, length: 120)
   value       String
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   temporal.updatedAt() @map("updated_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   folder    CustomValueFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
@@ -2774,7 +2774,7 @@ model CustomValue {
 model Report {
   id             Uuid      @id @onCreate(uuid(7))
   workspaceId    Uuid      @map("workspace_id")
-  name           VarChar(200)
+  name           String(storage: varchar, length: 200)
   dateRange      Jsonb     @map("date_range")
   pageProperties Jsonb     @map("page_properties")
   pages          Jsonb
@@ -2782,8 +2782,8 @@ model Report {
   permissions    Jsonb
   summary        String?
   createdBy      Uuid      @map("created_by")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      temporal.updatedAt() @map("updated_at")
+  createdAt      TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt      temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2809,13 +2809,13 @@ enum AuditLogAction {
 model AuditLogEvent {
   id          Uuid           @id @onCreate(uuid(7))
   workspaceId Uuid           @map("workspace_id")
-  name        VarChar(200)
+  name        String(storage: varchar, length: 200)
   module      AuditLogModule
   action      AuditLogAction
   actorId     Uuid?          @map("actor_id")
-  actorName   VarChar(200)?  @map("actor_name")
+  actorName   String(storage: varchar, length: 200)?  @map("actor_name")
   details     String?
-  createdAt   DateTime       @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal       @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2832,17 +2832,17 @@ model AuditLogEvent {
 model PrivateIntegration {
   id            Uuid         @id @onCreate(uuid(7))
   workspaceId   Uuid         @map("workspace_id")
-  name          VarChar(120)
-  description   VarChar(500)?
+  name          String(storage: varchar, length: 120)
+  description   String(storage: varchar, length: 500)?
   scopes        String[]     @default([])
-  expiresAt     DateTime?    @map("expires_at")
+  expiresAt     TimestamptzTemporal?    @map("expires_at")
   tokenHash     String       @unique @map("token_hash")
   tokenPreview  String?      @map("token_preview")
   /// Snapshot of the member who created it, so the row stays readable.
-  createdByName VarChar(200) @map("created_by_name")
-  lastUsedAt    DateTime?    @map("last_used_at")
-  createdAt     DateTime     @default(now()) @map("created_at")
-  updatedAt     temporal.updatedAt() @map("updated_at")
+  createdByName String(storage: varchar, length: 200) @map("created_by_name")
+  lastUsedAt    TimestamptzTemporal?    @map("last_used_at")
+  createdAt     TimestamptzTemporal     @default(now()) @map("created_at")
+  updatedAt     temporal.UpdatedAt @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
@@ -2864,10 +2864,10 @@ model BillingSubscription {
   /// One of the statuses in `billingStatusSchema`; `inactive` until subscribed.
   status               String    @default("inactive")
   priceId              String?   @map("price_id")
-  currentPeriodEnd     DateTime? @map("current_period_end")
+  currentPeriodEnd     TimestamptzTemporal? @map("current_period_end")
   cancelAtPeriodEnd    Boolean   @default(false) @map("cancel_at_period_end")
-  createdAt            DateTime  @default(now()) @map("created_at")
-  updatedAt            temporal.updatedAt() @map("updated_at")
+  createdAt            TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt            temporal.UpdatedAt @map("updated_at")
 
   agency    Agency?    @relation(fields: [agencyId], references: [id], onDelete: SetNull)
   workspace Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -2882,7 +2882,7 @@ model BillingSubscription {
 model StripeWebhookEvent {
   id          String   @id
   type        String
-  processedAt DateTime @default(now()) @map("processed_at")
+  processedAt TimestamptzTemporal @default(now()) @map("processed_at")
 
   @@index([processedAt])
   @@map("stripe_webhook_events")
@@ -2895,8 +2895,8 @@ model Agency {
   name           String
   ownerUserId    Uuid                  @map("owner_user_id")
   neonAuthOrgId  String?               @unique @map("neon_auth_org_id")
-  createdAt      DateTime              @default(now()) @map("created_at")
-  updatedAt      temporal.updatedAt() @map("updated_at")
+  createdAt      TimestamptzTemporal              @default(now()) @map("created_at")
+  updatedAt      temporal.UpdatedAt @map("updated_at")
 
   workspaces           Workspace[]
   members              AgencyMember[]
@@ -2917,8 +2917,8 @@ model AgencyMember {
   neonAuthMemberId String?            @unique @map("neon_auth_member_id")
   name             String
   avatarUrl        String?            @map("avatar_url")
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        temporal.updatedAt() @map("updated_at")
+  createdAt        TimestamptzTemporal           @default(now()) @map("created_at")
+  updatedAt        temporal.UpdatedAt @map("updated_at")
 
   agency Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   role   CustomRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
@@ -2934,8 +2934,8 @@ model CustomRole {
   agencyId     Uuid                  @map("agency_id")
   name         String
   capabilities String[]              @default([])
-  createdAt    DateTime              @default(now()) @map("created_at")
-  updatedAt    temporal.updatedAt() @map("updated_at")
+  createdAt    TimestamptzTemporal              @default(now()) @map("created_at")
+  updatedAt    temporal.UpdatedAt @map("updated_at")
 
   agency           Agency         @relation(fields: [agencyId], references: [id], onDelete: Cascade)
   members          AgencyMember[]
@@ -2949,7 +2949,7 @@ model CustomRole {
 /// Platform superadmins, keyed directly by Neon Auth user id.
 model PlatformAdmin {
   userId    Uuid     @id @map("user_id")
-  createdAt DateTime @default(now()) @map("created_at")
+  createdAt TimestamptzTemporal @default(now()) @map("created_at")
 
   @@map("platform_admins")
 }
@@ -2963,7 +2963,7 @@ model AdminAuditEvent {
   targetType  String   @map("target_type")
   targetId    String   @map("target_id")
   summary     String
-  createdAt   DateTime @default(now()) @map("created_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
 
   @@index([actorUserId])
   @@index([createdAt])
@@ -2978,9 +2978,9 @@ model TenantSession {
   workspaceId Uuid?    @map("workspace_id")
   agencyId   Uuid?     @map("agency_id")
   reason     String?
-  expiresAt  DateTime? @map("expires_at")
-  createdAt  DateTime  @default(now())
-  endedAt    DateTime? @map("ended_at")
+  expiresAt  TimestamptzTemporal? @map("expires_at")
+  createdAt  TimestamptzTemporal  @default(now())
+  endedAt    TimestamptzTemporal? @map("ended_at")
 
   @@index([userId])
   @@map("tenant_sessions")
@@ -3019,8 +3019,8 @@ model Notification {
   params            Jsonb
   entityType        NotificationEntityType @map("entity_type")
   entityId          Uuid                 @map("entity_id")
-  readAt            DateTime?            @map("read_at")
-  createdAt         DateTime             @default(now()) @map("created_at")
+  readAt            TimestamptzTemporal?            @map("read_at")
+  createdAt         TimestamptzTemporal             @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   recipient Member    @relation(fields: [recipientMemberId], references: [id], onDelete: Cascade)
@@ -3038,12 +3038,12 @@ model Notification {
 model McpToken {
   id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
-  name        VarChar(120)
+  name        String(storage: varchar, length: 120)
   scopes      String[]  @default([])
   tokenHash   String    @unique @map("token_hash")
-  lastUsedAt  DateTime? @map("last_used_at")
-  revokedAt   DateTime? @map("revoked_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
+  lastUsedAt  TimestamptzTemporal? @map("last_used_at")
+  revokedAt   TimestamptzTemporal? @map("revoked_at")
+  createdAt   TimestamptzTemporal  @default(now()) @map("created_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
