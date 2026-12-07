@@ -17,14 +17,20 @@
     "typecheck": "prisma contract emit && tsc --noEmit"
   },
   "dependencies": {
-    "@prisma/orm-extension-pgvector": "8.0.0-rc.17",
-    "@prisma/orm-postgres": "8.0.0-rc.17",
+    "@prisma/orm-extension-pgvector": "8.0.0-rc.28",
+    "@prisma/orm-family-sql": "8.0.0-rc.28",
+    "@prisma/orm-framework": "8.0.0-rc.28",
+    "@prisma/orm-postgres": "8.0.0-rc.28",
+    "@prisma/orm-target-postgres": "8.0.0-rc.28",
+    "@prisma/orm-toolchain": "8.0.0-rc.28",
     "@systemcraft/shared": "workspace:*",
     "dotenv": "18.0.10",
+    "pg": "^8.22.0",
     "temporal-polyfill": "1.0.9"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "prisma": "8.0.0-rc.22"
+    "@types/pg": "^8.20.0",
+    "prisma": "8.0.0-rc.40"
   }
 }
