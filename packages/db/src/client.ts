@@ -1,8 +1,11 @@
 import "temporal-polyfill/global";
 import pgvector from "@prisma/orm-extension-pgvector/runtime";
 import postgres from "@prisma/orm-postgres/runtime";
+import { contractFromJson } from "@prisma/orm-postgres/static";
 import type { Contract } from "./prisma/contract.d";
 import contractJson from "./prisma/contract.json" with { type: "json" };
+
+export const contract = contractFromJson<Contract>(contractJson);
 
 // pg already treats these as verify-full but warns that pg 9 will weaken them.
 // Neon Functions inject DATABASE_URL with sslmode=require.
@@ -28,8 +31,8 @@ function createDb() {
       "DATABASE_URL is not set. @systemcraft/db needs the pooled Neon connection string.",
     );
   }
-  return postgres<Contract>({
-    contractJson,
+  return postgres({
+    contract,
     url: withExplicitSslMode(url),
     extensions: [pgvector],
   });

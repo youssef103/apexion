@@ -53,7 +53,7 @@ enum WidgetPosition {
 }
 
 model Workspace {
-  id             Uuid                  @id @default(uuid(7))
+  id             Uuid                  @id @onCreate(uuid(7))
   name           String
   // Business profile settings.
   legalBusinessName String?            @map("legal_business_name")
@@ -172,7 +172,7 @@ model Workspace {
 }
 
 model DashboardLayout {
-  id          Uuid      @id @default(uuid(7))
+  id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @unique @map("workspace_id")
   widgets     Jsonb
   note        String    @default("")
@@ -185,7 +185,7 @@ model DashboardLayout {
 }
 
 model PersonalDashboardLayouts {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   memberId    Uuid     @map("member_id")
   preferences Jsonb
@@ -202,7 +202,7 @@ model PersonalDashboardLayouts {
 /// the snippet; appearance, allowed domains and which knowledge sources the
 /// agent answers from are per widget. Agent settings stay on the workspace.
 model Widget {
-  id                Uuid           @id @default(uuid(7))
+  id                Uuid           @id @onCreate(uuid(7))
   workspaceId       Uuid           @map("workspace_id")
   name              String         @default("Default widget")
   // Null means "{workspace name} Agent", so renaming the workspace carries over.
@@ -231,7 +231,7 @@ model Widget {
 }
 
 model Member {
-  id          Uuid                  @id @default(uuid(7))
+  id          Uuid                  @id @onCreate(uuid(7))
   workspaceId Uuid                  @map("workspace_id")
   userId      Uuid                  @unique @map("user_id")
   role        MemberRole
@@ -264,7 +264,7 @@ model Member {
 }
 
 model WorkspaceTracking {
-  id          Uuid      @id @default(uuid(7))
+  id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @unique @map("workspace_id")
   token       String    @unique
   enabled     Boolean   @default(false)
@@ -279,7 +279,7 @@ model WorkspaceTracking {
 }
 
 model ExternalTrackingEvent {
-  id        Uuid      @id @default(uuid(7))
+  id        Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid    @map("workspace_id")
   token     String
   path      String?
@@ -293,7 +293,7 @@ model ExternalTrackingEvent {
 }
 
 model WorkspaceInvitation {
-  id             Uuid      @id @default(uuid(7))
+  id             Uuid      @id @onCreate(uuid(7))
   workspaceId    Uuid      @map("workspace_id")
   email          String
   role           MemberRole
@@ -360,7 +360,7 @@ enum MessageClassification {
 }
 
 model Visitor {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   // Null for visitors from connected channels, which aren't tied to a widget.
   widgetId    Uuid?    @map("widget_id")
@@ -384,7 +384,7 @@ model Visitor {
 }
 
 model Conversation {
-  id                   Uuid              @id @default(uuid(7))
+  id                   Uuid              @id @onCreate(uuid(7))
   workspaceId          Uuid              @map("workspace_id")
   visitorId            Uuid              @map("visitor_id")
   // Null for conversations from connected channels.
@@ -423,7 +423,7 @@ model Conversation {
 }
 
 model Message {
-  id             Uuid                   @id @default(uuid(7))
+  id             Uuid                   @id @onCreate(uuid(7))
   conversationId Uuid                   @map("conversation_id")
   workspaceId    Uuid                   @map("workspace_id")
   author         MessageAuthor
@@ -460,7 +460,7 @@ model Message {
 /// One connected channel account per workspace and channel. All credentials
 /// live in one encrypted blob; `identifier` is the public routing id.
 model ChannelAccount {
-  id                 Uuid     @id @default(uuid(7))
+  id                 Uuid     @id @onCreate(uuid(7))
   workspaceId        Uuid     @map("workspace_id")
   channel            Channel
   identifier         String
@@ -486,7 +486,7 @@ model ChannelAccount {
 /// Durable record of one outbound delivery. A failed send stays visible in the
 /// inbox; retries never create a second row or send a message twice.
 model MessageDelivery {
-  id              Uuid                 @id @default(uuid(7))
+  id              Uuid                 @id @onCreate(uuid(7))
   workspaceId     Uuid                 @map("workspace_id")
   messageId       Uuid                 @unique @map("message_id")
   channelAccountId Uuid                @map("channel_account_id")
@@ -534,7 +534,7 @@ enum KnowledgeGapStatus {
 /// selects; sources belong to exactly one KB. Existing workspaces get one
 /// lazily-created default KB on first read.
 model KnowledgeBase {
-  id                 Uuid        @id @default(uuid(7))
+  id                 Uuid        @id @onCreate(uuid(7))
   workspaceId        Uuid        @map("workspace_id")
   name               String
   description        String?
@@ -552,7 +552,7 @@ model KnowledgeBase {
 /// An unanswered question collected from an agent turn that handed off because
 /// the knowledge base could not answer it.
 model KnowledgeGap {
-  id          Uuid               @id @default(uuid(7))
+  id          Uuid               @id @onCreate(uuid(7))
   workspaceId Uuid               @map("workspace_id")
   question    String
   status      KnowledgeGapStatus @default(NeedsAnswers)
@@ -583,7 +583,7 @@ enum SourceStatus {
 }
 
 model Source {
-  id          Uuid         @id @default(uuid(7))
+  id          Uuid         @id @onCreate(uuid(7))
   workspaceId Uuid         @map("workspace_id")
   kind        SourceKind
   // The file name for files, the title for text sources.
@@ -624,7 +624,7 @@ model Source {
 }
 
 model Chunk {
-  id          Uuid                          @id @default(uuid(7))
+  id          Uuid                          @id @onCreate(uuid(7))
   workspaceId Uuid                          @map("workspace_id")
   sourceId    Uuid                          @map("source_id")
   position    Int
@@ -653,7 +653,7 @@ enum AgentTurnOutcome {
 }
 
 model DemoEvent {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   // One line of demo text a live query shows in the dashboard.
   label       String
@@ -666,7 +666,7 @@ model DemoEvent {
 }
 
 model AgentConfig {
-  id              Uuid            @id @default(uuid(7))
+  id              Uuid            @id @onCreate(uuid(7))
   workspaceId     Uuid            @unique @map("workspace_id")
   provider        AgentProvider   @default(Neon)
   baseUrl         String?         @map("base_url")
@@ -693,7 +693,7 @@ model AgentConfig {
 /// Workspace-wide Voice AI settings. The JSON columns hold validated UI
 /// configuration; the state machines inside them are validated at the boundary.
 model VoiceAiConfig {
-  id                        Uuid    @id @default(uuid(7))
+  id                        Uuid    @id @onCreate(uuid(7))
   workspaceId               Uuid    @unique @map("workspace_id")
   agentName                 String  @map("agent_name")
   // Catalog ids; the catalog is browser-safe static data, not a database table.
@@ -725,7 +725,7 @@ model VoiceAiConfig {
 /// A phone number the workspace owns for Voice AI calls. Provider is a string
 /// because v1 only supports Twilio; Zod validates it at the boundary.
 model VoicePhoneNumber {
-  id           Uuid     @id @default(uuid(7))
+  id           Uuid     @id @onCreate(uuid(7))
   workspaceId  Uuid     @map("workspace_id")
   provider     String
   number       String
@@ -746,7 +746,7 @@ model VoicePhoneNumber {
 
 /// One web or phone call handled by the workspace's Voice AI agent.
 model VoiceCall {
-  id              Uuid      @id @default(uuid(7))
+  id              Uuid      @id @onCreate(uuid(7))
   workspaceId     Uuid      @map("workspace_id")
   // Provider call id (Twilio CallSid); repeated webhooks update this row.
   providerCallId  String    @map("provider_call_id")
@@ -785,7 +785,7 @@ model VoiceCall {
 }
 
 model AgentProviderCatalog {
-  id          Uuid         @id @default(uuid(7))
+  id          Uuid         @id @onCreate(uuid(7))
   workspaceId Uuid         @map("workspace_id")
   provider    AgentProvider
   // Endpoint identity only; API credentials remain in the encrypted agent config.
@@ -803,7 +803,7 @@ model AgentProviderCatalog {
 }
 
 model AgentModelCatalog {
-  id                Uuid                 @id @default(uuid(7))
+  id                Uuid                 @id @onCreate(uuid(7))
   providerId        Uuid                 @map("provider_id")
   modelId           String               @map("model_id")
   name              String
@@ -822,7 +822,7 @@ model AgentModelCatalog {
 }
 
 model AgentTurn {
-  id               Uuid                   @id @default(uuid(7))
+  id               Uuid                   @id @onCreate(uuid(7))
   workspaceId      Uuid                   @map("workspace_id")
   conversationId   Uuid                   @map("conversation_id")
   // The visitor message this turn responded to.
@@ -857,7 +857,7 @@ model AgentTurn {
 // Appointment booking
 
 model AppointmentType {
-  id              Uuid      @id @default(uuid(7))
+  id              Uuid      @id @onCreate(uuid(7))
   workspaceId     Uuid      @map("workspace_id")
   title           String
   durationMinutes Int       @map("duration_minutes")
@@ -879,7 +879,7 @@ model AppointmentType {
 }
 
 model AppointmentConfig {
-  id          Uuid    @id @default(uuid(7))
+  id          Uuid    @id @onCreate(uuid(7))
   workspaceId Uuid    @unique @map("workspace_id")
   // The shared weekly schedule: `{ timezone, intervals }`, validated by
   // `weeklyScheduleSchema` before it is stored.
@@ -895,7 +895,7 @@ model AppointmentConfig {
 }
 
 model CalendarConnection {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @unique @map("workspace_id")
   // Google's id and display summary of the connected calendar.
   calendarId      String  @map("calendar_id")
@@ -916,7 +916,7 @@ model CalendarConnection {
 }
 
 model CalendarBlock {
-  id          Uuid      @id @default(uuid(7))
+  id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   title       String
   startAt     DateTime  @map("start_at")
@@ -931,7 +931,7 @@ model CalendarBlock {
 }
 
 model Appointment {
-  id             Uuid              @id @default(uuid(7))
+  id             Uuid              @id @onCreate(uuid(7))
   workspaceId    Uuid              @map("workspace_id")
   // The conversation the booking was made from, when there was one.
   conversationId Uuid?             @map("conversation_id")
@@ -1028,7 +1028,7 @@ enum CrmContactType {
 }
 
 model CrmCompany {
-  id         Uuid        @id @default(uuid(7))
+  id         Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid       @map("workspace_id")
   name       VarChar(120)
   website    VarChar(2048)?
@@ -1053,7 +1053,7 @@ model CrmCompany {
 }
 
 model CrmContact {
-  id          Uuid       @id @default(uuid(7))
+  id          Uuid       @id @onCreate(uuid(7))
   workspaceId Uuid       @map("workspace_id")
   companyId   Uuid?      @map("company_id")
   ownerId     Uuid?      @map("owner_id")
@@ -1098,7 +1098,7 @@ model CrmContact {
 
 // Position-ordered contact emails; the first entry is the primary one.
 model CrmContactEmail {
-  id        Uuid       @id @default(uuid(7))
+  id        Uuid       @id @onCreate(uuid(7))
   contactId Uuid       @map("contact_id")
   value     VarChar(320)
   position  Int
@@ -1110,7 +1110,7 @@ model CrmContactEmail {
 }
 
 model CrmContactPhone {
-  id        Uuid       @id @default(uuid(7))
+  id        Uuid       @id @onCreate(uuid(7))
   contactId Uuid       @map("contact_id")
   value     VarChar(40)
   position  Int
@@ -1122,7 +1122,7 @@ model CrmContactPhone {
 }
 
 model CrmPipeline {
-  id                            Uuid                @id @default(uuid(7))
+  id                            Uuid                @id @onCreate(uuid(7))
   workspaceId                   Uuid                @map("workspace_id")
   name                          VarChar(120)
   position                      Int
@@ -1141,7 +1141,7 @@ model CrmPipeline {
 }
 
 model CrmStage {
-  id                    Uuid        @id @default(uuid(7))
+  id                    Uuid        @id @onCreate(uuid(7))
   workspaceId           Uuid        @map("workspace_id")
   pipelineId            Uuid?       @map("pipeline_id")
   name                  VarChar(60)
@@ -1163,7 +1163,7 @@ model CrmStage {
 }
 
 model CrmOpportunity {
-  id                Uuid     @id @default(uuid(7))
+  id                Uuid     @id @onCreate(uuid(7))
   workspaceId       Uuid     @map("workspace_id")
   pipelineId        Uuid?    @map("pipeline_id")
   companyId         Uuid?    @map("company_id")
@@ -1247,7 +1247,7 @@ model CrmOpportunityFollower {
 }
 
 model CrmOpportunityCustomValue {
-  id            Uuid @id @default(uuid(7))
+  id            Uuid @id @onCreate(uuid(7))
   workspaceId   Uuid @map("workspace_id")
   fieldId       Uuid @map("field_id")
   opportunityId Uuid @map("opportunity_id")
@@ -1264,7 +1264,7 @@ model CrmOpportunityCustomValue {
 
 // A saved Opportunities view (list or board), mirroring GHL smart lists.
 model CrmOpportunitySmartList {
-  id               Uuid                        @id @default(uuid(7))
+  id               Uuid                        @id @onCreate(uuid(7))
   workspaceId      Uuid                        @map("workspace_id")
   name             VarChar(80)
   viewType         CrmOpportunitySmartListViewType @map("view_type")
@@ -1317,7 +1317,7 @@ model CrmPipelinePermission {
 // A durable bulk operation. The Neon Function worker claims and advances it;
 // Postgres is the store and progress is published after each state change.
 model CrmBulkJob {
-  id          Uuid              @id @default(uuid(7))
+  id          Uuid              @id @onCreate(uuid(7))
   workspaceId Uuid              @map("workspace_id")
   action      CrmBulkJobAction
   status      CrmBulkJobStatus  @default(Queued)
@@ -1345,7 +1345,7 @@ model CrmBulkJob {
 }
 
 model CrmBulkJobResult {
-  id        Uuid        @id @default(uuid(7))
+  id        Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   jobId     Uuid        @map("job_id")
   targetId  Uuid        @map("target_id")
@@ -1362,7 +1362,7 @@ model CrmBulkJobResult {
 }
 
 model CrmSettings {
-  id          Uuid    @id @default(uuid(7))
+  id          Uuid    @id @onCreate(uuid(7))
   workspaceId Uuid    @unique @map("workspace_id")
   currency    VarChar(3) @default("USD")
   riskHighSlips Int   @default(2) @map("risk_high_slips")
@@ -1411,7 +1411,7 @@ enum CrmTaskActivityStatus {
 }
 
 model CrmTag {
-  id          Uuid        @id @default(uuid(7))
+  id          Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid        @map("workspace_id")
   name        VarChar(60)
   color       VarChar(20)?
@@ -1443,7 +1443,7 @@ model CrmContactTag {
 }
 
 model CrmCustomField {
-  id          Uuid               @id @default(uuid(7))
+  id          Uuid               @id @onCreate(uuid(7))
   workspaceId Uuid               @map("workspace_id")
   name        VarChar(120)
   // Server-owned kebab-case of the name; unique per workspace.
@@ -1466,7 +1466,7 @@ model CrmCustomField {
 }
 
 model CrmCustomValue {
-  id        Uuid @id @default(uuid(7))
+  id        Uuid @id @onCreate(uuid(7))
   workspaceId Uuid @map("workspace_id")
   fieldId   Uuid @map("field_id")
   contactId Uuid @map("contact_id")
@@ -1482,7 +1482,7 @@ model CrmCustomValue {
 }
 
 model CrmTask {
-  id          Uuid       @id @default(uuid(7))
+  id          Uuid       @id @onCreate(uuid(7))
   workspaceId Uuid       @map("workspace_id")
   title       VarChar(200)
   description String?
@@ -1513,7 +1513,7 @@ model CrmTask {
 }
 
 model CrmTaskActivity {
-  id          Uuid                    @id @default(uuid(7))
+  id          Uuid                    @id @onCreate(uuid(7))
   workspaceId Uuid                    @map("workspace_id")
   taskId      Uuid                    @map("task_id")
   contactId   Uuid?                   @map("contact_id")
@@ -1536,7 +1536,7 @@ model CrmTaskActivity {
 
 // A named task board; workspaces get a default one on first read.
 model CrmTaskBoard {
-  id          Uuid   @id @default(uuid(7))
+  id          Uuid   @id @onCreate(uuid(7))
   workspaceId Uuid   @map("workspace_id")
   name        VarChar(120)
   position    Int    @default(0)
@@ -1555,7 +1555,7 @@ model CrmTaskBoard {
 // One column on a task board. Moving a task into a terminal column stamps
 // doneAt; leaving it clears the timestamp.
 model CrmTaskColumn {
-  id       Uuid    @id @default(uuid(7))
+  id       Uuid    @id @onCreate(uuid(7))
   boardId  Uuid    @map("board_id")
   name     VarChar(60)
   position Int     @default(0)
@@ -1598,7 +1598,7 @@ model CrmTaskTag {
 }
 
 model CrmNote {
-  id          Uuid        @id @default(uuid(7))
+  id          Uuid        @id @onCreate(uuid(7))
   workspaceId Uuid        @map("workspace_id")
   title       VarChar(200)?
   body        String?
@@ -1656,7 +1656,7 @@ model RateLimitBucket {
 }
 
 model CrmAuditEvent {
-  id          Uuid               @id @default(uuid(7))
+  id          Uuid               @id @onCreate(uuid(7))
   workspaceId Uuid               @map("workspace_id")
   entityType  CrmAuditEntityType @map("entity_type")
   entityId    Uuid               @map("entity_id")
@@ -1679,7 +1679,7 @@ model CrmAuditEvent {
 }
 
 model CrmSmartList {
-  id          Uuid  @id @default(uuid(7))
+  id          Uuid  @id @onCreate(uuid(7))
   workspaceId Uuid  @map("workspace_id")
   name        VarChar(80)
   // The shared filter AST; validated at the boundary.
@@ -1722,7 +1722,7 @@ enum CrmImportStatus {
 }
 
 model CrmImportRun {
-  id           Uuid            @id @default(uuid(7))
+  id           Uuid            @id @onCreate(uuid(7))
   workspaceId  Uuid            @map("workspace_id")
   object       CrmImportObject
   mode         CrmImportMode
@@ -1747,7 +1747,7 @@ model CrmImportRun {
 }
 
 model WorkspaceFeatures {
-  id           Uuid    @id @default(uuid(7))
+  id           Uuid    @id @onCreate(uuid(7))
   workspaceId  Uuid    @unique @map("workspace_id")
   inbox        Boolean @default(true)
   knowledge    Boolean @default(true)
@@ -1835,7 +1835,7 @@ enum SiteEventType {
 }
 
 model SiteFolder {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   name        VarChar(120)
   createdAt   DateTime @default(now()) @map("created_at")
@@ -1852,7 +1852,7 @@ model SiteFolder {
 /// fences saves and publishes; `submitTokenHash` authorizes public submits
 /// without a visitor session.
 model SiteObject {
-  id               Uuid            @id @default(uuid(7))
+  id               Uuid            @id @onCreate(uuid(7))
   workspaceId      Uuid            @map("workspace_id")
   kind             SiteObjectKind
   name             VarChar(200)
@@ -1886,7 +1886,7 @@ model SiteObject {
 /// state: the publish guard writes the object and the snapshot in one
 /// transaction and the path is unique per workspace.
 model SiteSnapshot {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   objectId    Uuid     @map("object_id")
   version     Int
@@ -1906,7 +1906,7 @@ model SiteSnapshot {
 /// A validated answer set from an unauthenticated visitor. All string values
 /// are sanitized to plain text before storage; no visitor HTML is kept.
 model SiteSubmission {
-  id          Uuid          @id @default(uuid(7))
+  id          Uuid          @id @onCreate(uuid(7))
   workspaceId Uuid          @map("workspace_id")
   objectId    Uuid          @map("object_id")
   kind        SiteObjectKind
@@ -1924,7 +1924,7 @@ model SiteSubmission {
 
 /// Events behind the Tier C Analytics scaffold. No external tracking vendor.
 model SiteEvent {
-  id          Uuid          @id @default(uuid(7))
+  id          Uuid          @id @onCreate(uuid(7))
   workspaceId Uuid          @map("workspace_id")
   objectId    Uuid?         @map("object_id")
   kind        SiteObjectKind
@@ -1947,7 +1947,7 @@ model SiteEvent {
 /// A custom host attached to one published Sites object. Verification uses a
 /// TXT record; the random token is kept so re-checks remain possible.
 model SiteDomain {
-  id                Uuid      @id @default(uuid(7))
+  id                Uuid      @id @onCreate(uuid(7))
   workspaceId       Uuid      @map("workspace_id")
   objectId          Uuid      @map("object_id")
   host              VarChar(253)
@@ -1966,7 +1966,7 @@ model SiteDomain {
 /// A reusable section or page layout saved by the workspace. The payload is
 /// validated by the shared Zod schema for its kind before it is stored.
 model SiteTemplate {
-  id          Uuid             @id @default(uuid(7))
+  id          Uuid             @id @onCreate(uuid(7))
   workspaceId Uuid             @map("workspace_id")
   kind        SiteTemplateKind
   name        VarChar(120)
@@ -1986,7 +1986,7 @@ model SiteTemplate {
 /// Monthly AI request and token totals per workspace. `requests` counts
 /// reserved plus committed requests, so a guarded increment enforces the cap.
 model SiteAiUsage {
-  id           Uuid     @id @default(uuid(7))
+  id           Uuid     @id @onCreate(uuid(7))
   workspaceId  Uuid     @map("workspace_id")
   period       VarChar(7)
   requests     Int      @default(0)
@@ -2004,7 +2004,7 @@ model SiteAiUsage {
 /// One row per client request id: the idempotency key and the reserve /
 /// commit / refund state of a single AI call.
 model SiteAiRequest {
-  id           Uuid               @id @default(uuid(7))
+  id           Uuid               @id @onCreate(uuid(7))
   workspaceId  Uuid               @map("workspace_id")
   requestId    VarChar(80)        @map("request_id")
   period       VarChar(7)
@@ -2025,7 +2025,7 @@ model SiteAiRequest {
 /// An owner-issued Client Portal invite. Only the hash of the random link
 /// secret is stored; revoking clears it so every issued link stops working.
 model PortalInvite {
-  id          Uuid      @id @default(uuid(7))
+  id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   objectId    Uuid      @map("object_id")
   label       VarChar(120)
@@ -2046,7 +2046,7 @@ model PortalInvite {
 /// A client session issued by an invite link. Only the session secret hash is
 /// stored; the browser keeps the id and secret in an HttpOnly cookie.
 model PortalSession {
-  id          Uuid      @id @default(uuid(7))
+  id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   inviteId    Uuid      @map("invite_id")
   tokenHash   String    @unique @map("token_hash")
@@ -2063,7 +2063,7 @@ model PortalSession {
 /// A file shared with clients through the portal. Bytes live in the existing
 /// uploads bucket; this row holds the key and workspace-scoped metadata.
 model PortalFile {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   objectId    Uuid     @map("object_id")
   name        VarChar(200)
@@ -2090,7 +2090,7 @@ enum WorkflowDefaultBuilder {
 }
 
 model WorkflowGlobalSettings {
-  id              Uuid                 @id @default(uuid(7))
+  id              Uuid                 @id @onCreate(uuid(7))
   workspaceId     Uuid                 @unique @map("workspace_id")
   defaultBuilder  WorkflowDefaultBuilder @default(Advanced) @map("default_builder")
   whoCanSwitch    String               @default("admins") @map("who_can_switch")
@@ -2160,7 +2160,7 @@ enum WorkflowLogStatus {
 }
 
 model WorkflowFolder {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   name        VarChar(120)
   createdAt   DateTime @default(now()) @map("created_at")
@@ -2176,7 +2176,7 @@ model WorkflowFolder {
 /// One versioned, Zod-validated JSONB graph per workflow. `revision` fences
 /// saves and publishes so a stale tab can never overwrite a newer edit.
 model Workflow {
-  id               Uuid            @id @default(uuid(7))
+  id               Uuid            @id @onCreate(uuid(7))
   workspaceId      Uuid            @map("workspace_id")
   name             VarChar(200)
   folderId         Uuid?           @map("folder_id")
@@ -2211,7 +2211,7 @@ model Workflow {
 /// Immutable version captured on every save and publish. Powers the builder's
 /// version-history panel and is never edited in place.
 model WorkflowVersion {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   workflowId  Uuid     @map("workflow_id")
   number      Int
@@ -2228,7 +2228,7 @@ model WorkflowVersion {
 }
 
 model WorkflowSnapshot {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   workflowId  Uuid     @map("workflow_id")
   version     Int
@@ -2244,7 +2244,7 @@ model WorkflowSnapshot {
 }
 
 model WorkflowEnrollment {
-  id          Uuid                   @id @default(uuid(7))
+  id          Uuid                   @id @onCreate(uuid(7))
   workspaceId Uuid                   @map("workspace_id")
   workflowId  Uuid                   @map("workflow_id")
   contactKey  VarChar(200)           @map("contact_key")
@@ -2261,7 +2261,7 @@ model WorkflowEnrollment {
 }
 
 model WorkflowRun {
-  id          Uuid             @id @default(uuid(7))
+  id          Uuid             @id @onCreate(uuid(7))
   workspaceId Uuid             @map("workspace_id")
   workflowId  Uuid             @map("workflow_id")
   enrollmentId Uuid            @map("enrollment_id")
@@ -2285,7 +2285,7 @@ model WorkflowRun {
 }
 
 model WorkflowLog {
-  id          Uuid              @id @default(uuid(7))
+  id          Uuid              @id @onCreate(uuid(7))
   workspaceId Uuid              @map("workspace_id")
   workflowId  Uuid              @map("workflow_id")
   runId       Uuid              @map("run_id")
@@ -2309,7 +2309,7 @@ model WorkflowLog {
 /// Durable queue. Postgres is the store; a Neon Function claims batches with
 /// a revision guard. `idempotencyKey` makes retries safe.
 model WorkflowJob {
-  id             Uuid             @id @default(uuid(7))
+  id             Uuid             @id @onCreate(uuid(7))
   workspaceId    Uuid             @map("workspace_id")
   workflowId     Uuid             @map("workflow_id")
   enrollmentId   Uuid?            @map("enrollment_id")
@@ -2336,7 +2336,7 @@ model WorkflowJob {
 /// One recorded outcome per (run, step, idempotency key). A retried step with
 /// the same key reuses its result instead of repeating side effects.
 model WorkflowStepResult {
-  id             Uuid     @id @default(uuid(7))
+  id             Uuid     @id @onCreate(uuid(7))
   workspaceId    Uuid     @map("workspace_id")
   runId          Uuid     @map("run_id")
   stepId         Uuid     @map("step_id")
@@ -2359,7 +2359,7 @@ model WorkflowStepResult {
 /// and everything under it with one `trashBatchId`, so a restore only revives
 /// what that single action removed.
 model MediaFolder {
-  id           Uuid      @id @default(uuid(7))
+  id           Uuid      @id @onCreate(uuid(7))
   workspaceId  Uuid      @map("workspace_id")
   parentId     Uuid?     @map("parent_id")
   name         VarChar(200)
@@ -2383,7 +2383,7 @@ model MediaFolder {
 /// bucket; only the hash of a share token is stored, so nobody can read the
 /// raw token from the database.
 model MediaFile {
-  id             Uuid      @id @default(uuid(7))
+  id             Uuid      @id @onCreate(uuid(7))
   workspaceId    Uuid      @map("workspace_id")
   folderId       Uuid?     @map("folder_id")
   name           VarChar(255)
@@ -2413,7 +2413,7 @@ model MediaFile {
 /// The workspace's Google Drive connection. Only an encrypted token bundle is
 /// stored; owner APIs expose connection metadata, never credential material.
 model MediaDriveConnection {
-  id              Uuid      @id @default(uuid(7))
+  id              Uuid      @id @onCreate(uuid(7))
   workspaceId     Uuid      @unique @map("workspace_id")
   encryptedTokens String    @map("encrypted_tokens")
   tokenIv         String    @map("token_iv")
@@ -2478,7 +2478,7 @@ enum MarketingAdCampaignStatus {
 
 /// A folder for organising message snippets.
 model MarketingSnippetFolder {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   name        VarChar(120)
   createdAt   DateTime @default(now()) @map("created_at")
@@ -2493,7 +2493,7 @@ model MarketingSnippetFolder {
 
 /// Reusable text inserted into messages by the owner.
 model MarketingSnippet {
-  id          Uuid                @id @default(uuid(7))
+  id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
   folderId    Uuid?               @map("folder_id")
   name        VarChar(120)
@@ -2513,7 +2513,7 @@ model MarketingSnippet {
 
 /// A tracked link used in conversations and workflows.
 model MarketingTriggerLink {
-  id          Uuid                @id @default(uuid(7))
+  id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
   name        VarChar(120)
   url         String
@@ -2529,7 +2529,7 @@ model MarketingTriggerLink {
 
 /// A saved countdown timer with a chosen presentation template.
 model MarketingCountdownTimer {
-  id          Uuid                @id @default(uuid(7))
+  id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
   name        VarChar(120)
   template    VarChar(60)
@@ -2546,7 +2546,7 @@ model MarketingCountdownTimer {
 
 /// A saved brand board: colours, typography and optional logo.
 model MarketingBrandBoard {
-  id          Uuid                @id @default(uuid(7))
+  id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
   name        VarChar(120)
   tokens      Jsonb
@@ -2562,7 +2562,7 @@ model MarketingBrandBoard {
 
 /// A reusable email template.
 model MarketingEmailTemplate {
-  id          Uuid                @id @default(uuid(7))
+  id          Uuid                @id @onCreate(uuid(7))
   workspaceId Uuid                @map("workspace_id")
   name        VarChar(120)
   subject     String
@@ -2579,7 +2579,7 @@ model MarketingEmailTemplate {
 
 /// A marketing email campaign or sequence. Provider state is mirrored locally.
 model MarketingEmailCampaign {
-  id                 Uuid                  @id @default(uuid(7))
+  id                 Uuid                  @id @onCreate(uuid(7))
   workspaceId        Uuid                  @map("workspace_id")
   name               VarChar(160)
   subject            String
@@ -2612,7 +2612,7 @@ model MarketingEmailCampaign {
 
 /// A connected account on a social publishing platform.
 model MarketingSocialAccount {
-  id          Uuid                     @id @default(uuid(7))
+  id          Uuid                     @id @onCreate(uuid(7))
   workspaceId Uuid                     @map("workspace_id")
   platform    VarChar(40)
   externalId  String                   @map("external_id")
@@ -2632,7 +2632,7 @@ model MarketingSocialAccount {
 
 /// A social post, scheduled locally or published through a connector.
 model MarketingSocialPost {
-  id          Uuid                    @id @default(uuid(7))
+  id          Uuid                    @id @onCreate(uuid(7))
   workspaceId Uuid                    @map("workspace_id")
   accountId   Uuid                    @map("account_id")
   content     String
@@ -2655,7 +2655,7 @@ model MarketingSocialPost {
 
 /// A connected ad platform account.
 model MarketingAdAccount {
-  id          Uuid                     @id @default(uuid(7))
+  id          Uuid                     @id @onCreate(uuid(7))
   workspaceId Uuid                     @map("workspace_id")
   platform    VarChar(40)
   externalId  String                   @map("external_id")
@@ -2674,7 +2674,7 @@ model MarketingAdAccount {
 
 /// An ad campaign, with locally mirrored provider stats.
 model MarketingAdCampaign {
-  id          Uuid                    @id @default(uuid(7))
+  id          Uuid                    @id @onCreate(uuid(7))
   workspaceId Uuid                    @map("workspace_id")
   accountId   Uuid                    @map("account_id")
   name        VarChar(160)
@@ -2698,7 +2698,7 @@ model MarketingAdCampaign {
 
 /// Encrypted credentials for one provider. Secrets are never exposed by APIs.
 model MarketingConnectorCredential {
-  id              Uuid     @id @default(uuid(7))
+  id              Uuid     @id @onCreate(uuid(7))
   workspaceId     Uuid     @map("workspace_id")
   provider        VarChar(40)
   kind            VarChar(20)
@@ -2719,7 +2719,7 @@ model MarketingConnectorCredential {
 
 /// Per-workspace settings for the Marketing area. One row is created lazily.
 model MarketingSettings {
-  id           Uuid    @id @default(uuid(7))
+  id           Uuid    @id @onCreate(uuid(7))
   workspaceId  Uuid    @unique @map("workspace_id")
   adsActivated Boolean @default(false) @map("ads_activated")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -2736,7 +2736,7 @@ model MarketingSettings {
 /// A folder that groups a workspace's custom values. Deleting one leaves its
 /// values in place, without a folder.
 model CustomValueFolder {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   name        VarChar(120)
   createdAt   DateTime @default(now()) @map("created_at")
@@ -2752,7 +2752,7 @@ model CustomValueFolder {
 /// A workspace-global named value, addressed by a stable key. Values are the
 /// reusable merge fields owners can reference across their workspace.
 model CustomValue {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @map("workspace_id")
   folderId    Uuid?    @map("folder_id")
   name        VarChar(120)
@@ -2772,7 +2772,7 @@ model CustomValue {
 /// A workspace's saved report from Reporting > Reports. The JSON columns hold
 /// Zod-validated config; workspace scoping lives in the data-access layer.
 model Report {
-  id             Uuid      @id @default(uuid(7))
+  id             Uuid      @id @onCreate(uuid(7))
   workspaceId    Uuid      @map("workspace_id")
   name           VarChar(200)
   dateRange      Jsonb     @map("date_range")
@@ -2807,7 +2807,7 @@ enum AuditLogAction {
 /// An append-only workspace-wide audit event. No update or delete path exists
 /// in the app; actor details are snapshots so history stays readable.
 model AuditLogEvent {
-  id          Uuid           @id @default(uuid(7))
+  id          Uuid           @id @onCreate(uuid(7))
   workspaceId Uuid           @map("workspace_id")
   name        VarChar(200)
   module      AuditLogModule
@@ -2830,7 +2830,7 @@ model AuditLogEvent {
 /// A workspace-owned API integration created by its owner. Only a SHA-256 hash
 /// of the bearer token is stored; the plaintext is returned once on creation.
 model PrivateIntegration {
-  id            Uuid         @id @default(uuid(7))
+  id            Uuid         @id @onCreate(uuid(7))
   workspaceId   Uuid         @map("workspace_id")
   name          VarChar(120)
   description   VarChar(500)?
@@ -2854,7 +2854,7 @@ model PrivateIntegration {
 /// the whole business, and each location may own its own plan. Stripe is the
 /// source of truth; this row only drives what the billing page can show.
 model BillingSubscription {
-  id                   Uuid      @id @default(uuid(7))
+  id                   Uuid      @id @onCreate(uuid(7))
   /// `agency` for the agency-wide plan, `workspace` for a location's own plan.
   ownerType            String    @default("workspace") @map("owner_type")
   agencyId             Uuid?     @map("agency_id")
@@ -2891,7 +2891,7 @@ model StripeWebhookEvent {
 /// An agency groups workspaces under one owner. Custom roles are Postgres-owned
 /// because Neon Auth cannot carry custom claims.
 model Agency {
-  id             Uuid                  @id @default(uuid(7))
+  id             Uuid                  @id @onCreate(uuid(7))
   name           String
   ownerUserId    Uuid                  @map("owner_user_id")
   neonAuthOrgId  String?               @unique @map("neon_auth_org_id")
@@ -2909,7 +2909,7 @@ model Agency {
 
 /// A person's membership in an agency, independent of any single workspace.
 model AgencyMember {
-  id               Uuid               @id @default(uuid(7))
+  id               Uuid               @id @onCreate(uuid(7))
   agencyId         Uuid               @map("agency_id")
   userId           Uuid               @map("user_id")
   builtInRole      AgencyBuiltInRole  @default(Member) @map("built_in_role")
@@ -2930,7 +2930,7 @@ model AgencyMember {
 
 /// A named bundle of capabilities an agency can grant to its members.
 model CustomRole {
-  id           Uuid                  @id @default(uuid(7))
+  id           Uuid                  @id @onCreate(uuid(7))
   agencyId     Uuid                  @map("agency_id")
   name         String
   capabilities String[]              @default([])
@@ -2956,7 +2956,7 @@ model PlatformAdmin {
 
 /// Append-only trail of actions taken by agency owners and platform admins.
 model AdminAuditEvent {
-  id          Uuid     @id @default(uuid(7))
+  id          Uuid     @id @onCreate(uuid(7))
   actorUserId Uuid     @map("actor_user_id")
   actorLabel  String   @map("actor_label")
   action      String
@@ -3010,7 +3010,7 @@ enum NotificationEntityType {
 /// params carry the interpolation values so the UI can translate them later.
 /// Append-only in v1: read state is a column, never a deletion.
 model Notification {
-  id                Uuid                 @id @default(uuid(7))
+  id                Uuid                 @id @onCreate(uuid(7))
   workspaceId       Uuid                 @map("workspace_id")
   recipientMemberId Uuid                 @map("recipient_member_id")
   type              NotificationType
@@ -3036,7 +3036,7 @@ model Notification {
 /// A workspace-scoped bearer token for the MCP server. Only the SHA-256 hash is
 /// stored; the signed plaintext is returned once at creation and never persisted.
 model McpToken {
-  id          Uuid      @id @default(uuid(7))
+  id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
   name        VarChar(120)
   scopes      String[]  @default([])
