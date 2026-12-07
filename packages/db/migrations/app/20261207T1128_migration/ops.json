@@ -1,0 +1,80 @@
+[
+  {
+    "id": "dropIndex.channel_accounts.channel_accounts_channel_identifier_idx_7010dbf7",
+    "label": "Drop index \"channel_accounts_channel_identifier_idx_7010dbf7\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "channel_accounts_channel_identifier_idx_7010dbf7",
+        "table": "channel_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"channel_accounts_channel_identifier_idx_7010dbf7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts_channel_identifier_idx_7010dbf7\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop index \"channel_accounts_channel_identifier_idx_7010dbf7\"",
+        "sql": "DROP INDEX \"public\".\"channel_accounts_channel_identifier_idx_7010dbf7\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"channel_accounts_channel_identifier_idx_7010dbf7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_accounts_channel_identifier_idx_7010dbf7\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.conversations.conversations_visitor_id_idx_f711bdfd",
+    "label": "Create index \"conversations_visitor_id_idx_f711bdfd\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_visitor_id_idx_f711bdfd",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_visitor_id_idx_f711bdfd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_visitor_id_idx_f711bdfd\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"conversations_visitor_id_idx_f711bdfd\"",
+        "sql": "CREATE INDEX \"conversations_visitor_id_idx_f711bdfd\" ON \"public\".\"conversations\" (\"visitor_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_visitor_id_idx_f711bdfd\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_visitor_id_idx_f711bdfd\""
+        ]
+      }
+    ]
+  }
+]
