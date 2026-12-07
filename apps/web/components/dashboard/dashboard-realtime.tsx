@@ -29,13 +29,13 @@ import {
   receiveDeliveryFailure,
   receiveSummary,
   visitorLabel,
-} from "@/features/inbox";
+} from "@/features/inbox/realtime";
 import {
   knowledgeKey,
   receiveKnowledgeState,
   receiveSource,
   removeSource,
-} from "@/features/knowledge";
+} from "@/features/knowledge/realtime";
 import { client, orpc } from "@/lib/orpc/client";
 import { showNotification } from "@/lib/realtime/notifications";
 import {

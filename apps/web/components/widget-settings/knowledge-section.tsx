@@ -7,10 +7,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useWatch } from "react-hook-form";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Checkbox } from "@systemcraft/design-system/ui/checkbox";
 import { FieldError } from "@systemcraft/design-system/components";
-import { failureMessage } from "@/features/knowledge";
+import { failureMessage } from "@/features/knowledge/helpers";
 import {
   SettingsRow,
   SettingsSection,

@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { usePathname } from "next/navigation";
 import { type AppRoute, routes } from "@/lib/routes";
 

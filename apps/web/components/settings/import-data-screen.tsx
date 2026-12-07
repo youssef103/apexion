@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { safe } from "@orpc/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CloudUploadIcon, FileSpreadsheetIcon, SearchIcon } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import {
   Button,

@@ -16,7 +16,7 @@ import {
   SaveIcon,
   Undo2Icon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import type { SiteKind } from "@systemcraft/shared";
@@ -149,7 +149,9 @@ export function EditorHeader({
             href={previewPath}
             label={t("common.preview")}
             icon={<EyeIcon className="size-4" />}
-            flush={dirty || indicator === "saving" ? onFlushForPreview : undefined}
+            flush={
+              dirty || indicator === "saving" ? onFlushForPreview : undefined
+            }
           />
         ) : null}
         {controls.live ? (

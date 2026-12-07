@@ -12,7 +12,7 @@ import {
 import { Badge, Skeleton } from "@systemcraft/design-system/components";
 import { CalendarClockIcon, VideoIcon } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { SlotPicker } from "@/features/appointments";
+import { SlotPicker } from "@/features/appointments/booking";
 import { client } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 

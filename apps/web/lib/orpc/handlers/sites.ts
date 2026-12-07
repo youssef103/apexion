@@ -47,7 +47,7 @@ import {
   parseMergeTokens,
   type SiteDocument,
 } from "@systemcraft/shared";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { base, ownerProcedure } from "../procedures";
 import { assertAnyFeature, assertFeature } from "../feature-guard";
 import {

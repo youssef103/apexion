@@ -36,7 +36,7 @@ import {
   type CrmFieldKind,
   type CrmFieldResolver,
 } from "@/features/crm/shared/lib/contact-filter";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import {
   deleteProfileImage,
   headProfileImage,

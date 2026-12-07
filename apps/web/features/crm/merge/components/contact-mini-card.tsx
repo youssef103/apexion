@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Avatar, AvatarFallback } from "@systemcraft/design-system/components";
 import type { CrmContact } from "@systemcraft/shared";
 import { crmContactRoute } from "@/lib/routes";

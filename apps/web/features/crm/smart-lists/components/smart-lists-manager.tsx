@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { safe } from "@orpc/client";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import {
   ArrowDownIcon,
   ArrowUpIcon,

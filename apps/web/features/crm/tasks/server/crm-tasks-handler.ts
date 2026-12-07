@@ -9,7 +9,7 @@ import {
   CrmTaskColumnLastError,
   CrmTaskNotFoundError,
 } from "@systemcraft/shared";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { decryptChannelCredentials } from "@/lib/channels/credentials";
 import { sendToChannel } from "@/lib/channels/providers";
 import { assertFeature } from "@/lib/orpc/feature-guard";

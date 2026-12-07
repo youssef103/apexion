@@ -46,7 +46,7 @@ import {
   SparklesIcon,
   Trash2Icon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -372,19 +372,12 @@ export function WorkflowsScreen() {
               <button
                 type="button"
                 onClick={() => setTemplatesOpen(true)}
-                className="text-sm text-muted-foreground hover:text-foreground"
+                className="inline-flex min-h-6 items-center text-sm text-muted-foreground hover:text-foreground"
               >
-                + {t("list.newSmartList")}
+                {t("list.viewTemplates")}
               </button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-b px-4 py-2.5 text-sm">
-              <button
-                type="button"
-                className="flex items-center gap-1 text-muted-foreground hover:text-foreground"
-              >
-                {t("list.advancedFilters")}
-              </button>
-              <span className="text-border">|</span>
               <span className="flex items-center gap-1">
                 {t("list.dashboard")}
               </span>
@@ -410,7 +403,12 @@ export function WorkflowsScreen() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10">
-                      <input type="checkbox" aria-label={t("list.selectAll")} />
+                      <label className="flex size-6 cursor-pointer items-center justify-center">
+                        <input
+                          type="checkbox"
+                          aria-label={t("list.selectAll")}
+                        />
+                      </label>
                     </TableHead>
                     <TableHead>{t("common.name")}</TableHead>
                     <TableHead>{t("common.status")}</TableHead>
@@ -442,10 +440,14 @@ export function WorkflowsScreen() {
                     visible.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${item.name}`}
-                          />
+                          <label className="flex size-6 cursor-pointer items-center justify-center">
+                            <input
+                              type="checkbox"
+                              aria-label={t("list.selectWorkflow", {
+                                name: item.name,
+                              })}
+                            />
+                          </label>
                         </TableCell>
                         <TableCell>
                           {tab === "deleted" ? (

@@ -573,28 +573,34 @@ test("allows exactly five redirects to a final response", async () => {
 });
 
 test("times out at the single overall deadline when DNS consumes part of it", async () => {
+  // Timing is measured from the moment the stalled request starts, not from
+  // the start of the test, so scheduler delay under load cannot skew it.
+  let requestedAt = 0;
   const transport: Transport = {
     requests: [],
     lookups: [],
     // The stalled request is scripted but never driven to respond.
-    script: [() => undefined],
+    script: [
+      () => {
+        requestedAt = Date.now();
+      },
+    ],
     lookupAnswer: () => [PUBLIC],
-    lookupDelayMs: 60,
+    lookupDelayMs: 250,
   };
-  const started = Date.now();
   const error = await fetchUrl(
     URL_OK,
-    { maxBytes: 1000, timeoutMs: 100 },
+    { maxBytes: 1000, timeoutMs: 400 },
     makeDeps(transport),
   ).catch((caught: unknown) => caught);
-  const elapsed = Date.now() - started;
-  assert.ok(error instanceof FetchUrlError, String(elapsed));
+  const stalled = Date.now() - requestedAt;
+  assert.ok(error instanceof FetchUrlError, String(stalled));
   assert.equal(error.code, "timeout");
-  // The stalled request must fail at the overall deadline (~100ms), not get
-  // a fresh per-hop budget after the 60ms lookup (~160ms).
+  // Only ~150ms of the 400ms budget is left after the 250ms lookup. A fresh
+  // per-hop budget would keep the stalled request alive for the full ~400ms.
   assert.ok(
-    elapsed < 130,
-    `expected the overall deadline to be honored, took ${elapsed}ms`,
+    stalled < 300,
+    `expected the remaining budget (~150ms) to apply, request lived ${stalled}ms`,
   );
   assert.equal(transport.requests.length, 1);
 });

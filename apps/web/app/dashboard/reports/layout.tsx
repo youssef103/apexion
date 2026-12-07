@@ -2,8 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import Link from "next/link";
-import { usePathname } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import type { ReactNode } from "react";
 import { routes, reportsTabRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -50,7 +49,7 @@ export default function ReportsLayout({ children }: { children: ReactNode }) {
       </div>
       <nav
         aria-label={t("layout.tabAria")}
-        className="-mb-2 flex items-center gap-x-5 overflow-x-auto border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-mb-2 flex [scrollbar-width:none] items-center gap-x-5 overflow-x-auto border-b [&::-webkit-scrollbar]:hidden"
       >
         {TABS.map((tab) => {
           const href = reportsTabRoute(tab.slug);

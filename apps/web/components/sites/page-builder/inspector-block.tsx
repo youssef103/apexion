@@ -22,7 +22,7 @@ import {
   LockOpenIcon,
   Trash2Icon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useContext, useId } from "react";
 import { MergeInput, MergeTextarea } from "@/components/ui/merge-fields";

@@ -3,7 +3,7 @@
 import type { Route } from "next";
 import { CheckIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 export type SetupStep = {

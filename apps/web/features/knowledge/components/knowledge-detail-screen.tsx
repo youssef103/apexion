@@ -14,7 +14,7 @@ import {
   PencilIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Suspense, useState } from "react";
 import { useTranslations } from "next-intl";
 import {

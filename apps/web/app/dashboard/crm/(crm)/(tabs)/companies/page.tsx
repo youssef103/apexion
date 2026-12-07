@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { CRM_PAGE_SIZE_DEFAULT } from "@systemcraft/shared";
 import { CompaniesTab } from "@/features/crm/companies";
+import { CrmScreen } from "@/features/crm/shared";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import {
@@ -38,7 +39,9 @@ export default async function CrmCompaniesPage() {
 
   return (
     <PrefetchBoundary queries={queries}>
-      <CompaniesTab />
+      <CrmScreen withSettings>
+        <CompaniesTab />
+      </CrmScreen>
     </PrefetchBoundary>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { shouldGuardWorkflowNavigation } from "@/features/workflows";
+import { shouldGuardWorkflowNavigation } from "@/features/workflows/navigation";
 import { isTextEditingTarget, resolveShortcut } from "./shortcuts";
 
 /** Ctrl/Cmd+S saves; Ctrl/Cmd+Z, Shift+Z and Y undo and redo outside text fields. */

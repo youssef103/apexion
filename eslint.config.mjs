@@ -4,6 +4,123 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
 
+/**
+ * Feature boundaries. A feature is reachable from outside only through its
+ * public entry points: `@/features/<name>` (client-safe barrel),
+ * `@/features/<name>/server` (server barrel) and the listed extras. Anything
+ * deeper is blocked everywhere except inside the owning feature's own files.
+ */
+const features = [
+  { dir: "emails", label: "emails" },
+  { dir: "agent-config", label: "agent config" },
+  { dir: "workflows", label: "workflows", extra: ["dispatch", "navigation"] },
+  { dir: "crm/opportunities", label: "CRM opportunities" },
+  { dir: "crm/pipeline", label: "CRM pipeline" },
+  { dir: "crm/contacts", label: "CRM contacts" },
+  { dir: "crm/companies", label: "CRM companies" },
+  { dir: "crm/tasks", label: "CRM tasks" },
+  { dir: "crm/import", label: "CRM import" },
+  { dir: "crm/merge", label: "CRM merge" },
+  { dir: "crm/smart-lists", label: "CRM smart lists" },
+  { dir: "crm/custom-fields", label: "CRM custom fields" },
+  { dir: "crm/audit", label: "CRM audit" },
+  { dir: "crm/shared", label: "shared CRM code" },
+  {
+    dir: "appointments",
+    label: "appointments",
+    extra: ["booking", "public-booking"],
+  },
+  { dir: "inbox", label: "inbox", extra: ["realtime"] },
+  { dir: "knowledge", label: "knowledge", extra: ["realtime", "helpers"] },
+];
+
+function boundaryPatterns(list) {
+  return list.map(({ dir, label, extra = [] }) => ({
+    // `/**` also covers `<dir>/server/<anything>`; the negations re-allow the
+    // exact entry points only.
+    group: [
+      `@/features/${dir}/**`,
+      `!@/features/${dir}/server`,
+      ...extra.map((name) => `!@/features/${dir}/${name}`),
+    ],
+    message: `Import ${label} only through @/features/${dir} (or its /server entry).`,
+  }));
+}
+
+/**
+ * Dashboard-area code must link with the locale-aware `Link` from
+ * `@/i18n/navigation`: plain `next/link` emits unprefixed hrefs such as
+ * `/dashboard/crm`, which drops an explicit `/ar` URL back to the saved locale.
+ * Files that build hrefs with `localizedHref` are the exception.
+ */
+const linkScope = [
+  "apps/web/app/dashboard/**/*",
+  "apps/web/components/{dashboard,reports,settings,sites,widget-settings,notifications}/**/*",
+  "apps/web/features/**/*",
+];
+const linkExempt = [
+  "apps/web/components/dashboard/command-palette.tsx",
+  "apps/web/components/dashboard/dashboard-screen.tsx",
+  "apps/web/components/dashboard/nav-main.tsx",
+  "apps/web/components/dashboard/notification-bell.tsx",
+  "apps/web/components/dashboard/page-title.tsx",
+  "apps/web/components/notifications/notifications-screen.tsx",
+  "apps/web/features/workflows/components/workflow-builder-sections.tsx",
+  "apps/web/features/workflows/components/workflows-subnav.tsx",
+];
+const localeLinkPath = {
+  name: "next/link",
+  message:
+    "Use `Link` from @/i18n/navigation so hrefs keep the locale (or build the href with localizedHref and add the file to linkExempt).",
+};
+
+function featureBoundaryConfigs() {
+  const rule = (list, banLink) => ({
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: boundaryPatterns(list),
+        ...(banLink ? { paths: [localeLinkPath] } : {}),
+      },
+    ],
+  });
+  const nonFeature = features.map(({ dir }) => `apps/web/features/${dir}/**`);
+  return [
+    // Files outside every feature.
+    {
+      files: ["apps/web/**/*"],
+      ignores: nonFeature,
+      rules: rule(features, false),
+    },
+    {
+      files: linkScope.filter((glob) => !glob.includes("/features/")),
+      ignores: [...nonFeature, ...linkExempt],
+      rules: rule(features, true),
+    },
+    // Each feature: may import its own files, nothing deep in the others.
+    ...features.flatMap((owner) => {
+      const own = `apps/web/features/${owner.dir}`;
+      const others = features.filter((f) => f !== owner);
+      const exempt = linkExempt.filter((file) => file.startsWith(`${own}/`));
+      return [
+        {
+          files: [`${own}/**/*`],
+          ignores: exempt,
+          rules: rule(others, true),
+        },
+        ...(exempt.length > 0
+          ? [{ files: exempt, rules: rule(others, false) }]
+          : []),
+      ];
+    }),
+    // Exempt files outside features that sit inside the link scope.
+    {
+      files: linkExempt.filter((file) => !file.includes("/features/")),
+      rules: rule(features, false),
+    },
+  ].filter(Boolean);
+}
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -13,105 +130,7 @@ export default defineConfig([
       react: { version: "19" },
     },
   },
-  {
-    files: ["apps/web/**/*"],
-    ignores: [
-      "apps/web/features/emails/**",
-      "apps/web/features/agent-config/**",
-      "apps/web/features/workflows/**",
-      "apps/web/features/crm/opportunities/**",
-      "apps/web/features/crm/pipeline/**",
-      "apps/web/features/crm/contacts/**",
-      "apps/web/features/crm/companies/**",
-      "apps/web/features/crm/tasks/**",
-      "apps/web/features/crm/import/**",
-      "apps/web/features/crm/merge/**",
-      "apps/web/features/crm/smart-lists/**",
-      "apps/web/features/crm/custom-fields/**",
-      "apps/web/features/crm/audit/**",
-      "apps/web/features/crm/shared/**",
-      "apps/web/features/appointments/**",
-      "apps/web/features/inbox/**",
-      "apps/web/features/knowledge/**",
-    ],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["@/features/emails/*", "!@/features/emails/server"],
-              message: "Import emails through @/features/emails.",
-            },
-            {
-              group: ["@/features/agent-config/*", "!@/features/agent-config/server"],
-              message: "Import agent config through @/features/agent-config.",
-            },
-            {
-              group: ["@/features/workflows/*", "!@/features/workflows/server"],
-              message: "Import workflows through @/features/workflows.",
-            },
-            {
-              group: ["@/features/crm/opportunities/*", "!@/features/crm/opportunities/server"],
-              message: "Import CRM opportunities through @/features/crm/opportunities.",
-            },
-            {
-              group: ["@/features/crm/pipeline/*", "!@/features/crm/pipeline/server"],
-              message: "Import CRM pipeline through @/features/crm/pipeline.",
-            },
-            {
-              group: ["@/features/crm/contacts/*", "!@/features/crm/contacts/server"],
-              message: "Import CRM contacts through @/features/crm/contacts.",
-            },
-            {
-              group: ["@/features/crm/companies/*", "!@/features/crm/companies/server"],
-              message: "Import CRM companies through @/features/crm/companies.",
-            },
-            {
-              group: ["@/features/crm/tasks/*", "!@/features/crm/tasks/server"],
-              message: "Import CRM tasks through @/features/crm/tasks.",
-            },
-            {
-              group: ["@/features/crm/import/*", "!@/features/crm/import/server"],
-              message: "Import CRM import through @/features/crm/import.",
-            },
-            {
-              group: ["@/features/crm/merge/*", "!@/features/crm/merge/server"],
-              message: "Import CRM merge through @/features/crm/merge.",
-            },
-            {
-              group: ["@/features/crm/smart-lists/*", "!@/features/crm/smart-lists/server"],
-              message: "Import CRM smart lists through @/features/crm/smart-lists.",
-            },
-            {
-              group: ["@/features/crm/custom-fields/*", "!@/features/crm/custom-fields/server"],
-              message: "Import CRM custom fields through @/features/crm/custom-fields.",
-            },
-            {
-              group: ["@/features/crm/audit/*", "!@/features/crm/audit/server"],
-              message: "Import CRM audit through @/features/crm/audit.",
-            },
-            {
-              group: ["@/features/crm/shared/*", "!@/features/crm/shared/server"],
-              message: "Import shared CRM code through @/features/crm/shared.",
-            },
-            {
-              group: ["@/features/appointments/*", "!@/features/appointments/server"],
-              message: "Import appointments through @/features/appointments.",
-            },
-            {
-              group: ["@/features/inbox/*", "!@/features/inbox/server"],
-              message: "Import inbox through @/features/inbox.",
-            },
-            {
-              group: ["@/features/knowledge/*", "!@/features/knowledge/server"],
-              message: "Import knowledge through @/features/knowledge.",
-            },
-          ],
-        },
-      ],
-    },
-  },
+  ...featureBoundaryConfigs(),
   prettier,
   globalIgnores([
     "**/node_modules/**",

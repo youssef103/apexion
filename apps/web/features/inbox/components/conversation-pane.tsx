@@ -17,7 +17,7 @@ import {
   SearchXIcon,
   UserRoundCheckIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import type { Route } from "next";
 import type { ReactElement, ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";

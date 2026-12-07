@@ -29,8 +29,8 @@ import {
   useState,
 } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { SlotPicker } from "@/features/appointments";
-import { bookingSelfServiceUrl } from "@/features/appointments";
+import { SlotPicker } from "@/features/appointments/booking";
+import { bookingSelfServiceUrl } from "@/features/appointments/booking";
 import { client } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 

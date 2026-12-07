@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3Icon,
   BellIcon,
   BookOpenIcon,
   BotIcon,
@@ -103,33 +104,6 @@ export const navGroups: readonly NavGroup[] = [
     ],
   },
   {
-    labelKey: "sites",
-    items: [
-      {
-        titleKey: "sites",
-        href: routes.sites,
-        icon: PanelsTopLeftIcon,
-        flags: [
-          "funnels",
-          "websites",
-          "stores",
-          "webinars",
-          "analytics",
-          "blogs",
-          "wordpress",
-          "clientPortal",
-          "forms",
-          "surveys",
-          "quizzes",
-          "chatWidget",
-          "qrCodes",
-        ],
-        isActive: (pathname) =>
-          pathname === routes.sites || pathname.startsWith(`${routes.sites}/`),
-      },
-    ],
-  },
-  {
     labelKey: "support",
     items: [
       {
@@ -147,20 +121,6 @@ export const navGroups: readonly NavGroup[] = [
         capability: "conversations.manage",
         showUnreadCount: true,
         isActive: (pathname) => pathname === routes.notifications,
-      },
-      {
-        titleKey: "channels",
-        href: routes.channels,
-        icon: MessageCircleMoreIcon,
-        flag: "inbox",
-        isActive: (pathname) => pathname === routes.channels,
-      },
-      {
-        titleKey: "knowledgeBase",
-        href: routes.knowledge,
-        icon: BookOpenIcon,
-        flag: "knowledge",
-        isActive: (pathname) => pathname === routes.knowledge,
       },
     ],
   },
@@ -192,38 +152,11 @@ export const navGroups: readonly NavGroup[] = [
             !pathname.startsWith(routes.crmOpportunities)),
       },
       {
-        titleKey: "auditLogs",
-        href: routes.crmAuditLogs,
-        icon: ClockIcon,
-        flag: "contacts",
-        // Mirrors the page's server-side gate (requireCapability), so the
-        // link never points somewhere the session can't open.
-        capability: "settings.manage",
-        isActive: (pathname) => pathname === routes.crmAuditLogs,
-      },
-    ],
-  },
-  {
-    labelKey: "bookings",
-    items: [
-      {
         titleKey: "appointments",
         href: routes.appointments,
         icon: CalendarDaysIcon,
         flag: "appointments",
         isActive: (pathname) => pathname === routes.appointments,
-      },
-    ],
-  },
-  {
-    labelKey: "media",
-    items: [
-      {
-        titleKey: "mediaStorage",
-        href: routes.mediaStorage,
-        icon: ImagesIcon,
-        flag: "mediaStorage",
-        isActive: (pathname) => pathname === routes.mediaStorage,
       },
     ],
   },
@@ -247,6 +180,28 @@ export const navGroups: readonly NavGroup[] = [
           pathname === routes.marketing ||
           pathname.startsWith(`${routes.marketing}/`),
       },
+      {
+        titleKey: "sites",
+        href: routes.sites,
+        icon: PanelsTopLeftIcon,
+        flags: [
+          "funnels",
+          "websites",
+          "stores",
+          "webinars",
+          "analytics",
+          "blogs",
+          "wordpress",
+          "clientPortal",
+          "forms",
+          "surveys",
+          "quizzes",
+          "chatWidget",
+          "qrCodes",
+        ],
+        isActive: (pathname) =>
+          pathname === routes.sites || pathname.startsWith(`${routes.sites}/`),
+      },
     ],
   },
   {
@@ -261,11 +216,6 @@ export const navGroups: readonly NavGroup[] = [
           pathname === routes.workflows ||
           pathname.startsWith(`${routes.workflows}/`),
       },
-    ],
-  },
-  {
-    labelKey: "ai",
-    items: [
       {
         titleKey: "aiAgent",
         href: routes.agent,
@@ -273,20 +223,57 @@ export const navGroups: readonly NavGroup[] = [
         flag: "agent",
         isActive: (pathname) => pathname === routes.agent,
       },
+      {
+        titleKey: "knowledgeBase",
+        href: routes.knowledge,
+        icon: BookOpenIcon,
+        flag: "knowledge",
+        isActive: (pathname) => pathname === routes.knowledge,
+      },
+      {
+        titleKey: "channels",
+        href: routes.channels,
+        icon: MessageCircleMoreIcon,
+        flag: "inbox",
+        isActive: (pathname) => pathname === routes.channels,
+      },
     ],
   },
   {
     labelKey: "manage",
     items: [
       {
+        titleKey: "reports",
+        href: routes.reports,
+        icon: BarChart3Icon,
+        isActive: (pathname) =>
+          pathname === routes.reports ||
+          pathname.startsWith(`${routes.reports}/`),
+      },
+      {
+        titleKey: "mediaStorage",
+        href: routes.mediaStorage,
+        icon: ImagesIcon,
+        flag: "mediaStorage",
+        isActive: (pathname) => pathname === routes.mediaStorage,
+      },
+      {
         titleKey: "settings",
         href: routes.settingsTags,
         icon: SettingsIcon,
         isActive: (pathname) =>
           pathname === routes.settingsTags ||
-          pathname.startsWith(`${routes.settings}/`) ||
-          pathname === routes.reports ||
-          pathname.startsWith(`${routes.reports}/`),
+          pathname.startsWith(`${routes.settings}/`),
+      },
+      {
+        titleKey: "auditLogs",
+        href: routes.crmAuditLogs,
+        icon: ClockIcon,
+        flag: "contacts",
+        // Mirrors the page's server-side gate (requireCapability), so the
+        // link never points somewhere the session can't open.
+        capability: "settings.manage",
+        isActive: (pathname) => pathname === routes.crmAuditLogs,
       },
       {
         titleKey: "superadmin",

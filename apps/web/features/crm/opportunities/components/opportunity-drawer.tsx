@@ -8,7 +8,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import {

@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon, SparklesIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@systemcraft/design-system/components";
 import { client, orpc } from "@/lib/orpc/client";
 import {

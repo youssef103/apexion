@@ -6,7 +6,7 @@ import {
   deleteCalendarBlock,
 } from "@systemcraft/db";
 import { notificationKeys } from "@systemcraft/shared";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import {
   archiveOwnerAppointmentType,
   cancelOwnerAppointment,

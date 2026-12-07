@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 
 import { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { safe } from "@orpc/client";
 import {
   useMutation,

@@ -2,8 +2,7 @@
 import { useTranslations } from "next-intl";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import type { FeatureFlagId } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { type AppRoute, routes } from "@/lib/routes";
@@ -14,6 +13,8 @@ type CrmTab = {
   isActive: (pathname: string) => boolean;
   /** Hidden when the workspace has this feature switched off. */
   flag?: FeatureFlagId;
+  /** The tab's screen renders no `<h1>`, so the layout adds a hidden one. */
+  needsHeading?: boolean;
 };
 
 const crmTabs = (t: (key: string) => string): readonly CrmTab[] => [
@@ -24,6 +25,7 @@ const crmTabs = (t: (key: string) => string): readonly CrmTab[] => [
     isActive: (pathname) =>
       pathname === routes.crm || pathname.startsWith(`${routes.crm}/contacts/`),
     flag: "contacts",
+    needsHeading: true,
   },
   {
     title: t("smartLists"),
@@ -56,6 +58,7 @@ const crmTabs = (t: (key: string) => string): readonly CrmTab[] => [
     href: routes.crmCompanies,
     isActive: (pathname) => pathname === routes.crmCompanies,
     flag: "companies",
+    needsHeading: true,
   },
 ];
 
@@ -73,8 +76,13 @@ export default function CrmTabsLayout({
     (tab) => !tab.flag || features[tab.flag],
   );
 
+  const activeTab = visibleTabs.find((tab) => tab.isActive(pathname));
+
   return (
     <div className="flex h-[calc(100svh-var(--header-height)-1rem)] min-h-0 w-full flex-col overflow-hidden">
+      {activeTab?.needsHeading ? (
+        <h1 className="sr-only">{activeTab.title}</h1>
+      ) : null}
       <div className="mx-auto w-full max-w-7xl px-4 lg:px-6">
         <nav
           aria-label={t("crmSections")}

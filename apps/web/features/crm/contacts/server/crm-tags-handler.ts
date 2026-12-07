@@ -5,7 +5,7 @@ import {
   CrmTagExistsError,
   CrmTagNotFoundError,
 } from "@systemcraft/shared";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { assertFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 

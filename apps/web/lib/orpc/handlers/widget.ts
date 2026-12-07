@@ -37,7 +37,7 @@ import { agentTakesOver } from "@/lib/agent/activation";
 import { runAgentTurn } from "@/lib/agent/run-turn";
 import { assertFeature } from "../feature-guard";
 import { publishConversationEvent } from "@/lib/realtime/publish";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { looksLikeBookingRequest } from "@/lib/widget/booking-intent";
 import { signRealtimeToken } from "@/lib/realtime/token";
 import { profileImageUrl } from "@/platform/storage/public-url";

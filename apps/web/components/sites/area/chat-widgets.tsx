@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@systemcraft/design-system/components";
 import { PlusIcon, SettingsIcon } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { orpc } from "@/lib/orpc/client";

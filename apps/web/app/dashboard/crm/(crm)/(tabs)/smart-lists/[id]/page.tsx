@@ -2,6 +2,7 @@ import { getTranslations } from "next-intl/server";
 import type { CrmSmartList } from "@systemcraft/shared";
 import { notFound } from "next/navigation";
 import { ContactsTab } from "@/features/crm/contacts";
+import { CrmScreen } from "@/features/crm/shared";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer, serverClient } from "@/lib/orpc/server";
 import {
@@ -70,7 +71,9 @@ export default async function CrmSmartListPage({
 
   return (
     <PrefetchBoundary queries={queries}>
-      <ContactsTab initialListId={id} />
+      <CrmScreen>
+        <ContactsTab initialListId={id} />
+      </CrmScreen>
     </PrefetchBoundary>
   );
 }

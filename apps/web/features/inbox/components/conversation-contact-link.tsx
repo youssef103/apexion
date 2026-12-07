@@ -3,7 +3,7 @@
 import { safe } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Unlink2Icon, UserPlusIcon } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";

@@ -33,7 +33,7 @@ import {
 } from "@systemcraft/design-system/components";
 import type { CrmContact, CrmOpportunity } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { routes } from "@/lib/routes";
 import { useRouter } from "next/navigation";
 import { crmErrorMessage } from "@/features/crm/shared";

@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ContactsTab } from "@/features/crm/contacts";
+import { CrmScreen } from "@/features/crm/shared";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import {
@@ -59,7 +60,9 @@ export default async function CrmContactsPage() {
 
   return (
     <PrefetchBoundary queries={queries}>
-      <ContactsTab />
+      <CrmScreen>
+        <ContactsTab />
+      </CrmScreen>
     </PrefetchBoundary>
   );
 }

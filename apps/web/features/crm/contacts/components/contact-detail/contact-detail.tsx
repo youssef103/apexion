@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {

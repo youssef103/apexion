@@ -55,8 +55,6 @@
       "approved": "Workflow approved.",
       "restored": "Workflow restored.",
       "actionFailed": "Couldn't update the workflow. Try again.",
-      "newSmartList": "New smart list",
-      "advancedFilters": "Advanced filters",
       "dashboard": "Dashboard",
       "searchWorkflows": "Search workflows",
       "selectAll": "Select all",
@@ -69,6 +67,7 @@
       "page": "page",
       "templates": "Templates for you",
       "templatesDescription": "Start from a real workflow template.",
+      "selectWorkflow": "Select {name}",
       "viewTemplates": "View all templates",
       "understanding": "Understanding workflows"
     },
@@ -164,11 +163,11 @@
       "unsavedNavigation": "You have unsaved workflow changes. Leave this page and discard them?",
       "saveState": {
         "save": "Save",
-      "saving": "Saving…",
-      "saved": "Saved",
-      "failed": "Save failed",
-      "unsaved": "Unsaved changes",
-      "reviewRequired": "An owner or admin must approve this workflow before publishing."
+        "saving": "Saving…",
+        "saved": "Saved",
+        "failed": "Save failed",
+        "unsaved": "Unsaved changes",
+        "reviewRequired": "An owner or admin must approve this workflow before publishing."
       },
       "preflight": {
         "title": "Publish checks",
@@ -233,11 +232,11 @@
       "failed": "Failed",
       "running": "Running"
     },
-      "runLog": {
-        "title": "Execution log",
-        "running": "Running",
-        "stop": "Stop run",
-        "stopping": "Stopping…",
+    "runLog": {
+      "title": "Execution log",
+      "running": "Running",
+      "stop": "Stop run",
+      "stopping": "Stopping…",
       "hide": "Hide log",
       "show": "Show log",
       "empty": "No executions yet. Run a test or wait for a contact to trigger this workflow.",

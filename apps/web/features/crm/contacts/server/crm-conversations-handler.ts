@@ -15,7 +15,7 @@ import {
   CrmContactNotFoundError,
 } from "@systemcraft/shared";
 import { findContactMatches } from "@/features/crm/contacts/lib/contact-match";
-import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { assertAnyFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 import { toConversationSummary } from "@/features/inbox/server";

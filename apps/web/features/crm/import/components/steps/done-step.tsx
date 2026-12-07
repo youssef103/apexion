@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { Button, ScrollArea } from "@systemcraft/design-system/components";
 import type { CrmImportObject, CrmImportRun } from "@systemcraft/shared";
 import { routes, type AppRoute } from "@/lib/routes";

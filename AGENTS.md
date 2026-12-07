@@ -55,7 +55,12 @@ components/ui/                Generic widgets shared by multiple features
 To add a feature, create its directory under `apps/web/features`, keep its UI,
 hooks, handlers, logic, and tests there, and export only its public API from
 `index.ts`. Routes and other features import it through `@/features/<name>`;
-do not deep-import across feature boundaries. Move reusable UI to
+do not deep-import across feature boundaries. `index.ts` is client-safe; server
+code (oRPC handlers, `server-only` modules) is exported from `server/index.ts` and
+imported as `@/features/<name>/server`. When a caller needs only a small helper,
+add a light entry file (for example `realtime.ts`, `booking.ts`, `dispatch.ts`)
+instead of importing the barrel, and list it in the `extra` field of that feature
+in `eslint.config.mjs`, which blocks every other deep path. Move reusable UI to
 `components/ui`, cross-cutting provider code to `platform`, and CRM code shared
 by multiple CRM subfeatures to `features/crm/shared`. Add the matching
 `no-restricted-imports` boundary as each feature moves.

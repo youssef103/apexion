@@ -26,7 +26,7 @@ import {
   SearchXIcon,
   XIcon,
 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useMemo } from "react";
