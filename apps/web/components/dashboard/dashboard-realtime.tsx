@@ -28,14 +28,14 @@ import {
   inboxKey,
   receiveDeliveryFailure,
   receiveSummary,
-} from "@/lib/inbox/cache";
-import { visitorLabel } from "@/lib/inbox/format";
+  visitorLabel,
+} from "@/features/inbox";
 import {
   knowledgeKey,
   receiveKnowledgeState,
   receiveSource,
   removeSource,
-} from "@/lib/knowledge/cache";
+} from "@/features/knowledge";
 import { client, orpc } from "@/lib/orpc/client";
 import { showNotification } from "@/lib/realtime/notifications";
 import {

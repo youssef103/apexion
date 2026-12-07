@@ -65,7 +65,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { RichTextEditor } from "@/components/crm/rich-text/rich-text-editor";
+import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { SnippetPhonePreview } from "./snippet-preview";

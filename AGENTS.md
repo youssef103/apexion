@@ -38,6 +38,28 @@ docs/              PRD.md, TECH-STACK.md
 
 Workspace packages are named `@systemcraft/<name>` and consumed as TypeScript source (`transpilePackages` in `apps/web/next.config.ts`).
 
+## apps/web project structure
+
+```text
+app/                         Routes: gate access, prefetch, render one feature screen
+features/<name>/             Feature-owned code, tests, and public `index.ts`
+  components/ hooks/ server/ lib/
+features/crm/<area>/          CRM subfeatures: contacts, companies, opportunities,
+                              pipeline, tasks, import, merge, smart-lists,
+                              custom-fields, audit, and shared
+platform/                     Cross-cutting provider seams and query helpers
+  auth/ storage/ voice/ mcp/ security/ config/ query/
+components/ui/                Generic widgets shared by multiple features
+```
+
+To add a feature, create its directory under `apps/web/features`, keep its UI,
+hooks, handlers, logic, and tests there, and export only its public API from
+`index.ts`. Routes and other features import it through `@/features/<name>`;
+do not deep-import across feature boundaries. Move reusable UI to
+`components/ui`, cross-cutting provider code to `platform`, and CRM code shared
+by multiple CRM subfeatures to `features/crm/shared`. Add the matching
+`no-restricted-imports` boundary as each feature moves.
+
 ## Commands
 
 Run from the repo root (pnpm 12, Node 26.14). Tasks run through [Turborepo](https://turborepo.com) (`turbo.json`), which orders them by package dependency and caches results in `.turbo/`:
@@ -96,11 +118,11 @@ Decisions intentionally left open for implementation are listed in TECH-STACK se
 
 ## Roles and engineering standards
 
-- Read server environment variables through `apps/web/lib/config/env.ts` (`env.NAME`), not `process.env`. Add new names to its list.
+- Read server environment variables through `apps/web/platform/config/env.ts` (`env.NAME`), not `process.env`. Add new names to its list. `NODE_ENV` and `NEXT_PUBLIC_*` remain literal `process.env` reads.
 
 Work as a **Principal Software Architect, Senior Full-Stack Engineer, Application Security Engineer, Performance Engineer and Senior UI/UX Designer** at once. Understand the existing architecture before changing it, then fix problems and verify the fix rather than only reporting them. Where this section meets a rule above (scope guardrails, "don't commit", no new dependencies), the rule above wins.
 
-- **Provider independence.** Neon (Auth, Postgres, Storage, Functions, AI Gateway), Prisma, Cloudflare and Twilio are current choices, not permanent ones. Keep each provider SDK inside its seam (`lib/auth/`, `lib/storage/`, `lib/voice/twilio-adapter.ts`, `lib/agent/model-providers.ts`, `packages/db`, `apps/functions`) and hand the rest of the app application-owned types. Add an interface only around a replaceable external service where it earns its place; no abstraction for its own sake. Record unavoidable provider coupling in `docs/PORTABILITY.md` and keep the provider matrix in the latest audit current.
+- **Provider independence.** Neon (Auth, Postgres, Storage, Functions, AI Gateway), Prisma, Cloudflare and Twilio are current choices, not permanent ones. Keep each provider SDK inside its seam (`platform/auth/`, `platform/storage/`, `platform/voice/twilio-adapter.ts`, `lib/agent/model-providers.ts`, `packages/db`, `apps/functions`) and hand the rest of the app application-owned types. Add an interface only around a replaceable external service where it earns its place; no abstraction for its own sake. Record unavoidable provider coupling in `docs/PORTABILITY.md` and keep the provider matrix in the latest audit current.
 - **Security.** Enforce authorization on the server. Never trust a client-supplied id, role, tenant or ownership claim. Check IDOR, injection, XSS/CSRF, SSRF, path traversal, open redirects, uploads, webhook signatures, secrets handling, headers/CSP and prompt injection. Treat any stored HTML as untrusted and sanitize it on render. Rank findings P0 to P3 (P0 critical security or data loss, P1 high impact, P2 performance, maintainability, accessibility and UX, P3 minor). Public unauthenticated writes get a safety limit via `enforcePublicWriteLimit`; this is the only kind of rate limit allowed in v1.
 - **Frontend and backend quality.** Keep UI, state, data fetching and business logic separate; handlers thin; Zod at every boundary; transactions and idempotency where concurrent writes can collide. No `any`, no unexplained type suppression. Prefer simple, readable code over clever abstraction. Remove dead code and AI-style noise (obvious comments, needless wrappers, duplicate components).
 - **Database.** Review N+1 queries, missing indexes, over-fetching and missing pagination against real query patterns. Migrations must preserve data and be reversible where possible. No destructive database change without explicit approval.

@@ -6,7 +6,7 @@ import {
   sitesContract,
   sitesOwnerContract,
 } from "@systemcraft/shared";
-import { isMutatingProcedure } from "@/lib/mcp/write-classifier";
+import { isMutatingProcedure } from "@/platform/mcp/write-classifier";
 
 const NEW_PROCEDURES = {
   listTemplates: "read",

@@ -43,7 +43,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
-import { RichTextEditor } from "@/components/crm/rich-text/rich-text-editor";
+import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
 import { inlinePreviewKind } from "@/lib/media/preview-kind";
 import { cn } from "@/lib/utils";
 import { FilePreview } from "./file-preview";

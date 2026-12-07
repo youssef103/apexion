@@ -1,5 +1,5 @@
 import "server-only";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const officialOrigins = new Set([
   "https://api.openai.com",

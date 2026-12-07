@@ -37,12 +37,8 @@ import {
   requestSuggestedQuestions,
   requestTextIngest,
 } from "@/lib/functions/client";
-import {
-  publishSourceDeleted,
-  publishSourceUpdated,
-  toSource,
-} from "@/lib/knowledge/publish";
-import { deleteUploadQuietly, presignUpload } from "@/lib/storage/uploads";
+import { publishSourceDeleted, publishSourceUpdated, toSource } from "@/features/knowledge/server";
+import { deleteUploadQuietly, presignUpload } from "@/platform/storage/uploads";
 import { assertFeature } from "../feature-guard";
 import { notifyWorkspace } from "./notifications";
 import { ownerProcedure } from "../procedures";

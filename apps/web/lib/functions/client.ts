@@ -12,7 +12,7 @@ import {
   type WorkflowRequest,
   type WorkflowStepTestRequest,
 } from "@systemcraft/shared";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const FUNCTION_TIMEOUT_MS = 10_000;
 

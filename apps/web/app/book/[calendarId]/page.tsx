@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PublicCalendarBooking } from "@/components/booking/public-calendar-booking";
+import { PublicCalendarBooking } from "@/features/appointments";
 
 export const metadata: Metadata = {
   title: "Book an appointment",

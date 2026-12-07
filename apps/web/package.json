@@ -10,12 +10,12 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "i18n:check": "node scripts/check-i18n-parity.mjs",
-    "test:mcp": "node --test --import ./scripts/test-setup.mjs \"lib/mcp/*.test.ts\"",
+    "test:mcp": "node --test --import ./scripts/test-setup.mjs \"platform/mcp/*.test.ts\"",
     "embed:build": "esbuild embed/loader.ts --bundle --minify --format=iife --target=es2019 --outfile=public/embed.js",
     "embed:watch": "pnpm embed:build --watch",
     "storage:cors": "node --env-file=.env.local scripts/configure-storage-cors.mts",
     "widget-test": "node scripts/widget-test-server.mjs",
-    "test": "node --experimental-test-module-mocks --test --import ./scripts/test-setup.mjs \"lib/**/*.test.ts\" \"components/**/*.test.ts\"",
+    "test": "node --experimental-test-module-mocks --test --import ./scripts/test-setup.mjs \"lib/**/*.test.ts\" \"components/**/*.test.ts\" \"features/**/*.test.ts\" \"platform/**/*.test.ts\"",
     "test:e2e": "playwright test"
   },
   "dependencies": {

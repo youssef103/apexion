@@ -3,7 +3,7 @@ import * as z from "zod";
 import {
   CalendarProviderError,
   type CalendarProviderErrorKind,
-} from "../booking/calendar-provider.ts";
+} from "@/platform/calendar/provider";
 
 // Google Calendar REST endpoints verified against
 // https://developers.google.com/workspace/calendar/api/v3/reference.

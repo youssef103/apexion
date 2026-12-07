@@ -12,7 +12,7 @@ import {
   isAgentAvatarKey,
   isAgentAvatarMimeType,
   presignAgentAvatarUpload,
-} from "@/lib/storage/agent-avatar";
+} from "@/platform/storage/agent-avatar";
 import { ownerProcedure } from "../procedures";
 import { loadSavedWidgetSettings } from "./widget-settings";
 

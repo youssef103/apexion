@@ -4,7 +4,7 @@ import { Loader2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Button } from "@systemcraft/design-system/components";
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/platform/auth/client";
 import { absoluteAppUrl, routes } from "@/lib/routes";
 import { authErrorMessage, authRequest } from "./auth-error";
 

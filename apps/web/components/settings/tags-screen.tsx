@@ -40,8 +40,7 @@ import {
   type CrmTag,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
-import { crmErrorMessage } from "../crm/crm-errors";
-import { formatDate } from "../crm/format";
+import { crmErrorMessage, formatDate } from "@/features/crm/shared";
 
 /**
  * The settings surface for the CRM's tags. Tags, their colors and every write

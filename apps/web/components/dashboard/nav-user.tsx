@@ -25,7 +25,7 @@ import {
 
 import { safe } from "@orpc/client";
 import { authRequest } from "@/components/auth/auth-error";
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/platform/auth/client";
 import { client, orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
 

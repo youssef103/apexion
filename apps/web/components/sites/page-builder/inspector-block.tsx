@@ -25,7 +25,7 @@ import {
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useContext, useId } from "react";
-import { MergeInput, MergeTextarea } from "@/components/merge-fields";
+import { MergeInput, MergeTextarea } from "@/components/ui/merge-fields";
 import { marketingAreaRoute } from "@/lib/routes";
 import {
   buildButtonContentWithTokens,
@@ -38,7 +38,12 @@ import {
   type StyleBreakpoint,
   type StylePropId,
 } from "@systemcraft/shared";
-import { findBlockLocation, setStepLink, type BuilderBlock, type BuilderPage } from "../page-builder-blocks";
+import {
+  findBlockLocation,
+  setStepLink,
+  type BuilderBlock,
+  type BuilderPage,
+} from "../page-builder-blocks";
 import { blockLayerName, isBlockLocked } from "../page-builder-content";
 import { columnSlots, patchSettings } from "../page-builder-state";
 import {
@@ -50,7 +55,11 @@ import {
 } from "../page-builder-style";
 import { useBlockLabel } from "./block-meta";
 import { PanelSection } from "./controls";
-import { BuilderDataContext, useBuilderActions, useBuilderView } from "./contexts";
+import {
+  BuilderDataContext,
+  useBuilderActions,
+  useBuilderView,
+} from "./contexts";
 import { FaqEditor, LogosEditor } from "./list-editors";
 import { ResponsiveNotice, StyleField } from "./style-panel";
 import { useDraft } from "./use-draft";
@@ -68,7 +77,10 @@ const BLOCK_STYLE_FIELDS: readonly StylePropId[] = [
 
 /** Same rule the publisher applies to image and video sources. */
 function safeMediaUrl(value: string): boolean {
-  return value.startsWith("https://") || (value.startsWith("/") && !value.startsWith("//"));
+  return (
+    value.startsWith("https://") ||
+    (value.startsWith("/") && !value.startsWith("//"))
+  );
 }
 
 function UrlField({
@@ -91,7 +103,8 @@ function UrlField({
   // A merge field in the scheme or domain would let data pick where a link goes.
   const originToken = findMergeTokensInUrlOrigin(trimmed).length > 0;
   // Merge fields are judged by the fixed part of the address around them.
-  const invalid = trimmed !== "" && (originToken || !validate(urlWithTokensAsText(trimmed)));
+  const invalid =
+    trimmed !== "" && (originToken || !validate(urlWithTokensAsText(trimmed)));
   return (
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -106,14 +119,22 @@ function UrlField({
       />
       {invalid ? (
         <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
-          {originToken ? t("builder.merge.urlOrigin") : t("builder.inspector.urlInvalid")}
+          {originToken
+            ? t("builder.merge.urlOrigin")
+            : t("builder.inspector.urlInvalid")}
         </p>
       ) : null}
     </Field>
   );
 }
 
-export function BlockContentTab({ block, page }: { block: BuilderBlock; page: BuilderPage }) {
+export function BlockContentTab({
+  block,
+  page,
+}: {
+  block: BuilderBlock;
+  page: BuilderPage;
+}) {
   const t = useTranslations("sites");
   const id = useId();
   const actions = useBuilderActions();
@@ -121,7 +142,8 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
   const data = useContext(BuilderDataContext);
   const setSettings = (patch: Record<string, string | undefined>) =>
     actions.setBlockSettings(block.id, patchSettings(block.settings, patch));
-  const setContent = (content: string) => actions.updateBlock(block.id, { content });
+  const setContent = (content: string) =>
+    actions.updateBlock(block.id, { content });
   const setting = (key: string) => block.settings[key] ?? "";
 
   switch (block.type) {
@@ -129,7 +151,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
     case "text":
       return (
         <Field>
-          <FieldLabel htmlFor={`${id}-content`}>{t("builder.content")}</FieldLabel>
+          <FieldLabel htmlFor={`${id}-content`}>
+            {t("builder.content")}
+          </FieldLabel>
           <MergeTextarea
             id={`${id}-content`}
             rows={block.type === "heading" ? 2 : 5}
@@ -144,11 +168,15 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
       return (
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel htmlFor={`${id}-label`}>{t("builder.inspector.buttonLabel")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-label`}>
+              {t("builder.inspector.buttonLabel")}
+            </FieldLabel>
             <MergeInput
               id={`${id}-label`}
               value={label}
-              onValueChange={(value) => setContent(buildButtonContentWithTokens(url, value))}
+              onValueChange={(value) =>
+                setContent(buildButtonContentWithTokens(url, value))
+              }
             />
           </Field>
           <UrlField
@@ -157,7 +185,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
             value={url}
             placeholder="https://example.com"
             validate={(value) => /^https?:\/\/\S+$/.test(value)}
-            onChange={(value) => setContent(buildButtonContentWithTokens(value, label))}
+            onChange={(value) =>
+              setContent(buildButtonContentWithTokens(value, label))
+            }
           />
           {!url && !hasStep ? (
             <p className="text-xs text-muted-foreground" role="note">
@@ -166,11 +196,16 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
           ) : null}
           {document.kind === "funnels" ? (
             <Field>
-              <FieldLabel htmlFor={`${id}-step`}>{t("builder.funnelStep")}</FieldLabel>
+              <FieldLabel htmlFor={`${id}-step`}>
+                {t("builder.funnelStep")}
+              </FieldLabel>
               <Select
                 value={block.settings["stepId"] ?? ""}
                 onValueChange={(value) =>
-                  actions.setBlockSettings(block.id, setStepLink(block, value ?? "").settings)
+                  actions.setBlockSettings(
+                    block.id,
+                    setStepLink(block, value ?? "").settings,
+                  )
                 }
               >
                 <SelectTrigger id={`${id}-step`}>
@@ -187,7 +222,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
                     ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">{t("builder.funnelStepHint")}</p>
+              <p className="text-xs text-muted-foreground">
+                {t("builder.funnelStepHint")}
+              </p>
             </Field>
           ) : null}
         </div>
@@ -206,7 +243,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
           />
           {block.type === "image" ? (
             <Field>
-              <FieldLabel htmlFor={`${id}-alt`}>{t("builder.altText")}</FieldLabel>
+              <FieldLabel htmlFor={`${id}-alt`}>
+                {t("builder.altText")}
+              </FieldLabel>
               <MergeInput
                 id={`${id}-alt`}
                 value={block.content}
@@ -229,12 +268,18 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
         />
       );
     case "divider":
-      return <p className="text-xs text-muted-foreground">{t("builder.inspector.noContent")}</p>;
+      return (
+        <p className="text-xs text-muted-foreground">
+          {t("builder.inspector.noContent")}
+        </p>
+      );
     case "form":
       return (
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel htmlFor={`${id}-form`}>{t("builder.choosePublishedForm")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-form`}>
+              {t("builder.choosePublishedForm")}
+            </FieldLabel>
             <Select
               value={setting("formId")}
               onValueChange={(value) => setSettings({ formId: value ?? "" })}
@@ -254,7 +299,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
             </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-heading`}>{t("builder.inspector.formHeading")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-heading`}>
+              {t("builder.inspector.formHeading")}
+            </FieldLabel>
             <MergeInput
               id={`${id}-heading`}
               value={block.content}
@@ -264,11 +311,19 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
         </div>
       );
     case "countdown": {
-      const timerItems = data.timers.map((timer) => ({ value: timer.id, label: timer.name }));
-      const noTimers = data.features.countdownTimers && !data.timersLoading && timerItems.length === 0;
+      const timerItems = data.timers.map((timer) => ({
+        value: timer.id,
+        label: timer.name,
+      }));
+      const noTimers =
+        data.features.countdownTimers &&
+        !data.timersLoading &&
+        timerItems.length === 0;
       return (
         <Field>
-          <FieldLabel htmlFor={`${id}-timer`}>{t("builder.countdownFallback")}</FieldLabel>
+          <FieldLabel htmlFor={`${id}-timer`}>
+            {t("builder.countdownFallback")}
+          </FieldLabel>
           <Select
             items={timerItems}
             value={setting("timerId")}
@@ -276,7 +331,11 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
           >
             <SelectTrigger id={`${id}-timer`}>
               <SelectValue
-                placeholder={data.timersLoading ? t("builder.countdownLoading") : t("builder.chooseTimer")}
+                placeholder={
+                  data.timersLoading
+                    ? t("builder.countdownLoading")
+                    : t("builder.chooseTimer")
+                }
               />
             </SelectTrigger>
             <SelectContent>
@@ -307,7 +366,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
       return (
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel htmlFor={`${id}-trigger`}>{t("builder.inspector.popupButton")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-trigger`}>
+              {t("builder.inspector.popupButton")}
+            </FieldLabel>
             <MergeInput
               id={`${id}-trigger`}
               value={block.content}
@@ -315,7 +376,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-title`}>{t("builder.inspector.popupTitle")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-title`}>
+              {t("builder.inspector.popupTitle")}
+            </FieldLabel>
             <MergeInput
               id={`${id}-title`}
               value={setting("title")}
@@ -323,7 +386,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-message`}>{t("builder.inspector.popupMessage")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-message`}>
+              {t("builder.inspector.popupMessage")}
+            </FieldLabel>
             <MergeTextarea
               id={`${id}-message`}
               rows={3}
@@ -337,7 +402,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
       return (
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel htmlFor={`${id}-quote`}>{t("builder.inspector.quote")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-quote`}>
+              {t("builder.inspector.quote")}
+            </FieldLabel>
             <MergeTextarea
               id={`${id}-quote`}
               rows={4}
@@ -347,7 +414,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field>
-              <FieldLabel htmlFor={`${id}-author`}>{t("builder.inspector.author")}</FieldLabel>
+              <FieldLabel htmlFor={`${id}-author`}>
+                {t("builder.inspector.author")}
+              </FieldLabel>
               <MergeInput
                 id={`${id}-author`}
                 value={setting("author")}
@@ -355,7 +424,9 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
               />
             </Field>
             <Field>
-              <FieldLabel htmlFor={`${id}-role`}>{t("builder.inspector.role")}</FieldLabel>
+              <FieldLabel htmlFor={`${id}-role`}>
+                {t("builder.inspector.role")}
+              </FieldLabel>
               <MergeInput
                 id={`${id}-role`}
                 value={setting("role")}
@@ -378,14 +449,19 @@ export function BlockContentTab({ block, page }: { block: BuilderBlock; page: Bu
       return (
         <div className="flex flex-col gap-4">
           <Field>
-            <FieldLabel htmlFor={`${id}-caption`}>{t("builder.inspector.logosCaption")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-caption`}>
+              {t("builder.inspector.logosCaption")}
+            </FieldLabel>
             <MergeInput
               id={`${id}-caption`}
               value={block.content}
               onValueChange={setContent}
             />
           </Field>
-          <LogosEditor urls={setting("urls")} onChange={(urls) => setSettings({ urls })} />
+          <LogosEditor
+            urls={setting("urls")}
+            onChange={(urls) => setSettings({ urls })}
+          />
         </div>
       );
     default:
@@ -403,8 +479,14 @@ export function BlockStyleTab({
   const t = useTranslations("sites");
   const actions = useBuilderActions();
   const scope = block.type === "spacer" ? "spacer" : "block";
-  const onSettings = (next: StyleSettingsRecord) => actions.setBlockSettings(block.id, next);
-  const common = { settings: block.settings, scope, breakpoint, onSettings } as const;
+  const onSettings = (next: StyleSettingsRecord) =>
+    actions.setBlockSettings(block.id, next);
+  const common = {
+    settings: block.settings,
+    scope,
+    breakpoint,
+    onSettings,
+  } as const;
   const labels: Record<string, string> = {
     color: t("builder.inspector.textColor"),
     fontSize: t("builder.fontSize"),
@@ -418,9 +500,19 @@ export function BlockStyleTab({
   if (block.type === "spacer") {
     return (
       <>
-        <ResponsiveNotice breakpoint={breakpoint} settings={block.settings} scope={scope} onSettings={onSettings} />
+        <ResponsiveNotice
+          breakpoint={breakpoint}
+          settings={block.settings}
+          scope={scope}
+          onSettings={onSettings}
+        />
         <PanelSection>
-          <StyleField {...common} prop="height" label={t("builder.spacerHeight")} defaultValue="32" />
+          <StyleField
+            {...common}
+            prop="height"
+            label={t("builder.spacerHeight")}
+            defaultValue="32"
+          />
           <StyleField {...common} prop="margin" label={labels.margin!} />
         </PanelSection>
       </>
@@ -435,12 +527,22 @@ export function BlockStyleTab({
   );
   return (
     <>
-      <ResponsiveNotice breakpoint={breakpoint} settings={block.settings} scope={scope} onSettings={onSettings} />
+      <ResponsiveNotice
+        breakpoint={breakpoint}
+        settings={block.settings}
+        scope={scope}
+        onSettings={onSettings}
+      />
       {group(
-        BLOCK_STYLE_FIELDS.filter((prop) => ["color", "fontSize", "align"].includes(prop)) as StylePropId[],
+        BLOCK_STYLE_FIELDS.filter((prop) =>
+          ["color", "fontSize", "align"].includes(prop),
+        ) as StylePropId[],
         t("builder.inspector.typography"),
       )}
-      {group(["background", "radius", "width"], t("builder.inspector.appearance"))}
+      {group(
+        ["background", "radius", "width"],
+        t("builder.inspector.appearance"),
+      )}
       {group(["padding", "margin"], t("builder.inspector.spacing"))}
     </>
   );
@@ -464,7 +566,9 @@ export function VisibilityControls({
       {devices.map((device) => (
         <div key={device} className="flex items-center justify-between gap-3">
           <label htmlFor={`${id}-${device}`} className="text-sm">
-            {t("builder.responsive.showOn", { device: t(`editor.device.${device}`) })}
+            {t("builder.responsive.showOn", {
+              device: t(`editor.device.${device}`),
+            })}
           </label>
           <Switch
             id={`${id}-${device}`}
@@ -482,12 +586,20 @@ export function VisibilityControls({
           />
         </div>
       ))}
-      <p className="text-xs text-muted-foreground">{t("builder.responsive.visibilityHint")}</p>
+      <p className="text-xs text-muted-foreground">
+        {t("builder.responsive.visibilityHint")}
+      </p>
     </div>
   );
 }
 
-export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: BuilderPage }) {
+export function BlockAdvancedTab({
+  block,
+  page,
+}: {
+  block: BuilderBlock;
+  page: BuilderPage;
+}) {
   const t = useTranslations("sites");
   const id = useId();
   const actions = useBuilderActions();
@@ -497,7 +609,9 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
   const locked = isBlockLocked(block);
   const scope = block.type === "spacer" ? "spacer" : "block";
   const name = blockLabel(block.type);
-  const { draft, setDraft, revert } = useDraft(block.settings["layerName"] ?? "");
+  const { draft, setDraft, revert } = useDraft(
+    block.settings["layerName"] ?? "",
+  );
   return (
     <>
       <PanelSection title={t("builder.responsive.visibility")}>
@@ -509,7 +623,9 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
       </PanelSection>
       <PanelSection title={t("builder.inspector.organize")}>
         <Field>
-          <FieldLabel htmlFor={`${id}-layer`}>{t("builder.layersPanel.layerName")}</FieldLabel>
+          <FieldLabel htmlFor={`${id}-layer`}>
+            {t("builder.layersPanel.layerName")}
+          </FieldLabel>
           <Input
             id={`${id}-layer`}
             value={draft}
@@ -524,12 +640,20 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
         </Field>
         {slots.length > 1 ? (
           <Field>
-            <FieldLabel htmlFor={`${id}-column`}>{t("builder.moveBlockToColumn")}</FieldLabel>
+            <FieldLabel htmlFor={`${id}-column`}>
+              {t("builder.moveBlockToColumn")}
+            </FieldLabel>
             <Select
               value={location?.columnId ?? ""}
               onValueChange={(value) => {
-                const slot = slots.find((candidate) => candidate.columnId === value);
-                if (slot) actions.moveBlockTo(block.id, { sectionId: slot.sectionId, columnId: slot.columnId });
+                const slot = slots.find(
+                  (candidate) => candidate.columnId === value,
+                );
+                if (slot)
+                  actions.moveBlockTo(block.id, {
+                    sectionId: slot.sectionId,
+                    columnId: slot.columnId,
+                  });
               }}
             >
               <SelectTrigger id={`${id}-column`}>
@@ -538,7 +662,10 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
               <SelectContent>
                 {slots.map((slot) => (
                   <SelectItem key={slot.columnId} value={slot.columnId}>
-                    {slot.sectionIndex + 1}. {t("builder.columnNumber", { number: slot.columnIndex + 1 })}
+                    {slot.sectionIndex + 1}.{" "}
+                    {t("builder.columnNumber", {
+                      number: slot.columnIndex + 1,
+                    })}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -546,13 +673,26 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
           </Field>
         ) : null}
         <div className="flex items-center justify-between gap-3">
-          <label htmlFor={`${id}-lock`} className="flex items-center gap-1.5 text-sm">
-            {locked ? <LockIcon className="size-3.5" /> : <LockOpenIcon className="size-3.5" />}
+          <label
+            htmlFor={`${id}-lock`}
+            className="flex items-center gap-1.5 text-sm"
+          >
+            {locked ? (
+              <LockIcon className="size-3.5" />
+            ) : (
+              <LockOpenIcon className="size-3.5" />
+            )}
             {t("builder.layersPanel.lock")}
           </label>
-          <Switch id={`${id}-lock`} checked={locked} onCheckedChange={() => actions.toggleLock(block.id)} />
+          <Switch
+            id={`${id}-lock`}
+            checked={locked}
+            onCheckedChange={() => actions.toggleLock(block.id)}
+          />
         </div>
-        <p className="text-xs text-muted-foreground">{t("builder.layersPanel.lockHint")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("builder.layersPanel.lockHint")}
+        </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
@@ -570,7 +710,10 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
           >
             <ArrowDownIcon /> {t("common.moveDown")}
           </Button>
-          <span role="status" className="text-xs text-muted-foreground tabular-nums">
+          <span
+            role="status"
+            className="text-xs text-muted-foreground tabular-nums"
+          >
             {t("builder.position", {
               current: (location?.index ?? 0) + 1,
               total: location?.blocks.length ?? 0,
@@ -580,7 +723,11 @@ export function BlockAdvancedTab({ block, page }: { block: BuilderBlock; page: B
       </PanelSection>
       <PanelSection title={t("builder.inspector.actions")}>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => actions.duplicateBlock(block.id)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => actions.duplicateBlock(block.id)}
+          >
             <CopyPlusIcon /> {t("builder.duplicateBlock", { name })}
           </Button>
           <Button size="sm" variant="outline" onClick={actions.copySelection}>
@@ -606,7 +753,12 @@ function PasteButton() {
   const actions = useBuilderActions();
   const { hasClipboard } = useBuilderView();
   return (
-    <Button size="sm" variant="outline" disabled={!hasClipboard} onClick={actions.pasteSelection}>
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={!hasClipboard}
+      onClick={actions.pasteSelection}
+    >
       <ClipboardPasteIcon /> {t("builder.shortcuts.paste")}
     </Button>
   );

@@ -1,0 +1,304 @@
+{
+  "schemaVersion": 1,
+  "ok": false,
+  "command": "finalize",
+  "status": "fail",
+  "type": "architecture",
+  "quality": "showcase",
+  "startedAt": "2026-12-07T01:32:32.680Z",
+  "specification": {
+    "path": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/candidate-architecture.json",
+    "sha256": "aac8e94d4a3641690efbeffd8291bbaf1b8c87ba8fcd57d717191977def7d9e0",
+    "bytes": 7096
+  },
+  "artifact": {
+    "path": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.html",
+    "sha256": "b3ef051d3ef692fa33a7376969924355ead9bfd48a41abd910cacb45743adce7",
+    "bytes": 860361
+  },
+  "stages": {
+    "validate": {
+      "status": "fail",
+      "exitCode": 1,
+      "durationMs": null,
+      "command": [
+        "/usr/local/Cellar/nvm/0.41.0/versions/node/v26.14.0/bin/node",
+        "/Users/youssef.moti/.agents/skills/archify/bin/archify.mjs",
+        "deliver",
+        "architecture",
+        "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/candidate-architecture.json",
+        "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.html",
+        "--quality",
+        "showcase",
+        "--repo-root",
+        "/Users/youssef.moti/Desktop/projects/apexion-x",
+        "--json"
+      ],
+      "receipt": {
+        "schemaVersion": 1,
+        "ok": false,
+        "command": "deliver",
+        "receiptId": "0c35e1c5-f3b1-47f4-9923-feb501550ef7",
+        "stage": "render",
+        "type": "architecture",
+        "input": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/candidate-architecture.json",
+        "output": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.html",
+        "error": "Architecture layout validation failed:\n- [composition/label-route-clearance] showcase architecture label \"Schedule background jobs\" on connections[7] \"web\" -> \"functions\" label \"Schedule background jobs\" is 0px from connections[10] \"web\" -> \"storage\" label \"Presigned browser uploads\" segment 1 [380, 386] -> [766, 386] (label rect [447, 382, 125, 14]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel.\n- [composition/label-route-clearance] showcase architecture label \"Schedule background jobs\" on connections[7] \"web\" -> \"functions\" label \"Schedule background jobs\" is 0px from connections[14] \"web\" -> \"google\" label \"Calendar REST API\" segment 1 [514, 336] -> [514, 596] (label rect [447, 382, 125, 14]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel.",
+        "diagnostics": [
+          {
+            "code": "composition/label-route-clearance",
+            "severity": "error",
+            "message": "[composition/label-route-clearance] showcase architecture label \"Schedule background jobs\" on connections[7] \"web\" -> \"functions\" label \"Schedule background jobs\" is 0px from connections[10] \"web\" -> \"storage\" label \"Presigned browser uploads\" segment 1 [380, 386] -> [766, 386] (label rect [447, 382, 125, 14]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel.",
+            "subject": {
+              "diagramType": "architecture",
+              "collection": "connections",
+              "index": 7,
+              "from": "web",
+              "to": "functions"
+            },
+            "evidence": {
+              "label": "Schedule background jobs",
+              "otherRelationship": {
+                "diagramType": "architecture",
+                "collection": "connections",
+                "index": 10,
+                "from": "web",
+                "to": "storage"
+              },
+              "segmentIndex": 1,
+              "clearancePx": 0,
+              "minimumPx": 4,
+              "labelRect": {
+                "relation": {
+                  "from": "web",
+                  "to": "functions",
+                  "label": "Schedule background jobs",
+                  "variant": "dashed"
+                },
+                "relationIndex": 7,
+                "label": "Schedule background jobs",
+                "x": 447.4,
+                "y": 381.5,
+                "width": 125.19999999999999,
+                "height": 14,
+                "lx": 510,
+                "ly": 391.5
+              },
+              "from": [
+                380,
+                386
+              ],
+              "to": [
+                766,
+                386
+              ]
+            },
+            "supportedFixes": [
+              "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel"
+            ]
+          },
+          {
+            "code": "composition/label-route-clearance",
+            "severity": "error",
+            "message": "[composition/label-route-clearance] showcase architecture label \"Schedule background jobs\" on connections[7] \"web\" -> \"functions\" label \"Schedule background jobs\" is 0px from connections[14] \"web\" -> \"google\" label \"Calendar REST API\" segment 1 [514, 336] -> [514, 596] (label rect [447, 382, 125, 14]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel.",
+            "subject": {
+              "diagramType": "architecture",
+              "collection": "connections",
+              "index": 7,
+              "from": "web",
+              "to": "functions"
+            },
+            "evidence": {
+              "label": "Schedule background jobs",
+              "otherRelationship": {
+                "diagramType": "architecture",
+                "collection": "connections",
+                "index": 14,
+                "from": "web",
+                "to": "google"
+              },
+              "segmentIndex": 1,
+              "clearancePx": 0,
+              "minimumPx": 4,
+              "labelRect": {
+                "relation": {
+                  "from": "web",
+                  "to": "functions",
+                  "label": "Schedule background jobs",
+                  "variant": "dashed"
+                },
+                "relationIndex": 7,
+                "label": "Schedule background jobs",
+                "x": 447.4,
+                "y": 381.5,
+                "width": 125.19999999999999,
+                "height": 14,
+                "lx": 510,
+                "ly": 391.5
+              },
+              "from": [
+                514,
+                336
+              ],
+              "to": [
+                514,
+                596
+              ]
+            },
+            "supportedFixes": [
+              "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel"
+            ]
+          }
+        ],
+        "provenance": "failed",
+        "update": {
+          "status": "unavailable",
+          "installedVersion": null,
+          "availableVersion": null,
+          "releaseNotes": null,
+          "checkedAt": null,
+          "source": null,
+          "noticeRequired": false,
+          "noticeText": null,
+          "reason": "disabled"
+        }
+      },
+      "execution": "embedded-in-deliver"
+    },
+    "deliver": {
+      "status": "not-run",
+      "execution": "blocked-by-validate"
+    }
+  },
+  "browserCheck": {
+    "requested": true,
+    "ran": false
+  },
+  "diagnostics": [
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase architecture label \"Schedule background jobs\" on connections[7] \"web\" -> \"functions\" label \"Schedule background jobs\" is 0px from connections[10] \"web\" -> \"storage\" label \"Presigned browser uploads\" segment 1 [380, 386] -> [766, 386] (label rect [447, 382, 125, 14]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "from": "web",
+        "to": "functions"
+      },
+      "evidence": {
+        "label": "Schedule background jobs",
+        "otherRelationship": {
+          "diagramType": "architecture",
+          "collection": "connections",
+          "index": 10,
+          "from": "web",
+          "to": "storage"
+        },
+        "segmentIndex": 1,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "web",
+            "to": "functions",
+            "label": "Schedule background jobs",
+            "variant": "dashed"
+          },
+          "relationIndex": 7,
+          "label": "Schedule background jobs",
+          "x": 447.4,
+          "y": 381.5,
+          "width": 125.19999999999999,
+          "height": 14,
+          "lx": 510,
+          "ly": 391.5
+        },
+        "from": [
+          380,
+          386
+        ],
+        "to": [
+          766,
+          386
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel"
+      ]
+    },
+    {
+      "code": "composition/label-route-clearance",
+      "severity": "error",
+      "message": "[composition/label-route-clearance] showcase architecture label \"Schedule background jobs\" on connections[7] \"web\" -> \"functions\" label \"Schedule background jobs\" is 0px from connections[14] \"web\" -> \"google\" label \"Calendar REST API\" segment 1 [514, 336] -> [514, 596] (label rect [447, 382, 125, 14]; minimum 4px) — adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel.",
+      "subject": {
+        "diagramType": "architecture",
+        "collection": "connections",
+        "index": 7,
+        "from": "web",
+        "to": "functions"
+      },
+      "evidence": {
+        "label": "Schedule background jobs",
+        "otherRelationship": {
+          "diagramType": "architecture",
+          "collection": "connections",
+          "index": 14,
+          "from": "web",
+          "to": "google"
+        },
+        "segmentIndex": 1,
+        "clearancePx": 0,
+        "minimumPx": 4,
+        "labelRect": {
+          "relation": {
+            "from": "web",
+            "to": "functions",
+            "label": "Schedule background jobs",
+            "variant": "dashed"
+          },
+          "relationIndex": 7,
+          "label": "Schedule background jobs",
+          "x": 447.4,
+          "y": 381.5,
+          "width": 125.19999999999999,
+          "height": 14,
+          "lx": 510,
+          "ly": 391.5
+        },
+        "from": [
+          514,
+          336
+        ],
+        "to": [
+          514,
+          596
+        ]
+      },
+      "supportedFixes": [
+        "adjust labelAt, labelDx, labelDy, or labelSegment; otherwise adjust the other relationship route/via/channel"
+      ]
+    }
+  ],
+  "evidence": {
+    "receipt": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/review-2/system-architecture.finalize.json",
+    "summaryReceipt": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/review-2/system-architecture.finalize-summary.json"
+  },
+  "visualReview": "not-requested",
+  "failedStage": "validate",
+  "finishedAt": "2026-12-07T01:32:39.137Z",
+  "durationMs": 6456,
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-07T01:31:43.563Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-07T01:31:43.563Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  }
+}

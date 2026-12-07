@@ -9,7 +9,7 @@ import {
 } from "@systemcraft/db";
 import { attachmentSchema } from "@systemcraft/shared";
 import { publishWorkspaceEvent } from "@/lib/realtime/publish";
-import { presignAttachmentDownload } from "@/lib/storage/attachments";
+import { presignAttachmentDownload } from "@/platform/storage/attachments";
 import { decryptChannelCredentials } from "./credentials";
 import { sendToChannel } from "./providers";
 

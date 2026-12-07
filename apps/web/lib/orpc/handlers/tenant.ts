@@ -16,7 +16,7 @@ import {
   parseTenantCookie,
   setTenantSessionCookie,
   signTenantSession,
-} from "@/lib/auth/tenant-session";
+} from "@/platform/auth/tenant-session";
 import {
   resolveTenantSession,
   superadminProcedure,

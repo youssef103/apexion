@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { errors, jwtVerify, SignJWT } from "jose";
 import * as z from "zod";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const AUDIENCE = "widget";
 const ALGORITHM = "HS256";

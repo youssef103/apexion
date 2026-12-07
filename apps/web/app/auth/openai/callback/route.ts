@@ -3,7 +3,7 @@ import {
   replaceAgentModelCatalog,
 } from "@systemcraft/db";
 import { OPENAI_BASE_URL } from "@systemcraft/shared";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import { fetchOpenAIChatGPTPlanCatalog } from "@/lib/agent/openai-catalog";
 import {
   exchangeOpenAIOAuthCode,

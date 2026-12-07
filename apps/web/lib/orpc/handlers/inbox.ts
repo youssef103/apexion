@@ -37,7 +37,7 @@ function actorSnapshot(context: {
 }
 
 import { deliverSavedMessages } from "@/lib/channels/deliver";
-import { isAttachmentKey } from "@/lib/storage/attachments";
+import { isAttachmentKey } from "@/platform/storage/attachments";
 import { assertFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
 import {

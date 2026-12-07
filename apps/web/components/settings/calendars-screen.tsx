@@ -20,10 +20,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "@systemcraft/design-system/components";
-import { AppointmentTypesSection } from "@/components/appointments/appointment-types";
-import { BookingSettingsSection } from "@/components/appointments/booking-settings";
-import { ConnectSection } from "@/components/appointments/connect-section";
-import { formatSlot } from "@/components/appointments/format";
+import {
+  AppointmentTypesSection,
+  BookingSettingsSection,
+  ConnectSection,
+  formatSlot,
+} from "@/features/appointments";
 import { orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
 

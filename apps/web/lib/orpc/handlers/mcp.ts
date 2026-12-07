@@ -5,7 +5,7 @@ import {
   ForbiddenError,
   type Capability,
 } from "@systemcraft/shared";
-import { issueMcpToken } from "@/lib/mcp/token";
+import { issueMcpToken } from "@/platform/mcp/token";
 import { ownerOnlyProcedure, ownerProcedure } from "../procedures";
 
 function asRecord(record: {

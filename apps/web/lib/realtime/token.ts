@@ -5,7 +5,7 @@ import {
   type RealtimeTokenClaims,
 } from "@systemcraft/shared";
 import { SignJWT } from "jose";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 let cachedKey: Uint8Array | null = null;
 

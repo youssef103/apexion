@@ -34,13 +34,12 @@ import {
 } from "@systemcraft/design-system/components";
 import type { CrmImportRun, CrmImportStatus } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
-import { crmErrorMessage } from "../crm/crm-errors";
-import { formatDate } from "../crm/format";
+import { crmErrorMessage, formatDate } from "@/features/crm/shared";
 import {
   ImportStatusBadge,
   importModeLabel,
   importObjectLabel,
-} from "../crm/import/run-badges";
+} from "@/components/ui/crm-import-run-badges";
 
 /**
  * The settings surface for CSV imports. The full wizard stays in the CRM;

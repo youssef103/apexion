@@ -1,5 +1,4 @@
-import { handleEmailPreviewRequest } from "@/lib/marketing/email-preview-route";
-import { emailPreviewDeps } from "@/lib/marketing/email-preview-deps";
+import { emailPreviewDeps, handleEmailPreviewRequest } from "@/features/emails/server";
 
 export const dynamic = "force-dynamic";
 

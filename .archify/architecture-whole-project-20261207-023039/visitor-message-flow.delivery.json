@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3412561d-a77f-40a5-8987-5bcf681d5312",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/candidate-visitor-flow.json",
+  "output": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/visitor-message-flow.html",
+  "specification": {
+    "sha256": "d24746aadfdb66ad8a8baa538ea269067a653976d63a091a42f034b0a631e937",
+    "bytes": 7069
+  },
+  "artifact": {
+    "sha256": "3cb936592ced5c61db058844ee1dbeb2417c2f8eb501dd921c1ce1872b5aa096",
+    "bytes": 853273
+  }
+}

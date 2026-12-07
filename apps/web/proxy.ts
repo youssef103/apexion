@@ -14,13 +14,13 @@ import {
 } from "@/lib/sites/published-csp";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import { agencySettingsSectionRoute, routes } from "@/lib/routes";
 import { agencySettingsSlugs } from "@/lib/settings/sections";
 import {
   appContentSecurityPolicy,
   widgetContentSecurityPolicy,
-} from "@/lib/security/content-security-policy";
+} from "@/platform/security/content-security-policy";
 import { DEVELOPMENT_HOSTS } from "@/lib/visitor/development-hosts";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/locales";
 import { LOCALE_HEADER } from "@/i18n/request";
@@ -170,7 +170,9 @@ export default async function proxy(request: NextRequest) {
   if (isPublishedSnapshotPath(pathname)) {
     const snapshotNonce = randomBytes(16).toString("base64");
     requestHeaders.set("x-snapshot-nonce", snapshotNonce);
-    const response = NextResponse.next({ request: { headers: requestHeaders } });
+    const response = NextResponse.next({
+      request: { headers: requestHeaders },
+    });
     response.headers.set("Content-Security-Policy", snapshotCsp(snapshotNonce));
     return withLocale(response);
   }

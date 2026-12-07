@@ -9,7 +9,7 @@ import {
 } from "@systemcraft/shared";
 import type { EmbeddingModel, LanguageModel } from "ai";
 import { fetchAgentProvider } from "./provider-fetch.ts";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 export type AgentModelSpec = {
   id: string;

@@ -37,17 +37,17 @@ import { agentTakesOver } from "@/lib/agent/activation";
 import { runAgentTurn } from "@/lib/agent/run-turn";
 import { assertFeature } from "../feature-guard";
 import { publishConversationEvent } from "@/lib/realtime/publish";
-import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
+import { dispatchWorkflowTriggers } from "@/features/workflows/server";
 import { looksLikeBookingRequest } from "@/lib/widget/booking-intent";
 import { signRealtimeToken } from "@/lib/realtime/token";
-import { profileImageUrl } from "@/lib/storage/public-url";
+import { profileImageUrl } from "@/platform/storage/public-url";
 import {
   isAttachmentKey,
   isVisitorAttachmentKey,
   presignAttachmentDownload,
   presignAttachmentUpload,
   visitorAttachmentKey,
-} from "@/lib/storage/attachments";
+} from "@/platform/storage/attachments";
 import { captureVisitorDetails, webUrlOrNull } from "@/lib/visitor/details";
 import {
   isHostAllowed,

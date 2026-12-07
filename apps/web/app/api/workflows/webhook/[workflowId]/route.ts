@@ -5,8 +5,8 @@ import {
   readBoundedBody,
   WEBHOOK_BODY_MAX_BYTES,
 } from "@/lib/http/read-bounded-body";
-import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
-import { env } from "@/lib/config/env";
+import { dispatchWorkflowTriggers } from "@/features/workflows/server";
+import { env } from "@/platform/config/env";
 
 export const runtime = "nodejs";
 

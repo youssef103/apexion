@@ -14,7 +14,7 @@ import {
   WidgetNotFoundError,
 } from "@systemcraft/shared";
 import { getKnowledgeBase } from "@systemcraft/db";
-import { profileImageUrl } from "@/lib/storage/public-url";
+import { profileImageUrl } from "@/platform/storage/public-url";
 import { ownerProcedure } from "../procedures";
 
 function toSavedWidgetSettings(

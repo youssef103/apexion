@@ -32,7 +32,7 @@ import {
   portalFileKey,
   presignPortalDownload,
   presignPortalUpload,
-} from "@/lib/storage/portal-files";
+} from "@/platform/storage/portal-files";
 import {
   hashPortalSessionValue,
   portalSessionCookieValue,

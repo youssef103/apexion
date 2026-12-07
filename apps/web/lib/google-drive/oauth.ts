@@ -5,7 +5,7 @@ import {
   type GoogleCalendarOAuthTransaction,
 } from "@/lib/google-calendar/oauth";
 import { decryptSecret, encryptSecret } from "../crypto/secrets";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const AUTHORIZATION_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";

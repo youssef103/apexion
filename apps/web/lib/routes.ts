@@ -63,9 +63,9 @@ export function crmContactRoute(contactId: string): Route {
   return `${routes.crm}/contacts/${encodeURIComponent(contactId)}` as Route;
 }
 
-/** A saved CRM smart list, mirroring GHL's /contacts/smart_list/:id URL. */
+/** A saved CRM smart list. */
 export function crmSmartListRoute(listId: string): Route {
-  return `${routes.crm}/smart_list/${encodeURIComponent(listId)}` as Route;
+  return `${routes.crm}/smart-lists/${encodeURIComponent(listId)}` as Route;
 }
 
 /** A saved Opportunities view, deep-linked with a `smartlistId` query param. */

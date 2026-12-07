@@ -1,5 +1,5 @@
 import { findMembershipByUserId } from "@systemcraft/db";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import {
   createGoogleOAuthTransaction,
   googleCalendarOAuthConfigured,

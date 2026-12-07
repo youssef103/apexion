@@ -23,7 +23,7 @@ import {
   Input,
 } from "@systemcraft/design-system/components";
 
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/platform/auth/client";
 import { absoluteAppUrl, routes, verifyEmailRoute } from "@/lib/routes";
 import { localizedHref } from "@/i18n/links";
 import { PasswordInput } from "./password-input";

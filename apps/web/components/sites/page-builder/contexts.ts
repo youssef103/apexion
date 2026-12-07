@@ -1,15 +1,21 @@
 import { createContext, useContext } from "react";
 import { buildSampleContact } from "@systemcraft/shared";
-import type { MergeSampleOption } from "@/components/merge-fields";
+import type { MergeSampleOption } from "@/components/ui/merge-fields";
 import { createSiteMerger, type SiteMerger } from "@/lib/sites/merge-publish";
-import type { BuilderActions, BuilderApi, BuilderView, PageBuilderExtensions } from "./types";
+import type {
+  BuilderActions,
+  BuilderApi,
+  BuilderView,
+  PageBuilderExtensions,
+} from "./types";
 
 export const BuilderActionsContext = createContext<BuilderActions | null>(null);
 export const BuilderViewContext = createContext<BuilderView | null>(null);
 
 export function useBuilderActions(): BuilderActions {
   const value = useContext(BuilderActionsContext);
-  if (!value) throw new Error("useBuilderActions must be used inside PageBuilder");
+  if (!value)
+    throw new Error("useBuilderActions must be used inside PageBuilder");
   return value;
 }
 
@@ -20,7 +26,12 @@ export function useBuilderView(): BuilderView {
 }
 
 export type BuilderData = {
-  features: { countdownTimers: boolean; forms: boolean; brandBoards: boolean; contacts: boolean };
+  features: {
+    countdownTimers: boolean;
+    forms: boolean;
+    brandBoards: boolean;
+    contacts: boolean;
+  };
   timers: { id: string; name: string; template: string; endsAt: string }[];
   /** True while the countdown timers query is loading, so the canvas can hold the block's space. */
   timersLoading: boolean;
@@ -29,7 +40,12 @@ export type BuilderData = {
 };
 
 export const BuilderDataContext = createContext<BuilderData>({
-  features: { countdownTimers: false, forms: false, brandBoards: false, contacts: false },
+  features: {
+    countdownTimers: false,
+    forms: false,
+    brandBoards: false,
+    contacts: false,
+  },
   timers: [],
   timersLoading: false,
   boards: [],
@@ -49,7 +65,9 @@ export const CanvasLookupsContext = createContext<CanvasLookups>({
   steps: {},
 });
 
-export const ExtensionsContext = createContext<PageBuilderExtensions | undefined>(undefined);
+export const ExtensionsContext = createContext<
+  PageBuilderExtensions | undefined
+>(undefined);
 
 export const BuilderApiContext = createContext<BuilderApi | null>(null);
 

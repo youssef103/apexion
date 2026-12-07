@@ -14,7 +14,11 @@ import {
 import { useTranslations } from "next-intl";
 import { useId, useMemo } from "react";
 import type { SiteDocument, SitePage } from "@systemcraft/shared";
-import { MergeInput, MergeTextarea, useMergeCatalog } from "@/components/merge-fields";
+import {
+  MergeInput,
+  MergeTextarea,
+  useMergeCatalog,
+} from "@/components/ui/merge-fields";
 import { createSiteMerger, type SiteMerger } from "@/lib/sites/merge-publish";
 import { cn } from "@/lib/utils";
 import { AiSeoSuggest } from "../ai/ai-seo-suggest";
@@ -107,7 +111,9 @@ function PageSeo({
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <div className="flex flex-col gap-3">
           <Field>
-            <FieldLabel htmlFor={`${ids}-title`}>{t("seo.pageTitle")}</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-title`}>
+              {t("seo.pageTitle")}
+            </FieldLabel>
             <div className="flex gap-2">
               <div className="min-w-0 flex-1">
                 <MergeInput
@@ -137,7 +143,9 @@ function PageSeo({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${ids}-desc`}>{t("common.description")}</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-desc`}>
+              {t("common.description")}
+            </FieldLabel>
             <MergeTextarea
               id={`${ids}-desc`}
               value={page.seo.description}
@@ -172,7 +180,9 @@ function PageSeo({
           </Field>
         </div>
         <div className="flex flex-col gap-1.5" aria-hidden={false}>
-          <p className="text-xs font-medium text-muted-foreground">{t("seo.preview")}</p>
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("seo.preview")}
+          </p>
           <div className="rounded-lg bg-muted/50 p-3" dir="auto">
             <p className="truncate text-xs text-muted-foreground" dir="ltr">
               {basePath}/{page.slug}
@@ -212,7 +222,9 @@ export function SeoPanel({
   return (
     <Card className="p-5">
       <h2 className="text-lg font-semibold">{t("seo.title")}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{t("seo.description")}</p>
+      <p className="mt-1 text-sm text-muted-foreground">
+        {t("seo.description")}
+      </p>
       {pages.length === 0 ? (
         <Empty className="mt-4 border border-dashed">
           <EmptyHeader>
@@ -238,7 +250,9 @@ export function SeoPanel({
                 basePath={basePath}
                 language={language}
                 merger={merger}
-                onSeo={(patch) => onChange(setPageSeo(document, page.id, patch))}
+                onSeo={(patch) =>
+                  onChange(setPageSeo(document, page.id, patch))
+                }
                 onSlug={(slug) =>
                   onChange(
                     withPages(

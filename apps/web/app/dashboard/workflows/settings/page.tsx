@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { WorkflowsSettingsScreen } from "@/components/workflows/workflows-settings-screen";
+import { WorkflowsSettingsScreen } from "@/features/workflows";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";

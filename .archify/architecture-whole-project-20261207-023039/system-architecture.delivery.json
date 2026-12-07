@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "c9504922-1442-4c3f-a66c-b1f3cf2f2f05",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/candidate-architecture.json",
+  "output": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.html",
+  "specification": {
+    "sha256": "43ce58d9532bdc553ebc8d875b29bcf3bea45f67389c561b625ccb588e2ddbda",
+    "bytes": 7095
+  },
+  "artifact": {
+    "sha256": "b3ef051d3ef692fa33a7376969924355ead9bfd48a41abd910cacb45743adce7",
+    "bytes": 860361
+  }
+}

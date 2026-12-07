@@ -10,7 +10,7 @@ import {
   type BillingSubscriptionPatch,
 } from "@systemcraft/db";
 import { billingStatusSchema, stripeEventSchema } from "@systemcraft/shared";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

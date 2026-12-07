@@ -21,7 +21,7 @@ import {
   listOrganizationMembers,
   removeMember as removeNeonMember,
   updateMemberRole as updateNeonMemberRole,
-} from "@/lib/auth/organization";
+} from "@/platform/auth/organization";
 import {
   managerProcedure,
   ownerProcedure,

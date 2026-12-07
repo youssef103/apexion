@@ -1,6 +1,6 @@
 import { findMembershipByUserId } from "@systemcraft/db";
-import { auth } from "@/lib/auth/server";
-import { presignAttachmentDownload } from "@/lib/storage/attachments";
+import { auth } from "@/platform/auth/server";
+import { presignAttachmentDownload } from "@/platform/storage/attachments";
 
 export const runtime = "nodejs";
 

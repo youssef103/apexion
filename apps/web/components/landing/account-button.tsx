@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { CSSProperties } from "react";
 import { Button } from "@systemcraft/design-system/components";
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/platform/auth/client";
 import { getDashboard, getSignIn } from "./content";
 
 export function AccountButton({

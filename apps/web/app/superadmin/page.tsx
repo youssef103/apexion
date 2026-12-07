@@ -5,7 +5,7 @@ import { safe } from "@orpc/client";
 import { PermissionDenied } from "@/components/agency/permission-denied";
 import { PlatformOverview } from "@/components/platform/platform-overview";
 import { TenantBanner } from "@/components/tenant/tenant-banner";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import { orpcServer, serverClient } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 import { routes, verifyEmailRoute } from "@/lib/routes";

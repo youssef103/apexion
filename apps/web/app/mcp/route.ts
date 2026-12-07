@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { createMcpServer } from "@/lib/mcp/tools";
-import { verifyMcpToken } from "@/lib/mcp/token";
+import { createMcpServer } from "@/platform/mcp/tools";
+import { verifyMcpToken } from "@/platform/mcp/token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

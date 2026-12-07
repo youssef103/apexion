@@ -1,0 +1,372 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "SystemCraft | system architecture",
+    "locale": "en",
+    "output": ".archify/architecture-whole-project-20261207-023039/system-architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/youssef103/apexion.git",
+      "revision": "d68e7e2027a8bc5774f55003c7ad06b37f5839a0",
+      "link_mode": "web",
+      "provider": "github"
+    }
+  },
+  "components": [
+    {
+      "id": "owner",
+      "type": "external",
+      "label": "Workspace owner",
+      "sublabel": "Dashboard operator",
+      "pos": [
+        30,
+        210
+      ],
+      "size": [
+        135,
+        66
+      ],
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 77,
+          "end_line": 82
+        }
+      ]
+    },
+    {
+      "id": "visitor",
+      "type": "external",
+      "label": "Website visitor",
+      "sublabel": "Embedded chat widget",
+      "pos": [
+        30,
+        390
+      ],
+      "size": [
+        145,
+        66
+      ],
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 84,
+          "end_line": 91
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "Next.js web app",
+      "sublabel": "Dashboard · widget · oRPC · orchestration",
+      "pos": [
+        245,
+        270
+      ],
+      "size": [
+        220,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 47,
+          "end_line": 59
+        },
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 76,
+          "end_line": 99
+        }
+      ]
+    },
+    {
+      "id": "shared",
+      "type": "backend",
+      "label": "Shared contracts",
+      "sublabel": "Zod · oRPC · realtime event types",
+      "pos": [
+        245,
+        80
+      ],
+      "size": [
+        220,
+        72
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 51,
+          "end_line": 54
+        },
+        {
+          "path": "packages/shared/package.json",
+          "line": 1,
+          "end_line": 27
+        }
+      ]
+    },
+    {
+      "id": "dbpkg",
+      "type": "backend",
+      "label": "DB package",
+      "sublabel": "Prisma schema · migrations · scoped access",
+      "pos": [
+        510,
+        270
+      ],
+      "size": [
+        220,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 104,
+          "end_line": 111
+        },
+        {
+          "path": "packages/db/package.json",
+          "line": 1,
+          "end_line": 24
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "Neon Postgres",
+      "sublabel": "Application state + pgvector",
+      "pos": [
+        775,
+        270
+      ],
+      "size": [
+        195,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 104,
+          "end_line": 111
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "cloud",
+      "label": "Neon Object Storage",
+      "sublabel": "Private uploads + public profile images",
+      "pos": [
+        775,
+        430
+      ],
+      "size": [
+        195,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 201,
+          "end_line": 216
+        }
+      ]
+    },
+    {
+      "id": "functions",
+      "type": "backend",
+      "label": "Neon Functions · jobs",
+      "sublabel": "Ingest · suggestions · scheduled maintenance",
+      "pos": [
+        510,
+        450
+      ],
+      "size": [
+        220,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 172,
+          "end_line": 190
+        }
+      ]
+    },
+    {
+      "id": "gateway",
+      "type": "cloud",
+      "label": "Neon AI Gateway",
+      "sublabel": "Chat models + Qwen3 embeddings",
+      "pos": [
+        510,
+        80
+      ],
+      "size": [
+        220,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 147,
+          "end_line": 168
+        }
+      ]
+    },
+    {
+      "id": "realtime",
+      "type": "cloud",
+      "label": "PartyServer",
+      "sublabel": "Cloudflare Worker + Durable Objects",
+      "pos": [
+        510,
+        610
+      ],
+      "size": [
+        220,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 130,
+          "end_line": 143
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google Calendar",
+      "sublabel": "OAuth · availability · booking events",
+      "pos": [
+        775,
+        610
+      ],
+      "size": [
+        195,
+        82
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 282,
+          "end_line": 314
+        }
+      ]
+    },
+    {
+      "id": "vercel",
+      "type": "cloud",
+      "label": "Vercel",
+      "sublabel": "Hosts the web app",
+      "pos": [
+        245,
+        500
+      ],
+      "size": [
+        220,
+        68
+      ],
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 239,
+          "end_line": 249
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "owner",
+      "to": "web",
+      "label": "Dashboard · oRPC",
+      "variant": "emphasis"
+    },
+    {
+      "from": "visitor",
+      "to": "web",
+      "label": "Widget iframe · oRPC",
+      "variant": "emphasis"
+    },
+    {
+      "from": "web",
+      "to": "shared",
+      "label": "Contracts + validation"
+    },
+    {
+      "from": "web",
+      "to": "dbpkg",
+      "label": "Scoped data access"
+    },
+    {
+      "from": "dbpkg",
+      "to": "postgres",
+      "label": "Prisma"
+    },
+    {
+      "from": "web",
+      "to": "gateway",
+      "label": "Classify · retrieve · answer"
+    },
+    {
+      "from": "gateway",
+      "to": "postgres",
+      "label": "Embeddings / vector search"
+    },
+    {
+      "from": "web",
+      "to": "functions",
+      "label": "Schedule background jobs",
+      "variant": "dashed"
+    },
+    {
+      "from": "storage",
+      "to": "functions",
+      "label": "Upload trigger",
+      "variant": "dashed"
+    },
+    {
+      "from": "functions",
+      "to": "dbpkg",
+      "label": "Ingest + persist"
+    },
+    {
+      "from": "web",
+      "to": "storage",
+      "label": "Presigned browser uploads",
+      "variant": "dashed"
+    },
+    {
+      "from": "web",
+      "to": "realtime",
+      "label": "Publish after persistence"
+    },
+    {
+      "from": "realtime",
+      "to": "visitor",
+      "label": "Stream events"
+    },
+    {
+      "from": "realtime",
+      "to": "owner",
+      "label": "Inbox + conversation events"
+    },
+    {
+      "from": "web",
+      "to": "google",
+      "label": "Calendar REST API"
+    },
+    {
+      "from": "vercel",
+      "to": "web",
+      "label": "Deploy / host"
+    }
+  ]
+}

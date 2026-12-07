@@ -32,7 +32,7 @@ import {
   attachmentKey,
   isAttachmentKey,
   presignAttachmentUpload,
-} from "@/lib/storage/attachments";
+} from "@/platform/storage/attachments";
 
 function appUrl(): string {
   const value = process.env["NEXT_PUBLIC_APP_URL"];

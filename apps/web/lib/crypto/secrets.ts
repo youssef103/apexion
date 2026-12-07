@@ -1,6 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;

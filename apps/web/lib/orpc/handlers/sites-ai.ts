@@ -14,7 +14,7 @@ import {
   siteAiPeriod,
   siteAiResetsAt,
 } from "@systemcraft/shared";
-import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
+import { checkSharedLimit } from "@/platform/security/shared-rate-limit";
 import { generateWithProvider } from "@/lib/sites/ai/generate";
 import { SiteAiMeterError } from "@/lib/sites/ai/metered";
 import {
@@ -26,7 +26,7 @@ import {
 } from "@/lib/sites/ai/service";
 import { ownerProcedure } from "../procedures";
 import { assertFeature } from "../feature-guard";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 function serviceDeps(): SiteAiServiceDeps {
   return {

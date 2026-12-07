@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "SystemCraft | repository map",
+    "locale": "en",
+    "output": ".archify/architecture-whole-project-20261207-023039/repository-map.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/youssef103/apexion.git",
+      "revision": "d68e7e2027a8bc5774f55003c7ad06b37f5839a0",
+      "link_mode": "web",
+      "provider": "github"
+    }
+  },
+  "layout": {
+    "direction": "right"
+  },
+  "nodes": [
+    {
+      "id": "root",
+      "label": "SystemCraft",
+      "sublabel": "pnpm workspace",
+      "sources": [
+        {
+          "path": "package.json",
+          "line": 1,
+          "end_line": 24
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "label": "apps",
+      "parent": "root",
+      "sublabel": "Deployable runtimes",
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 41,
+          "end_line": 59
+        }
+      ]
+    },
+    {
+      "id": "web",
+      "label": "web",
+      "parent": "apps",
+      "sublabel": "Next.js dashboard + widget + API"
+    },
+    {
+      "id": "realtime",
+      "label": "realtime",
+      "parent": "apps",
+      "sublabel": "PartyServer on Cloudflare"
+    },
+    {
+      "id": "functions",
+      "label": "functions",
+      "parent": "apps",
+      "sublabel": "Neon background jobs"
+    },
+    {
+      "id": "packages",
+      "label": "packages",
+      "parent": "root",
+      "sublabel": "Shared workspace libraries"
+    },
+    {
+      "id": "db",
+      "label": "db",
+      "parent": "packages",
+      "sublabel": "Prisma + data access"
+    },
+    {
+      "id": "shared",
+      "label": "shared",
+      "parent": "packages",
+      "sublabel": "Contracts + schemas + events"
+    },
+    {
+      "id": "design",
+      "label": "design-system",
+      "parent": "packages",
+      "sublabel": "Tokens + UI primitives"
+    },
+    {
+      "id": "webfeatures",
+      "label": "web product surfaces",
+      "parent": "web",
+      "sublabel": "Routes + components + server handlers"
+    },
+    {
+      "id": "dashboard",
+      "label": "Dashboard",
+      "parent": "webfeatures",
+      "sublabel": "Inbox · knowledge · CRM · appointments"
+    },
+    {
+      "id": "widget",
+      "label": "Visitor widget",
+      "parent": "webfeatures",
+      "sublabel": "Embed loader + iframe chat"
+    },
+    {
+      "id": "marketing",
+      "label": "Marketing + sites",
+      "parent": "webfeatures",
+      "sublabel": "Campaigns · pages · portals"
+    },
+    {
+      "id": "workflows",
+      "label": "Workflows + integrations",
+      "parent": "webfeatures",
+      "sublabel": "Automation builder · MCP · APIs"
+    },
+    {
+      "id": "platform",
+      "label": "platform seams",
+      "parent": "web",
+      "sublabel": "Auth · storage · voice · security · config"
+    },
+    {
+      "id": "docs",
+      "label": "docs",
+      "parent": "root",
+      "sublabel": "Product + engineering decisions",
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 1,
+          "end_line": 10
+        }
+      ]
+    },
+    {
+      "id": "deploy",
+      "label": "Deployment config",
+      "parent": "root",
+      "sublabel": "Neon functions + workspace commands",
+      "sources": [
+        {
+          "path": "package.json",
+          "line": 8,
+          "end_line": 24
+        }
+      ]
+    }
+  ]
+}

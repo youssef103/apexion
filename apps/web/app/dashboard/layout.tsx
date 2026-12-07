@@ -14,7 +14,7 @@ import { getLocale } from "next-intl/server";
 import { hasLocale } from "next-intl";
 import { defaultLocale, isRtl } from "@/i18n/locales";
 import { routing } from "@/i18n/routing";
-import { requireViewer } from "@/lib/auth/viewer";
+import { requireViewer } from "@/platform/auth/viewer";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 

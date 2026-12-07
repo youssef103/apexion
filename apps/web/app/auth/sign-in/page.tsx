@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { type SignInNotice, SignInForm } from "@/components/auth/sign-in-form";
-import { requireViewer } from "@/lib/auth/viewer";
+import { requireViewer } from "@/platform/auth/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth");

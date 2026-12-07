@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { AgentConfigSkeleton } from "@/components/agent-config/agent-config-skeleton";
+import { AgentConfigSkeleton } from "@/features/agent-config";
 
 export default async function Loading() {
   const t = await getTranslations("agentConfig");

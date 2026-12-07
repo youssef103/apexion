@@ -1,13 +1,9 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { cookies } from "next/headers";
 import { Suspense, type ReactNode } from "react";
-import { Inbox } from "@/components/inbox/inbox";
+import { Inbox, INBOX_LAYOUT_COOKIE, parseInboxLayout } from "@/features/inbox";
 import { RouteLoading } from "@/components/loading/route-loading";
 import { requireFeature } from "@/lib/features/require-feature";
-import {
-  INBOX_LAYOUT_COOKIE,
-  parseInboxLayout,
-} from "@/lib/inbox/layout-cookie";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 

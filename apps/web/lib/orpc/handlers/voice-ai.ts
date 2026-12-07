@@ -2,7 +2,10 @@ import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { ORPCError } from "@orpc/server";
-import { buyLocalNumber, placeOutboundCall } from "@/lib/voice/twilio-adapter";
+import {
+  buyLocalNumber,
+  placeOutboundCall,
+} from "@/platform/voice/twilio-adapter";
 import { Temporal } from "temporal-polyfill";
 import type { WorkspaceFeaturesRecord } from "@systemcraft/db";
 import {
@@ -29,21 +32,21 @@ import {
   VOICE_MODELS,
   CHAT_MODELS,
   SOLO_LANGUAGES,
-} from "@/lib/voice/catalog";
+} from "@/platform/voice/catalog";
 import {
   speechAdapterFor,
   transcriptionAdapterFor,
   VoiceProviderUnavailableError,
-} from "@/lib/voice/adapters";
-import { runVoiceTurn } from "@/lib/voice/pipeline";
+} from "@/platform/voice/adapters";
+import { runVoiceTurn } from "@/platform/voice/pipeline";
 import {
   buildPostCallFields,
   dispatchPostCallWorkflow,
-} from "@/lib/voice/post-call";
+} from "@/platform/voice/post-call";
 import { decryptSecret } from "@/lib/crypto/secrets";
 import { assertFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 function unconfigured(
   detail: string,

@@ -21,7 +21,7 @@ import {
   Input,
 } from "@systemcraft/design-system/components";
 
-import { authClient } from "@/lib/auth/client";
+import { authClient } from "@/platform/auth/client";
 import { orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
 import { authRequest } from "./auth-error";

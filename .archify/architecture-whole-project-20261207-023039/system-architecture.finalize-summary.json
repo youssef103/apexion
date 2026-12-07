@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/candidate-architecture.json",
+    "sha256": "43ce58d9532bdc553ebc8d875b29bcf3bea45f67389c561b625ccb588e2ddbda",
+    "bytes": 7095
+  },
+  "artifact": {
+    "path": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.html",
+    "sha256": "b3ef051d3ef692fa33a7376969924355ead9bfd48a41abd910cacb45743adce7",
+    "bytes": 860361
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.finalize.json",
+    "summaryReceipt": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.finalize-summary.json",
+    "browserCheckReceipt": "/Users/youssef.moti/Desktop/projects/apexion-x/.archify/architecture-whole-project-20261207-023039/system-architecture.browser-check.json"
+  },
+  "update": {
+    "status": "update_available",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "severity": "normal",
+    "summary": "Fixes the macOS Chrome disk leak in visual-check, speeds up Architecture routing ~28%, adds Thai locale, and ships Light-DOM Explainer and layout updates.",
+    "checkedAt": "2026-12-07T01:31:43.563Z",
+    "source": "cache",
+    "noticeRequired": true,
+    "noticeText": "Archify update: 3.2.0 → 3.3.5. A previous check at 2026-12-07T01:31:43.563Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. Would you like me to update Archify?",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+  },
+  "visualReview": "not-requested",
+  "durationMs": 19773,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 9,
+      "routesOverSuggestedBends": 4
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "from": "web",
+            "to": "shared",
+            "label": "Contracts + validation",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            355,
+            193.50000000000003
+          ]
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "dbpkg",
+            "label": "Scoped data access",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "right": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            489.72727272727275,
+            249.99999999999994
+          ]
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "gateway",
+            "label": "Classify · retrieve · answer",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            487.5,
+            249.99999999999997
+          ]
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "functions",
+            "label": "Schedule background jobs",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "right": {
+            "from": "web",
+            "to": "storage",
+            "label": "Presigned browser uploads",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "point": [
+            489,
+            488.35714285714283
+          ],
+          "sharedNode": "web"
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "functions",
+            "label": "Schedule background jobs",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "right": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            504.67857142857144,
+            491
+          ]
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "functions",
+            "label": "Schedule background jobs",
+            "collectionIndex": 7,
+            "artifactIndex": 8
+          },
+          "right": {
+            "from": "web",
+            "to": "google",
+            "label": "Calendar REST API",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "point": [
+            487.5,
+            399.5
+          ],
+          "sharedNode": "web"
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "storage",
+            "label": "Presigned browser uploads",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "right": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            489,
+            493.97222222222223
+          ]
+        },
+        {
+          "left": {
+            "from": "web",
+            "to": "realtime",
+            "label": "Publish after persistence",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "right": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            486,
+            630
+          ],
+          "sharedNode": "realtime"
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "from": "web",
+            "to": "dbpkg",
+            "label": "Scoped data access",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "bends": 3,
+          "stretch": 1.254
+        },
+        {
+          "relationship": {
+            "from": "web",
+            "to": "storage",
+            "label": "Presigned browser uploads",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 4,
+          "stretch": 1.311
+        },
+        {
+          "relationship": {
+            "from": "realtime",
+            "to": "owner",
+            "label": "Inbox + conversation events",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "bends": 8,
+          "stretch": 1.21
+        },
+        {
+          "relationship": {
+            "from": "web",
+            "to": "google",
+            "label": "Calendar REST API",
+            "collectionIndex": 14,
+            "artifactIndex": 15
+          },
+          "bends": 6,
+          "stretch": 1.055
+        }
+      ],
+      "truncated": true
+    },
+    "hints": [
+      "web has 5 relationships facing its right side, which fits 4 ports: make that side at least 88px, or move some of those neighbours so they face another side of web.",
+      "web → shared crosses realtime → owner: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "web → dbpkg crosses realtime → owner: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "web → gateway crosses realtime → owner: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "web → functions and web → storage cross next to web: move node functions or storage so the two reach web from different sides (for example one level with it, one directly above or below it).",
+      "web → functions crosses realtime → owner: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "web → functions and web → google cross next to web: move node functions or google so the two reach web from different sides (for example one level with it, one directly above or below it).",
+      "web → storage crosses realtime → owner: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
+}

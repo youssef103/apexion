@@ -70,7 +70,7 @@ import {
   presignMediaDownload,
   presignMediaUpload,
   storeMediaBytes,
-} from "@/lib/storage/media-files";
+} from "@/platform/storage/media-files";
 
 const TRASH_BATCH = () => randomBytes(16).toString("hex");
 

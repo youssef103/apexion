@@ -9,7 +9,7 @@ import {
 } from "@systemcraft/db";
 import { ForbiddenError } from "@systemcraft/shared";
 import { getLocale, getTranslations } from "next-intl/server";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import { resolveWorkspaceTenant } from "@/lib/orpc/procedures";
 import { isRtl, type Locale } from "@/i18n/locales";
 import type { PreviewDeps } from "./preview-route";

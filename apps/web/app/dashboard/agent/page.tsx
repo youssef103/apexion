@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { AgentConfigScreen } from "@/components/agent-config/agent-config-screen";
+import { AgentConfigScreen } from "@/features/agent-config";
 import { requireFeature } from "@/lib/features/require-feature";
 
 export async function generateMetadata(): Promise<Metadata> {

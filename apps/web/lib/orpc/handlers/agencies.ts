@@ -15,7 +15,10 @@ import {
   ForbiddenError,
   type AgencyMember,
 } from "@systemcraft/shared";
-import { signAgencySession, setAgencyCookie } from "@/lib/auth/tenant-session";
+import {
+  signAgencySession,
+  setAgencyCookie,
+} from "@/platform/auth/tenant-session";
 import {
   agencyProcedure,
   requireCapability,

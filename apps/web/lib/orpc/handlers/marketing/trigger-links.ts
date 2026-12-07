@@ -6,7 +6,7 @@ import {
   listTriggerLinks,
   updateTriggerLink,
 } from "@systemcraft/db";
-import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
+import { dispatchWorkflowTriggers } from "@/features/workflows/server";
 import { assertFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 

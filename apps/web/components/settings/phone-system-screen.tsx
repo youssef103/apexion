@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@systemcraft/design-system/components";
-import { PhoneNumberPanel } from "@/components/agent-config/voice-ai-call-panel";
+import { PhoneNumberPanel } from "@/components/ui/voice-ai-call-panel";
 import { orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
 

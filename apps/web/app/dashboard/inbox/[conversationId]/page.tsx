@@ -1,7 +1,7 @@
 import type { ConversationDetail } from "@systemcraft/shared";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
-import { visitorLabel } from "@/lib/inbox/format";
+import { visitorLabel } from "@/features/inbox";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 

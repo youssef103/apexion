@@ -3,7 +3,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { findMembershipByUserId } from "@systemcraft/db";
-import { requireViewer } from "@/lib/auth/viewer";
+import { requireViewer } from "@/platform/auth/viewer";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 import { CompanySettingsScreen } from "@/components/settings/company-settings-screen";

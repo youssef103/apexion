@@ -10,7 +10,7 @@ import { AGENT_MODELS, OPENAI_BASE_URL } from "@systemcraft/shared";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secrets";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const ISSUER = "https://auth.openai.com";
 const DISCOVERY_URL = `${ISSUER}/.well-known/openid-configuration`;

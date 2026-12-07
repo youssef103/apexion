@@ -5,7 +5,7 @@ import {
   type ConversationEvent,
   type WorkspaceEvent,
 } from "@systemcraft/shared";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const PUBLISH_TIMEOUT_MS = 2000;
 

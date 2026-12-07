@@ -28,7 +28,7 @@ import type { SiteField, SiteKind } from "@systemcraft/shared";
 import { DownloadIcon, SearchIcon, XIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMergeCatalog } from "@/components/merge-fields";
+import { useMergeCatalog } from "@/components/ui/merge-fields";
 import { client, orpc } from "@/lib/orpc/client";
 import {
   CSV_EXPORT_LIMIT,

@@ -8,19 +8,19 @@ import {
   saveVoiceCall,
 } from "@systemcraft/db";
 import type { VoiceAiConfig } from "@systemcraft/shared";
-import { runVoiceTurn } from "@/lib/voice/pipeline";
+import { runVoiceTurn } from "@/platform/voice/pipeline";
 import {
   isValidTwilioSignature,
   twimlSayAndGather,
   twimlSayAndHangUp,
   twimlSayThen,
   type SpeechLanguage,
-} from "@/lib/voice/twilio-adapter";
+} from "@/platform/voice/twilio-adapter";
 import {
   buildPostCallFields,
   dispatchPostCallWorkflow,
-} from "@/lib/voice/post-call";
-import { env } from "@/lib/config/env";
+} from "@/platform/voice/post-call";
+import { env } from "@/platform/config/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

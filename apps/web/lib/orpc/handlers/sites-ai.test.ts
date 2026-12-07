@@ -33,7 +33,7 @@ mock.module("@systemcraft/db", {
     },
   },
 });
-mock.module("@/lib/security/shared-rate-limit", {
+mock.module("@/platform/security/shared-rate-limit", {
   namedExports: {
     checkSharedLimit: async () => {
       calls.push({ name: "burst" });

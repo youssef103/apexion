@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { VerifyEmailForm } from "@/components/auth/verify-email-form";
-import { requireViewer } from "@/lib/auth/viewer";
+import { requireViewer } from "@/platform/auth/viewer";
 import { routes } from "@/lib/routes";
 
 export async function generateMetadata(): Promise<Metadata> {

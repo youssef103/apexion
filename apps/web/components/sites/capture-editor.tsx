@@ -52,7 +52,7 @@ import {
   MergeInput,
   MergeTextarea,
   useMergeCatalog,
-} from "@/components/merge-fields";
+} from "@/components/ui/merge-fields";
 import { captureSlidePath } from "@systemcraft/shared";
 import {
   CAPTURE_FIELD_TYPES,
@@ -161,11 +161,12 @@ export function FormBuilder({
     null;
   const catalog = useMergeCatalog();
   const previewMerger = useMemo(
-    () => createSiteMerger({
-      contact: buildSampleContact(catalog.customFields),
-      customFields: catalog.customFields,
-      customValues: catalog.customValues,
-    }),
+    () =>
+      createSiteMerger({
+        contact: buildSampleContact(catalog.customFields),
+        customFields: catalog.customFields,
+        customValues: catalog.customValues,
+      }),
     [catalog.customFields, catalog.customValues],
   );
   const issues = useMemo(
@@ -466,7 +467,9 @@ export function FormBuilder({
                 maxLength={120}
                 aria-invalid={activeSlide.title.trim() === "" || undefined}
                 onValueChange={(title) =>
-                  commit(updateCaptureSlide(document, activeSlide.id, { title }))
+                  commit(
+                    updateCaptureSlide(document, activeSlide.id, { title }),
+                  )
                 }
               />
             </Field>
@@ -513,7 +516,10 @@ export function FormBuilder({
                 {slideFields.map((field, index) => (
                   <PreviewItem
                     key={field.id}
-                    field={resolveCaptureFieldPreview(field, previewMerger.text)}
+                    field={resolveCaptureFieldPreview(
+                      field,
+                      previewMerger.text,
+                    )}
                     selected={active?.id === field.id}
                     narrow={device === "phone"}
                     first={index === 0}
@@ -1000,9 +1006,7 @@ function FieldSettings({
           maxLength={300}
           onValueChange={(helpText) =>
             onUpdate(
-              helpText === ""
-                ? omitHelpText(field)
-                : { ...field, helpText },
+              helpText === "" ? omitHelpText(field) : { ...field, helpText },
             )
           }
         />
@@ -1234,7 +1238,9 @@ function CrmFieldSelect({
     [catalog.groups],
   );
   const labelOf = (option: (typeof options)[number]) =>
-    option.labelKey ? tm(`mergeFields.contact.${option.labelKey}`) : option.label;
+    option.labelKey
+      ? tm(`mergeFields.contact.${option.labelKey}`)
+      : option.label;
   const items: Record<string, string> = { [NO_TARGET]: t("forms.crmNone") };
   for (const option of options) items[option.id] = labelOf(option);
   // A saved target that is no longer offered (a deleted custom field) stays

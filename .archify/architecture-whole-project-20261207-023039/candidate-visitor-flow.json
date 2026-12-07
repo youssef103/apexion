@@ -1,0 +1,336 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "SystemCraft | visitor message to live answer",
+    "locale": "en",
+    "output": ".archify/architecture-whole-project-20261207-023039/visitor-message-flow.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/youssef103/apexion.git",
+      "revision": "d68e7e2027a8bc5774f55003c7ad06b37f5839a0",
+      "link_mode": "web",
+      "provider": "github"
+    }
+  },
+  "lanes": [
+    {
+      "id": "visitor",
+      "label": "Visitor + widget"
+    },
+    {
+      "id": "web",
+      "label": "Next.js application"
+    },
+    {
+      "id": "ai",
+      "label": "Agent pipeline"
+    },
+    {
+      "id": "data",
+      "label": "Neon Postgres"
+    },
+    {
+      "id": "live",
+      "label": "PartyServer + clients"
+    }
+  ],
+  "mainPath": [
+    "send",
+    "persist",
+    "classify",
+    "retrieve",
+    "answer",
+    "save_reply",
+    "publish",
+    "render"
+  ],
+  "nodes": [
+    {
+      "id": "send",
+      "lane": "visitor",
+      "col": 0,
+      "type": "frontend",
+      "label": "Send message",
+      "sublabel": "Text and/or image; visitor token",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 135,
+          "end_line": 140
+        }
+      ]
+    },
+    {
+      "id": "persist",
+      "lane": "web",
+      "col": 1,
+      "type": "backend",
+      "label": "Validate + persist",
+      "sublabel": "Validate visitor; persist first",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 137,
+          "end_line": 140
+        },
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 167,
+          "end_line": 168
+        }
+      ]
+    },
+    {
+      "id": "classify",
+      "lane": "ai",
+      "col": 2,
+      "type": "backend",
+      "label": "Classify message",
+      "sublabel": "Support · small talk · off-topic · human",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 141,
+          "end_line": 145
+        }
+      ]
+    },
+    {
+      "id": "retrieve",
+      "lane": "ai",
+      "col": 3,
+      "type": "backend",
+      "label": "Retrieve knowledge",
+      "sublabel": "Embed + search scoped chunks",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 145,
+          "end_line": 148
+        },
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 163,
+          "end_line": 164
+        }
+      ]
+    },
+    {
+      "id": "answer",
+      "lane": "ai",
+      "col": 4,
+      "type": "backend",
+      "label": "Generate grounded answer",
+      "sublabel": "Grounded answer; stream if still AI-owned",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 147,
+          "end_line": 150
+        },
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 164,
+          "end_line": 167
+        }
+      ]
+    },
+    {
+      "id": "save_reply",
+      "lane": "data",
+      "col": 4,
+      "type": "database",
+      "label": "Save final reply",
+      "sublabel": "Postgres remains source of truth",
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 166,
+          "end_line": 167
+        }
+      ]
+    },
+    {
+      "id": "publish",
+      "lane": "live",
+      "col": 5,
+      "type": "cloud",
+      "label": "Publish realtime events",
+      "sublabel": "PartyServer delivers; not durable storage",
+      "sources": [
+        {
+          "path": "docs/TECH-STACK.md",
+          "line": 135,
+          "end_line": 140
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "lane": "visitor",
+      "col": 5,
+      "type": "frontend",
+      "label": "Render streamed reply",
+      "sublabel": "Widget + owner dashboard update",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 149,
+          "end_line": 150
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "lane": "web",
+      "col": 3,
+      "type": "backend",
+      "label": "Refuse off-topic",
+      "sublabel": "No retrieval or answer model",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 141,
+          "end_line": 144
+        }
+      ]
+    },
+    {
+      "id": "smalltalk",
+      "lane": "web",
+      "col": 4,
+      "type": "backend",
+      "label": "Reply briefly",
+      "sublabel": "No knowledge search",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 141,
+          "end_line": 144
+        }
+      ]
+    },
+    {
+      "id": "handoff",
+      "lane": "data",
+      "col": 3,
+      "type": "backend",
+      "label": "Move to waiting",
+      "sublabel": "Unsure · no match · human request",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 143,
+          "end_line": 148
+        },
+        {
+          "path": "docs/PRD.md",
+          "line": 151,
+          "end_line": 175
+        }
+      ]
+    },
+    {
+      "id": "existing",
+      "lane": "visitor",
+      "col": 2,
+      "type": "backend",
+      "label": "Human-owned conversation",
+      "sublabel": "Owner handles it; agent stops",
+      "sources": [
+        {
+          "path": "docs/PRD.md",
+          "line": 137,
+          "end_line": 140
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "send",
+      "to": "persist",
+      "label": "oRPC message",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "from": "persist",
+      "to": "classify",
+      "label": "Start background agent turn",
+      "role": "main",
+      "variant": "dashed"
+    },
+    {
+      "from": "persist",
+      "to": "existing",
+      "label": "Already waiting / human",
+      "role": "branch",
+      "variant": "default"
+    },
+    {
+      "from": "classify",
+      "to": "retrieve",
+      "label": "Support question (or image-only)",
+      "role": "main"
+    },
+    {
+      "from": "classify",
+      "to": "refuse",
+      "label": "Off-topic",
+      "role": "branch"
+    },
+    {
+      "from": "classify",
+      "to": "smalltalk",
+      "label": "Small talk",
+      "role": "branch"
+    },
+    {
+      "from": "classify",
+      "to": "handoff",
+      "label": "Visitor requests person",
+      "role": "branch"
+    },
+    {
+      "from": "retrieve",
+      "to": "handoff",
+      "label": "No chunk meets threshold",
+      "role": "error"
+    },
+    {
+      "from": "retrieve",
+      "to": "answer",
+      "label": "Relevant chunks found",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "from": "answer",
+      "to": "handoff",
+      "label": "Model cannot answer",
+      "role": "error"
+    },
+    {
+      "from": "answer",
+      "to": "save_reply",
+      "label": "Successful completion",
+      "role": "main"
+    },
+    {
+      "from": "save_reply",
+      "to": "publish",
+      "label": "Persist, then publish",
+      "role": "main",
+      "variant": "emphasis"
+    },
+    {
+      "from": "publish",
+      "to": "render",
+      "label": "Stream to widget + dashboard",
+      "role": "main",
+      "variant": "emphasis"
+    }
+  ]
+}

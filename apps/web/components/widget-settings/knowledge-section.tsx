@@ -10,7 +10,7 @@ import { useWatch } from "react-hook-form";
 import Link from "next/link";
 import { Checkbox } from "@systemcraft/design-system/ui/checkbox";
 import { FieldError } from "@systemcraft/design-system/components";
-import { failureMessage } from "@/components/knowledge/parity-helpers";
+import { failureMessage } from "@/features/knowledge";
 import {
   SettingsRow,
   SettingsSection,

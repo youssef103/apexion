@@ -1,5 +1,5 @@
 import { getTrackingByToken, recordTrackingEvent } from "@systemcraft/db";
-import { checkSharedLimit } from "@/lib/security/shared-rate-limit";
+import { checkSharedLimit } from "@/platform/security/shared-rate-limit";
 import * as z from "zod";
 
 export const runtime = "nodejs";

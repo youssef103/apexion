@@ -56,8 +56,7 @@ import {
   type CrmCustomFieldType,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
-import { crmErrorMessage } from "../crm/crm-errors";
-import { formatDate } from "../crm/format";
+import { crmErrorMessage, formatDate } from "@/features/crm/shared";
 
 type Editor = { mode: "create" } | { mode: "edit"; field: CrmCustomField };
 

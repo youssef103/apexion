@@ -21,7 +21,7 @@ import {
   MergeSampleSelect,
   useMergeCatalog,
   useMergeSamples,
-} from "@/components/merge-fields";
+} from "@/components/ui/merge-fields";
 import { createSiteMerger } from "@/lib/sites/merge-publish";
 import { MergePreviewContext, type MergePreview } from "./contexts";
 
@@ -118,7 +118,16 @@ export function MergePreviewProvider({
       setSampleId,
       setPublished,
     }),
-    [merger, published, chosen, sampleId, t, samples.real, setSampleId, setPublished],
+    [
+      merger,
+      published,
+      chosen,
+      sampleId,
+      t,
+      samples.real,
+      setSampleId,
+      setPublished,
+    ],
   );
   return (
     <MergePreviewContext.Provider value={value}>
@@ -132,7 +141,9 @@ export function MergePreviewControl() {
   const t = useTranslations("sites");
   const id = useId();
   const preview = useContext(MergePreviewContext);
-  const name = preview.published ? t("builder.merge.showPublished") : preview.sampleName;
+  const name = preview.published
+    ? t("builder.merge.showPublished")
+    : preview.sampleName;
   return (
     <Popover>
       <PopoverTrigger
@@ -166,7 +177,9 @@ export function MergePreviewControl() {
             onCheckedChange={preview.setPublished}
           />
         </div>
-        <p className="text-xs text-muted-foreground">{t("builder.merge.hint")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("builder.merge.hint")}
+        </p>
       </PopoverContent>
     </Popover>
   );

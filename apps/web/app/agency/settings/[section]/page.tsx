@@ -19,7 +19,7 @@ import { PhoneSystemScreen } from "@/components/settings/phone-system-screen";
 import { PlaceholderScreen } from "@/components/settings/placeholder-screen";
 import { PrivateIntegrationsScreen } from "@/components/settings/private-integrations-screen";
 import { UsersScreen } from "@/components/settings/users-screen";
-import { requireViewer } from "@/lib/auth/viewer";
+import { requireViewer } from "@/platform/auth/viewer";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 import {

@@ -6,7 +6,7 @@ import {
   matchQuery,
 } from "@tanstack/react-query";
 import type { Metadata } from "next";
-import { AppointmentsScreen } from "@/components/appointments/appointments-screen";
+import { AppointmentsScreen } from "@/features/appointments";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";

@@ -1,4 +1,4 @@
-import { isAuthError } from "@/lib/auth/provider-errors";
+import { isAuthError } from "@/platform/auth/provider-errors";
 import type { useTranslations } from "next-intl";
 
 type Translator = ReturnType<typeof useTranslations>;

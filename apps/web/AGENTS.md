@@ -20,6 +20,7 @@ The Next.js 16 app: dashboard, widget iframe page, oRPC handlers, and agent orch
 - The shadcn components are shadcn-generated (`base-nova`, Base UI) and live in `packages/design-system/src/components/ui/` (`components.json` aliases write there). Add components with `pnpm dlx shadcn@latest add <name>` from this folder, and don't reformat them by hand (Prettier ignores that folder). Import them from `@systemcraft/design-system/ui/*`.
 - `lib/utils.ts` re-exports `cn` from shadcn's `cn` package.
 - Workspace packages (`@systemcraft/*`) are compiled via `transpilePackages` in `next.config.ts`. Add new ones there.
+- Feature code lives in `features/<name>/`; routes import features only through their root `index.ts`. Cross-feature shared code belongs in `components/ui/`, `platform/`, or `features/crm/shared/` for CRM.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 

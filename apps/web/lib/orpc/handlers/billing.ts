@@ -10,7 +10,7 @@ import {
   checkoutSessionSchema,
 } from "@systemcraft/shared";
 import { ownerOnlyProcedure, ownerProcedure } from "../procedures";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 const STRIPE_API = "https://api.stripe.com/v1";
 

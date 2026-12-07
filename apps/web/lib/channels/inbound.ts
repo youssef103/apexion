@@ -24,7 +24,10 @@ import { agentTakesOver } from "@/lib/agent/activation";
 import { runAgentTurn } from "@/lib/agent/run-turn";
 import { notifyWorkspace } from "@/lib/orpc/handlers/notifications";
 import { publishSavedChange } from "@/lib/orpc/handlers/realtime";
-import { attachmentKey, storeAttachmentBytes } from "@/lib/storage/attachments";
+import {
+  attachmentKey,
+  storeAttachmentBytes,
+} from "@/platform/storage/attachments";
 import type { ChannelCredentials } from "@systemcraft/shared";
 import {
   downloadChannelAttachment,

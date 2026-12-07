@@ -1,8 +1,8 @@
 import type { Capability } from "@systemcraft/shared";
 import { requireCapability } from "./procedures";
-import { isMutatingProcedure } from "@/lib/mcp/write-classifier";
+import { isMutatingProcedure } from "@/platform/mcp/write-classifier";
 
-export { isMutatingProcedure } from "@/lib/mcp/write-classifier";
+export { isMutatingProcedure } from "@/platform/mcp/write-classifier";
 
 type ProcedureLike = Parameters<typeof requireCapability>[0];
 

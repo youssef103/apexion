@@ -5,7 +5,7 @@ import {
   matchQuery,
 } from "@tanstack/react-query";
 import type { Metadata } from "next";
-import { KnowledgeScreen } from "@/components/knowledge/knowledge-screen";
+import { KnowledgeScreen } from "@/features/knowledge";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";

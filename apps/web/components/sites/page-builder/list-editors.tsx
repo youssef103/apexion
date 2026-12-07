@@ -4,9 +4,18 @@ import { Button, IconButton } from "@systemcraft/design-system/components";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import { MergeInput, MergeTextarea } from "@/components/merge-fields";
-import { FAQ_MAX_ITEMS, LOGOS_MAX, findMergeTokensInUrlOrigin, sanitizeSiteUrl } from "@systemcraft/shared";
-import { splitLogoLine, stripUrlWhitespace, urlWithTokensAsText } from "@/lib/sites/merge-publish";
+import { MergeInput, MergeTextarea } from "@/components/ui/merge-fields";
+import {
+  FAQ_MAX_ITEMS,
+  LOGOS_MAX,
+  findMergeTokensInUrlOrigin,
+  sanitizeSiteUrl,
+} from "@systemcraft/shared";
+import {
+  splitLogoLine,
+  stripUrlWhitespace,
+  urlWithTokensAsText,
+} from "@/lib/sites/merge-publish";
 import {
   canAddFaqItem,
   canAddLogo,
@@ -45,7 +54,9 @@ function logoUrlProblem(url: string): "invalid" | "origin" | null {
   const trimmed = url.trim();
   if (trimmed === "") return null;
   if (findMergeTokensInUrlOrigin(trimmed).length > 0) return "origin";
-  return sanitizeSiteUrl(urlWithTokensAsText(trimmed)) === null ? "invalid" : null;
+  return sanitizeSiteUrl(urlWithTokensAsText(trimmed)) === null
+    ? "invalid"
+    : null;
 }
 
 /**
@@ -59,7 +70,10 @@ function useRows<T>(
   serialize: (rows: T[]) => string,
   onStore: (stored: string) => void,
 ) {
-  const [state, setState] = useState(() => ({ rows: parse(stored), emitted: stored }));
+  const [state, setState] = useState(() => ({
+    rows: parse(stored),
+    emitted: stored,
+  }));
   let rows = state.rows;
   if (stored !== state.emitted) {
     rows = parse(stored);
@@ -125,16 +139,25 @@ export function FaqEditor({
 }) {
   const t = useTranslations("sites");
   const id = useId();
-  const { rows, update } = useRows<FaqDraftItem>(content, faqToDraft, draftToFaq, onChange);
+  const { rows, update } = useRows<FaqDraftItem>(
+    content,
+    faqToDraft,
+    draftToFaq,
+    onChange,
+  );
   return (
     <div className="flex flex-col gap-3">
       <ol className="flex flex-col divide-y rounded-lg border">
         {rows.map((row, index) => {
-          const name = t("builder.inspector.faqItemName", { number: index + 1 });
+          const name = t("builder.inspector.faqItemName", {
+            number: index + 1,
+          });
           return (
             <li key={index} className="flex flex-col gap-2 p-2.5">
               <div className="flex items-center gap-1">
-                <span className="text-xs font-medium text-muted-foreground tabular-nums">{name}</span>
+                <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                  {name}
+                </span>
                 <div className="ms-auto">
                   <RowControls
                     index={index}
@@ -147,20 +170,28 @@ export function FaqEditor({
               </div>
               <MergeInput
                 id={`${id}-q-${index}`}
-                aria-label={t("builder.inspector.faqQuestion", { number: index + 1 })}
+                aria-label={t("builder.inspector.faqQuestion", {
+                  number: index + 1,
+                })}
                 placeholder={t("builder.inspector.faqQuestionPlaceholder")}
                 className="h-8 text-xs"
                 value={row.question}
-                onValueChange={(question) => update(updateListItem(rows, index, { question }))}
+                onValueChange={(question) =>
+                  update(updateListItem(rows, index, { question }))
+                }
               />
               <MergeTextarea
                 id={`${id}-a-${index}`}
-                aria-label={t("builder.inspector.faqAnswer", { number: index + 1 })}
+                aria-label={t("builder.inspector.faqAnswer", {
+                  number: index + 1,
+                })}
                 placeholder={t("builder.inspector.faqAnswerPlaceholder")}
                 rows={2}
                 className="text-xs"
                 value={row.answer}
-                onValueChange={(answer) => update(updateListItem(rows, index, { answer }))}
+                onValueChange={(answer) =>
+                  update(updateListItem(rows, index, { answer }))
+                }
               />
             </li>
           );
@@ -172,7 +203,10 @@ export function FaqEditor({
           variant="outline"
           disabled={!canAddFaqItem(rows)}
           onClick={() =>
-            update([...rows, { question: t("builder.inspector.faqNewQuestion"), answer: "" }])
+            update([
+              ...rows,
+              { question: t("builder.inspector.faqNewQuestion"), answer: "" },
+            ])
           }
         >
           <PlusIcon /> {t("builder.inspector.faqAdd")}
@@ -194,31 +228,44 @@ export function LogosEditor({
 }) {
   const t = useTranslations("sites");
   const id = useId();
-  const { rows, update } = useRows<LogoDraftItem>(urls, logosToRows, rowsToLogos, onChange);
+  const { rows, update } = useRows<LogoDraftItem>(
+    urls,
+    logosToRows,
+    rowsToLogos,
+    onChange,
+  );
   return (
     <div className="flex flex-col gap-3">
       {rows.length > 0 ? (
         <ol className="flex flex-col divide-y rounded-lg border">
           {rows.map((row, index) => {
-            const name = t("builder.inspector.logoItemName", { number: index + 1 });
+            const name = t("builder.inspector.logoItemName", {
+              number: index + 1,
+            });
             const problem = logoUrlProblem(row.url);
             const invalid = problem !== null;
             return (
               <li key={index} className="flex flex-col gap-2 p-2.5">
                 <div className="flex items-center gap-1">
-                  <span className="text-xs font-medium text-muted-foreground tabular-nums">{name}</span>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                    {name}
+                  </span>
                   <div className="ms-auto">
                     <RowControls
                       index={index}
                       count={rows.length}
                       name={name}
-                      onMove={(delta) => update(moveListItem(rows, index, delta))}
+                      onMove={(delta) =>
+                        update(moveListItem(rows, index, delta))
+                      }
                       onRemove={() => update(removeListItem(rows, index))}
                     />
                   </div>
                 </div>
                 <MergeInput
-                  aria-label={t("builder.inspector.logoUrl", { number: index + 1 })}
+                  aria-label={t("builder.inspector.logoUrl", {
+                    number: index + 1,
+                  })}
                   aria-invalid={invalid || undefined}
                   aria-describedby={invalid ? `${id}-err-${index}` : undefined}
                   placeholder="https://"
@@ -226,28 +273,44 @@ export function LogosEditor({
                   className="h-8 text-xs"
                   value={row.url}
                   onValueChange={(url) =>
-                    update(updateListItem(rows, index, { url: stripUrlWhitespace(url) }))
+                    update(
+                      updateListItem(rows, index, {
+                        url: stripUrlWhitespace(url),
+                      }),
+                    )
                   }
                 />
                 {invalid ? (
-                  <p id={`${id}-err-${index}`} role="alert" className="text-[11px] text-destructive">
-                    {problem === "origin" ? t("builder.merge.urlOrigin") : t("builder.inspector.urlInvalid")}
+                  <p
+                    id={`${id}-err-${index}`}
+                    role="alert"
+                    className="text-[11px] text-destructive"
+                  >
+                    {problem === "origin"
+                      ? t("builder.merge.urlOrigin")
+                      : t("builder.inspector.urlInvalid")}
                   </p>
                 ) : null}
                 <MergeInput
-                  aria-label={t("builder.inspector.logoAlt", { number: index + 1 })}
+                  aria-label={t("builder.inspector.logoAlt", {
+                    number: index + 1,
+                  })}
                   placeholder={t("builder.inspector.logoAltPlaceholder")}
                   maxLength={120}
                   className="h-8 text-xs"
                   value={row.alt}
-                  onValueChange={(alt) => update(updateListItem(rows, index, { alt }))}
+                  onValueChange={(alt) =>
+                    update(updateListItem(rows, index, { alt }))
+                  }
                 />
               </li>
             );
           })}
         </ol>
       ) : (
-        <p className="text-xs text-muted-foreground">{t("builder.inspector.logosEmpty")}</p>
+        <p className="text-xs text-muted-foreground">
+          {t("builder.inspector.logosEmpty")}
+        </p>
       )}
       <div className="flex items-center gap-2">
         <Button

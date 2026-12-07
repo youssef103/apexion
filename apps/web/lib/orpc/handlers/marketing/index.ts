@@ -3,7 +3,7 @@ import * as ads from "./ads";
 import * as brandBoards from "./brand-boards";
 import * as countdownTimers from "./countdown-timers";
 import * as credentials from "./credentials";
-import * as emails from "./emails";
+import { emails } from "@/features/emails/server";
 import * as snippets from "./snippets";
 import * as social from "./social";
 import * as triggerLinks from "./trigger-links";

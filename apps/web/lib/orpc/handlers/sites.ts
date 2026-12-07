@@ -47,7 +47,7 @@ import {
   parseMergeTokens,
   type SiteDocument,
 } from "@systemcraft/shared";
-import { dispatchWorkflowTriggers } from "@/lib/workflows/dispatch";
+import { dispatchWorkflowTriggers } from "@/features/workflows/server";
 import { base, ownerProcedure } from "../procedures";
 import { assertAnyFeature, assertFeature } from "../feature-guard";
 import {
@@ -65,7 +65,7 @@ import {
 } from "@systemcraft/shared";
 import { renderSnapshots } from "@/lib/sites/snapshot";
 import { SITE_PUBLIC_LIMITS } from "@/lib/sites/rate-limit";
-import { enforcePublicWriteLimit } from "@/lib/security/public-write-limit";
+import { enforcePublicWriteLimit } from "@/platform/security/public-write-limit";
 import { captureWorkflowPayload } from "@/lib/sites/capture-workflow-data";
 
 async function enforceLimit(

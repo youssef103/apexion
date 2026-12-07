@@ -1,7 +1,7 @@
 import "server-only";
 import { createRealtime, pgParam, rawSql } from "@neon/realtime/server";
 import type { DemoEventRow } from "@systemcraft/shared";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 /**
  * Neon Realtime seals live SQL queries over `demo_events` for the dashboard.

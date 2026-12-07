@@ -3,7 +3,7 @@ import "server-only";
 import type { Capability } from "@systemcraft/shared";
 import { redirect } from "next/navigation";
 import { routes } from "@/lib/routes";
-import { requireViewer } from "@/lib/auth/viewer";
+import { requireViewer } from "@/platform/auth/viewer";
 
 /**
  * Redirects to the dashboard home when the viewer lacks this capability.

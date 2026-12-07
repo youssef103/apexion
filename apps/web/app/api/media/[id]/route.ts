@@ -4,9 +4,9 @@ import {
   getWorkspaceFeatures,
 } from "@systemcraft/db";
 import { ForbiddenError } from "@systemcraft/shared";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import { resolveWorkspaceTenant } from "@/lib/orpc/procedures";
-import { isMediaFileKey, readMediaBytes } from "@/lib/storage/media-files";
+import { isMediaFileKey, readMediaBytes } from "@/platform/storage/media-files";
 
 export const runtime = "nodejs";
 

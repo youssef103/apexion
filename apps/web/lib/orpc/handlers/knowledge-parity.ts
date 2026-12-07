@@ -27,12 +27,7 @@ import {
   requestSourceIngest,
   requestSuggestedQuestions,
 } from "@/lib/functions/client";
-import { knowledgeConnectors } from "@/lib/knowledge/connectors/registry";
-import {
-  publishKnowledgeUpdated,
-  publishSourceDeleted,
-  toSource,
-} from "@/lib/knowledge/publish";
+import { publishKnowledgeUpdated, publishSourceDeleted, toSource, knowledgeConnectors } from "@/features/knowledge/server";
 import { ownerProcedure } from "../procedures";
 
 /**

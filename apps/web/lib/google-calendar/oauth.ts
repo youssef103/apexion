@@ -8,7 +8,7 @@ import {
   type RemoteJWKSet,
 } from "jose";
 import { decryptSecret, encryptSecret } from "../crypto/secrets.ts";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 // Google endpoints and scopes verified against the Google primary docs:
 // https://developers.google.com/identity/protocols/oauth2/web-server,

@@ -35,14 +35,14 @@ import {
   type Capability,
 } from "@systemcraft/shared";
 import { implement } from "@orpc/server";
-import { auth } from "@/lib/auth/server";
+import { auth } from "@/platform/auth/server";
 import {
   hashTenantSession,
   parseAgencyCookie,
   parseTenantCookie,
   verifyAgencySession,
   verifyTenantSession,
-} from "@/lib/auth/tenant-session";
+} from "@/platform/auth/tenant-session";
 import {
   hashPortalSessionValue,
   parsePortalCookie,
@@ -52,7 +52,7 @@ import {
   isHostAllowed,
   resolveVisitorToken,
 } from "@/lib/visitor/session";
-import { env } from "@/lib/config/env";
+import { env } from "@/platform/config/env";
 
 /**
  * `authOverride` is server-only. The public RPC handler builds context from
