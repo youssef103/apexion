@@ -1,8 +1,8 @@
 #!/usr/bin/env -S node
-import type { Contract as End } from '../../snapshots/56e24b1a6443e529612b711891479e67c94c2cc1594c5703d4c3717fb3928b14/contract';
-import endContract from '../../snapshots/56e24b1a6443e529612b711891479e67c94c2cc1594c5703d4c3717fb3928b14/contract.json' with { type: 'json' };
-import type { Contract as Start } from '../../snapshots/cfae2a646b6077d1c80a4fc427c18ec32aa8802a155099347cc582e03d7744be/contract';
-import startContract from '../../snapshots/cfae2a646b6077d1c80a4fc427c18ec32aa8802a155099347cc582e03d7744be/contract.json' with { type: 'json' };
+import type { Contract as End } from '../../snapshots/56fcb453b6bf28e661264b73ad5af27ba99157f0532a9a0588ae7c1311397a50/contract';
+import endContract from '../../snapshots/56fcb453b6bf28e661264b73ad5af27ba99157f0532a9a0588ae7c1311397a50/contract.json' with { type: 'json' };
+import type { Contract as Start } from '../../snapshots/5a63bf4beb6f2e3e6728f0b81ec2acb5e0f0f489d18d29d7c66ca9b53cc92266/contract';
+import startContract from '../../snapshots/5a63bf4beb6f2e3e6728f0b81ec2acb5e0f0f489d18d29d7c66ca9b53cc92266/contract.json' with { type: 'json' };
 import { Migration, MigrationCLI, col, fn, primaryKey } from '@prisma/orm-postgres/migration';
 
 export default class M extends Migration<Start, End> {
