@@ -114,10 +114,13 @@ export async function createNotifications(
   }
   if (recipientIds.length === 0) return [];
 
-  const rows = await db.transaction((tx) =>
-    Promise.all(
-      recipientIds.map((recipientMemberId) =>
-        tx.orm.public.Notification.select(...notificationFields).create({
+  // One write at a time: a transaction has a single connection, and a write
+  // that opens a savepoint rejects any other work sent on the same `tx`.
+  const rows = await db.transaction(async (tx) => {
+    const created = [];
+    for (const recipientMemberId of recipientIds) {
+      created.push(
+        await tx.orm.public.Notification.select(...notificationFields).create({
           workspaceId,
           recipientMemberId,
           type: input.type,
@@ -128,9 +131,10 @@ export async function createNotifications(
           entityId: input.entityId,
           readAt: null,
         }),
-      ),
-    ),
-  );
+      );
+    }
+    return created;
+  });
   return rows.map((row) => toRecord(row as NotificationRow));
 }
 
