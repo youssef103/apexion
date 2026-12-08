@@ -185,6 +185,29 @@
         </div>
         <p class="status" id="status" role="status"></p>
       </div>
+      <!-- Calendar widget test: separate from the chat snippet above. -->
+      <div class="tester" id="calendar-tester">
+        <h2>Test your calendar widget snippet</h2>
+        <p class="lead">
+          Paste a calendar widget snippet (floating or inline) and embed it. It
+          runs alongside the chat widget above. Inline widgets render in the box
+          below.
+        </p>
+        <textarea
+          id="calendar-snippet"
+          spellcheck="false"
+          aria-label="Calendar widget snippet"
+          placeholder='<script src="http://localhost:3000/calendar-embed.js" data-calendar-widget="…" async></script>'
+        ></textarea>
+        <div class="actions">
+          <button class="primary" id="calendar-embed">Embed and reload</button>
+          <button class="secondary" id="calendar-remove" disabled>
+            Remove calendar widget
+          </button>
+        </div>
+        <p class="status" id="calendar-status" role="status"></p>
+        <div id="calendar-inline-slot" style="margin-top: 1rem"></div>
+      </div>
       <section>
         <h2>New this season</h2>
         <div class="grid">
@@ -256,6 +279,27 @@
 
       embedButton.addEventListener("click", () => {
         const parsed = parseSnippet(textarea.value);
+        if (
+          !parsed &&
+          /data-calendar-widget|data-systemcraft-calendar-inline/.test(
+            textarea.value,
+          )
+        ) {
+          // A calendar snippet pasted into the chat tester: send it to the
+          // calendar tester below instead of failing.
+          const calendarBox = document.getElementById("calendar-snippet");
+          calendarBox.value = textarea.value;
+          textarea.value = "";
+          setStatus([
+            "That's a calendar widget snippet. It's been moved to the " +
+              "calendar tester below; press its Embed button.",
+          ]);
+          document
+            .getElementById("calendar-tester")
+            .scrollIntoView({ behavior: "smooth" });
+          calendarBox.focus();
+          return;
+        }
         if (!parsed) {
           setStatus(
             [
@@ -274,6 +318,85 @@
         localStorage.removeItem(STORAGE_KEY);
         location.reload();
       });
+    </script>
+    <!-- Calendar widget test script: independent of the chat test script. -->
+    <script>
+      (() => {
+        const STORAGE_KEY = "systemcraft-calendar-test-snippet";
+        const textarea = document.getElementById("calendar-snippet");
+        const embedButton = document.getElementById("calendar-embed");
+        const removeButton = document.getElementById("calendar-remove");
+        const statusLine = document.getElementById("calendar-status");
+        const inlineSlot = document.getElementById("calendar-inline-slot");
+
+        function parseSnippet(text) {
+          const src = text.match(/src\s*=\s*["']([^"']+)["']/)?.[1];
+          const floatingId = text.match(
+            /data-calendar-widget\s*=\s*["']([^"']+)["']/,
+          )?.[1];
+          const inlineId = text.match(
+            /data-systemcraft-calendar-inline\s*=\s*["']([^"']+)["']/,
+          )?.[1];
+          const inline = /\sdata-inline(?:[\s=>])/.test(text);
+          if (!src || (!floatingId && !inlineId)) return null;
+          try {
+            return { src: new URL(src).href, floatingId, inlineId, inline };
+          } catch {
+            return null;
+          }
+        }
+
+        function setStatus(message, isError = false) {
+          statusLine.textContent = message;
+          statusLine.className = isError ? "status error" : "status";
+        }
+
+        const saved = localStorage.getItem(STORAGE_KEY);
+        const parsed = saved ? parseSnippet(saved) : null;
+        textarea.value = saved ?? "";
+
+        if (parsed) {
+          if (parsed.inlineId) {
+            const placeholder = document.createElement("div");
+            placeholder.setAttribute(
+              "data-systemcraft-calendar-inline",
+              parsed.inlineId,
+            );
+            inlineSlot.append(placeholder);
+          }
+          const script = document.createElement("script");
+          script.src = parsed.src;
+          if (parsed.floatingId)
+            script.dataset.calendarWidget = parsed.floatingId;
+          if (parsed.inline) script.setAttribute("data-inline", "");
+          script.async = true;
+          (parsed.inline ? inlineSlot : document.body).append(script);
+          setStatus(
+            `Calendar widget embedded (${parsed.inlineId || parsed.inline ? "inline" : "saved mode"}) on ${location.host}.`,
+          );
+          removeButton.disabled = false;
+        } else {
+          setStatus("No calendar widget embedded yet.");
+        }
+
+        embedButton.addEventListener("click", () => {
+          if (!parseSnippet(textarea.value)) {
+            setStatus(
+              "Couldn't read that snippet: it needs a src URL and a " +
+                "data-calendar-widget or data-systemcraft-calendar-inline id.",
+              true,
+            );
+            return;
+          }
+          localStorage.setItem(STORAGE_KEY, textarea.value.trim());
+          location.reload();
+        });
+
+        removeButton.addEventListener("click", () => {
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload();
+        });
+      })();
     </script>
   </body>
 </html>

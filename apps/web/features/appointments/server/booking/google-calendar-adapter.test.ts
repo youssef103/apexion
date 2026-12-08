@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Temporal } from "temporal-polyfill";
-import { CalendarNotConnectedError } from "@systemcraft/shared";
+import {
+  CalendarCannotBookError,
+  CalendarNotConnectedError,
+  WorkspaceCalendarNotFoundError,
+} from "@systemcraft/shared";
 import type { GoogleCalendarFetch } from "@/lib/google-calendar/client";
 import { GoogleCalendarConnectionInvalidError } from "@/lib/google-calendar/tokens";
 import {
@@ -9,6 +13,13 @@ import {
   type CalendarEventInput,
 } from "@/platform/calendar/provider";
 import { googleCalendarAdapter } from "./google-calendar-adapter.ts";
+
+/** Stand-ins for the connection store, which these Google-only cases never reach. */
+const providerStubs = {
+  getProviderConnection: async () => null,
+  markProviderConnectionNeedsReconnect: async () => undefined,
+  replaceProviderCredentialsIfCurrent: async () => false,
+};
 
 const eventBody = {
   id: "event-1",
@@ -130,10 +141,18 @@ test("Google adapter preserves sanitized provider failures", async () => {
 test("workspace calendar uses workspace credentials and distinguishes disconnects from transient errors", async (t) => {
   const transientError = new Error("Temporary connection failure");
   t.mock.module("@systemcraft/shared", {
-    namedExports: { CalendarNotConnectedError },
+    namedExports: {
+      CalendarCannotBookError,
+      CalendarNotConnectedError,
+      WorkspaceCalendarNotFoundError,
+    },
+  });
+  t.mock.module("@systemcraft/db", {
+    namedExports: { ...providerStubs, listWorkspaceCalendars: async () => [] },
   });
   t.mock.module("@/lib/google-calendar/connection", {
     namedExports: {
+      GOOGLE_CALENDAR_ID: "primary",
       GoogleCalendarConnectionInvalidError,
       async googleCalendarAccessTokenForWorkspace(workspaceId: string) {
         if (workspaceId === "connected") return "workspace-token";
@@ -168,4 +187,283 @@ test("workspace calendar uses workspace credentials and distinguishes disconnect
     (error) => error === transientError,
   );
   assert.equal(request.mock.callCount(), 1);
+});
+
+test("workspace calendar checks busy time on every blocking calendar and books on the event calendar", async (t) => {
+  t.mock.module("@systemcraft/shared", {
+    namedExports: {
+      CalendarCannotBookError,
+      CalendarNotConnectedError,
+      WorkspaceCalendarNotFoundError,
+    },
+  });
+  t.mock.module("@systemcraft/db", {
+    namedExports: {
+      ...providerStubs,
+      listWorkspaceCalendars: async () => [
+        {
+          id: "id-primary",
+          provider: "google",
+          externalId: "primary",
+          blocksBusy: true,
+        },
+        {
+          provider: "google",
+          externalId: "team@example.com",
+          blocksBusy: true,
+        },
+        {
+          id: "id-birthdays",
+          provider: "google",
+          externalId: "birthdays",
+          blocksBusy: false,
+        },
+        {
+          id: "id-work@example.com",
+          provider: "google",
+          externalId: "work@example.com",
+          blocksBusy: false,
+        },
+      ],
+    },
+  });
+  t.mock.module("@/lib/google-calendar/connection", {
+    namedExports: {
+      GOOGLE_CALENDAR_ID: "primary",
+      GoogleCalendarConnectionInvalidError,
+      googleCalendarAccessTokenForWorkspace: async () => "workspace-token",
+    },
+  });
+  const urls: string[] = [];
+  const freeBusyIds: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    urls.push(url.toString());
+    if (url.pathname.endsWith("/freeBusy")) {
+      const body = JSON.parse(String(init.body)) as {
+        items: Array<{ id: string }>;
+      };
+      const id = body.items[0]!.id;
+      freeBusyIds.push(id);
+      return Response.json({
+        calendars: {
+          [id]: {
+            busy:
+              id === "team@example.com"
+                ? [
+                    {
+                      start: "2026-12-01T10:00:00Z",
+                      end: "2026-12-01T11:00:00Z",
+                    },
+                  ]
+                : [],
+          },
+        },
+      });
+    }
+    return Response.json(eventBody);
+  });
+
+  const { calendarForWorkspace } =
+    // @ts-expect-error the query string busts the module cache between tests
+    await import("./workspace-calendar.ts?multi-calendar");
+  const calendar = await calendarForWorkspace("connected", "work@example.com");
+  const busy = await calendar.busy(
+    "2026-12-01T00:00:00Z",
+    "2026-12-02T00:00:00Z",
+  );
+  assert.deepEqual(busy, [
+    { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z" },
+  ]);
+  assert.deepEqual([...freeBusyIds].sort(), [
+    "primary",
+    "team@example.com",
+    "work@example.com",
+  ]);
+  await calendar.events.getEvent("event-1");
+  assert.ok(urls.at(-1)!.includes("/calendars/work%40example.com/events/"));
+});
+
+test("a type's own calendar wins, read-only calendars never take bookings", async (t) => {
+  t.mock.module("@systemcraft/shared", {
+    namedExports: {
+      CalendarCannotBookError,
+      CalendarNotConnectedError,
+      WorkspaceCalendarNotFoundError,
+    },
+  });
+  t.mock.module("@systemcraft/db", {
+    namedExports: {
+      ...providerStubs,
+      listWorkspaceCalendars: async () => [
+        {
+          id: "cal-main",
+          provider: "google",
+          externalId: "main",
+          isDefault: true,
+          readOnly: false,
+          blocksBusy: true,
+        },
+        {
+          id: "cal-team",
+          provider: "google",
+          externalId: "team",
+          isDefault: false,
+          readOnly: false,
+          blocksBusy: true,
+        },
+        {
+          id: "cal-holidays",
+          provider: "google",
+          externalId: "holidays",
+          isDefault: false,
+          readOnly: true,
+          blocksBusy: true,
+        },
+      ],
+    },
+  });
+  t.mock.module("@/lib/google-calendar/connection", {
+    namedExports: {
+      GOOGLE_CALENDAR_ID: "primary",
+      GoogleCalendarConnectionInvalidError,
+      googleCalendarAccessTokenForWorkspace: async () => "token",
+    },
+  });
+  const { defaultBookingCalendarId, assertBookableCalendar } =
+    // @ts-expect-error the query string busts the module cache between tests
+    await import("./workspace-calendar.ts?type-calendar");
+  assert.equal(await defaultBookingCalendarId("w"), "main");
+  assert.equal(await defaultBookingCalendarId("w", "cal-team"), "team");
+  // A read-only or removed calendar falls back to the default.
+  assert.equal(await defaultBookingCalendarId("w", "cal-holidays"), "main");
+  assert.equal(await defaultBookingCalendarId("w", "gone"), "main");
+  await assertBookableCalendar("w", null);
+  await assertBookableCalendar("w", "cal-team");
+  await assert.rejects(
+    assertBookableCalendar("w", "cal-holidays"),
+    CalendarCannotBookError,
+  );
+  await assert.rejects(
+    assertBookableCalendar("w", "gone"),
+    WorkspaceCalendarNotFoundError,
+  );
+});
+
+test("busy time unions Google with a calendar link, and a broken link fails closed", async (t) => {
+  class FeedError extends Error {}
+  t.mock.module("@systemcraft/shared", {
+    namedExports: {
+      CalendarCannotBookError,
+      CalendarNotConnectedError,
+      WorkspaceCalendarNotFoundError,
+    },
+  });
+  t.mock.module("@systemcraft/db", {
+    namedExports: {
+      ...providerStubs,
+      listWorkspaceCalendars: async () => [
+        {
+          id: "g",
+          provider: "google",
+          externalId: "primary",
+          blocksBusy: true,
+          connectionId: null,
+          isDefault: true,
+          readOnly: false,
+        },
+        {
+          id: "i",
+          provider: "ics",
+          externalId: "feed-1",
+          blocksBusy: true,
+          connectionId: "conn-ics",
+          isDefault: false,
+          readOnly: true,
+        },
+        {
+          id: "j",
+          provider: "ics",
+          externalId: "feed-2",
+          blocksBusy: false,
+          connectionId: "conn-off",
+          isDefault: false,
+          readOnly: true,
+        },
+      ],
+    },
+  });
+  t.mock.module("@/lib/google-calendar/connection", {
+    namedExports: {
+      GOOGLE_CALENDAR_ID: "primary",
+      GoogleCalendarConnectionInvalidError,
+      googleCalendarAccessTokenForWorkspace: async () => "token",
+    },
+  });
+  let feedFails = false;
+  const asked: string[] = [];
+  t.mock.module("@/lib/calendar-providers/ics-feed", {
+    namedExports: {
+      IcsFeedError: FeedError,
+      async icsFeedBusy(url: string) {
+        asked.push(url);
+        if (feedFails) throw new FeedError("down");
+        return [{ start: "2026-12-01T13:00:00Z", end: "2026-12-01T14:00:00Z" }];
+      },
+    },
+  });
+  t.mock.module("@/lib/calendar-providers/access", {
+    namedExports: {
+      microsoftAccessToken: async () => "ms",
+      requireConnection: async (_w: string, id: string) => ({
+        id,
+        provider: "ics",
+      }),
+    },
+  });
+  t.mock.module("@/lib/calendar-providers/credentials", {
+    namedExports: {
+      ProviderCredentialsInvalidError: class extends Error {},
+      icloudCredentialsSchema: {},
+      icsCredentialsSchema: {},
+      openCredentials: (record: { id: string }) => ({
+        url: `https://feeds.example.com/${record.id}.ics`,
+      }),
+    },
+  });
+  t.mock.method(globalThis, "fetch", async (url: URL) => {
+    if (url.pathname.endsWith("/freeBusy")) {
+      return Response.json({
+        calendars: {
+          primary: {
+            busy: [
+              { start: "2026-12-01T10:00:00Z", end: "2026-12-01T11:00:00Z" },
+            ],
+          },
+        },
+      });
+    }
+    return Response.json({});
+  });
+  const { calendarForWorkspace } =
+    // @ts-expect-error the query string busts the module cache between tests
+    await import("./workspace-calendar.ts?mixed-providers");
+  const calendar = await calendarForWorkspace("w");
+  const busy = await calendar.busy(
+    "2026-12-01T00:00:00Z",
+    "2026-12-02T00:00:00Z",
+  );
+  assert.equal(busy.length, 2);
+  // Only the feed set to block busy time is read.
+  assert.deepEqual(asked, ["https://feeds.example.com/conn-ics.ics"]);
+
+  feedFails = true;
+  await assert.rejects(
+    calendar.busy("2026-12-01T00:00:00Z", "2026-12-02T00:00:00Z"),
+    CalendarNotConnectedError,
+  );
+  // A link can't hold events, so booking onto it is refused up front.
+  await assert.rejects(
+    calendarForWorkspace("w", "feed-1"),
+    CalendarCannotBookError,
+  );
 });

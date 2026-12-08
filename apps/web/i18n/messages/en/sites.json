@@ -682,7 +682,8 @@
         "stripped": {
           "form": "{count, plural, one {# linked form} other {# linked forms}}",
           "timer": "{count, plural, one {# countdown timer} other {# countdown timers}}",
-          "stepLink": "{count, plural, one {# link to a funnel step} other {# links to funnel steps}}"
+          "stepLink": "{count, plural, one {# link to a funnel step} other {# links to funnel steps}}",
+          "booking": "{count, plural, one {# booking calendar} other {# booking calendars}}"
         },
         "strippedWhy": "These point at items that belong to this site, so you choose them again where you use the template.",
         "nothingStripped": "This content has no linked forms, timers or funnel steps, so nothing is left out.",
@@ -1064,53 +1065,84 @@
         "versions": "Versions"
       }
     },
-      "builder": {
-        "blocksMode": "Block editor",
+    "builder": {
+      "blocksMode": "Block editor",
       "visualMode": "Visual editor",
       "visualType": "Visual editor preset",
       "webpage": "Web page",
-        "newsletter": "Newsletter",
-        "singleListHint": "This page uses a single list of blocks.",
-        "organizeIntoSections": "Organize into sections",
-        "sectionDefaultName": "Section {number}",
-        "sectionNumber": "Section {number}",
-        "columnNumber": "Column {number}",
-        "columns": "Columns",
-        "addColumn": "Add column",
-        "deleteColumn": "Delete column",
-        "moveColumnLeft": "Move column left",
-        "moveColumnRight": "Move column right",
-        "addSection": "Add section",
-        "starterSections": "Starter sections",
-        "addToColumn": "Add to column",
-        "sectionSettings": "Section settings",
-        "columnSettings": "Column settings",
-        "sectionName": "Section name",
-        "emptyColumn": "Add an element to this column.",
-        "clearSelection": "Clear selection",
-        "pageNumber": "Page {number}",
-        "linkedStep": "Links to {name}",
-        "missingStep": "Missing step",
-        "funnelStep": "Funnel step",
-        "funnelStepHint": "Choose where this button should take visitors.",
-        "noFunnelStep": "No funnel step",
-        "moveBlockToColumn": "Move block to column",
-        "defaultStyles": "Default styles",
-        "starterBlock": {
-          "headline": {"name": "Headline", "content": ["Get a demo", "See how the agent answers from your own knowledge base."]},
-          "imageText": {"name": "Image and text", "content": ["", "Add an image URL in element settings."]},
-          "callToAction": {"name": "Call to action", "content": ["Ready to get started?", "Give visitors a clear next step.", "Talk to us"]},
-          "form": {"name": "Form", "content": ["Contact us"]},
-          "feature": {"name": "Feature", "content": ["One useful feature", "Explain the value in a sentence."]},
-          "featureTwo": {"name": "Feature two", "content": ["Another useful feature", "Explain the value in a sentence."]},
-          "featureThree": {"name": "Feature three", "content": ["A third useful feature", "Explain the value in a sentence."]}
+      "newsletter": "Newsletter",
+      "singleListHint": "This page uses a single list of blocks.",
+      "organizeIntoSections": "Organize into sections",
+      "sectionDefaultName": "Section {number}",
+      "sectionNumber": "Section {number}",
+      "columnNumber": "Column {number}",
+      "columns": "Columns",
+      "addColumn": "Add column",
+      "deleteColumn": "Delete column",
+      "moveColumnLeft": "Move column left",
+      "moveColumnRight": "Move column right",
+      "addSection": "Add section",
+      "starterSections": "Starter sections",
+      "addToColumn": "Add to column",
+      "sectionSettings": "Section settings",
+      "columnSettings": "Column settings",
+      "sectionName": "Section name",
+      "emptyColumn": "Add an element to this column.",
+      "clearSelection": "Clear selection",
+      "pageNumber": "Page {number}",
+      "linkedStep": "Links to {name}",
+      "missingStep": "Missing step",
+      "funnelStep": "Funnel step",
+      "funnelStepHint": "Choose where this button should take visitors.",
+      "noFunnelStep": "No funnel step",
+      "moveBlockToColumn": "Move block to column",
+      "defaultStyles": "Default styles",
+      "starterBlock": {
+        "headline": {
+          "name": "Headline",
+          "content": [
+            "Get a demo",
+            "See how the agent answers from your own knowledge base."
+          ]
         },
-        "starterSection": {
-          "hero": {"name": "Hero"},
-          "twoColumns": {"name": "Two columns"},
-          "features": {"name": "Feature grid"},
-          "callToAction": {"name": "Call to action"}
+        "imageText": {
+          "name": "Image and text",
+          "content": ["", "Add an image URL in element settings."]
         },
+        "callToAction": {
+          "name": "Call to action",
+          "content": [
+            "Ready to get started?",
+            "Give visitors a clear next step.",
+            "Talk to us"
+          ]
+        },
+        "form": { "name": "Form", "content": ["Contact us"] },
+        "feature": {
+          "name": "Feature",
+          "content": ["One useful feature", "Explain the value in a sentence."]
+        },
+        "featureTwo": {
+          "name": "Feature two",
+          "content": [
+            "Another useful feature",
+            "Explain the value in a sentence."
+          ]
+        },
+        "featureThree": {
+          "name": "Feature three",
+          "content": [
+            "A third useful feature",
+            "Explain the value in a sentence."
+          ]
+        }
+      },
+      "starterSection": {
+        "hero": { "name": "Hero" },
+        "twoColumns": { "name": "Two columns" },
+        "features": { "name": "Feature grid" },
+        "callToAction": { "name": "Call to action" }
+      },
       "block": {
         "heading": "Heading",
         "text": "Text",
@@ -1121,7 +1153,8 @@
         "divider": "Divider",
         "spacer": "Spacer",
         "countdown": "Countdown",
-        "popup": "Popup"
+        "popup": "Popup",
+        "booking": "Booking"
       },
       "duplicateBlock": "Duplicate {name}",
       "duplicateSection": "Duplicate section",
@@ -1142,11 +1175,11 @@
       "countdownFallback": "Countdown timer",
       "popupDefault": "Open popup",
       "buttonNotLinked": "No link: publishes as plain text",
-        "popupHint": "Native popup trigger",
-        "collapsePages": "Collapse pages and layers",
-        "expandPages": "Expand pages and layers",
-        "collapseSettings": "Collapse element settings",
-        "expandSettings": "Expand element settings",
+      "popupHint": "Native popup trigger",
+      "collapsePages": "Collapse pages and layers",
+      "expandPages": "Expand pages and layers",
+      "collapseSettings": "Collapse element settings",
+      "expandSettings": "Expand element settings",
       "pages": "Pages",
       "addPage": "Add page",
       "layers": "Layers",
@@ -1193,6 +1226,14 @@
         "2": "2 columns",
         "3": "3 columns",
         "4": "4 columns"
+      },
+      "booking": {
+        "widget": "Booking widget",
+        "choose": "Choose a booking widget",
+        "none": "You have no booking widgets yet.",
+        "create": "Create one",
+        "domainHint": "Add your site's domain to the widget's allowed domains so it can show here.",
+        "preview": "Booking calendar (shown when published)"
       },
       "blocks2": {
         "label": {

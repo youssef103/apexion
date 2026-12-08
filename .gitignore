@@ -31,6 +31,7 @@ npm-debug.log*
 
 # built embed script
 apps/web/public/embed.js
+apps/web/public/calendar-embed.js
 .neon
 
 # Neon CLI installed skills (generated, not source)

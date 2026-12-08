@@ -66,17 +66,29 @@ function fromGoogleEvent(event: GoogleCalendarEvent): CalendarEvent {
   };
 }
 
+export type GoogleCalendarAdapterOptions = {
+  /** Where events are created, read, moved and deleted. Defaults to primary. */
+  calendarId?: string;
+  /** Calendars whose busy time counts. Defaults to the event calendar. */
+  busyCalendarIds?: readonly string[];
+};
+
 export function googleCalendarAdapter(
   accessToken: string,
   fetchImpl: GoogleCalendarFetch = fetch,
+  options: GoogleCalendarAdapterOptions = {},
 ): CalendarProvider {
+  const eventCalendarId = options.calendarId ?? GOOGLE_CALENDAR_ID;
+  const busyCalendarIds = options.busyCalendarIds?.length
+    ? [...new Set(options.busyCalendarIds)]
+    : [eventCalendarId];
   const events: CalendarProvider["events"] = {
     eventIdForAppointment: googleEventIdForAppointment,
     createEvent: async (event) =>
       fromGoogleEvent(
         await createGoogleCalendarEvent({
           accessToken,
-          calendarId: GOOGLE_CALENDAR_ID,
+          calendarId: eventCalendarId,
           event: toGoogleEvent(event),
           fetchImpl,
         }),
@@ -85,7 +97,7 @@ export function googleCalendarAdapter(
       fromGoogleEvent(
         await getGoogleCalendarEvent({
           accessToken,
-          calendarId: GOOGLE_CALENDAR_ID,
+          calendarId: eventCalendarId,
           eventId,
           fetchImpl,
         }),
@@ -94,7 +106,7 @@ export function googleCalendarAdapter(
       fromGoogleEvent(
         await updateGoogleCalendarEvent({
           accessToken,
-          calendarId: GOOGLE_CALENDAR_ID,
+          calendarId: eventCalendarId,
           eventId,
           event: toGoogleEventPatch(event),
           ifMatch,
@@ -104,7 +116,7 @@ export function googleCalendarAdapter(
     deleteEvent: (eventId, ifMatch) =>
       deleteGoogleCalendarEvent({
         accessToken,
-        calendarId: GOOGLE_CALENDAR_ID,
+        calendarId: eventCalendarId,
         eventId,
         ifMatch,
         fetchImpl,
@@ -115,13 +127,19 @@ export function googleCalendarAdapter(
     events,
     async busy(from, to) {
       try {
-        return await fetchGoogleFreeBusy({
-          accessToken,
-          calendarId: GOOGLE_CALENDAR_ID,
-          timeMin: from,
-          timeMax: to,
-          fetchImpl,
-        });
+        // Fail closed: one unreadable calendar makes the whole window unavailable.
+        const perCalendar = await Promise.all(
+          busyCalendarIds.map((calendarId) =>
+            fetchGoogleFreeBusy({
+              accessToken,
+              calendarId,
+              timeMin: from,
+              timeMax: to,
+              fetchImpl,
+            }),
+          ),
+        );
+        return perCalendar.flat();
       } catch (error) {
         if (error instanceof CalendarProviderError) {
           throw new CalendarProviderError("unavailable", error.message);

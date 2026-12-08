@@ -7,6 +7,7 @@ import type {
 } from "@systemcraft/shared";
 import {
   getBrandBoard,
+  getCalendarWidget,
   getCountdownTimer,
   getPublishedSiteDocument,
   getSiteObject,
@@ -35,6 +36,10 @@ import { publicSiteCss } from "./snapshot-style";
 import { renderCapture } from "./capture-render";
 import { createSiteMerger, type SiteMerger } from "./merge-publish";
 import { formatCountdown } from "./countdown";
+import {
+  CALENDAR_EMBED_SCRIPT_URL,
+  calendarSiteEmbedSnippet,
+} from "../calendar-widget/embed-snippet";
 
 /** Every value written into a snapshot passes through here. */
 function esc(value: string): string {
@@ -76,14 +81,23 @@ function oneLine(value: string | undefined, max: number): string {
 }
 
 /** `<html>` attributes and `<head>` tags derived from a page's SEO fields. */
-function headMeta(meta: PageMeta): { htmlAttrs: string; head: string; title: string } {
+function headMeta(meta: PageMeta): {
+  htmlAttrs: string;
+  head: string;
+  title: string;
+} {
   const title = oneLine(meta.seoTitle, 160) || oneLine(meta.title, 160);
   const description = oneLine(meta.description, 300);
   const lang = safeLang(meta.lang);
-  const rtl = lang !== null && RTL_LANGUAGES.has(lang.split("-")[0]!.toLowerCase());
+  const rtl =
+    lang !== null && RTL_LANGUAGES.has(lang.split("-")[0]!.toLowerCase());
   const tags = [
-    description ? `<meta name="description" content="${esc(description)}">` : "",
-    meta.author ? `<meta name="author" content="${esc(oneLine(meta.author, 80))}">` : "",
+    description
+      ? `<meta name="description" content="${esc(description)}">`
+      : "",
+    meta.author
+      ? `<meta name="author" content="${esc(oneLine(meta.author, 80))}">`
+      : "",
     `<meta property="og:title" content="${esc(title)}">`,
     description
       ? `<meta property="og:description" content="${esc(description)}">`
@@ -179,7 +193,9 @@ function createStyleCollector() {
       const name = seen === 0 ? base : `${base}-${seen + 1}`;
       entries.push({
         selector:
-          kind === "s" ? `.site-content .site-section.${name}` : `.site-content .${name}`,
+          kind === "s"
+            ? `.site-content .site-section.${name}`
+            : `.site-content .${name}`,
         settings,
         scope,
       });
@@ -209,6 +225,7 @@ function renderPage(
   page: SitePage,
   timers: Map<string, { endsAt: string; template: string }>,
   forms: Map<string, { fields: SiteField[]; token: string }>,
+  widgets: Set<string>,
   merger: SiteMerger,
 ): { body: string; css: string } {
   const styles = createStyleCollector();
@@ -244,6 +261,12 @@ function renderPage(
         const form = forms.get(block.settings["formId"] ?? "");
         if (!form) return "";
         return `<section${style}>${block.content ? `<h2>${esc(block.content)}</h2>` : ""}${renderForm(block.id, form.fields, form.token)}</section>`;
+      }
+      case "booking": {
+        const widgetId = block.settings["widgetId"] ?? "";
+        // Only calendar widgets of this workspace are ever embedded.
+        if (!widgets.has(widgetId.toLowerCase())) return "";
+        return `<section${style}>${calendarSiteEmbedSnippet(CALENDAR_EMBED_SCRIPT_URL, widgetId, "inline")}</section>`;
       }
       case "image": {
         const url = safeMediaUrl(block.settings["url"]);
@@ -319,12 +342,19 @@ function renderPage(
     }
   };
 
-  const renderSection = (section: NonNullable<SitePage["sections"]>[number]) => {
-    const cls = styles.classFor("s", section.id, (section.settings ?? {}), "section");
+  const renderSection = (
+    section: NonNullable<SitePage["sections"]>[number],
+  ) => {
+    const cls = styles.classFor(
+      "s",
+      section.id,
+      section.settings ?? {},
+      "section",
+    );
     // Sections with their own surface or vertical padding also get side padding.
     const surfaced = ["background", "paddingY", "backgroundImage"].some(
       (prop) =>
-        prop in resolveStyle((section.settings ?? {}), "phone", "section"),
+        prop in resolveStyle(section.settings ?? {}, "phone", "section"),
     );
     return `<div${classAttr("site-section", cls, surfaced ? "is-styled" : "")}><div class="site-columns" style="--cols:${section.columns.length}">${section.columns
       .map(
@@ -488,6 +518,28 @@ export async function renderSnapshots(
     }),
   );
 
+  const widgets = new Set<string>();
+  const appOrigin = process.env.NEXT_PUBLIC_APP_URL;
+  const widgetIds = new Set(
+    pagesWithBlocks
+      .flatMap(sitePageBlocks)
+      .filter((block) => block.type === "booking")
+      .map((block) => block.settings["widgetId"] ?? "")
+      .filter((id) => /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)),
+  );
+  if (widgetIds.size > 0 && !appOrigin) {
+    // The snapshot is immutable: a relative script URL would be baked in.
+    throw new Error(
+      "NEXT_PUBLIC_APP_URL must be set to publish a booking block.",
+    );
+  }
+  await Promise.all(
+    [...widgetIds].map(async (id) => {
+      if (await getCalendarWidget(workspaceId, id))
+        widgets.add(id.toLowerCase());
+    }),
+  );
+
   // `{{custom_values.*}}` are baked in at publish time: one read per render,
   // and only when a page mentions one. A failed read fails the publish rather
   // than shipping pages with raw tokens.
@@ -511,7 +563,7 @@ export async function renderSnapshots(
   switch (document.kind) {
     case "funnels":
       return document.steps.map((page) => {
-        const rendered = renderPage(page, timers, forms, merger);
+        const rendered = renderPage(page, timers, forms, widgets, merger);
         return {
           path: `${base}/${page.slug}`,
           html: pageShell(
@@ -531,7 +583,7 @@ export async function renderSnapshots(
       });
     case "websites":
       return document.pages.map((page) => {
-        const rendered = renderPage(page, timers, forms, merger);
+        const rendered = renderPage(page, timers, forms, widgets, merger);
         return {
           path: `${base}/${page.slug}`,
           html: pageShell(
@@ -574,24 +626,24 @@ export async function renderSnapshots(
         ...published.map((post) => {
           const content = safeBlogHtml(post.content);
           return {
-          path: `${base}/${post.slug}`,
-          html: pageShell(
-            {
-              title: post.title,
-              seoTitle: post.seo.title,
-              description:
-                post.seo.description ||
-                post.description ||
-                sanitizedHtmlToText(content),
-              type: "article",
-              author: post.author,
-              lang,
-            },
-            `<article><h1>${esc(post.title)}</h1>${post.description ? `<p>${esc(post.description)}</p>` : ""}${content}</article>`,
-            token,
-            brandCss,
-            logoUrl,
-          ),
+            path: `${base}/${post.slug}`,
+            html: pageShell(
+              {
+                title: post.title,
+                seoTitle: post.seo.title,
+                description:
+                  post.seo.description ||
+                  post.description ||
+                  sanitizedHtmlToText(content),
+                type: "article",
+                author: post.author,
+                lang,
+              },
+              `<article><h1>${esc(post.title)}</h1>${post.description ? `<p>${esc(post.description)}</p>` : ""}${content}</article>`,
+              token,
+              brandCss,
+              logoUrl,
+            ),
           };
         }),
       ];
@@ -602,7 +654,13 @@ export async function renderSnapshots(
       return [
         {
           path: `${base}`,
-          html: pageShell({ title: object.name }, renderCapture({ id: object.id, document, token }), token, brandCss, logoUrl),
+          html: pageShell(
+            { title: object.name },
+            renderCapture({ id: object.id, document, token }),
+            token,
+            brandCss,
+            logoUrl,
+          ),
         },
       ];
     }

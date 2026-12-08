@@ -18,6 +18,7 @@ import {
   listBlockingAppointments,
   listPastAppointments,
   listUpcomingAppointments,
+  listWorkspaceCalendars,
   moveAppointmentSlot,
   reserveAppointment,
   updateAppointment,
@@ -35,6 +36,7 @@ import {
   SelfServiceTokenInvalidError,
   SlotUnavailableError,
   type OwnerCancelAppointmentResult,
+  parseCalendarBookingSettings,
 } from "@systemcraft/shared";
 import {
   weeklyScheduleSchema,
@@ -69,7 +71,11 @@ import {
   type AppointmentPersistence,
   type RescheduleOperation,
 } from "./lifecycle";
-import { calendarForWorkspace } from "./workspace-calendar";
+import {
+  assertBookableCalendar,
+  calendarForWorkspace,
+  defaultBookingCalendarId,
+} from "./workspace-calendar";
 import {
   createSelfServiceToken,
   hashSelfServiceToken,
@@ -92,7 +98,27 @@ const MEET_POLL_DELAY_MS = 400;
 /** Validated schedule, or `null` while the workspace hasn't configured one. */
 async function loadAvailabilitySettings(
   workspaceId: string,
+  calendarExternalId?: string | null,
 ): Promise<AvailabilitySettings> {
+  // A calendar with its own hours replaces the shared schedule, window and notice.
+  const stored = calendarExternalId
+    ? (await listWorkspaceCalendars(workspaceId)).find(
+        (calendar) => calendar.externalId === calendarExternalId,
+      )?.bookingSettings
+    : null;
+  if (stored !== null && stored !== undefined) {
+    const own = parseCalendarBookingSettings(stored);
+    if (own) {
+      return {
+        schedule: own.schedule,
+        horizonDays: own.horizonDays,
+        minNoticeMinutes: own.minNoticeMinutes,
+      };
+    }
+    // Hours that no longer validate close the calendar; falling back to the
+    // shared (usually wider) hours would open times the owner restricted.
+    return { schedule: null, horizonDays: 0, minNoticeMinutes: 0 };
+  }
   const config = await getOrCreateAppointmentConfig(workspaceId);
   const schedule = weeklyScheduleSchema.safeParse(config.schedule);
   return {
@@ -352,13 +378,23 @@ async function refreshedAvailability(
   durationMinutes: number,
   settings: AvailabilitySettings,
   now: Temporal.Instant,
+  /** The calendar the failed check used; resolved from the type when omitted. */
+  usedCalendarId?: string | null,
 ): Promise<BookingAvailabilityResult> {
+  // Same calendar the check used, so the picker and the next attempt agree.
+  const eventCalendarId =
+    usedCalendarId !== undefined
+      ? usedCalendarId
+      : await defaultBookingCalendarId(
+          workspaceId,
+          (await getAppointmentType(workspaceId, typeId))?.calendarId,
+        );
   const stores: AvailabilityStores = {
     now: () => now,
     settings: async () => settings,
     type: async (id) => (id === typeId ? { durationMinutes } : null),
     busy: async (from, to) => {
-      const calendar = await calendarForWorkspace(workspaceId);
+      const calendar = await calendarForWorkspace(workspaceId, eventCalendarId);
       return calendar.busy(from.toString(), to.toString());
     },
     localBusy: (from, to) => localBusyIntervals(workspaceId, from, to),
@@ -421,7 +457,10 @@ async function settlePendingAppointment(
   selfServiceToken: string,
   selfServiceUrl: string,
 ): Promise<AppointmentRecord> {
-  const calendar = await calendarForWorkspace(record.workspaceId);
+  const calendar = await calendarForWorkspace(
+    record.workspaceId,
+    record.calendarExternalId,
+  );
   const outcome = await proceedPendingAppointment(
     calendar.events,
     persistenceFor(record.workspaceId),
@@ -485,15 +524,23 @@ export async function listBookableTypes(workspaceId: string) {
   };
 }
 
+/** A calendar the caller prefers when the appointment type has none of its own. */
+export type BookingCalendarOptions = { calendarId?: string | null };
+
 export async function getBookingAvailability(
   workspaceId: string,
   input: { typeId: string; startDate?: string },
+  options: BookingCalendarOptions = {},
 ): Promise<BookingAvailabilityResult> {
   const type = await getAppointmentType(workspaceId, input.typeId);
   if (!type || type.archivedAt !== null) {
     throw new AppointmentTypeNotFoundError();
   }
-  const settings = await loadAvailabilitySettings(workspaceId);
+  const eventCalendarId = await defaultBookingCalendarId(
+    workspaceId,
+    type.calendarId ?? options.calendarId,
+  );
+  const settings = await loadAvailabilitySettings(workspaceId, eventCalendarId);
   const result = await bookingAvailability(
     {
       now: () => Temporal.Now.instant(),
@@ -501,7 +548,10 @@ export async function getBookingAvailability(
       type: async (id) =>
         id === input.typeId ? { durationMinutes: type.durationMinutes } : null,
       busy: async (from, to) => {
-        const calendar = await calendarForWorkspace(workspaceId);
+        const calendar = await calendarForWorkspace(
+          workspaceId,
+          eventCalendarId,
+        );
         return calendar.busy(from.toString(), to.toString());
       },
       // The app's own pending/confirmed bookings block slots too.
@@ -526,7 +576,10 @@ async function assertReclaimedSlotFree(
   if (claimed.googleEventId) return;
   let deterministicEventExists: boolean | null = null;
   try {
-    const { events } = await calendarForWorkspace(claimed.workspaceId);
+    const { events } = await calendarForWorkspace(
+      claimed.workspaceId,
+      claimed.calendarExternalId,
+    );
     await events.getEvent(events.eventIdForAppointment(claimed.id));
     deterministicEventExists = true;
   } catch (error) {
@@ -551,7 +604,7 @@ async function assertReclaimedSlotFree(
   const slotEnd = Temporal.Instant.from(claimed.endAt);
   const busy = await busyOrUnavailable(
     claimed.workspaceId,
-    await calendarForWorkspace(claimed.workspaceId),
+    await calendarForWorkspace(claimed.workspaceId, claimed.calendarExternalId),
     slotStart,
     slotEnd,
   );
@@ -614,6 +667,7 @@ export async function bookAppointment(
   input: BookAppointmentInput,
   metadata: AppointmentMetadata = {},
   bookingKey?: string,
+  options: BookingCalendarOptions = {},
 ): Promise<BookingResult> {
   const slotStart = Temporal.Instant.from(input.start);
   let appointmentId = randomUUID();
@@ -669,8 +723,17 @@ export async function bookAppointment(
     }
   }
 
+  // New bookings go to the default calendar; it is stored on the
+  // appointment so later moves and cancellations reach the same calendar.
+  const calendarExternalId = await defaultBookingCalendarId(
+    workspaceId,
+    type.calendarId ?? options.calendarId,
+  );
   // A genuinely new booking obeys the schedule, window, and notice.
-  const settings = await loadAvailabilitySettings(workspaceId);
+  const settings = await loadAvailabilitySettings(
+    workspaceId,
+    calendarExternalId,
+  );
   const offered = isSlotOffered({
     settings,
     durationMinutes: type.durationMinutes,
@@ -681,7 +744,7 @@ export async function bookAppointment(
     throw new SlotUnavailableError();
   }
 
-  const calendar = await calendarForWorkspace(workspaceId);
+  const calendar = await calendarForWorkspace(workspaceId, calendarExternalId);
   const busy = await busyOrUnavailable(
     workspaceId,
     calendar,
@@ -700,6 +763,7 @@ export async function bookAppointment(
         type.durationMinutes,
         settings,
         now,
+        calendarExternalId,
       ),
     });
   }
@@ -725,6 +789,7 @@ export async function bookAppointment(
     id: appointmentId,
     workspaceId,
     conversationId,
+    calendarExternalId,
     typeId: type.id,
     typeTitle: type.title,
     typeDurationMinutes: type.durationMinutes,
@@ -754,6 +819,7 @@ export async function bookAppointment(
         type.durationMinutes,
         settings,
         now,
+        calendarExternalId,
       ),
     });
   }
@@ -953,7 +1019,10 @@ export async function rescheduleAppointment(input: {
   if (Temporal.Instant.from(record.startAt).equals(targetStart)) {
     return toAppointment(record);
   }
-  const settings = await loadAvailabilitySettings(record.workspaceId);
+  const settings = await loadAvailabilitySettings(
+    record.workspaceId,
+    record.calendarExternalId,
+  );
   const durationMinutes = record.typeDurationMinutes;
   const slotEnd = targetStart.add({ minutes: durationMinutes });
   const now = Temporal.Now.instant();
@@ -966,7 +1035,10 @@ export async function rescheduleAppointment(input: {
   });
   if (!offered) throw new SlotUnavailableError();
 
-  const calendar = await calendarForWorkspace(record.workspaceId);
+  const calendar = await calendarForWorkspace(
+    record.workspaceId,
+    record.calendarExternalId,
+  );
   // Free/busy has no event identity: any overlap with the target — the
   // appointment's own event included — rejects the move (fails safely).
   const busy = await busyOrUnavailable(
@@ -983,6 +1055,7 @@ export async function rescheduleAppointment(input: {
         durationMinutes,
         settings,
         now,
+        record.calendarExternalId,
       ),
     });
   }
@@ -1020,6 +1093,7 @@ export async function rescheduleAppointment(input: {
         durationMinutes,
         settings,
         now,
+        record.calendarExternalId,
       ),
     });
   }
@@ -1052,7 +1126,10 @@ async function reconcileReschedule(
   record: AppointmentRecord,
   operation: RescheduleOperation,
 ): Promise<void> {
-  const calendar = await calendarForWorkspace(record.workspaceId);
+  const calendar = await calendarForWorkspace(
+    record.workspaceId,
+    record.calendarExternalId,
+  );
   const { applied } = await moveAppointmentEvent(
     calendar.events,
     persistenceFor(record.workspaceId),
@@ -1087,7 +1164,10 @@ export async function cancelAppointment(input: { token: string }) {
   }
   let calendar: CalendarProvider;
   try {
-    calendar = await calendarForWorkspace(record.workspaceId);
+    calendar = await calendarForWorkspace(
+      record.workspaceId,
+      record.calendarExternalId,
+    );
   } catch (error) {
     // A disconnected calendar can't be touched remotely, but the event may
     // still exist: leave a blocking retryable pending-cancel state instead
@@ -1165,6 +1245,7 @@ function toAppointmentType(record: AppointmentTypeRecord): AppointmentType {
     durationMinutes: record.durationMinutes,
     meetingType: record.meetingType,
     location: record.location,
+    calendarId: record.calendarId,
     status: record.archivedAt === null ? "active" : "archived",
     archivedAt: record.archivedAt,
     createdAt: record.createdAt,
@@ -1184,6 +1265,7 @@ export async function createOwnerAppointmentType(
   workspaceId: string,
   input: SaveAppointmentTypeInput,
 ): Promise<AppointmentType> {
+  await assertBookableCalendar(workspaceId, input.calendarId);
   return toAppointmentType(await createAppointmentType(workspaceId, input));
 }
 
@@ -1196,6 +1278,12 @@ export async function updateOwnerAppointmentType(
   id: string,
   input: SaveAppointmentTypeInput,
 ): Promise<AppointmentType> {
+  // Only a calendar the owner is picking now is validated; one saved earlier
+  // may since have been removed, and must not block unrelated edits.
+  const current = await getAppointmentType(workspaceId, id);
+  if (input.calendarId && input.calendarId !== current?.calendarId) {
+    await assertBookableCalendar(workspaceId, input.calendarId);
+  }
   const updated = await updateAppointmentType(workspaceId, id, input);
   if (!updated) throw new AppointmentTypeNotFoundError();
   return toAppointmentType(updated);
@@ -1223,6 +1311,7 @@ function toOwnerAppointment(record: AppointmentRecord): OwnerAppointment {
     internalNotes: record.internalNotes,
     contactId: record.contactId,
     opportunityId: record.opportunityId,
+    calendarExternalId: record.calendarExternalId,
   };
 }
 
@@ -1295,7 +1384,10 @@ export async function cancelOwnerAppointment(
   }
   let calendar: CalendarProvider;
   try {
-    calendar = await calendarForWorkspace(workspaceId);
+    calendar = await calendarForWorkspace(
+      workspaceId,
+      record.calendarExternalId,
+    );
   } catch (error) {
     if (!(error instanceof CalendarNotConnectedError)) throw error;
     // The calendar is disconnected: force-complete the pending-cancel

@@ -19,6 +19,7 @@ export const routes = {
   notifications: "/dashboard/notifications",
   channels: "/dashboard/channels",
   appointments: "/dashboard/appointments",
+  calendarWidgets: "/dashboard/appointments/widgets",
   crm: "/dashboard/crm",
   crmPipeline: "/dashboard/crm/pipeline",
   crmOpportunities: "/dashboard/crm/opportunities",

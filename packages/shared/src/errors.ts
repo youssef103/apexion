@@ -60,6 +60,34 @@ export const SourceTooLargeError = error("SOURCE_TOO_LARGE", {
 export const WidgetNotFoundError = error("NOT_FOUND", {
   message: "This widget doesn't exist.",
 });
+export const CalendarWidgetNotFoundError = error("NOT_FOUND", {
+  message: "This calendar widget doesn't exist.",
+});
+export const WorkspaceCalendarNotFoundError = error("NOT_FOUND", {
+  message: "This calendar isn't in your workspace.",
+});
+/** A calendar link or an Apple account couldn't be connected; `reason` says why. */
+export const CALENDAR_CONNECTION_FAILURES = [
+  "link_invalid",
+  "link_unreachable",
+  "apple_rejected",
+  "apple_unreachable",
+] as const;
+export const CalendarConnectionFailedError = error(
+  "CALENDAR_CONNECTION_FAILED",
+  {
+    message: "That calendar couldn't be connected.",
+    data: z.object({ reason: z.enum(CALENDAR_CONNECTION_FAILURES) }),
+  },
+);
+/** The calendar still has upcoming appointments; move or cancel them first. */
+export const CalendarHasAppointmentsError = error("CALENDAR_HAS_APPOINTMENTS", {
+  message: "This calendar has upcoming appointments.",
+  data: z.object({ count: z.number().int() }),
+});
+export const CalendarCannotBookError = error("CALENDAR_CANNOT_BOOK", {
+  message: "This calendar can't take bookings. Pick one you own.",
+});
 export const LastWidgetError = error("LAST_WIDGET", {
   message: "Keep at least one widget. Rename it instead of removing it.",
 });
@@ -169,6 +197,7 @@ export const channelErrors = {
 
 export const appointmentTypeErrors = {
   ...ownerErrors,
+  [CalendarCannotBookError.code]: CalendarCannotBookError,
   [AppointmentTypeNotFoundError.code]: AppointmentTypeNotFoundError,
   [FeatureDisabledError.code]: FeatureDisabledError,
 };

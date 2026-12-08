@@ -1,0 +1,211 @@
+{
+  "calendarWidgets": {
+    "metaTitle": "Calendar widgets",
+    "common": {
+      "cancel": "Cancel",
+      "retry": "Try again",
+      "comingSoon": "Coming soon"
+    },
+    "defaults": {
+      "title": "Book an appointment",
+      "buttonLabel": "Book a time",
+      "confirmationMessage": "You're booked. We've sent the details to your email."
+    },
+    "modes": {
+      "floating": "Floating button",
+      "inline": "Inline"
+    },
+    "positions": {
+      "bottom-left": "Bottom left",
+      "bottom-right": "Bottom right"
+    },
+    "providers": {
+      "google": "Google Calendar",
+      "microsoft": "Microsoft Outlook",
+      "apple": "Apple iCloud Calendar"
+    },
+    "list": {
+      "title": "Calendar widgets",
+      "description": "Let visitors book appointments from your calendar on any website. Each widget has its own look, texts and allowed domains.",
+      "create": "New calendar widget",
+      "tableLabel": "Calendar widgets",
+      "name": "Name",
+      "displayType": "Display type",
+      "actions": "Actions",
+      "configure": "Configure {name}",
+      "rename": "Rename {name}",
+      "delete": "Delete {name}",
+      "emptyTitle": "No calendar widgets yet",
+      "emptyDescription": "Create a widget to put your booking calendar on your website, as a floating button or right inside a page.",
+      "backToList": "All calendar widgets"
+    },
+    "dialogs": {
+      "createTitle": "New calendar widget",
+      "createDescription": "Give it a name only you see, like the site or page it goes on.",
+      "renameTitle": "Rename calendar widget",
+      "renameDescription": "The name is only shown in the dashboard.",
+      "nameLabel": "Name",
+      "namePlaceholder": "Main website",
+      "nameRequired": "Give the widget a name.",
+      "create": "Create widget",
+      "creating": "Creating…",
+      "save": "Save",
+      "saving": "Saving…",
+      "createFailed": "Couldn't create the widget. Try again.",
+      "renameFailed": "Couldn't rename the widget. Try again.",
+      "deleteTitle": "Delete this calendar widget?",
+      "deleteDescription": "\"{name}\" stops loading on every site where it's installed. Appointments already booked through it stay on your calendar.",
+      "delete": "Delete widget",
+      "deleting": "Deleting…",
+      "deleteFailed": "Couldn't delete the widget. Try again.",
+      "deleted": "Calendar widget deleted"
+    },
+    "settings": {
+      "title": "Calendar widget",
+      "description": "Choose how your booking calendar looks and where it loads. Changes save automatically.",
+      "selectorLabel": "Calendar widget",
+      "setup": {
+        "calendarLabel": "Connect your calendar",
+        "calendarHint": "Bookings go straight onto it.",
+        "domainLabel": "Add an allowed domain",
+        "domainHint": "Choose where the widget loads.",
+        "installLabel": "Install the snippet",
+        "installHint": "Paste it on your site."
+      },
+      "calendar": {
+        "title": "Calendar and provider",
+        "description": "Which calendar visitors book into, and where it's hosted.",
+        "calendar": "Calendar",
+        "calendarHint": "Free times come from this calendar, and new appointments are added to it.",
+        "workspaceCalendar": "Your workspace calendar",
+        "connected": "Connected",
+        "notConnected": "Not connected",
+        "notConnectedWarning": "Your calendar isn't connected yet, so visitors can't book. Connect it in calendar settings.",
+        "connect": "Connect calendar",
+        "manage": "Manage calendars",
+        "provider": "Provider",
+        "providerHint": "More calendar providers are on the way."
+      },
+      "display": {
+        "title": "Display type",
+        "description": "How the calendar appears on your site.",
+        "type": "Display type",
+        "typeHint": "A floating button opens the calendar over any page. Inline shows it inside the page, where you place it.",
+        "floatingDescription": "A button in the corner that opens the calendar.",
+        "inlineDescription": "The calendar sits inside your page content.",
+        "position": "Position",
+        "positionHint": "Which corner the button sits in."
+      },
+      "appearance": {
+        "title": "Appearance",
+        "description": "Match the widget to your brand.",
+        "accent": "Accent color",
+        "accentHint": "Used for buttons, the selected day and times.",
+        "customColor": "Custom color",
+        "customColorLabel": "Pick a custom accent color",
+        "buttonText": "Button text",
+        "buttonTextHint": "Picked for you so it stays readable on the accent.",
+        "white": "White",
+        "dark": "Dark",
+        "contrast": "Contrast {ratio}:1",
+        "contrastPasses": "Meets WCAG AA",
+        "contrastFails": "Below WCAG AA. Pick a darker or lighter color."
+      },
+      "texts": {
+        "title": "Texts",
+        "description": "Leave a field empty to use the default, shown in the visitor's language.",
+        "widgetTitle": "Title",
+        "widgetTitleHint": "Shown at the top of the calendar.",
+        "buttonLabel": "Button label",
+        "buttonLabelHint": "The text on the floating button.",
+        "buttonLabelInlineHint": "Only shown with the floating button.",
+        "confirmation": "Confirmation message",
+        "confirmationHint": "Shown once the appointment is booked.",
+        "count": "{count} of {max} characters",
+        "tooLong": "Keep it under {max} characters."
+      },
+      "features": {
+        "title": "Features",
+        "description": "Choose which steps and details visitors see.",
+        "typeStep": "Appointment type step",
+        "typeStepHint": "Let visitors pick the kind of appointment first. Skipped when you only offer one. When off, the first appointment type is booked.",
+        "notes": "Notes",
+        "notesHint": "Ask visitors for an optional note about what they need.",
+        "meetingDetails": "Meeting details",
+        "meetingDetailsHint": "Show the location or video call link after booking.",
+        "manageLink": "Reschedule and cancel link",
+        "manageLinkHint": "Show a private link visitors can use to change or cancel."
+      },
+      "domains": {
+        "title": "Allowed domains",
+        "description": "The widget only loads on these sites.",
+        "add": "Add a domain",
+        "addHint": "Each host needs its own entry: add both example.com and www.example.com if your site uses both.",
+        "addButton": "Add",
+        "pasteHint": "You can paste a full link. We keep only the domain.",
+        "empty": "No domains yet. Add the site where you'll install the widget.",
+        "listLabel": "Allowed domains",
+        "remove": "Remove {domain}",
+        "sitesNote": "Your own published Sites are always allowed, so you don't need to add them here.",
+        "errors": {
+          "empty": "Enter a domain.",
+          "invalid": "Enter a domain like example.com or book.example.com.",
+          "duplicate": "{domain} is already on the list.",
+          "limit": "You can add up to {max} domains."
+        }
+      },
+      "install": {
+        "title": "Install",
+        "inlineDescription": "Paste this snippet where the calendar should appear on the page. The first line marks the spot; the script loads the calendar into it.",
+        "label": "index.html",
+        "sitesTitle": "Using our Sites builder",
+        "installed": "We've seen this widget load on a site.",
+        "notInstalled": "We haven't seen this widget load on a site yet.",
+        "floatingBefore": "Paste this snippet on any page of your site, just before the closing",
+        "floatingAfter": "tag. The button appears in the corner you picked.",
+        "sitesFloating": "Paste the same snippet into the page's custom code. Your published Sites are always allowed, so there's no domain to add.",
+        "sitesInline": "Paste the same snippet into a custom code block where the calendar should appear. Your published Sites are always allowed, so there's no domain to add.",
+        "noDomains": "Until you add an allowed domain, this widget renders blank on your own site. Published Sites are the only place it works without one."
+      },
+      "preview": {
+        "title": "Preview",
+        "typeLabel": "Preview display type",
+        "note": "This preview follows your changes as you make them. Times shown are examples.",
+        "domainFallback": "yourwebsite.com",
+        "liveTitle": "Live calendar widget preview",
+        "liveNote": "The live page shows your last saved settings.",
+        "liveUnavailable": "The live page couldn't load here, so you're seeing a sample.",
+        "loading": "Loading the live page…",
+        "timesLabel": "Available times",
+        "showLive": "Show live page",
+        "showSample": "Show sample",
+        "stepLabel": "Preview step",
+        "steps": {
+          "booking": "Pick a time",
+          "confirmation": "Booked"
+        },
+        "dayLabel": "Choose a day",
+        "confirm": "Confirm booking",
+        "notesLabel": "Notes (optional)",
+        "sampleType": "Intro call",
+        "sampleDuration": "30 min",
+        "sampleWhen": "Tuesday 14, 10:30",
+        "meetingDetails": "Google Meet link",
+        "manageLink": "Reschedule or cancel"
+      }
+    },
+    "error": {
+      "title": "Calendar widgets didn't load",
+      "description": "Something went wrong while loading this page. Your settings are safe. Try again in a moment."
+    },
+    "colors": {
+      "blue": "Blue",
+      "indigo": "Indigo",
+      "violet": "Violet",
+      "pink": "Pink",
+      "red": "Red",
+      "orange": "Orange",
+      "green": "Green"
+    }
+  }
+}

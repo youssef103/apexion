@@ -27,7 +27,7 @@ The owner uses a desktop-oriented dashboard to configure widget settings, knowle
 - One workspace and one owner per account in v1.
 - The owner connects one Google Calendar. Confirmed bookings create calendar events and invite visitors; appointments can be cancelled by the owner.
 - Appointment types have a title and duration, and can be edited or archived. Archived types are no longer bookable; existing appointments retain their booked details.
-- Owners can browse appointments in List, Day, Week, or Month view. List is the default; calendar views use the booking schedule's time zone.
+- Owners can browse appointments in List, Day, Week, or Month view. Month is the default; calendar views use the booking schedule's time zone.
 - Visitors book by selecting an appointment type and available time, then providing a name and email. They can manage a booking through its self-service link.
 - Booking settings include a weekly schedule in one time zone, a booking window of up to 90 days, and minimum notice of up to 7 days.
 - The dashboard is English. The widget is responsive and usable on phones; the dashboard is designed primarily for desktop.

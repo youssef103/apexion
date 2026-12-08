@@ -207,9 +207,9 @@ test("built-in button templates never link to the placeholder example domain", (
       section.columns.flatMap((column) => column.blocks),
     );
     assert.ok(
-      blocks.filter((block) => block.type === "button").every(
-        (block) => !block.content.includes("example.com"),
-      ),
+      blocks
+        .filter((block) => block.type === "button")
+        .every((block) => !block.content.includes("example.com")),
       template.id,
     );
   }
@@ -330,7 +330,7 @@ const withRefs = (): SiteTemplateSection => {
 test("saving strips form, timer and step references and keeps styling and media", () => {
   const source = withRefs();
   const { section, report } = stripSectionReferences(source);
-  assert.deepEqual(report, { form: 1, timer: 1, stepLink: 1 });
+  assert.deepEqual(report, { form: 1, timer: 1, stepLink: 1, booking: 0 });
   assert.equal(stripTotal(report), 3);
   const [form, timer, button, image] = section.columns[0]!.blocks;
   assert.equal("formId" in form!.settings, false);
@@ -350,7 +350,12 @@ test("a page payload prefers sections over a stale flat list and is stripped too
   const sectioned = pagePayloadFromPage({ blocks: flat, sections: [section] });
   assert.deepEqual(sectioned.payload.blocks, []);
   assert.equal(sectioned.payload.sections!.length, 1);
-  assert.deepEqual(sectioned.report, { form: 1, timer: 1, stepLink: 1 });
+  assert.deepEqual(sectioned.report, {
+    form: 1,
+    timer: 1,
+    stepLink: 1,
+    booking: 0,
+  });
   const flatOnly = pagePayloadFromPage({ blocks: flat });
   assert.equal(flatOnly.payload.blocks.length, 4);
   assert.equal(flatOnly.payload.sections, undefined);

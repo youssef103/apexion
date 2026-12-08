@@ -30,7 +30,12 @@ const page: BuilderPage = {
         {
           id: "c1",
           blocks: [
-            { id: "b1", type: "heading", content: "Hi", settings: { color: "#fff" } },
+            {
+              id: "b1",
+              type: "heading",
+              content: "Hi",
+              settings: { color: "#fff" },
+            },
           ],
         },
       ],
@@ -53,6 +58,7 @@ test("page builder exposes every schema block, including forms, in Quick add", (
     "testimonial",
     "faq",
     "logos",
+    "booking",
   ]);
 });
 
@@ -67,7 +73,12 @@ test("duplicating a block inserts an independent copy right after it", () => {
 });
 
 test("duplicating a section deep-copies ids, blocks and settings", () => {
-  const result = duplicateSectionInPage(page, "s1", (name) => `${name} copy`, id);
+  const result = duplicateSectionInPage(
+    page,
+    "s1",
+    (name) => `${name} copy`,
+    id,
+  );
   const sections = result.page.sections!;
   assert.equal(sections.length, 2);
   assert.equal(sections[1]!.name, "Hero copy");
@@ -81,16 +92,32 @@ test("removing a section removes its blocks instead of moving them to another se
     id: "s2",
     name: "Footer",
     settings: {},
-    columns: [{ id: "c2", blocks: [{ id: "b2", type: "text" as const, content: "Keep", settings: {} }] }],
+    columns: [
+      {
+        id: "c2",
+        blocks: [
+          { id: "b2", type: "text" as const, content: "Keep", settings: {} },
+        ],
+      },
+    ],
   };
   const source = { ...page, sections: [...page.sections!, second] };
   const result = removeSectionFromPage(source, "s1", id);
-  assert.deepEqual(result.sections?.map((section) => section.id), ["s2"]);
-  assert.deepEqual(result.sections?.[0]?.columns[0]?.blocks.map((block) => block.id), ["b2"]);
+  assert.deepEqual(
+    result.sections?.map((section) => section.id),
+    ["s2"],
+  );
+  assert.deepEqual(
+    result.sections?.[0]?.columns[0]?.blocks.map((block) => block.id),
+    ["b2"],
+  );
 });
 
 test("removing a section also removes its ids from the legacy flat block copy", () => {
-  const source = { ...page, blocks: [page.sections![0]!.columns[0]!.blocks[0]!] };
+  const source = {
+    ...page,
+    blocks: [page.sections![0]!.columns[0]!.blocks[0]!],
+  };
   const result = removeSectionFromPage(source, "s1", id);
   assert.deepEqual(result.blocks, []);
 });
@@ -102,7 +129,10 @@ test("removing the last section leaves one empty section for the builder", () =>
 });
 
 test("normalizing sections keeps their styling", () => {
-  assert.equal(normalizeSections(page.sections)[0]!.settings?.background, "#111111");
+  assert.equal(
+    normalizeSections(page.sections)[0]!.settings?.background,
+    "#111111",
+  );
 });
 
 test("updating a block keeps the identity of every untouched section, column and block", () => {
@@ -114,7 +144,12 @@ test("updating a block keeps the identity of every untouched section, column and
         id: "s2",
         name: "Other",
         settings: {},
-        columns: [{ id: "c2", blocks: [{ id: "b2", type: "text", content: "x", settings: {} }] }],
+        columns: [
+          {
+            id: "c2",
+            blocks: [{ id: "b2", type: "text", content: "x", settings: {} }],
+          },
+        ],
       },
     ],
   };
@@ -126,5 +161,8 @@ test("updating a block keeps the identity of every untouched section, column and
   assert.equal(removed.sections![1], two.sections![1]);
   assert.equal(removed.sections![0]!.columns[0]!.blocks.length, 0);
   assert.equal(removeBlockFromPage(two, "missing"), two);
-  assert.equal(mapPageBlocks(two, (blocks) => blocks), two);
+  assert.equal(
+    mapPageBlocks(two, (blocks) => blocks),
+    two,
+  );
 });

@@ -1,0 +1,133 @@
+[
+  {
+    "id": "index.appointment_types.appointment_types_calendar_id_idx_dd2de449",
+    "label": "Create index \"appointment_types_calendar_id_idx_dd2de449\" on \"appointment_types\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "appointment_types_calendar_id_idx_dd2de449",
+        "table": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"appointment_types_calendar_id_idx_dd2de449\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"appointment_types_calendar_id_idx_dd2de449\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"appointment_types_calendar_id_idx_dd2de449\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"appointment_types_calendar_id_idx_dd2de449\"",
+        "sql": "CREATE INDEX \"appointment_types_calendar_id_idx_dd2de449\" ON \"public\".\"appointment_types\" (\"calendar_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"appointment_types_calendar_id_idx_dd2de449\" exists on \"appointment_types\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"appointment_types_calendar_id_idx_dd2de449\"",
+          "i",
+          "I",
+          "\"public\".\"appointment_types\"",
+          "btree",
+          "[\"calendar_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.appointment_type_dangling_calendar",
+    "label": "Clear appointment-type calendars that no longer exist",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "cleanup can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "null out calendar ids with no matching calendar",
+        "sql": "UPDATE \"public\".\"appointment_types\" SET \"calendar_id\" = NULL WHERE \"calendar_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"workspace_calendars\" c WHERE c.\"id\" = \"appointment_types\".\"calendar_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "no dangling calendar ids remain",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"appointment_types\" t WHERE t.\"calendar_id\" IS NOT NULL AND NOT EXISTS (SELECT 1 FROM \"public\".\"workspace_calendars\" c WHERE c.\"id\" = t.\"calendar_id\")) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.appointment_types.appointment_types_calendar_id_fkey",
+    "label": "Add foreign key \"appointment_types_calendar_id_fkey\" on \"appointment_types\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "appointment_types_calendar_id_fkey",
+        "table": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"appointment_types_calendar_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "appointment_types_calendar_id_fkey",
+          "public",
+          "\"public\".\"appointment_types\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"appointment_types_calendar_id_fkey\" on \"appointment_types\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"appointment_types_calendar_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"appointment_types\"\nADD CONSTRAINT \"appointment_types_calendar_id_fkey\"\nFOREIGN KEY (\"calendar_id\")\nREFERENCES \"public\".\"workspace_calendars\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"appointment_types_calendar_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "appointment_types_calendar_id_fkey",
+          "public",
+          "\"public\".\"appointment_types\"",
+          "f",
+          "[\"calendar_id\"]",
+          "\"public\".\"workspace_calendars\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

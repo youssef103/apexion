@@ -12,7 +12,9 @@ const bar = "block rounded-[2px] bg-foreground";
 
 function Lines({ count, center }: { count: number; center?: boolean }) {
   return (
-    <span className={cn("flex w-full flex-col gap-[2px]", center && "items-center")}>
+    <span
+      className={cn("flex w-full flex-col gap-[2px]", center && "items-center")}
+    >
       {Array.from({ length: count }, (_, index) => (
         <span
           key={index}
@@ -33,7 +35,9 @@ function Shape({ type }: { type: BlockType }): ReactNode {
     case "button":
       return <span className="block h-[7px] w-[38%] rounded-full bg-primary" />;
     case "image":
-      return <span className="block h-5 w-full rounded-[3px] bg-foreground/15" />;
+      return (
+        <span className="block h-5 w-full rounded-[3px] bg-foreground/15" />
+      );
     case "video":
       return (
         <span className="relative block h-5 w-full rounded-[3px] bg-foreground/15">
@@ -54,16 +58,35 @@ function Shape({ type }: { type: BlockType }): ReactNode {
       return (
         <span className="block h-2 w-full rounded-[2px] border border-dashed border-foreground/30" />
       );
+    case "booking":
+      return (
+        <span className="flex flex-col gap-[2px]">
+          <span className="block h-[3px] w-[16px] rounded-[2px] bg-foreground/40" />
+          <span className="flex gap-[2px]">
+            {[0, 1, 2, 3].map((index) => (
+              <span
+                key={index}
+                className="block size-[4px] rounded-[1px] bg-foreground/30"
+              />
+            ))}
+          </span>
+        </span>
+      );
     case "countdown":
       return (
         <span className="flex gap-[2px]">
           {[0, 1, 2, 3].map((index) => (
-            <span key={index} className="block h-[8px] w-[10px] rounded-[2px] bg-foreground/30" />
+            <span
+              key={index}
+              className="block h-[8px] w-[10px] rounded-[2px] bg-foreground/30"
+            />
           ))}
         </span>
       );
     case "popup":
-      return <span className="block h-[7px] w-[34%] rounded-full border border-foreground/50" />;
+      return (
+        <span className="block h-[7px] w-[34%] rounded-full border border-foreground/50" />
+      );
     case "testimonial":
       return (
         <span className="flex w-full flex-col items-center gap-[2px]">
@@ -83,7 +106,10 @@ function Shape({ type }: { type: BlockType }): ReactNode {
       return (
         <span className="flex w-full justify-center gap-1">
           {[0, 1, 2, 3].map((index) => (
-            <span key={index} className="block h-[5px] w-[11px] rounded-[2px] bg-foreground/30" />
+            <span
+              key={index}
+              className="block h-[5px] w-[11px] rounded-[2px] bg-foreground/30"
+            />
           ))}
         </span>
       );

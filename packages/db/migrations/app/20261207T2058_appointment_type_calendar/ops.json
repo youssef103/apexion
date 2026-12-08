@@ -1,0 +1,132 @@
+[
+  {
+    "id": "column.public.appointment_types.calendar_id",
+    "label": "Add column \"calendar_id\" to \"appointment_types\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "calendar_id",
+        "table": "appointment_types"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"calendar_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "calendar_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"calendar_id\" on \"appointment_types\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"calendar_id\"",
+        "sql": "ALTER TABLE \"public\".\"appointment_types\" ADD COLUMN \"calendar_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"calendar_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "calendar_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"calendar_id\" on \"appointment_types\""
+        }
+      },
+      {
+        "description": "verify column \"calendar_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "appointment_types",
+          "calendar_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_calendars.read_only",
+    "label": "Add column \"read_only\" to \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "read_only",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"read_only\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "read_only"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"read_only\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"read_only\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\" ADD COLUMN \"read_only\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"read_only\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "read_only"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"read_only\" on \"workspace_calendars\""
+        }
+      },
+      {
+        "description": "verify column \"read_only\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "read_only",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"read_only\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "read_only",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

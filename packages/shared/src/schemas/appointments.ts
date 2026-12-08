@@ -40,6 +40,8 @@ export const appointmentTypeSchema = z.object({
     }),
   meetingType: meetingTypeSchema,
   location: z.string().nullable(),
+  /** The workspace calendar bookings go to; null uses the default calendar. */
+  calendarId: z.uuid().nullable(),
   status: appointmentTypeStatusSchema,
   archivedAt: z.string().nullable(),
   createdAt: z.string(),
@@ -47,12 +49,14 @@ export const appointmentTypeSchema = z.object({
 export type AppointmentType = z.infer<typeof appointmentTypeSchema>;
 
 /** Creating or editing an appointment type: title, duration, and how the meeting happens. */
-export const saveAppointmentTypeSchema = appointmentTypeSchema.pick({
-  title: true,
-  durationMinutes: true,
-  meetingType: true,
-  location: true,
-});
+export const saveAppointmentTypeSchema = appointmentTypeSchema
+  .pick({
+    title: true,
+    durationMinutes: true,
+    meetingType: true,
+    location: true,
+  })
+  .extend({ calendarId: z.uuid().nullable().optional() });
 export type SaveAppointmentTypeInput = z.infer<
   typeof saveAppointmentTypeSchema
 >;
@@ -213,6 +217,8 @@ export const ownerAppointmentSchema = appointmentSchema.extend({
   internalNotes: z.string().nullable(),
   contactId: z.uuid().nullable(),
   opportunityId: z.uuid().nullable(),
+  /** The provider calendar holding the event; null is the legacy primary calendar. */
+  calendarExternalId: z.string().nullable(),
 });
 export type OwnerAppointment = z.infer<typeof ownerAppointmentSchema>;
 

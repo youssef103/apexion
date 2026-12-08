@@ -52,6 +52,25 @@ enum WidgetPosition {
   BottomRight = "bottom-right"
 }
 
+enum CalendarWidgetMode {
+  @@type("pg/text@1")
+  Floating = "floating"
+  Inline   = "inline"
+}
+
+enum CalendarWidgetProvider {
+  @@type("pg/text@1")
+  Google = "google"
+}
+
+enum WorkspaceCalendarProvider {
+  @@type("pg/text@1")
+  Google = "google"
+  Microsoft = "microsoft"
+  Icloud = "icloud"
+  Ics = "ics"
+}
+
 model Workspace {
   id             Uuid                  @id @onCreate(uuid(7))
   name           String
@@ -89,6 +108,9 @@ model Workspace {
   updatedAt      TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   widgets       Widget[]
+  calendarWidgets CalendarWidget[]
+  workspaceCalendars WorkspaceCalendar[]
+  calendarProviderConnections CalendarProviderConnection[]
   members       Member[]
   agency        Agency? @relation(fields: [agencyId], references: [id], onDelete: SetNull)
   workspaceInvitations WorkspaceInvitation[]
@@ -228,6 +250,40 @@ model Widget {
 
   @@index([workspaceId])
   @@map("widgets")
+}
+
+/// An independently embeddable booking widget. Its id is the public key in the
+/// snippet. Appearance, display type, features and allowed domains are per
+/// widget; the schedule, appointment types and calendar connection stay on the
+/// workspace.
+model CalendarWidget {
+  id             Uuid                   @id @onCreate(uuid(7))
+  workspaceId    Uuid                   @map("workspace_id")
+  name           String                 @default("Booking widget")
+  mode           CalendarWidgetMode     @default(Floating)
+  // Only used by the floating type.
+  position       WidgetPosition         @default(BottomRight)
+  color          String                 @default("#2563eb")
+  provider       CalendarWidgetProvider @default(Google)
+  // Null means the workspace's own calendar. Reserved for several calendars
+  // per workspace.
+  calendarId     Uuid?                  @map("calendar_id")
+  title          String?
+  buttonLabel    String?                @map("button_label")
+  confirmationMessage String?           @map("confirmation_message")
+  // Feature toggles, validated by `calendarWidgetFeaturesSchema` before storing.
+  features       Jsonb
+  allowedDomains String[]               @default([]) @map("allowed_domains")
+  snippetInstalledAt TimestamptzTemporal? @map("snippet_installed_at")
+  createdAt      TimestamptzTemporal    @default(now()) @map("created_at")
+  updatedAt      TimestamptzTemporal    @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  calendar  WorkspaceCalendar? @relation(fields: [calendarId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId])
+  @@index([calendarId])
+  @@map("calendar_widgets")
 }
 
 model Member {
@@ -865,6 +921,8 @@ model AppointmentType {
   meetingType     MeetingType @default(Remote) @map("meeting_type")
   // Address for in-person meetings; ignored for remote ones.
   location        String?   @map("location")
+  // The workspace calendar bookings of this type go to; `null` uses the default.
+  calendarId      Uuid?     @map("calendar_id")
   // Archived types stop being bookable; their rows stay so the dashboard
   // keeps showing history and existing appointments keep their FK.
   archivedAt      TimestamptzTemporal? @map("archived_at")
@@ -872,9 +930,12 @@ model AppointmentType {
   updatedAt       TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  // Removing the calendar sends its types back to the workspace default.
+  calendar     WorkspaceCalendar? @relation(fields: [calendarId], references: [id], onDelete: SetNull)
   appointments Appointment[]
 
   @@index([workspaceId, createdAt])
+  @@index([calendarId])
   @@map("appointment_types")
 }
 
@@ -915,6 +976,75 @@ model CalendarConnection {
   @@map("calendar_connections")
 }
 
+/// One calendar the workspace uses. The OAuth tokens stay on
+/// `CalendarConnection` (one account per workspace today); this row says which
+/// of that account's calendars are shown, block busy time and take bookings.
+model WorkspaceCalendar {
+  id               Uuid                      @id @onCreate(uuid(7))
+  workspaceId      Uuid                      @map("workspace_id")
+  provider         WorkspaceCalendarProvider @default(Google)
+  // The provider's own calendar id (Google calendar id).
+  externalId       String                    @map("external_id")
+  name             String
+  color            String                    @default("#4f8df7")
+  timezone         String?
+  showInSchedule   Boolean                   @default(true) @map("show_in_schedule")
+  blocksBusy       Boolean                   @default(true) @map("blocks_busy")
+  // Exactly one calendar per workspace is the default for new bookings.
+  // Read-only calendars show busy time but cannot hold bookings.
+  readOnly         Boolean                   @default(false) @map("read_only")
+  // Own weekly hours, booking window and notice for this calendar:
+  // `{ schedule, horizonDays, minNoticeMinutes }`. Null uses the shared
+  // workspace schedule.
+  bookingSettings  Jsonb?                    @map("booking_settings")
+  // The non-Google account or link this calendar belongs to; null means the
+  // workspace's Google `CalendarConnection`.
+  connectionId     Uuid?                     @map("connection_id")
+  isDefault        Boolean                   @default(false) @map("is_default")
+  createdAt        TimestamptzTemporal       @default(now()) @map("created_at")
+  updatedAt        TimestamptzTemporal       @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace  Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  connection CalendarProviderConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  appointmentTypes AppointmentType[]
+  calendarWidgets  CalendarWidget[]
+
+  @@unique([workspaceId, provider, externalId])
+  @@index([workspaceId])
+  @@index([connectionId])
+  @@index([workspaceId], where: sql`(is_default)`, unique: true, name: "workspace_calendars_one_default")
+  @@map("workspace_calendars")
+}
+
+/// One connected Microsoft, iCloud or calendar-link account. The credentials
+/// (OAuth tokens, an app-specific password or a private link) are encrypted
+/// by the web-layer crypto helper; never return this row through an API.
+/// Google keeps using `CalendarConnection`.
+model CalendarProviderConnection {
+  id          Uuid                      @id @onCreate(uuid(7))
+  workspaceId Uuid                      @map("workspace_id")
+  provider    WorkspaceCalendarProvider
+  // Stable id of the external account or link, so reconnecting replaces the
+  // same row instead of adding another.
+  accountKey  String                    @map("account_key")
+  // What the owner sees: the account email or the link's name.
+  label       String
+  encryptedCredentials String            @map("encrypted_credentials")
+  credentialsIv        String            @map("credentials_iv")
+  credentialsTag       String            @map("credentials_tag")
+  // Set when the provider rejected the credentials; the owner must reconnect.
+  needsReconnect Boolean                 @default(false) @map("needs_reconnect")
+  connectedAt TimestamptzTemporal        @default(now()) @map("connected_at")
+  updatedAt   TimestamptzTemporal        @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  calendars WorkspaceCalendar[]
+
+  @@unique([workspaceId, provider, accountKey])
+  @@index([workspaceId])
+  @@map("calendar_provider_connections")
+}
+
 model CalendarBlock {
   id          Uuid      @id @onCreate(uuid(7))
   workspaceId Uuid      @map("workspace_id")
@@ -952,6 +1082,9 @@ model Appointment {
   endAt          TimestamptzTemporal          @map("end_at")
   status         AppointmentStatus
   googleEventId  String?           @map("google_event_id")
+  // The provider calendar the event lives on. `null` means the legacy
+  // "primary" calendar from before a workspace could have several.
+  calendarExternalId String?       @map("calendar_external_id")
   googleMeetLink String?           @map("google_meet_link")
   // SHA-256 of the self-service token; the token itself is never stored.
   selfServiceTokenHash String      @unique @map("self_service_token_hash")

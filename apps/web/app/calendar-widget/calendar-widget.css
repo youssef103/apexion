@@ -1,0 +1,18 @@
+/* The calendar iframe sits on the customer's page, so its document is see-through. */
+html:has([data-calendar-embed-document]),
+html:has([data-calendar-embed-document]) body {
+  background: transparent;
+  color-scheme: light !important;
+}
+
+/* An inline frame is sized to its content; the document must not stretch it. */
+html:has([data-calendar-embed-document="inline"]),
+html:has([data-calendar-embed-document="inline"]) body {
+  height: auto;
+  min-height: 0;
+}
+
+/* In development, Next's indicator would cover the launcher in the small iframe. */
+html:has([data-calendar-embed-document]) nextjs-portal {
+  display: none;
+}

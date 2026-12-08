@@ -38,6 +38,7 @@ Building along with the video? Start here:
 - **"How the agent handled this."** Each answer shows how the message was classified, which sources matched and how strongly, which models answered, and how long it took. You can see why the agent answered or handed off.
 - **Visitor details.** Location, local time, language, device, browser, current page, and visit history, without storing the visitor's IP address.
 - **Widget settings.** Agent name and avatar, greeting, color, position, and the domains allowed to embed the widget, with a live preview.
+- **Appointments and calendars.** Visitors book through the chat or an embeddable calendar widget. Connect Google Calendar, Microsoft Outlook, Apple iCloud (app-specific password) or a read-only calendar link; busy time from every calendar you choose is checked before a slot is offered. Outlook needs the `MICROSOFT_OAUTH_*` variables (see `apps/web/.env.example`).
 - **Light and dark mode.**
 
 **For visitors:**

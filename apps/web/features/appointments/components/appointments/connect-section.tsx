@@ -24,14 +24,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
   FieldError,
 } from "@systemcraft/design-system/components";
 import { client, orpc } from "@/lib/orpc/client";
 import { formatCalendarDate } from "./format";
-import { GoogleCalendarIcon } from "./google-calendar-icon";
+import { GoogleCalendarIcon } from "@/components/ui/calendar-provider-icon";
 
 /** Connect results land here with `?calendar=connected|error`; surface them once. */
-function ConnectCallbackNotice() {
+export function ConnectCallbackNotice() {
   const t = useTranslations("appointments");
   const searchParams = useSearchParams();
   const shown = useRef(false);
@@ -41,9 +42,13 @@ function ConnectCallbackNotice() {
     if (!result || shown.current) return;
     shown.current = true;
     if (result === "connected") {
-      toast.success(t("connect.connectedToast"));
+      toast.success(t("connect.connectedToast"), {
+        id: "calendar-connect-result",
+      });
     } else {
-      toast.error(t("connect.connectFailedToast"));
+      toast.error(t("connect.connectFailedToast"), {
+        id: "calendar-connect-result",
+      });
     }
     window.history.replaceState(null, "", window.location.pathname);
   }, [searchParams, t]);
@@ -64,11 +69,8 @@ function useDisconnectCalendar(onDisconnected: (revoked: boolean) => void) {
       if (!result) throw new Error(t("connect.disconnectFailed"));
       return result;
     },
-    // The row empties right away; a failed disconnect puts the row back.
-    onMutate: async () => {
+    onSuccess: async (result) => {
       await queryClient.cancelQueries({ queryKey: statusKey });
-      const previous =
-        queryClient.getQueryData<CalendarConnectionStatus>(statusKey);
       queryClient.setQueryData<CalendarConnectionStatus>(
         statusKey,
         (current) =>
@@ -77,20 +79,18 @@ function useDisconnectCalendar(onDisconnected: (revoked: boolean) => void) {
                 ...current,
                 connected: false,
                 calendarId: null,
+                bookingId: null,
                 calendarSummary: null,
                 calendarTimezone: null,
                 connectedAt: null,
               }
             : current,
       );
-      return { previous };
+      void queryClient.invalidateQueries({
+        queryKey: orpc.workspaceCalendars.key(),
+      });
+      onDisconnected(!result.revoked);
     },
-    onError: (_error, _variables, context) => {
-      if (context?.previous) {
-        queryClient.setQueryData(statusKey, context.previous);
-      }
-    },
-    onSuccess: (result) => onDisconnected(!result.revoked),
   });
 }
 
@@ -147,63 +147,117 @@ function ConnectedRow({
   status,
   disconnect,
   confirming,
-  loose,
-  onDisconnectClick,
+  compact,
   onDialogOpenChange,
 }: {
   status: CalendarConnectionStatus;
   disconnect: Disconnect;
   confirming: boolean;
-  loose: boolean;
-  onDisconnectClick: () => void;
+  compact: boolean;
   onDialogOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("appointments");
+  const bookingHref = status.bookingId ? `/book/${status.bookingId}` : null;
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <GoogleCalendarIcon className="size-5 shrink-0" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-medium">
-                {status.calendarSummary ?? t("connect.primaryCalendar")}
+        {compact ? (
+          bookingHref ? (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<a href={bookingHref} target="_blank" rel="noreferrer" />}
+            >
+              {t("connect.openPublicBooking")}
+            </Button>
+          ) : null
+        ) : (
+          <div className="flex min-w-0 items-center gap-3">
+            <GoogleCalendarIcon className="size-5 shrink-0" />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-medium">
+                  {status.calendarSummary ?? t("connect.primaryCalendar")}
+                </p>
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                  />
+                  {t("connect.connected")}
+                </span>
+              </div>
+              <p className="text-[13px] text-muted-foreground">
+                {t("connect.bookingsCreateEvents")}
+                {status.connectedAt
+                  ? ` · ${t("connect.connectedOn", { date: formatCalendarDate(status.connectedAt) })}`
+                  : ""}
               </p>
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
-                />
-                {t("connect.connected")}
-              </span>
+              <p className="text-xs break-all text-muted-foreground">
+                {t("connect.calendarId", {
+                  id: status.calendarId ?? "primary",
+                })}
+              </p>
             </div>
-            <p className="text-[13px] text-muted-foreground">
-              {t("connect.bookingsCreateEvents")}
-              {status.connectedAt
-                ? ` · ${t("connect.connectedOn", { date: formatCalendarDate(status.connectedAt) })}`
-                : ""}
-            </p>
-            <p className="text-xs break-all text-muted-foreground">
-              {t("connect.calendarId", { id: status.calendarId ?? "primary" })}
-            </p>
           </div>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disconnect.isPending}
-          onClick={onDisconnectClick}
-        >
-          {t("connect.disconnect")}
-        </Button>
+        )}
+        <Dialog open={confirming} onOpenChange={onDialogOpenChange}>
+          <DialogTrigger
+            render={
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disconnect.isPending}
+              />
+            }
+          >
+            {t("connect.disconnect")}
+          </DialogTrigger>
+          <DialogContent showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle className="leading-snug">
+                {t("connect.disconnectTitle")}
+              </DialogTitle>
+              <DialogDescription>
+                {t("connect.disconnectDescription")}
+              </DialogDescription>
+            </DialogHeader>
+            {disconnect.isError ? (
+              <FieldError>{t("connect.disconnectFailed")}</FieldError>
+            ) : null}
+            <DialogFooter>
+              <DialogClose
+                render={<Button type="button" variant="outline" />}
+                disabled={disconnect.isPending}
+              >
+                {t("common.cancel")}
+              </DialogClose>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={disconnect.isPending}
+                onClick={() => disconnect.mutate()}
+              >
+                {disconnect.isPending ? (
+                  <Loader2Icon
+                    className="animate-spin"
+                    data-icon="inline-start"
+                    aria-hidden
+                  />
+                ) : null}
+                {t("connect.disconnect")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
-      {status.bookingId ? (
+      {!compact && bookingHref ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <span className="text-[13px] text-muted-foreground">
             {t("connect.publicBooking")}
           </span>
           <a
-            href={`/book/${status.bookingId}`}
+            href={bookingHref}
             target="_blank"
             rel="noreferrer"
             className="text-sm font-medium text-primary underline-offset-4 hover:underline"
@@ -212,55 +266,12 @@ function ConnectedRow({
           </a>
         </div>
       ) : null}
-      {loose ? (
-        <p className="mt-3 text-[13px] text-muted-foreground">
-          {t("connect.looseDisconnect")}
-        </p>
-      ) : null}
-      <Dialog open={confirming} onOpenChange={onDialogOpenChange}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle className="leading-snug">
-              {t("connect.disconnectTitle")}
-            </DialogTitle>
-            <DialogDescription>
-              {t("connect.disconnectDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          {disconnect.isError ? (
-            <FieldError>{t("connect.disconnectFailed")}</FieldError>
-          ) : null}
-          <DialogFooter>
-            <DialogClose
-              render={<Button type="button" variant="outline" />}
-              disabled={disconnect.isPending}
-            >
-              {t("common.cancel")}
-            </DialogClose>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={disconnect.isPending}
-              onClick={() => disconnect.mutate()}
-            >
-              {disconnect.isPending ? (
-                <Loader2Icon
-                  className="animate-spin"
-                  data-icon="inline-start"
-                  aria-hidden
-                />
-              ) : null}
-              {t("connect.disconnect")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
 
 /** The workspace's Google Calendar connection: connect, status and disconnect. */
-export function ConnectSection() {
+export function ConnectSection({ compact = false }: { compact?: boolean }) {
   const t = useTranslations("appointments");
   const { data: status } = useSuspenseQuery(
     orpc.calendarConnection.getStatus.queryOptions(),
@@ -277,7 +288,11 @@ export function ConnectSection() {
     <section
       id="calendar-connection"
       aria-label={t("connect.connectionLabel")}
-      className="rounded-xl bg-card px-4 py-4 ring-1 ring-foreground/10 md:px-5"
+      className={
+        compact && status.connected
+          ? undefined
+          : "w-full rounded-xl bg-card px-4 py-4 ring-1 ring-foreground/10 md:px-5"
+      }
     >
       <ConnectCallbackNotice />
       {!status.oauthConfigured ? (
@@ -287,8 +302,7 @@ export function ConnectSection() {
           status={status}
           disconnect={disconnect}
           confirming={confirmingDisconnect}
-          loose={disconnectedLoosely}
-          onDisconnectClick={() => setConfirmingDisconnect(true)}
+          compact={compact}
           onDialogOpenChange={(open) => {
             if (disconnect.isPending) return;
             if (open) disconnect.reset();

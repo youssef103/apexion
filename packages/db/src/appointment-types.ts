@@ -9,6 +9,8 @@ export type AppointmentTypeRecord = {
   durationMinutes: number;
   meetingType: "remote" | "in-place";
   location: string | null;
+  /** The workspace calendar this type books into; null uses the default. */
+  calendarId: string | null;
   archivedAt: string | null;
   createdAt: string;
 };
@@ -18,6 +20,8 @@ export type AppointmentTypeSave = {
   durationMinutes: number;
   meetingType?: "remote" | "in-place";
   location?: string | null;
+  /** Omit to leave unchanged; null goes back to the default calendar. */
+  calendarId?: string | null;
 };
 
 const typeFields = [
@@ -27,6 +31,7 @@ const typeFields = [
   "durationMinutes",
   "meetingType",
   "location",
+  "calendarId",
   "archivedAt",
   "createdAt",
 ] as const;
@@ -38,6 +43,7 @@ type TypeRow = {
   durationMinutes: number;
   meetingType: string;
   location: string | null;
+  calendarId: string | null;
   archivedAt: { toString(): string } | null;
   createdAt: { toString(): string };
 };
@@ -50,6 +56,7 @@ function toRecord(row: TypeRow): AppointmentTypeRecord {
     durationMinutes: row.durationMinutes,
     meetingType: row.meetingType === "in-place" ? "in-place" : "remote",
     location: row.location,
+    calendarId: row.calendarId,
     archivedAt: row.archivedAt ? row.archivedAt.toString() : null,
     createdAt: row.createdAt.toString(),
   };
@@ -96,6 +103,7 @@ export async function updateAppointmentType(
       durationMinutes: input.durationMinutes,
       meetingType: input.meetingType ?? undefined,
       location: input.location ?? undefined,
+      calendarId: input.calendarId,
     });
   return row ? toRecord(row) : null;
 }
@@ -125,6 +133,7 @@ export async function createAppointmentType(
       durationMinutes: input.durationMinutes,
       meetingType: input.meetingType ?? "remote",
       location: input.location ?? null,
+      calendarId: input.calendarId ?? null,
     });
   return toRecord(row);
 }

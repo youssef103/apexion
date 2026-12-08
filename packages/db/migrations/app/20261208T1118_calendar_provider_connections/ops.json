@@ -1,0 +1,456 @@
+[
+  {
+    "id": "dropCheckConstraint.workspace_calendars.workspace_calendars_provider_check_a80e514b",
+    "label": "Drop check constraint \"workspace_calendars_provider_check_a80e514b\" on \"workspace_calendars\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "workspace_calendars_provider_check_a80e514b",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspace_calendars_provider_check_a80e514b\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_calendars_provider_check_a80e514b",
+          "public",
+          "\"public\".\"workspace_calendars\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"workspace_calendars_provider_check_a80e514b\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"workspace_calendars_provider_check_a80e514b\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\" DROP CONSTRAINT \"workspace_calendars_provider_check_a80e514b\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"workspace_calendars_provider_check_a80e514b\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_calendars_provider_check_a80e514b",
+          "public",
+          "\"public\".\"workspace_calendars\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"workspace_calendars_provider_check_a80e514b\" on \"workspace_calendars\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.calendar_provider_connections",
+    "label": "Create table \"calendar_provider_connections\"",
+    "summary": "Creates table \"calendar_provider_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "calendar_provider_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"calendar_provider_connections\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_provider_connections\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"calendar_provider_connections\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"calendar_provider_connections\"",
+        "sql": "CREATE TABLE \"public\".\"calendar_provider_connections\" (\n  \"account_key\" text NOT NULL,\n  \"connected_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"credentials_iv\" text NOT NULL,\n  \"credentials_tag\" text NOT NULL,\n  \"encrypted_credentials\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"label\" text NOT NULL,\n  \"needs_reconnect\" bool DEFAULT false NOT NULL,\n  \"provider\" text NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"calendar_provider_connections_provider_check_678c2731\" CHECK (\"provider\" IN ('google', 'microsoft', 'icloud', 'ics'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"calendar_provider_connections\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_provider_connections\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"calendar_provider_connections\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_calendars.connection_id",
+    "label": "Add column \"connection_id\" to \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "connection_id",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"connection_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "connection_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"connection_id\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"connection_id\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\" ADD COLUMN \"connection_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"connection_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "connection_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"connection_id\" on \"workspace_calendars\""
+        }
+      },
+      {
+        "description": "verify column \"connection_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "connection_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.calendar_provider_connections.calendar_provider_connections_workspace_id_provider_account_key",
+    "label": "Add unique constraint on \"calendar_provider_connections\" (workspace_id, provider, account_key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "calendar_provider_connections_workspace_id_provider_account_key",
+        "table": "calendar_provider_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"calendar_provider_connections_workspace_id_provider_account_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "calendar_provider_connections_workspace_id_provider_account_key",
+          "public",
+          "\"public\".\"calendar_provider_connections\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"calendar_provider_connections_workspace_id_provider_account_key\" on \"calendar_provider_connections\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"calendar_provider_connections_workspace_id_provider_account_key\"",
+        "sql": "ALTER TABLE \"public\".\"calendar_provider_connections\" ADD CONSTRAINT \"calendar_provider_connections_workspace_id_provider_account_key\" UNIQUE (\"workspace_id\", \"provider\", \"account_key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"calendar_provider_connections_workspace_id_provider_account_key\" exists on (workspace_id, provider, account_key)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "calendar_provider_connections_workspace_id_provider_account_key",
+          "public",
+          "\"public\".\"calendar_provider_connections\"",
+          "u",
+          "[\"workspace_id\",\"provider\",\"account_key\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.workspace_calendars.workspace_calendars_provider_check_678c2731",
+    "label": "Add check constraint \"workspace_calendars_provider_check_678c2731\" on \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "workspace_calendars_provider_check_678c2731",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"workspace_calendars_provider_check_678c2731\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_calendars_provider_check_678c2731",
+          "public",
+          "\"public\".\"workspace_calendars\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"workspace_calendars_provider_check_678c2731\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"workspace_calendars_provider_check_678c2731\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\" ADD CONSTRAINT \"workspace_calendars_provider_check_678c2731\" CHECK (\"provider\" IN ('google', 'microsoft', 'icloud', 'ics'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"workspace_calendars_provider_check_678c2731\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "workspace_calendars_provider_check_678c2731",
+          "public",
+          "\"public\".\"workspace_calendars\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.calendar_provider_connections.calendar_provider_connections_workspace_id_idx_90a9f461",
+    "label": "Create index \"calendar_provider_connections_workspace_id_idx_90a9f461\" on \"calendar_provider_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "calendar_provider_connections_workspace_id_idx_90a9f461",
+        "table": "calendar_provider_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"calendar_provider_connections_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_provider_connections_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"calendar_provider_connections_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"calendar_provider_connections_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"calendar_provider_connections_workspace_id_idx_90a9f461\" ON \"public\".\"calendar_provider_connections\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"calendar_provider_connections_workspace_id_idx_90a9f461\" exists on \"calendar_provider_connections\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_provider_connections_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"calendar_provider_connections\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workspace_calendars.workspace_calendars_connection_id_idx_6326007a",
+    "label": "Create index \"workspace_calendars_connection_id_idx_6326007a\" on \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workspace_calendars_connection_id_idx_6326007a",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workspace_calendars_connection_id_idx_6326007a\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_calendars_connection_id_idx_6326007a\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workspace_calendars_connection_id_idx_6326007a\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workspace_calendars_connection_id_idx_6326007a\"",
+        "sql": "CREATE INDEX \"workspace_calendars_connection_id_idx_6326007a\" ON \"public\".\"workspace_calendars\" (\"connection_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workspace_calendars_connection_id_idx_6326007a\" exists on \"workspace_calendars\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_calendars_connection_id_idx_6326007a\"",
+          "i",
+          "I",
+          "\"public\".\"workspace_calendars\"",
+          "btree",
+          "[\"connection_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.calendar_provider_connections.calendar_provider_connections_workspace_id_fkey",
+    "label": "Add foreign key \"calendar_provider_connections_workspace_id_fkey\" on \"calendar_provider_connections\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "calendar_provider_connections_workspace_id_fkey",
+        "table": "calendar_provider_connections"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"calendar_provider_connections_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "calendar_provider_connections_workspace_id_fkey",
+          "public",
+          "\"public\".\"calendar_provider_connections\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"calendar_provider_connections_workspace_id_fkey\" on \"calendar_provider_connections\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"calendar_provider_connections_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"calendar_provider_connections\"\nADD CONSTRAINT \"calendar_provider_connections_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"calendar_provider_connections_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "calendar_provider_connections_workspace_id_fkey",
+          "public",
+          "\"public\".\"calendar_provider_connections\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workspace_calendars.workspace_calendars_connection_id_fkey",
+    "label": "Add foreign key \"workspace_calendars_connection_id_fkey\" on \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workspace_calendars_connection_id_fkey",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workspace_calendars_connection_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_calendars_connection_id_fkey",
+          "public",
+          "\"public\".\"workspace_calendars\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"workspace_calendars_connection_id_fkey\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workspace_calendars_connection_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\"\nADD CONSTRAINT \"workspace_calendars_connection_id_fkey\"\nFOREIGN KEY (\"connection_id\")\nREFERENCES \"public\".\"calendar_provider_connections\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workspace_calendars_connection_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "workspace_calendars_connection_id_fkey",
+          "public",
+          "\"public\".\"workspace_calendars\"",
+          "f",
+          "[\"connection_id\"]",
+          "\"public\".\"calendar_provider_connections\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

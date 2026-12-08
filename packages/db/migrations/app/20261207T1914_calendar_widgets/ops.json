@@ -1,0 +1,151 @@
+[
+  {
+    "id": "table.calendar_widgets",
+    "label": "Create table \"calendar_widgets\"",
+    "summary": "Creates table \"calendar_widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "calendar_widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"calendar_widgets\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_widgets\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"calendar_widgets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"calendar_widgets\"",
+        "sql": "CREATE TABLE \"public\".\"calendar_widgets\" (\n  \"allowed_domains\" text[] DEFAULT '{}' NOT NULL,\n  \"button_label\" text,\n  \"calendar_id\" text,\n  \"color\" text DEFAULT '#2563eb' NOT NULL,\n  \"confirmation_message\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"features\" jsonb NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"mode\" text DEFAULT 'floating' NOT NULL,\n  \"name\" text DEFAULT 'Booking widget' NOT NULL,\n  \"position\" text DEFAULT 'bottom-right' NOT NULL,\n  \"provider\" text DEFAULT 'google' NOT NULL,\n  \"snippet_installed_at\" timestamptz,\n  \"title\" text,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"calendar_widgets_allowed_domains_elem_not_null_50f9fffb\" CHECK (array_position(\"allowed_domains\", NULL) IS NULL),\n  CONSTRAINT \"calendar_widgets_mode_check_8acd6932\" CHECK (\"mode\" IN ('floating', 'inline')),\n  CONSTRAINT \"calendar_widgets_position_check_dbe7ba49\" CHECK (\"position\" IN ('bottom-left', 'bottom-right')),\n  CONSTRAINT \"calendar_widgets_provider_check_a80e514b\" CHECK (\"provider\" IN ('google'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"calendar_widgets\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_widgets\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"calendar_widgets\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.calendar_widgets.calendar_widgets_workspace_id_idx_90a9f461",
+    "label": "Create index \"calendar_widgets_workspace_id_idx_90a9f461\" on \"calendar_widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "calendar_widgets_workspace_id_idx_90a9f461",
+        "table": "calendar_widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"calendar_widgets_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_widgets_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"calendar_widgets_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"calendar_widgets_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"calendar_widgets_workspace_id_idx_90a9f461\" ON \"public\".\"calendar_widgets\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"calendar_widgets_workspace_id_idx_90a9f461\" exists on \"calendar_widgets\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"calendar_widgets_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"calendar_widgets\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.calendar_widgets.calendar_widgets_workspace_id_fkey",
+    "label": "Add foreign key \"calendar_widgets_workspace_id_fkey\" on \"calendar_widgets\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "calendar_widgets_workspace_id_fkey",
+        "table": "calendar_widgets"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"calendar_widgets_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "calendar_widgets_workspace_id_fkey",
+          "public",
+          "\"public\".\"calendar_widgets\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"calendar_widgets_workspace_id_fkey\" on \"calendar_widgets\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"calendar_widgets_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"calendar_widgets\"\nADD CONSTRAINT \"calendar_widgets_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"calendar_widgets_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "calendar_widgets_workspace_id_fkey",
+          "public",
+          "\"public\".\"calendar_widgets\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

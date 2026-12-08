@@ -28,7 +28,16 @@ const CALENDAR_SCOPES = [
   "https://www.googleapis.com/auth/calendar.events.owned",
   "https://www.googleapis.com/auth/calendar.events.freebusy",
 ] as const;
-const AUTHORIZATION_SCOPE = [...CALENDAR_SCOPES, "openid"].join(" ");
+// Asked for but not required: it lets the console list the account's other
+// calendars. A grant without it still books and checks availability.
+const OPTIONAL_SCOPES = [
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+] as const;
+const AUTHORIZATION_SCOPE = [
+  ...CALENDAR_SCOPES,
+  ...OPTIONAL_SCOPES,
+  "openid",
+].join(" ");
 
 const TRANSACTION_LIFETIME_MS = 10 * 60 * 1000;
 const TOKEN_TIMEOUT_MS = 15_000;

@@ -3,6 +3,7 @@
 import {
   bookingSettingsSchema,
   type BookingSettings,
+  type WorkspaceCalendar,
   timeZoneSchema,
 } from "@systemcraft/shared";
 import { useTranslations } from "next-intl";
@@ -12,31 +13,38 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { CheckIcon, ChevronDownIcon, Loader2Icon } from "lucide-react";
+import { CheckIcon, Loader2Icon } from "lucide-react";
 import {
   useEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import {
   Button,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
   FieldError,
   Input,
+  Label,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from "@systemcraft/design-system/components";
-import {
-  SettingsRow,
-  SettingsSection,
-} from "@/components/dashboard/settings-section";
+import { SettingsRow } from "@/components/dashboard/settings-section";
 import { client, orpc } from "@/lib/orpc/client";
+import { useCalendarScope } from "../calendars/calendar-scope";
 import {
   allTimezones,
   browserTimezone,
@@ -57,10 +65,10 @@ const WEEKDAYS = [
 ] as const;
 
 /** How far ahead the widget offers appointments. */
-const HORIZON_DAY_CHOICES = [7, 14, 30, 60, 90] as const;
+export const HORIZON_DAY_CHOICES = [7, 14, 30, 60, 90] as const;
 
 /** How soon before a slot a visitor may still book it. */
-const NOTICE_MINUTE_CHOICES = [
+export const NOTICE_MINUTE_CHOICES = [
   0, 60, 120, 240, 720, 1440, 2880, 10080,
 ] as const;
 
@@ -119,7 +127,7 @@ function settingsFromForm(values: SettingsFormValues): BookingSettings {
 }
 
 /** Rows stay valid while each open day ends after it starts. */
-function daysAreValid(days: SettingsFormValues["days"]): boolean {
+export function daysAreValid(days: SettingsFormValues["days"]): boolean {
   return days.every(
     (row) =>
       (row.open === "" && row.close === "") ||
@@ -127,7 +135,7 @@ function daysAreValid(days: SettingsFormValues["days"]): boolean {
   );
 }
 
-function noticeLabel(
+export function noticeLabel(
   minutes: number,
   t: ReturnType<typeof useTranslations>,
 ): string {
@@ -189,7 +197,7 @@ function useSuggestedTimezone(settings: BookingSettings, form: SettingsForm) {
 }
 
 /** The zone list comes from the browser, so it renders empty on the server. */
-function useTimezoneChoices(timezone: string | undefined) {
+export function useTimezoneChoices(timezone: string | undefined) {
   const browserZones = useSyncExternalStore(
     noopSubscribe,
     allTimezones,
@@ -249,8 +257,8 @@ function DayRow({
   const t = useTranslations("appointments");
   const closed = open === "";
   return (
-    <div className="grid grid-cols-[4rem_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 py-2 first:pt-0 last:pb-0">
-      <span className="text-sm font-medium">
+    <div className="grid grid-cols-[minmax(0,9rem)_auto_minmax(0,9rem)] items-center justify-start gap-2 py-2 first:pt-0 last:pb-0 @sm:grid-cols-[5.5rem_minmax(0,9rem)_auto_minmax(0,9rem)]">
+      <span className="col-span-3 text-sm font-medium @sm:col-span-1">
         {t(`weekdays.${WEEKDAYS[day].toLowerCase()}`)}
       </span>
       <Input
@@ -261,7 +269,7 @@ function DayRow({
         aria-label={t("settings.dayOpens", {
           day: t(`weekdays.${WEEKDAYS[day].toLowerCase()}`),
         })}
-        className="w-full max-w-28 min-w-0"
+        className="w-full min-w-0"
       />
       <span className="text-sm text-muted-foreground">{t("settings.to")}</span>
       <Input
@@ -272,10 +280,10 @@ function DayRow({
         aria-label={t("settings.dayCloses", {
           day: t(`weekdays.${WEEKDAYS[day].toLowerCase()}`),
         })}
-        className="w-full max-w-28 min-w-0"
+        className="w-full min-w-0"
       />
       {closed ? (
-        <span className="col-span-3 col-start-2 text-xs text-muted-foreground">
+        <span className="col-span-3 text-xs text-muted-foreground @sm:col-start-2">
           {t("settings.closed")}
         </span>
       ) : null}
@@ -283,7 +291,7 @@ function DayRow({
   );
 }
 
-function DayRows({
+export function DayRows({
   days,
   disabled,
   valid,
@@ -298,7 +306,7 @@ function DayRows({
 }) {
   const t = useTranslations("appointments");
   return (
-    <div className="flex flex-col divide-y divide-foreground/5">
+    <div className="@container flex flex-col divide-y divide-foreground/5">
       {WEEKDAYS.map((_, day) => (
         <DayRow
           key={day}
@@ -368,12 +376,121 @@ function BookingSaveFooter({
 }
 
 /** The weekly schedule, booking window and minimum notice the widget books from. */
-export function BookingSettingsSection() {
+export function BookingSettingsSection({
+  renderCalendarHours,
+}: {
+  renderCalendarHours?: (
+    calendar: WorkspaceCalendar,
+    editShared: () => void,
+  ) => ReactNode;
+}) {
   const t = useTranslations("appointments");
   const { data: settings } = useSuspenseQuery(
     orpc.appointments.getSettings.queryOptions(),
   );
-  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [calendarId, setCalendarId] = useState<string | null>(null);
+  const { calendars } = useCalendarScope();
+  const writableCalendars = calendars.filter((calendar) => !calendar.readOnly);
+  const selectedCalendar = writableCalendars.find(
+    (calendar) => calendar.id === calendarId,
+  );
+  const selectedSettings = selectedCalendar?.bookingSettings ?? settings;
+  const openDayCount = new Set(
+    selectedSettings.schedule.intervals.map(({ day }) => day),
+  ).size;
+  const notice = selectedSettings.minNoticeMinutes;
+
+  return (
+    <section
+      id="booking-schedule"
+      aria-labelledby="booking-schedule-title"
+      className="@container flex min-w-0 scroll-mt-6 flex-col rounded-xl border bg-card"
+    >
+      <div className="flex flex-col gap-3 p-5">
+        <header className="flex flex-col gap-1">
+          <h2 id="booking-schedule-title" className="text-base font-semibold">
+            {t("settings.title")}
+          </h2>
+          <p className="text-[13px] text-muted-foreground">
+            {t(
+              renderCalendarHours
+                ? "settings.calendarDescription"
+                : "settings.description",
+            )}
+          </p>
+        </header>
+        <div>
+          <p className="text-sm font-medium">
+            {t("settings.daysOpen", {
+              count: openDayCount,
+              timezone: selectedSettings.schedule.timezone,
+            })}
+          </p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            {t("settings.daysAhead", {
+              count: selectedSettings.horizonDays,
+            })}{" "}
+            ·{" "}
+            {notice === 0
+              ? t("settings.noMinimumNotice")
+              : t("screen.noticeDuration", {
+                  duration: noticeLabel(notice, t),
+                })}
+          </p>
+        </div>
+        {renderCalendarHours ? (
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="booking-schedule-calendar">
+              {t("settings.scheduleFor")}
+            </Label>
+            <Select
+              value={selectedCalendar?.id ?? "shared"}
+              onValueChange={(value) => {
+                setCalendarId(value === "shared" ? null : value);
+              }}
+              disabled={writableCalendars.length === 0}
+            >
+              <SelectTrigger id="booking-schedule-calendar" className="w-full">
+                <SelectValue>
+                  {selectedCalendar?.name ?? t("settings.sharedHours")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="shared">
+                  {t("settings.sharedHours")}
+                </SelectItem>
+                {writableCalendars.map((calendar) => (
+                  <SelectItem key={calendar.id} value={calendar.id}>
+                    {calendar.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
+        <BookingScheduleDialog calendarName={selectedCalendar?.name}>
+          {selectedCalendar && renderCalendarHours ? (
+            <div key={selectedCalendar.id} className="p-5">
+              {renderCalendarHours(selectedCalendar, () => setCalendarId(null))}
+            </div>
+          ) : null}
+        </BookingScheduleDialog>
+      </div>
+    </section>
+  );
+}
+
+export function BookingScheduleDialog({
+  calendarName,
+  children,
+}: {
+  calendarName?: string;
+  children?: ReactNode;
+}) {
+  const t = useTranslations("appointments");
+  const { data: settings } = useSuspenseQuery(
+    orpc.appointments.getSettings.queryOptions(),
+  );
   const {
     form,
     errors,
@@ -391,61 +508,35 @@ export function BookingSettingsSection() {
     minNoticeMinutes,
   );
   const save = useSaveBookingSettings(form);
-
   const scheduleValid = days.length === 7 && daysAreValid(days);
-  const openDayCount = days.filter((row) => row.open && row.close).length;
-
-  const onSubmit = form.handleSubmit(
-    async (values) => {
-      if (!daysAreValid(values.days)) {
-        setScheduleOpen(true);
-        return;
-      }
-      save.reset();
-      await save.mutateAsync(values).catch(() => undefined);
-    },
-    () => setScheduleOpen(true),
-  );
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (!daysAreValid(values.days)) return;
+    save.reset();
+    await save.mutateAsync(values).catch(() => undefined);
+  });
 
   return (
-    <SettingsSection
-      id="booking-schedule"
-      title={t("settings.title")}
-      description={t("settings.description")}
-    >
-      <form onSubmit={onSubmit} noValidate className="flex flex-col">
-        <details
-          className="group"
-          open={scheduleOpen}
-          onToggle={(event) => setScheduleOpen(event.currentTarget.open)}
-        >
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-4 transition-colors outline-none hover:bg-muted/30 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset md:px-5 [&::-webkit-details-marker]:hidden">
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">
-                {t("settings.daysOpen", {
-                  count: openDayCount,
-                  timezone,
-                })}
-              </span>
-              <span className="mt-0.5 block text-[13px] text-muted-foreground">
-                {t("settings.daysAhead", { count: Number(horizonDays) })} ·{" "}
-                {noticeLabel(Number(minNoticeMinutes), t)}
-              </span>
-            </span>
-            <span className="flex shrink-0 items-center gap-2 text-sm font-medium text-foreground">
-              <span className="group-open:hidden">
-                {t("settings.editSchedule")}
-              </span>
-              <span className="hidden group-open:inline">
-                {t("settings.closeEditor")}
-              </span>
-              <ChevronDownIcon
-                className="size-4 transition-transform duration-150 ease-out group-open:rotate-180 motion-reduce:transition-none"
-                aria-hidden
-              />
-            </span>
-          </summary>
-          <div className="flex flex-col border-t border-foreground/10">
+    <Dialog>
+      <DialogTrigger
+        render={
+          <Button type="button" variant="outline" className="self-start" />
+        }
+      >
+        {t("settings.editSchedule")}
+      </DialogTrigger>
+      <DialogContent className="@container max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b px-5 pe-12 pt-5 pb-4">
+          <DialogTitle>{t("settings.editSchedule")}</DialogTitle>
+          <DialogDescription>
+            {calendarName ?? t("settings.sharedHours")}
+          </DialogDescription>
+        </DialogHeader>
+        {children ?? (
+          <form
+            onSubmit={onSubmit}
+            noValidate
+            className="flex flex-col divide-y"
+          >
             <SettingsRow
               label={t("settings.weeklySchedule")}
               description={t("settings.weeklyScheduleHint")}
@@ -475,7 +566,9 @@ export function BookingSettingsSection() {
                 value={timezone ?? ""}
                 onValueChange={(value) => {
                   if (value === null) return;
-                  void form.setValue("timezone", value, { shouldDirty: true });
+                  void form.setValue("timezone", value, {
+                    shouldDirty: true,
+                  });
                 }}
               >
                 <SelectTrigger
@@ -550,15 +643,15 @@ export function BookingSettingsSection() {
               </Select>
               <FieldError errors={[errors.minNoticeMinutes]} />
             </SettingsRow>
-          </div>
-        </details>
-        <BookingSaveFooter
-          isSubmitting={isSubmitting}
-          isDirty={isDirty}
-          isError={save.isError}
-          isSuccess={save.isSuccess}
-        />
-      </form>
-    </SettingsSection>
+            <BookingSaveFooter
+              isSubmitting={isSubmitting}
+              isDirty={isDirty}
+              isError={save.isError}
+              isSuccess={save.isSuccess}
+            />
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

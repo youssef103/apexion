@@ -682,7 +682,8 @@
         "stripped": {
           "form": "{count, plural, one {نموذج مرتبط واحد} two {نموذجان مرتبطان} few {# نماذج مرتبطة} many {# نموذجًا مرتبطًا} other {# نموذج مرتبط}}",
           "timer": "{count, plural, one {مؤقت عدّ تنازلي واحد} two {مؤقتا عدّ تنازلي} few {# مؤقتات عدّ تنازلي} many {# مؤقت عدّ تنازلي} other {# مؤقت عدّ تنازلي}}",
-          "stepLink": "{count, plural, one {رابط واحد إلى خطوة قمع} two {رابطان إلى خطوات قمع} few {# روابط إلى خطوات قمع} many {# رابطًا إلى خطوات قمع} other {# رابط إلى خطوات قمع}}"
+          "stepLink": "{count, plural, one {رابط واحد إلى خطوة قمع} two {رابطان إلى خطوات قمع} few {# روابط إلى خطوات قمع} many {# رابطًا إلى خطوات قمع} other {# رابط إلى خطوات قمع}}",
+          "booking": "{count, plural, one {تقويم حجز واحد} two {تقويما حجز} few {# تقاويم حجز} many {# تقويم حجز} other {# تقويم حجز}}"
         },
         "strippedWhy": "تشير هذه العناصر إلى ما يخص هذا الموقع، لذا ستختارها من جديد عند استخدام القالب.",
         "nothingStripped": "لا يحتوي هذا المحتوى على نماذج أو مؤقتات أو خطوات قمع مرتبطة، لذا لا يُستثنى شيء.",
@@ -1064,53 +1065,78 @@
         "versions": "الإصدارات"
       }
     },
-      "builder": {
-        "blocksMode": "محرر الكتل",
+    "builder": {
+      "blocksMode": "محرر الكتل",
       "visualMode": "المحرر المرئي",
       "visualType": "القالب المسبق للمحرر المرئي",
       "webpage": "صفحة ويب",
-        "newsletter": "نشرة بريدية",
-        "singleListHint": "تستخدم هذه الصفحة قائمة واحدة من الكتل.",
-        "organizeIntoSections": "تنظيم الكتل في أقسام",
-        "sectionDefaultName": "القسم {number}",
-        "sectionNumber": "القسم {number}",
-        "columnNumber": "العمود {number}",
-        "columns": "الأعمدة",
-        "addColumn": "إضافة عمود",
-        "deleteColumn": "حذف العمود",
-        "moveColumnLeft": "نقل العمود إلى اليسار",
-        "moveColumnRight": "نقل العمود إلى اليمين",
-        "addSection": "إضافة قسم",
-        "starterSections": "أقسام جاهزة",
-        "addToColumn": "إضافة إلى العمود",
-        "sectionSettings": "إعدادات القسم",
-        "columnSettings": "إعدادات العمود",
-        "sectionName": "اسم القسم",
-        "emptyColumn": "أضف عنصراً إلى هذا العمود.",
-        "clearSelection": "مسح التحديد",
-        "pageNumber": "الصفحة {number}",
-        "linkedStep": "ينتقل إلى {name}",
-        "missingStep": "خطوة مفقودة",
-        "funnelStep": "خطوة المسار",
-        "funnelStepHint": "اختر المكان الذي ينقل إليه هذا الزر الزوار.",
-        "noFunnelStep": "لا توجد خطوة",
-        "moveBlockToColumn": "نقل الكتلة إلى عمود",
-        "defaultStyles": "الأنماط الافتراضية",
-        "starterBlock": {
-          "headline": {"name": "عنوان رئيسي", "content": ["احجز عرضاً توضيحياً", "اكتشف كيف يجيب الوكيل من قاعدة معرفتك."]},
-          "imageText": {"name": "صورة ونص", "content": ["", "أضف رابط صورة من إعدادات العنصر."]},
-          "callToAction": {"name": "دعوة لاتخاذ إجراء", "content": ["هل أنت مستعد للبدء؟", "امنح الزوار خطوة واضحة تالية.", "تحدث معنا"]},
-          "form": {"name": "نموذج", "content": ["تواصل معنا"]},
-          "feature": {"name": "ميزة", "content": ["ميزة مفيدة", "اشرح القيمة في جملة واحدة."]},
-          "featureTwo": {"name": "ميزة ثانية", "content": ["ميزة أخرى مفيدة", "اشرح القيمة في جملة واحدة."]},
-          "featureThree": {"name": "ميزة ثالثة", "content": ["ميزة ثالثة مفيدة", "اشرح القيمة في جملة واحدة."]}
+      "newsletter": "نشرة بريدية",
+      "singleListHint": "تستخدم هذه الصفحة قائمة واحدة من الكتل.",
+      "organizeIntoSections": "تنظيم الكتل في أقسام",
+      "sectionDefaultName": "القسم {number}",
+      "sectionNumber": "القسم {number}",
+      "columnNumber": "العمود {number}",
+      "columns": "الأعمدة",
+      "addColumn": "إضافة عمود",
+      "deleteColumn": "حذف العمود",
+      "moveColumnLeft": "نقل العمود إلى اليسار",
+      "moveColumnRight": "نقل العمود إلى اليمين",
+      "addSection": "إضافة قسم",
+      "starterSections": "أقسام جاهزة",
+      "addToColumn": "إضافة إلى العمود",
+      "sectionSettings": "إعدادات القسم",
+      "columnSettings": "إعدادات العمود",
+      "sectionName": "اسم القسم",
+      "emptyColumn": "أضف عنصراً إلى هذا العمود.",
+      "clearSelection": "مسح التحديد",
+      "pageNumber": "الصفحة {number}",
+      "linkedStep": "ينتقل إلى {name}",
+      "missingStep": "خطوة مفقودة",
+      "funnelStep": "خطوة المسار",
+      "funnelStepHint": "اختر المكان الذي ينقل إليه هذا الزر الزوار.",
+      "noFunnelStep": "لا توجد خطوة",
+      "moveBlockToColumn": "نقل الكتلة إلى عمود",
+      "defaultStyles": "الأنماط الافتراضية",
+      "starterBlock": {
+        "headline": {
+          "name": "عنوان رئيسي",
+          "content": [
+            "احجز عرضاً توضيحياً",
+            "اكتشف كيف يجيب الوكيل من قاعدة معرفتك."
+          ]
         },
-        "starterSection": {
-          "hero": {"name": "واجهة رئيسية"},
-          "twoColumns": {"name": "عمودان"},
-          "features": {"name": "شبكة الميزات"},
-          "callToAction": {"name": "دعوة لاتخاذ إجراء"}
+        "imageText": {
+          "name": "صورة ونص",
+          "content": ["", "أضف رابط صورة من إعدادات العنصر."]
         },
+        "callToAction": {
+          "name": "دعوة لاتخاذ إجراء",
+          "content": [
+            "هل أنت مستعد للبدء؟",
+            "امنح الزوار خطوة واضحة تالية.",
+            "تحدث معنا"
+          ]
+        },
+        "form": { "name": "نموذج", "content": ["تواصل معنا"] },
+        "feature": {
+          "name": "ميزة",
+          "content": ["ميزة مفيدة", "اشرح القيمة في جملة واحدة."]
+        },
+        "featureTwo": {
+          "name": "ميزة ثانية",
+          "content": ["ميزة أخرى مفيدة", "اشرح القيمة في جملة واحدة."]
+        },
+        "featureThree": {
+          "name": "ميزة ثالثة",
+          "content": ["ميزة ثالثة مفيدة", "اشرح القيمة في جملة واحدة."]
+        }
+      },
+      "starterSection": {
+        "hero": { "name": "واجهة رئيسية" },
+        "twoColumns": { "name": "عمودان" },
+        "features": { "name": "شبكة الميزات" },
+        "callToAction": { "name": "دعوة لاتخاذ إجراء" }
+      },
       "block": {
         "heading": "عنوان",
         "text": "نص",
@@ -1121,7 +1147,8 @@
         "divider": "فاصل",
         "spacer": "مسافة",
         "countdown": "عدّاد تنازلي",
-        "popup": "نافذة منبثقة"
+        "popup": "نافذة منبثقة",
+        "booking": "حجز"
       },
       "duplicateBlock": "تكرار {name}",
       "duplicateSection": "تكرار القسم",
@@ -1142,11 +1169,11 @@
       "countdownFallback": "مؤقت تنازلي",
       "popupDefault": "فتح النافذة المنبثقة",
       "buttonNotLinked": "بلا رابط: يُنشر كنص عادي",
-        "popupHint": "مشغل نافذة منبثقة أصلي",
-        "collapsePages": "طي الصفحات والطبقات",
-        "expandPages": "توسيع الصفحات والطبقات",
-        "collapseSettings": "طي إعدادات العنصر",
-        "expandSettings": "توسيع إعدادات العنصر",
+      "popupHint": "مشغل نافذة منبثقة أصلي",
+      "collapsePages": "طي الصفحات والطبقات",
+      "expandPages": "توسيع الصفحات والطبقات",
+      "collapseSettings": "طي إعدادات العنصر",
+      "expandSettings": "توسيع إعدادات العنصر",
       "pages": "الصفحات",
       "addPage": "إضافة صفحة",
       "layers": "الطبقات",
@@ -1193,6 +1220,14 @@
         "2": "عمودان",
         "3": "3 أعمدة",
         "4": "4 أعمدة"
+      },
+      "booking": {
+        "widget": "أداة الحجز",
+        "choose": "اختر أداة حجز",
+        "none": "ليس لديك أدوات حجز بعد.",
+        "create": "أنشئ واحدة",
+        "domainHint": "أضف نطاق موقعك إلى النطاقات المسموح بها في الأداة لتظهر هنا.",
+        "preview": "تقويم الحجز (يظهر عند النشر)"
       },
       "blocks2": {
         "label": {

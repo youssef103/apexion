@@ -497,3 +497,75 @@ export async function getGoogleCalendarEvent(input: {
   );
   return parseEvent(response.body);
 }
+
+// ---------------------------------------------------------------------------
+// calendarList
+
+const calendarListSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        summary: z.string().optional(),
+        summaryOverride: z.string().optional(),
+        timeZone: z.string().optional(),
+        accessRole: z.enum(["freeBusyReader", "reader", "writer", "owner"]),
+        deleted: z.boolean().optional(),
+      }),
+    )
+    .default([]),
+  nextPageToken: z.string().optional(),
+});
+
+export type GoogleCalendarListEntry = {
+  id: string;
+  name: string;
+  timeZone: string | null;
+  /** True unless the account owns the calendar, which is what event creation needs. */
+  readOnly: boolean;
+};
+
+const CALENDAR_LIST_MAX_PAGES = 3;
+
+/**
+ * The calendars the connected account is subscribed to. Needs the
+ * `calendar.calendarlist.readonly` scope; connections made before it was
+ * requested get a 403 here, which callers turn into a reconnect prompt.
+ */
+export async function listGoogleCalendars(input: {
+  accessToken: string;
+  fetchImpl?: GoogleCalendarFetch;
+}): Promise<GoogleCalendarListEntry[]> {
+  const entries: GoogleCalendarListEntry[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < CALENDAR_LIST_MAX_PAGES; page += 1) {
+    const query = new URLSearchParams({ maxResults: "100" });
+    if (pageToken) query.set("pageToken", pageToken);
+    const response = await calendarRequest(
+      input.fetchImpl ?? fetch,
+      "/users/me/calendarList",
+      input.accessToken,
+      { method: "GET", query },
+    );
+    const parsed = calendarListSchema.safeParse(response.body);
+    if (!parsed.success) {
+      throw new GoogleCalendarApiError(
+        "Google Calendar returned an unexpected calendar list.",
+        response.status,
+        null,
+      );
+    }
+    for (const item of parsed.data.items) {
+      if (item.deleted) continue;
+      entries.push({
+        id: item.id,
+        name: item.summaryOverride ?? item.summary ?? item.id,
+        timeZone: item.timeZone ?? null,
+        readOnly: item.accessRole !== "owner",
+      });
+    }
+    pageToken = parsed.data.nextPageToken;
+    if (!pageToken) break;
+  }
+  return entries;
+}
