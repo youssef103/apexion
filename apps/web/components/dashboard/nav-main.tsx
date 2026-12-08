@@ -7,6 +7,7 @@ import {
   BotIcon,
   BriefcaseIcon,
   CalendarDaysIcon,
+  CalendarPlusIcon,
   ChevronRightIcon,
   ClockIcon,
   MessageCircleMoreIcon,
@@ -25,6 +26,7 @@ import Link from "next/link";
 import { usePathname } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { localizedHref } from "@/i18n/links";
+import { CALENDAR_WIDGETS_ROUTE } from "@/features/calendar-widgets";
 import { useEffect, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -36,6 +38,12 @@ import {
 } from "@systemcraft/shared";
 import {
   Badge,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -46,6 +54,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
+  useSidebar,
 } from "@systemcraft/design-system/components";
 import { orpc } from "@/lib/orpc/client";
 import {
@@ -157,6 +166,13 @@ export const navGroups: readonly NavGroup[] = [
         icon: CalendarDaysIcon,
         flag: "appointments",
         isActive: (pathname) => pathname === routes.appointments,
+      },
+      {
+        titleKey: "calendarWidgets",
+        href: CALENDAR_WIDGETS_ROUTE,
+        icon: CalendarPlusIcon,
+        flag: "appointments",
+        isActive: (pathname) => pathname.startsWith(CALENDAR_WIDGETS_ROUTE),
       },
     ],
   },
@@ -290,6 +306,8 @@ export function NavMain() {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useTranslations("nav");
+  const { state, isMobile } = useSidebar();
+  const collapsed = state === "collapsed" && !isMobile;
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -297,11 +315,14 @@ export function NavMain() {
       (href) => pathname.startsWith(href),
     );
     if (!section) return;
-    requestAnimationFrame(() => {
+    const sectionHref =
+      section === routes.settings ? routes.settingsTags : section;
+    const frame = requestAnimationFrame(() => {
       document
-        .querySelector(`[data-nav-section="${section}"]`)
+        .querySelector(`[data-nav-section="${sectionHref}"]`)
         ?.scrollIntoView({ block: "nearest" });
     });
+    return () => cancelAnimationFrame(frame);
   }, [pathname]);
   // Hydrated by the dashboard layout, so items render in their final state.
   const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
@@ -391,10 +412,13 @@ export function NavMain() {
   return (
     <>
       {visibleGroups.map((group) => (
-        <SidebarGroup key={group.labelKey}>
+        <SidebarGroup
+          key={group.labelKey}
+          className="group-data-[collapsible=icon]:px-0"
+        >
           <SidebarGroupLabel>{t(group.labelKey)}</SidebarGroupLabel>
           <SidebarGroupContent>
-            <SidebarMenu className="gap-1.5">
+            <SidebarMenu className="gap-1.5 group-data-[collapsible=icon]:items-center">
               {group.items.map((item) => {
                 const active = item.isActive(pathname);
                 const title = t(item.titleKey);
@@ -404,20 +428,83 @@ export function NavMain() {
                     : item.href === routes.marketing
                       ? marketingLandingRoute(features)
                       : item.href;
-                const collapsible =
-                  item.href === routes.sites ||
-                  item.href === routes.marketing ||
-                  item.href === routes.settings ||
-                  item.href === routes.settingsTags;
+                const links = subLinks(item);
+                const collapsible = links.length > 0;
                 const expanded = !collapsible
                   ? true
                   : (openSections[item.href] ?? active);
+                const buttonClass =
+                  "h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! group-data-[collapsible=icon]:focus-visible:ring-inset data-active:bg-brand/10 group-data-[collapsible=icon]:[&_[data-nav-label]]:sr-only [&_svg]:size-5 data-active:[&_svg]:text-brand";
+                if (collapsed && collapsible) {
+                  return (
+                    <SidebarMenuItem
+                      key={item.href}
+                      data-nav-section={item.href}
+                    >
+                      <DropdownMenu modal={false}>
+                        <DropdownMenuTrigger
+                          aria-label={title}
+                          title={title}
+                          render={
+                            <SidebarMenuButton
+                              type="button"
+                              isActive={active}
+                              className={cn(
+                                buttonClass,
+                                "relative data-popup-open:bg-sidebar-accent",
+                              )}
+                            />
+                          }
+                        >
+                          <item.icon aria-hidden />
+                          <ChevronRightIcon
+                            aria-hidden
+                            className="absolute end-0.5 bottom-0.5 size-3! text-muted-foreground rtl:rotate-180"
+                          />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                          side="inline-end"
+                          sideOffset={8}
+                          className="w-56 overscroll-y-contain p-1.5"
+                        >
+                          <DropdownMenuGroup>
+                            <DropdownMenuLabel className="px-2 py-2">
+                              {title}
+                            </DropdownMenuLabel>
+                            {links.map((link) => {
+                              const subActive =
+                                link.matches?.(pathname) ??
+                                pathname === link.href;
+                              return (
+                                <DropdownMenuItem
+                                  key={link.key}
+                                  className="min-h-9 cursor-pointer px-2 aria-[current=page]:bg-brand/10"
+                                  render={
+                                    <Link
+                                      href={localizedHref(link.href, locale)}
+                                      aria-current={
+                                        subActive ? "page" : undefined
+                                      }
+                                    />
+                                  }
+                                >
+                                  {link.label}
+                                </DropdownMenuItem>
+                              );
+                            })}
+                          </DropdownMenuGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </SidebarMenuItem>
+                  );
+                }
                 return (
                   <SidebarMenuItem key={item.href} data-nav-section={item.href}>
                     <SidebarMenuButton
                       tooltip={title}
                       isActive={active}
-                      className="h-10 gap-3 px-3 text-sm group-data-[collapsible=icon]:size-11! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0! data-active:bg-brand/10 group-data-[collapsible=icon]:[&_[data-nav-label]]:sr-only [&_svg]:size-5 data-active:[&_svg]:text-brand"
+                      className={buttonClass}
+                      aria-expanded={collapsible ? expanded : undefined}
                       render={
                         collapsible ? undefined : (
                           <Link
@@ -431,9 +518,7 @@ export function NavMain() {
                           ? () =>
                               setOpenSections((current) => ({
                                 ...current,
-                                [item.href]: !(
-                                  openSections[item.href] ?? active
-                                ),
+                                [item.href]: !(current[item.href] ?? active),
                               }))
                           : undefined
                       }
@@ -462,15 +547,15 @@ export function NavMain() {
                       >
                         <ChevronRightIcon
                           className={cn(
-                            "transition-transform",
+                            "transition-transform motion-reduce:transition-none",
                             expanded && "rotate-90",
                           )}
                         />
                       </SidebarMenuAction>
                     ) : null}
-                    {subLinks(item).length > 0 && expanded ? (
+                    {collapsible && expanded ? (
                       <SidebarMenuSub>
-                        {subLinks(item).map((link) => {
+                        {links.map((link) => {
                           const subActive = link.matches
                             ? link.matches(pathname)
                             : pathname === link.href;

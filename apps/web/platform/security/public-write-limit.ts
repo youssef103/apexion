@@ -7,6 +7,7 @@ export type PublicLimit = { limit: number; windowMs: number };
 
 export const BOOKING_PUBLIC_LIMITS = {
   book: { limit: 10, windowMs: 60_000 },
+  read: { limit: 120, windowMs: 60_000 },
   selfService: { limit: 30, windowMs: 60_000 },
 } as const satisfies Record<string, PublicLimit>;
 

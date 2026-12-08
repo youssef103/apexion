@@ -1,4 +1,5 @@
 import { Temporal } from "temporal-polyfill";
+import type { WeeklySchedule } from "@systemcraft/shared";
 
 export type CalendarView = "day" | "week" | "month";
 
@@ -11,6 +12,51 @@ export function dateKeyAtInstant(instant: string, timeZone: string): string {
     .toZonedDateTimeISO(timeZone)
     .toPlainDate()
     .toString();
+}
+
+export function firstOpeningMinute(
+  date: string,
+  timeZone: string,
+  schedule: WeeklySchedule,
+): number | null {
+  const day = Temporal.PlainDate.from(date);
+  const start = day.toZonedDateTime(timeZone);
+  const end = day.add({ days: 1 }).toZonedDateTime(timeZone);
+  const firstScheduleDay = start.withTimeZone(schedule.timezone).toPlainDate();
+  const lastScheduleDay = end
+    .subtract({ nanoseconds: 1 })
+    .withTimeZone(schedule.timezone)
+    .toPlainDate();
+  let first: number | null = null;
+
+  for (
+    let scheduleDay = firstScheduleDay;
+    Temporal.PlainDate.compare(scheduleDay, lastScheduleDay) <= 0;
+    scheduleDay = scheduleDay.add({ days: 1 })
+  ) {
+    for (const interval of schedule.intervals) {
+      if (interval.day !== scheduleDay.dayOfWeek % 7) continue;
+      const open = scheduleDay.toZonedDateTime({
+        timeZone: schedule.timezone,
+        plainTime: interval.open,
+      });
+      const close = scheduleDay.toZonedDateTime({
+        timeZone: schedule.timezone,
+        plainTime: interval.close,
+      });
+      if (
+        Temporal.ZonedDateTime.compare(open, end) >= 0 ||
+        Temporal.ZonedDateTime.compare(close, start) <= 0 ||
+        Temporal.ZonedDateTime.compare(open, close) >= 0
+      )
+        continue;
+      if (Temporal.ZonedDateTime.compare(open, start) <= 0) return 0;
+      const localOpen = open.withTimeZone(timeZone);
+      const minute = localOpen.hour * 60 + localOpen.minute;
+      first = first === null ? minute : Math.min(first, minute);
+    }
+  }
+  return first;
 }
 
 export function calendarDates(

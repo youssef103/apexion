@@ -48,6 +48,7 @@ function StripSummary({ report }: { report: StripReport }) {
       ["form", report.form],
       ["timer", report.timer],
       ["stepLink", report.stepLink],
+      ["booking", report.booking],
     ] as const
   ).filter(([, count]) => count > 0);
   return (

@@ -22,3 +22,4 @@ export {
 export { verifySelfServiceToken } from "./booking/self-service-token";
 export * as appointments from "./orpc/handlers/appointments";
 export * as booking from "./orpc/handlers/booking";
+export * as workspaceCalendars from "./orpc/handlers/workspace-calendars";

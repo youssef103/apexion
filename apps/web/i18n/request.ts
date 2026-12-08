@@ -25,6 +25,8 @@ const namespaces = [
   "media",
   "appointments",
   "channels",
+  "calendarWidgets",
+  "calendarEmbed",
   "a11y",
 ] as const;
 
@@ -51,6 +53,8 @@ const loaders: Record<Locale, Record<Namespace, Loader>> = {
     media: () => import("./messages/en/media.json"),
     appointments: () => import("./messages/en/appointments.json"),
     channels: () => import("./messages/en/channels.json"),
+    calendarWidgets: () => import("./messages/en/calendarWidgets.json"),
+    calendarEmbed: () => import("./messages/en/calendarEmbed.json"),
     a11y: () => import("./messages/en/a11y.json"),
   },
   ar: {
@@ -72,6 +76,8 @@ const loaders: Record<Locale, Record<Namespace, Loader>> = {
     media: () => import("./messages/ar/media.json"),
     appointments: () => import("./messages/ar/appointments.json"),
     channels: () => import("./messages/ar/channels.json"),
+    calendarWidgets: () => import("./messages/ar/calendarWidgets.json"),
+    calendarEmbed: () => import("./messages/ar/calendarEmbed.json"),
     a11y: () => import("./messages/ar/a11y.json"),
   },
 };

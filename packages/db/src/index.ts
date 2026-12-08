@@ -177,6 +177,21 @@ export {
   type WidgetSettingsUpdate,
 } from "./widget-settings";
 export {
+  createCalendarWidget,
+  deleteCalendarWidget,
+  getCalendarWidget,
+  getPublicCalendarWidget,
+  markCalendarWidgetInstalled,
+  listCalendarWidgets,
+  renameCalendarWidget,
+  updateCalendarWidget,
+  type CalendarWidgetModeValue,
+  type CalendarWidgetPositionValue,
+  type CalendarWidgetProviderValue,
+  type CalendarWidgetRecord,
+  type CalendarWidgetUpdate,
+} from "./calendar-widgets";
+export {
   createVisitor,
   findChannelVisitor,
   findVisitor,
@@ -858,3 +873,31 @@ export {
   type SiteTemplateKindValue,
   type SiteTemplateRecord,
 } from "./site-templates";
+
+export {
+  addWorkspaceCalendar,
+  clearWorkspaceCalendars,
+  countUpcomingAppointmentsOnCalendars,
+  ensureDefaultWorkspaceCalendar,
+  getWorkspaceCalendar,
+  listWorkspaceCalendars,
+  removeWorkspaceCalendar,
+  setDefaultWorkspaceCalendar,
+  updateWorkspaceCalendar,
+  type WorkspaceCalendarInput,
+  type WorkspaceCalendarPatch,
+  type WorkspaceCalendarProviderValue,
+  type WorkspaceCalendarRecord,
+} from "./workspace-calendars";
+export {
+  deleteProviderConnection,
+  getProviderConnection,
+  listProviderConnections,
+  markProviderConnectionNeedsReconnect,
+  replaceProviderCredentialsIfCurrent,
+  upsertProviderConnection,
+  type ProviderConnectionMeta,
+  type ProviderConnectionProvider,
+  type ProviderConnectionRecord,
+  type ProviderConnectionSave,
+} from "./calendar-provider-connections";

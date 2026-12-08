@@ -30,6 +30,7 @@ const features = [
     label: "appointments",
     extra: ["booking", "public-booking"],
   },
+  { dir: "calendar-widgets", label: "calendar widgets", extra: ["embed"] },
   { dir: "inbox", label: "inbox", extra: ["realtime"] },
   { dir: "knowledge", label: "knowledge", extra: ["realtime", "helpers"] },
 ];

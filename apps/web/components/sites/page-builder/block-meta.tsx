@@ -2,6 +2,7 @@
 
 import {
   AppWindowIcon,
+  CalendarPlusIcon,
   ClipboardListIcon,
   GalleryHorizontalIcon,
   HeadingIcon,
@@ -34,16 +35,21 @@ export const BLOCK_ICONS: Record<BlockType, LucideIcon> = {
   testimonial: QuoteIcon,
   faq: MessageCircleQuestionIcon,
   logos: GalleryHorizontalIcon,
+  booking: CalendarPlusIcon,
 };
 
-export type PaletteGroupId = "text" | "media" | "interactive" | "conversion" | "social";
+export type PaletteGroupId =
+  "text" | "media" | "interactive" | "conversion" | "social";
 
 /** The Elements palette, grouped. Every builder block type appears once. */
-export const PALETTE_GROUPS: readonly { id: PaletteGroupId; types: readonly BlockType[] }[] = [
+export const PALETTE_GROUPS: readonly {
+  id: PaletteGroupId;
+  types: readonly BlockType[];
+}[] = [
   { id: "text", types: ["heading", "text", "faq", "divider", "spacer"] },
   { id: "media", types: ["image", "video"] },
   { id: "interactive", types: ["button", "popup"] },
-  { id: "conversion", types: ["form", "countdown"] },
+  { id: "conversion", types: ["form", "countdown", "booking"] },
   { id: "social", types: ["testimonial", "logos"] },
 ];
 
@@ -54,7 +60,9 @@ export function useBlockLabel(): (type: BlockType) => string {
   const t = useTranslations("sites");
   return useCallback(
     (type: BlockType) =>
-      NEW_TYPES.has(type) ? t(`builder.blocks2.label.${type}`) : t(`builder.block.${type}`),
+      NEW_TYPES.has(type)
+        ? t(`builder.blocks2.label.${type}`)
+        : t(`builder.block.${type}`),
     [t],
   );
 }

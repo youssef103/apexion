@@ -54,6 +54,7 @@ import {
   type StyleSettingsRecord,
 } from "../page-builder-style";
 import { useBlockLabel } from "./block-meta";
+import { BookingWidgetField } from "./booking-field";
 import { PanelSection } from "./controls";
 import {
   BuilderDataContext,
@@ -272,6 +273,13 @@ export function BlockContentTab({
         <p className="text-xs text-muted-foreground">
           {t("builder.inspector.noContent")}
         </p>
+      );
+    case "booking":
+      return (
+        <BookingWidgetField
+          value={setting("widgetId")}
+          onChange={(widgetId) => setSettings({ widgetId })}
+        />
       );
     case "form":
       return (

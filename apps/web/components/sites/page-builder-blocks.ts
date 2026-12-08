@@ -50,13 +50,17 @@ export const PAGE_BUILDER_BLOCK_TYPES = [
   "testimonial",
   "faq",
   "logos",
+  "booking",
 ] as const;
 
 export const PAGE_BUILDER_STARTER_BLOCKS: StarterBlockTemplate[] = [
   {
     id: "headline",
     blocks: [
-      { type: "heading", contentKey: "builder.starterBlock.headline.content.0" },
+      {
+        type: "heading",
+        contentKey: "builder.starterBlock.headline.content.0",
+      },
       { type: "text", contentKey: "builder.starterBlock.headline.content.1" },
     ],
   },
@@ -74,14 +78,22 @@ export const PAGE_BUILDER_STARTER_BLOCKS: StarterBlockTemplate[] = [
         type: "heading",
         contentKey: "builder.starterBlock.callToAction.content.0",
       },
-      { type: "text", contentKey: "builder.starterBlock.callToAction.content.1" },
+      {
+        type: "text",
+        contentKey: "builder.starterBlock.callToAction.content.1",
+      },
       {
         type: "button",
         contentKey: "builder.starterBlock.callToAction.content.2",
       },
     ],
   },
-  { id: "form", blocks: [{ type: "form", contentKey: "builder.starterBlock.form.content.0" }] },
+  {
+    id: "form",
+    blocks: [
+      { type: "form", contentKey: "builder.starterBlock.form.content.0" },
+    ],
+  },
   {
     id: "feature",
     quickAdd: false,
@@ -94,7 +106,10 @@ export const PAGE_BUILDER_STARTER_BLOCKS: StarterBlockTemplate[] = [
     id: "featureTwo",
     quickAdd: false,
     blocks: [
-      { type: "heading", contentKey: "builder.starterBlock.featureTwo.content.0" },
+      {
+        type: "heading",
+        contentKey: "builder.starterBlock.featureTwo.content.0",
+      },
       { type: "text", contentKey: "builder.starterBlock.featureTwo.content.1" },
     ],
   },
@@ -132,7 +147,8 @@ export function countBlocks(page: BuilderPage): number {
   if (!isSectionMode(page)) return page.blocks.length;
   return page.sections!.reduce(
     (total, section) =>
-      total + section.columns.reduce((sum, column) => sum + column.blocks.length, 0),
+      total +
+      section.columns.reduce((sum, column) => sum + column.blocks.length, 0),
     0,
   );
 }
@@ -143,7 +159,12 @@ export function findBlockLocation(
 ): BlockLocation | null {
   const flatIndex = page.blocks.findIndex((block) => block.id === blockId);
   if (flatIndex >= 0) {
-    return { sectionId: null, columnId: null, index: flatIndex, blocks: page.blocks };
+    return {
+      sectionId: null,
+      columnId: null,
+      index: flatIndex,
+      blocks: page.blocks,
+    };
   }
   if (!isSectionMode(page)) return null;
   for (const section of page.sections!) {
@@ -206,7 +227,10 @@ export function blocksToSections(
       columns: [
         {
           id: id(),
-          blocks: blocks.map((block) => ({ ...block, settings: { ...block.settings } })),
+          blocks: blocks.map((block) => ({
+            ...block,
+            settings: { ...block.settings },
+          })),
         },
       ],
     },
@@ -226,7 +250,9 @@ export function setColumnCount(
     while (columns.length < target) columns.push({ id: id(), blocks: [] });
     return { ...next, columns };
   }
-  const columns = next.columns.slice(0, target).map((column) => ({ ...column }));
+  const columns = next.columns
+    .slice(0, target)
+    .map((column) => ({ ...column }));
   const moved = next.columns.slice(target).flatMap((column) => column.blocks);
   const last = columns[target - 1]!;
   columns[target - 1] = { ...last, blocks: [...last.blocks, ...moved] };
@@ -251,7 +277,9 @@ export function moveBlockInSections(
       }
     });
   });
-  const targetSection = sections.findIndex((section) => section.id === target.sectionId);
+  const targetSection = sections.findIndex(
+    (section) => section.id === target.sectionId,
+  );
   if (sourceSection < 0 || targetSection < 0) return sections;
   const targetColumn = sections[targetSection]!.columns.findIndex(
     (column) => column.id === target.columnId,
@@ -265,12 +293,20 @@ export function moveBlockInSections(
       blocks: [...column.blocks],
     })),
   }));
-  const [block] = next[sourceSection]!.columns[sourceColumn]!.blocks.splice(sourceIndex, 1);
+  const [block] = next[sourceSection]!.columns[sourceColumn]!.blocks.splice(
+    sourceIndex,
+    1,
+  );
   if (!block) return sections;
   const destination = next[targetSection]!.columns[targetColumn]!;
   const index = target.index ?? -1;
   if (index < 0) destination.blocks.push(block);
-  else destination.blocks.splice(Math.min(index, destination.blocks.length), 0, block);
+  else
+    destination.blocks.splice(
+      Math.min(index, destination.blocks.length),
+      0,
+      block,
+    );
   return next;
 }
 
@@ -300,7 +336,9 @@ export function mapPageBlocks(
       return { ...section, columns };
     });
   }
-  return changed ? { ...page, blocks, ...(sections ? { sections } : {}) } : page;
+  return changed
+    ? { ...page, blocks, ...(sections ? { sections } : {}) }
+    : page;
 }
 
 export function updateBlockInPage(
@@ -310,12 +348,17 @@ export function updateBlockInPage(
 ): BuilderPage {
   return mapPageBlocks(page, (blocks) =>
     blocks.some((block) => block.id === blockId)
-      ? blocks.map((block) => (block.id === blockId ? { ...block, ...patch } : block))
+      ? blocks.map((block) =>
+          block.id === blockId ? { ...block, ...patch } : block,
+        )
       : blocks,
   );
 }
 
-export function removeBlockFromPage(page: BuilderPage, blockId: string): BuilderPage {
+export function removeBlockFromPage(
+  page: BuilderPage,
+  blockId: string,
+): BuilderPage {
   return mapPageBlocks(page, (blocks) =>
     blocks.some((block) => block.id === blockId)
       ? blocks.filter((block) => block.id !== blockId)
@@ -375,7 +418,10 @@ export function removeColumnFromSection(
   };
 }
 
-export function cloneBlockWithNewId(block: BuilderBlock, id: () => string): BuilderBlock {
+export function cloneBlockWithNewId(
+  block: BuilderBlock,
+  id: () => string,
+): BuilderBlock {
   return { ...block, id: id(), settings: { ...block.settings } };
 }
 
@@ -433,7 +479,9 @@ export function duplicateSectionInPage(
   return { page: { ...page, sections }, sectionId: copy.id };
 }
 
-export function withoutStepLink(settings: Record<string, string>): Record<string, string> {
+export function withoutStepLink(
+  settings: Record<string, string>,
+): Record<string, string> {
   const next = { ...settings };
   delete next.stepId;
   return next;
@@ -442,11 +490,16 @@ export function withoutStepLink(settings: Record<string, string>): Record<string
 export function setStepLink(block: BuilderBlock, stepId: string): BuilderBlock {
   return {
     ...block,
-    settings: stepId ? { ...block.settings, stepId } : withoutStepLink(block.settings),
+    settings: stepId
+      ? { ...block.settings, stepId }
+      : withoutStepLink(block.settings),
   };
 }
 
-export function clearStepReferences(page: BuilderPage, stepId: string): BuilderPage {
+export function clearStepReferences(
+  page: BuilderPage,
+  stepId: string,
+): BuilderPage {
   return mapPageBlocks(page, (blocks) =>
     blocks.some((block) => block.settings.stepId === stepId)
       ? blocks.map((block) =>
@@ -461,7 +514,10 @@ export function clonePageWithNewIds(
   id: () => string = createId,
 ): BuilderPage {
   const cloneBlock = (block: BuilderBlock) => ({
-    ...setStepLink(block, block.settings.stepId === page.id ? "" : block.settings.stepId),
+    ...setStepLink(
+      block,
+      block.settings.stepId === page.id ? "" : block.settings.stepId,
+    ),
     id: id(),
     settings: { ...block.settings },
   });
@@ -510,7 +566,9 @@ export function createStarterSection(
       const blockTemplate = PAGE_BUILDER_STARTER_BLOCKS.find(
         (candidate) => candidate.id === blockId,
       );
-      return blockTemplate ? createStarterBlocks(blockTemplate, translate, id) : [];
+      return blockTemplate
+        ? createStarterBlocks(blockTemplate, translate, id)
+        : [];
     }),
   }));
   return {

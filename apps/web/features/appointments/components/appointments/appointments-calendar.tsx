@@ -5,7 +5,7 @@ import {
   SkeletonHeading,
   SkeletonTable,
 } from "@/components/loading/loading-layouts";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import type {
   Appointment,
   AppointmentStatus,
@@ -13,25 +13,28 @@ import type {
 } from "@systemcraft/shared";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Button,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@systemcraft/design-system/components";
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { Button } from "@systemcraft/design-system/components";
 import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { AppointmentRow, type Range } from "./appointments-list";
+import { useCalendarScope } from "../calendars/calendar-scope";
 import {
   calendarDates,
   calendarPeriodLabel,
   dateKeyAtInstant,
+  firstOpeningMinute,
   moveCalendarAnchor,
   type CalendarView,
 } from "@/features/appointments/client/appointments/calendar";
 import { formatClock } from "./format";
+import { TimeGrid } from "./time-grid";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -73,7 +76,7 @@ function useAppointmentsData() {
   const { data: settings } = useSuspenseQuery(
     orpc.appointments.getSettings.queryOptions(),
   );
-  return { upcoming, past, timezone: settings.schedule.timezone };
+  return { upcoming, past, schedule: settings.schedule };
 }
 
 function useCalendarFocus(anchorDate: string | null, view: CalendarView) {
@@ -106,24 +109,30 @@ function groupAppointmentsByDate(
 
 export function AppointmentsCalendar({
   view,
+  viewControls,
   anchorDate,
   onAnchorDateChange,
   preferredMonthDay,
   onPreferredMonthDayChange,
 }: {
   view: CalendarView;
+  viewControls: ReactNode;
   anchorDate: string | null;
   onAnchorDateChange: (date: string) => void;
   preferredMonthDay: number | null;
   onPreferredMonthDayChange: (day: number) => void;
 }) {
   const t = useTranslations("appointments");
+  const format = useFormatter();
+  const detailsHeading = useRef<HTMLHeadingElement>(null);
   const viewLabels: Record<"day" | "week" | "month", string> = {
     day: t("list.viewDay"),
     week: t("list.viewWeek"),
     month: t("list.viewMonth"),
   };
-  const { upcoming, past, timezone } = useAppointmentsData();
+  const { upcoming, past, schedule } = useAppointmentsData();
+  const timezone = schedule.timezone;
+  const scope = useCalendarScope();
   const [staleRemoteEvents, setStaleRemoteEvents] = useState<Set<string>>(
     new Set(),
   );
@@ -148,21 +157,30 @@ export function AppointmentsCalendar({
 
   if (!anchorDate) {
     return (
-      <LoadingRegion
-        label={t("calendar.loading")}
-        className="flex flex-col gap-5 p-4 md:p-5"
-      >
-        <SkeletonHeading />
-        <SkeletonTable columns={view === "day" ? 1 : 7} rows={5} />
-      </LoadingRegion>
+      <>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 md:px-5">
+          <h2 className="text-base font-semibold">{t("list.schedule")}</h2>
+          {viewControls}
+        </header>
+        <LoadingRegion
+          label={t("calendar.loading")}
+          className="flex flex-col gap-5 p-4 md:p-5"
+        >
+          <SkeletonHeading />
+          <SkeletonTable columns={view === "day" ? 1 : 7} rows={5} />
+        </LoadingRegion>
+      </>
     );
   }
 
   const currentAnchor = anchorDate;
   const dates = calendarDates(view, currentAnchor);
-  const appointments = [...past, ...upcoming].sort(
-    (a, b) => Date.parse(a.start) - Date.parse(b.start),
-  );
+  const calendarHours =
+    scope.calendars.find((calendar) => calendar.id === scope.filterId)
+      ?.bookingSettings?.schedule ?? schedule;
+  const appointments = [...past, ...upcoming]
+    .filter(scope.matches)
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
   const appointmentsByDate = groupAppointmentsByDate(appointments, timezone);
   const selectedAppointments = appointmentsByDate.get(currentAnchor) ?? [];
   const activeMonth = currentAnchor.slice(0, 7);
@@ -210,49 +228,52 @@ export function AppointmentsCalendar({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-5 p-4 md:gap-6 md:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="text-sm font-medium">
+    <div className="flex min-w-0 flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 md:px-5">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h2 className="text-base font-semibold">{t("list.schedule")}</h2>
+          <p aria-live="polite" className="text-[13px] text-muted-foreground">
             {calendarPeriodLabel(view, currentAnchor)}
-          </h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("calendar.timesIn", { timezone })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={t("calendar.previousView", { view: viewLabels[view] })}
-            onClick={() => movePeriod(-1)}
-          >
-            <ChevronLeftIcon aria-hidden />
-          </Button>
-          <Button type="button" variant="outline" onClick={showToday}>
-            {t("calendar.today")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={t("calendar.nextView", { view: viewLabels[view] })}
-            onClick={() => movePeriod(1)}
-          >
-            <ChevronRightIcon aria-hidden />
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {viewControls}
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label={t("calendar.previousView", {
+                view: viewLabels[view],
+              })}
+              onClick={() => movePeriod(-1)}
+            >
+              <ChevronLeftIcon className="rtl:rotate-180" aria-hidden />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={showToday}
+            >
+              {t("calendar.today")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label={t("calendar.nextView", { view: viewLabels[view] })}
+              onClick={() => movePeriod(1)}
+            >
+              <ChevronRightIcon className="rtl:rotate-180" aria-hidden />
+            </Button>
+          </div>
         </div>
-      </div>
+      </header>
 
-      {view !== "day" ? (
-        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
-          <div
-            className={cn(
-              "grid grid-cols-7 gap-px bg-border",
-              view === "week" && "hidden sm:grid",
-            )}
-          >
+      {view === "month" ? (
+        <div className="overflow-hidden">
+          <div className="grid grid-cols-7 gap-px bg-border">
             {WEEKDAYS.map((day) => (
               <div
                 key={day}
@@ -267,17 +288,11 @@ export function AppointmentsCalendar({
               </div>
             ))}
           </div>
-          <div
-            className={cn(
-              "grid gap-px bg-border",
-              view === "week" ? "grid-cols-1 sm:grid-cols-7" : "grid-cols-7",
-            )}
-          >
+          <div className="grid grid-cols-7 gap-px border-t bg-border">
             {dates.map((date) => {
               const dayAppointments = appointmentsByDate.get(date) ?? [];
-              const isOutsideMonth =
-                view === "month" && date.slice(0, 7) !== activeMonth;
-              const previewLimit = view === "month" ? 2 : 4;
+              const isOutsideMonth = date.slice(0, 7) !== activeMonth;
+              const previewLimit = 2;
               return (
                 <button
                   key={date}
@@ -300,9 +315,7 @@ export function AppointmentsCalendar({
                     onAnchorDateChange(date);
                   }}
                   className={cn(
-                    "min-w-0 bg-card p-3 text-left transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring",
-                    view === "week" && "min-h-24 sm:min-h-36",
-                    view === "month" && "min-h-14 sm:min-h-24",
+                    "min-h-14 min-w-0 bg-card p-2 text-start transition-colors hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-24",
                     date === currentAnchor &&
                       "bg-primary/5 hover:bg-primary/10",
                     isOutsideMonth && "text-muted-foreground/60",
@@ -314,26 +327,11 @@ export function AppointmentsCalendar({
                       aria-label={calendarPeriodLabel("day", date)}
                       className={cn(
                         "text-xs font-medium tabular-nums",
-                        view === "month" &&
-                          date === currentAnchor &&
+                        date === currentAnchor &&
                           "grid size-6 place-items-center rounded-full bg-primary text-primary-foreground",
-                        view === "week" &&
-                          date === currentAnchor &&
-                          "rounded-md bg-primary/10 px-1.5 py-1 text-primary sm:grid sm:size-6 sm:place-items-center sm:rounded-full sm:bg-primary sm:px-0 sm:py-0 sm:text-primary-foreground",
                       )}
                     >
-                      {view === "week" ? (
-                        <>
-                          <span className="sm:hidden">
-                            {calendarPeriodLabel("day", date)}
-                          </span>
-                          <span className="hidden sm:inline">
-                            {date.slice(-2)}
-                          </span>
-                        </>
-                      ) : (
-                        date.slice(-2)
-                      )}
+                      {date.slice(-2)}
                     </time>
                     {dayAppointments.length ? (
                       <span className="text-xs text-muted-foreground">
@@ -362,6 +360,14 @@ export function AppointmentsCalendar({
                             time: formatClock(appointment.start, timezone),
                             name: appointment.visitorName,
                           })}
+                          style={
+                            scope.calendars.length > 1 &&
+                            scope.calendarOf(appointment)
+                              ? {
+                                  borderInlineStart: `3px solid ${scope.calendarOf(appointment)!.color}`,
+                                }
+                              : undefined
+                          }
                           className={cn(
                             "hidden truncate rounded-md px-1.5 py-1 text-[11px] leading-tight sm:block",
                             appointment.status === "cancelled"
@@ -389,16 +395,87 @@ export function AppointmentsCalendar({
             })}
           </div>
         </div>
-      ) : null}
+      ) : (
+        <TimeGrid
+          dates={dates}
+          focusDate={currentAnchor}
+          openingMinute={firstOpeningMinute(
+            currentAnchor,
+            timezone,
+            calendarHours,
+          )}
+          appointmentsByDate={appointmentsByDate}
+          timezone={timezone}
+          renderDay={(date, count, isToday) => (
+            <Button
+              type="button"
+              variant="ghost"
+              aria-label={t("calendar.dayAppointments", {
+                date: calendarPeriodLabel("day", date),
+                count,
+              })}
+              aria-pressed={date === currentAnchor}
+              aria-current={isToday ? "date" : undefined}
+              tabIndex={date === currentAnchor ? 0 : -1}
+              ref={date === currentAnchor ? selectedDayRef : undefined}
+              onKeyDown={(event) => {
+                if (!event.key.startsWith("Arrow")) return;
+                event.preventDefault();
+                moveFromKeyboard(event.key);
+              }}
+              onClick={() => {
+                onPreferredMonthDayChange(Number(date.slice(-2)));
+                onAnchorDateChange(date);
+              }}
+              className="h-12 w-full justify-center rounded-none px-1 text-xs focus-visible:relative focus-visible:z-10"
+            >
+              <span className="text-muted-foreground">
+                {format.dateTime(new Date(`${date}T00:00:00Z`), {
+                  weekday: "short",
+                  timeZone: "UTC",
+                })}
+              </span>
+              <time
+                dateTime={date}
+                className={cn(
+                  "grid size-6 place-items-center rounded-full font-semibold tabular-nums",
+                  date === currentAnchor &&
+                    "bg-primary text-primary-foreground",
+                )}
+              >
+                {format.number(Number(date.slice(-2)))}
+              </time>
+            </Button>
+          )}
+          onAppointmentSelect={(date) => {
+            onPreferredMonthDayChange(Number(date.slice(-2)));
+            onAnchorDateChange(date);
+            detailsHeading.current?.focus();
+          }}
+        />
+      )}
 
-      <section aria-labelledby="calendar-day-appointments">
-        <h4 id="calendar-day-appointments" className="mb-2 text-sm font-medium">
+      <p className="border-t px-4 py-3 text-xs text-muted-foreground md:px-5">
+        {t("calendar.timesIn", { timezone })}
+      </p>
+
+      <section
+        aria-labelledby="calendar-day-appointments"
+        className="border-t p-4 md:p-5"
+      >
+        <h3
+          id="calendar-day-appointments"
+          ref={detailsHeading}
+          tabIndex={-1}
+          className="mb-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring"
+        >
           {calendarPeriodLabel("day", currentAnchor)}
-        </h4>
+        </h3>
         {selectedAppointments.length ? (
           <ul className="divide-y overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
             {selectedAppointments.map((appointment) => (
               <AppointmentRow
+                detailed
                 key={appointment.id}
                 appointment={appointment}
                 range={appointmentRange(appointment)}
@@ -409,14 +486,9 @@ export function AppointmentsCalendar({
             ))}
           </ul>
         ) : (
-          <Empty className="rounded-xl bg-card py-8 ring-1 ring-foreground/10">
-            <EmptyHeader>
-              <EmptyTitle>{t("calendar.emptyTitle")}</EmptyTitle>
-              <EmptyDescription>
-                {t("calendar.emptyDescription")}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          <p className="text-[13px] text-muted-foreground">
+            {t("calendar.emptyTitle")}
+          </p>
         )}
       </section>
     </div>

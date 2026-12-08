@@ -28,6 +28,7 @@ export const WORKSPACE_REFERENCE_KEYS = {
   formId: "form",
   timerId: "timer",
   stepId: "stepLink",
+  widgetId: "booking",
 } as const;
 
 export type StrippedReference =
@@ -39,10 +40,11 @@ export const EMPTY_STRIP_REPORT: StripReport = {
   form: 0,
   timer: 0,
   stepLink: 0,
+  booking: 0,
 };
 
 export function stripTotal(report: StripReport): number {
-  return report.form + report.timer + report.stepLink;
+  return report.form + report.timer + report.stepLink + report.booking;
 }
 
 function stripBlock(block: SiteBlock, report: StripReport): SiteBlock {

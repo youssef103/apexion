@@ -35,9 +35,22 @@ const db: {
   board: unknown;
   timer: unknown;
   forms: Record<string, { record: unknown; document: unknown }>;
-  customValues: { key: string; name: string; value: string; folderName: string | null }[];
+  customValues: {
+    key: string;
+    name: string;
+    value: string;
+    folderName: string | null;
+  }[];
   customValueReads: number;
-} = { board: null, timer: null, forms: {}, customValues: [], customValueReads: 0 };
+  widgets: string[];
+} = {
+  board: null,
+  timer: null,
+  forms: {},
+  customValues: [],
+  customValueReads: 0,
+  widgets: [],
+};
 
 function mockDb(t: Mock, state: Partial<typeof db> = {}) {
   db.board = state.board ?? null;
@@ -45,9 +58,12 @@ function mockDb(t: Mock, state: Partial<typeof db> = {}) {
   db.forms = state.forms ?? {};
   db.customValues = state.customValues ?? [];
   db.customValueReads = 0;
+  db.widgets = state.widgets ?? [];
   t.mock.module("@systemcraft/db", {
     namedExports: {
       getBrandBoard: () => db.board,
+      getCalendarWidget: (_ws: string, id: string) =>
+        db.widgets.includes(id) ? { id } : null,
       getCountdownTimer: () => db.timer,
       getPublishedSiteDocument: (_ws: string, id: string) =>
         db.forms[id]?.document ?? null,
@@ -759,6 +775,68 @@ test("style-src stays compatible with the inline style block the publisher emits
   assert.match(csp, /img-src 'self' data: https:/);
 });
 
+test("the booking widget iframe is allowed only from the app origin", async () => {
+  const { snapshotCsp } = await import("./csp.ts");
+  assert.match(
+    snapshotCsp("abc", "https://app.example.com"),
+    /frame-src https:\/\/app\.example\.com(;|$)/,
+  );
+  assert.doesNotMatch(snapshotCsp("abc", null), /frame-src/);
+});
+
+test("a booking block embeds the inline widget with the snapshot nonce; a bad id renders nothing", async (t) => {
+  const widgetId = uuid(900);
+  process.env.NEXT_PUBLIC_APP_URL = "https://app.example.com";
+  const [page] = await publish(
+    t,
+    websiteWith([
+      { id: uuid(901), type: "booking", settings: { widgetId } },
+      { id: uuid(902), type: "booking", settings: { widgetId: "not-a-uuid" } },
+    ]),
+    { widgets: [widgetId] },
+  );
+  assert.ok(page);
+  assert.equal(
+    page.html.split("data-systemcraft-calendar-inline").length - 1,
+    1,
+  );
+  assert.match(
+    page.html,
+    new RegExp(`data-systemcraft-calendar-inline="${widgetId}"`),
+  );
+  assert.match(
+    page.html,
+    /<script nonce="__SC_NONCE__" src="[^"]*calendar-embed\.js" async><\/script>/,
+  );
+});
+
+test("a booking block whose widget isn't this workspace's renders nothing", async (t) => {
+  process.env.NEXT_PUBLIC_APP_URL = "https://app.example.com";
+  const [page] = await publish(
+    t,
+    websiteWith([
+      { id: uuid(903), type: "booking", settings: { widgetId: uuid(950) } },
+    ]),
+    { widgets: [] },
+  );
+  assert.ok(page);
+  assert.doesNotMatch(page.html, /data-systemcraft-calendar-inline/);
+});
+
+test("publishing a booking block needs the app origin", async (t) => {
+  delete process.env.NEXT_PUBLIC_APP_URL;
+  await assert.rejects(
+    publish(
+      t,
+      websiteWith([
+        { id: uuid(904), type: "booking", settings: { widgetId: uuid(951) } },
+      ]),
+      { widgets: [uuid(951)] },
+    ),
+    /NEXT_PUBLIC_APP_URL/,
+  );
+});
+
 function headOf(html: string): string {
   return /<head>([\s\S]*?)<\/head>/
     .exec(html)![1]!
@@ -1000,7 +1078,8 @@ test("custom values are baked into text with escaping, and published once per re
         {
           id: uuid(11),
           type: "text",
-          content: "Hi {{contact.first_name | friend}}, {{custom_values.slogan}}",
+          content:
+            "Hi {{contact.first_name | friend}}, {{custom_values.slogan}}",
         },
       ],
     },
@@ -1009,7 +1088,11 @@ test("custom values are baked into text with escaping, and published once per re
       name: "Two",
       slug: "two",
       blocks: [
-        { id: uuid(12), type: "text", content: "{{custom_values.brand}} again" },
+        {
+          id: uuid(12),
+          type: "text",
+          content: "{{custom_values.brand}} again",
+        },
       ],
     },
   ];
@@ -1024,20 +1107,35 @@ test("custom values are baked into text with escaping, and published once per re
     },
   );
   assert.ok(home && two);
-  assert.match(home.html, /<h2>Welcome to Acme &lt;b&gt;&quot;&amp;&lt;\/b&gt;<\/h2>/);
+  assert.match(
+    home.html,
+    /<h2>Welcome to Acme &lt;b&gt;&quot;&amp;&lt;\/b&gt;<\/h2>/,
+  );
   // A visitor has no contact: the fallback shows, the raw token never does.
-  assert.match(home.html, /<p>Hi friend, Own \{\{custom_values\.brand\}\}<\/p>/);
+  assert.match(
+    home.html,
+    /<p>Hi friend, Own \{\{custom_values\.brand\}\}<\/p>/,
+  );
   assert.doesNotMatch(home.html, /<b>/);
   assert.match(home.html, /<title>Acme &lt;b&gt;/);
   assert.match(home.html, /<meta name="description" content="By Acme/);
-  assert.match(two.html, /<p>Acme &lt;b&gt;&quot;&amp;&lt;\/b&gt;\s*again<\/p>/);
+  assert.match(
+    two.html,
+    /<p>Acme &lt;b&gt;&quot;&amp;&lt;\/b&gt;\s*again<\/p>/,
+  );
   assert.equal(db.customValueReads, 1);
 });
 
 test("a page without custom value tokens never reads the custom values", async (t) => {
-  await publish(t, websiteWith([{ id: uuid(10), type: "text", content: "{{contact.first_name}}" }]), {
-    customValues: [customValue("brand", "Acme")],
-  });
+  await publish(
+    t,
+    websiteWith([
+      { id: uuid(10), type: "text", content: "{{contact.first_name}}" },
+    ]),
+    {
+      customValues: [customValue("brand", "Acme")],
+    },
+  );
   assert.equal(db.customValueReads, 0);
 });
 
@@ -1045,16 +1143,33 @@ test("contact and custom field tokens resolve to their fallback or nothing for v
   const [page] = await publish(
     t,
     websiteWith([
-      { id: uuid(10), type: "heading", content: "Hello {{contact.first_name | there}}!" },
-      { id: uuid(11), type: "text", content: "Plan: [{{custom_fields.plan}}] [{{custom_fields.tier | free}}] [{{contact.email}}]" },
-      { id: uuid(12), type: "text", content: "{{contact.nickname}} {{custom_values.missing}} {{first_name}}" },
+      {
+        id: uuid(10),
+        type: "heading",
+        content: "Hello {{contact.first_name | there}}!",
+      },
+      {
+        id: uuid(11),
+        type: "text",
+        content:
+          "Plan: [{{custom_fields.plan}}] [{{custom_fields.tier | free}}] [{{contact.email}}]",
+      },
+      {
+        id: uuid(12),
+        type: "text",
+        content:
+          "{{contact.nickname}} {{custom_values.missing}} {{first_name}}",
+      },
     ]),
   );
   assert.ok(page);
   assert.match(page.html, /<h2>Hello there!<\/h2>/);
   assert.match(page.html, /<p>Plan: \[\] \[free\] \[\]<\/p>/);
   // Unknown tokens stay as written (the checklist flags them).
-  assert.match(page.html, /\{\{contact\.nickname\}\} \{\{custom_values\.missing\}\} \{\{first_name\}\}/);
+  assert.match(
+    page.html,
+    /\{\{contact\.nickname\}\} \{\{custom_values\.missing\}\} \{\{first_name\}\}/,
+  );
 });
 
 test("a custom value can never inject a link scheme, host or attribute", async (t) => {
@@ -1063,15 +1178,50 @@ test("a custom value can never inject a link scheme, host or attribute", async (
     websiteWith([
       // Token in the scheme/host position: not linked at all.
       { id: uuid(10), type: "button", content: "{{custom_values.evil}} Click" },
-      { id: uuid(11), type: "button", content: "https://{{custom_values.evil}}/x Click host" },
+      {
+        id: uuid(11),
+        type: "button",
+        content: "https://{{custom_values.evil}}/x Click host",
+      },
       // Token in the path: the value is percent-encoded.
-      { id: uuid(12), type: "button", content: 'https://example.com/{{custom_values.evil}}?q={{custom_values.quote}} Go' },
+      {
+        id: uuid(12),
+        type: "button",
+        content:
+          "https://example.com/{{custom_values.evil}}?q={{custom_values.quote}} Go",
+      },
       // A fallback may not smuggle a scheme in either.
-      { id: uuid(13), type: "button", content: "{{contact.company | javascript:alert(1)}} Fallback" },
-      { id: uuid(14), type: "image", content: 'Alt {{custom_values.quote}}', settings: { url: "{{custom_values.evil}}" } },
-      { id: uuid(15), type: "image", content: "ok", settings: { url: "https://cdn.example.com/{{custom_values.evil}}.png" } },
-      { id: uuid(16), type: "testimonial", content: "Q", settings: { avatar: "{{custom_values.evil}}" } },
-      { id: uuid(17), type: "logos", content: "", settings: { urls: "{{custom_values.evil}}\nhttps://logo.example.com/{{custom_values.quote}}.svg {{custom_values.quote}}" } },
+      {
+        id: uuid(13),
+        type: "button",
+        content: "{{contact.company | javascript:alert(1)}} Fallback",
+      },
+      {
+        id: uuid(14),
+        type: "image",
+        content: "Alt {{custom_values.quote}}",
+        settings: { url: "{{custom_values.evil}}" },
+      },
+      {
+        id: uuid(15),
+        type: "image",
+        content: "ok",
+        settings: { url: "https://cdn.example.com/{{custom_values.evil}}.png" },
+      },
+      {
+        id: uuid(16),
+        type: "testimonial",
+        content: "Q",
+        settings: { avatar: "{{custom_values.evil}}" },
+      },
+      {
+        id: uuid(17),
+        type: "logos",
+        content: "",
+        settings: {
+          urls: "{{custom_values.evil}}\nhttps://logo.example.com/{{custom_values.quote}}.svg {{custom_values.quote}}",
+        },
+      },
     ]),
     {
       customValues: [
@@ -1081,7 +1231,10 @@ test("a custom value can never inject a link scheme, host or attribute", async (
     },
   );
   assert.ok(page);
-  assert.doesNotMatch(page.html, /href="javascript|href="https:\/\/javascript|src="javascript/i);
+  assert.doesNotMatch(
+    page.html,
+    /href="javascript|href="https:\/\/javascript|src="javascript/i,
+  );
   // No attribute was opened by a value: `onerror` never follows a closing quote.
   assert.doesNotMatch(page.html, /"\s*onerror=/i);
   // Origin tokens: plain text, no anchor.
@@ -1098,10 +1251,16 @@ test("a custom value can never inject a link scheme, host or attribute", async (
   assert.doesNotMatch(page.html, /(?:href|src)="[^"]*javascript:/i);
   // Image: bad url drops to the placeholder text, alt is escaped.
   assert.match(page.html, /<p>Alt &quot; onerror=&quot;alert\(1\)<\/p>/);
-  assert.match(page.html, /src="https:\/\/cdn\.example\.com\/javascript%3Aalert%281%29\.png"/);
+  assert.match(
+    page.html,
+    /src="https:\/\/cdn\.example\.com\/javascript%3Aalert%281%29\.png"/,
+  );
   assert.doesNotMatch(page.html, /<img class="testimonial-avatar"/);
   // Logos: the origin-token line is dropped, the path one is encoded.
-  assert.match(page.html, /src="https:\/\/logo\.example\.com\/%22%20onerror%3D%22alert%281%29\.svg"/);
+  assert.match(
+    page.html,
+    /src="https:\/\/logo\.example\.com\/%22%20onerror%3D%22alert%281%29\.svg"/,
+  );
 });
 
 test("a value holding a token is not resolved a second time, and faq text stays escaped", async (t) => {
@@ -1111,7 +1270,8 @@ test("a value holding a token is not resolved a second time, and faq text stays 
       {
         id: uuid(10),
         type: "faq",
-        content: "Who is {{custom_values.brand}}?\nWe are {{custom_values.brand}}.\n\nGone {{contact.x | }}\nA",
+        content:
+          "Who is {{custom_values.brand}}?\nWe are {{custom_values.brand}}.\n\nGone {{contact.x | }}\nA",
       },
     ]),
     {
@@ -1123,6 +1283,9 @@ test("a value holding a token is not resolved a second time, and faq text stays 
   );
   assert.ok(page);
   assert.doesNotMatch(page.html, /TOP SECRET/);
-  assert.match(page.html, /<summary>Who is &lt;i&gt;\{\{custom_values\.secret\}\}&lt;\/i&gt;\?<\/summary>/);
+  assert.match(
+    page.html,
+    /<summary>Who is &lt;i&gt;\{\{custom_values\.secret\}\}&lt;\/i&gt;\?<\/summary>/,
+  );
   assert.doesNotMatch(page.html, /<i>/);
 });

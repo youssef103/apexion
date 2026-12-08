@@ -45,12 +45,17 @@ import {
 import { SettingsSection } from "@/components/dashboard/settings-section";
 import { AppointmentTypeNotFoundError } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { CalendarDot, useCalendarScope } from "../calendars/calendar-scope";
 
 /** The shared schema judges the saved type; the form just coerces the minutes. */
 const typeFormSchema = saveAppointmentTypeSchema.extend({
   durationMinutes: z.coerce
     .number()
     .pipe(saveAppointmentTypeSchema.shape.durationMinutes),
+  // The select's empty value means "use the default calendar".
+  calendarId: z
+    .union([z.literal(""), z.uuid()])
+    .transform((value) => (value === "" ? null : value)),
 });
 
 type TypeFormInput = z.input<typeof typeFormSchema>;
@@ -112,10 +117,14 @@ function TypeDialog({
       durationMinutes: type?.durationMinutes ?? 30,
       meetingType: type?.meetingType ?? "remote",
       location: type?.location ?? "",
+      calendarId: type?.calendarId ?? "",
     },
   });
   const { errors, isSubmitting } = form.formState;
   const meetingType = useWatch({ control: form.control, name: "meetingType" });
+  const { data: calendars } = useSuspenseQuery(
+    orpc.workspaceCalendars.list.queryOptions(),
+  );
 
   useEffect(() => {
     if (open) {
@@ -124,6 +133,7 @@ function TypeDialog({
         durationMinutes: type?.durationMinutes ?? 30,
         meetingType: type?.meetingType ?? "remote",
         location: type?.location ?? "",
+        calendarId: type?.calendarId ?? "",
       });
     }
   }, [form, open, type]);
@@ -221,6 +231,28 @@ function TypeDialog({
                 {...form.register("location")}
               />
               <FieldError errors={[errors.location]} />
+            </Field>
+          ) : null}
+          {calendars.length > 1 ? (
+            <Field data-invalid={!!errors.calendarId}>
+              <FieldLabel htmlFor="appointment-type-calendar">
+                {t("types.calendarLabel")}
+              </FieldLabel>
+              <select
+                id="appointment-type-calendar"
+                className="h-9 rounded-lg border bg-background px-3 text-sm transition-colors outline-none focus:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
+                {...form.register("calendarId")}
+              >
+                <option value="">{t("types.calendarDefault")}</option>
+                {calendars
+                  .filter((calendar) => !calendar.readOnly)
+                  .map((calendar) => (
+                    <option key={calendar.id} value={calendar.id}>
+                      {calendar.name}
+                    </option>
+                  ))}
+              </select>
+              <FieldError errors={[errors.calendarId]} />
             </Field>
           ) : null}
           <FieldError errors={[errors.root]} />
@@ -341,6 +373,7 @@ function ArchiveTypeButton({ type }: { type: AppointmentType }) {
 /** The appointment types visitors can book, archived ones included. */
 export function AppointmentTypesSection() {
   const t = useTranslations("appointments");
+  const scope = useCalendarScope();
   const {
     data: { types },
   } = useSuspenseQuery(orpc.appointments.listTypes.queryOptions());
@@ -397,6 +430,21 @@ export function AppointmentTypesSection() {
                 </span>
               </span>
               <div className="flex items-center gap-2 sm:justify-end">
+                {scope.calendars.length > 1
+                  ? (() => {
+                      const target =
+                        scope.calendars.find(
+                          (calendar) => calendar.id === type.calendarId,
+                        ) ??
+                        scope.calendars.find((calendar) => calendar.isDefault);
+                      return target ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <CalendarDot color={target.color} />
+                          {target.name}
+                        </span>
+                      ) : null;
+                    })()
+                  : null}
                 {typeBadge(type, t)}
                 {type.status === "active" ? (
                   <span className="flex items-center gap-0.5">

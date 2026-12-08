@@ -1,24 +1,36 @@
 "use client";
 
 import {
+  APPOINTMENT_STATUSES,
   type Appointment,
   type AppointmentList,
   type AppointmentStatus,
   type OwnerAppointment,
   type OwnerCancelAppointmentResult,
 } from "@systemcraft/shared";
-import { useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { safe } from "@orpc/client";
 import {
   useMutation,
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { CheckIcon, CopyIcon, Loader2Icon, Trash2Icon } from "lucide-react";
+import {
+  CalendarClockIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  Loader2Icon,
+  Trash2Icon,
+  VideoIcon,
+} from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
+import { CalendarDot, useCalendarScope } from "../calendars/calendar-scope";
 import { toast } from "sonner";
 import {
+  Avatar,
+  AvatarFallback,
   Badge,
   Button,
   Dialog,
@@ -33,11 +45,19 @@ import {
   EmptyHeader,
   EmptyTitle,
   FieldError,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from "@systemcraft/design-system/components";
-import { SettingsSection } from "@/components/dashboard/settings-section";
 import { AppointmentNotFoundError } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
-import type { CalendarView } from "@/features/appointments/client/appointments/calendar";
+import { cn } from "@/lib/utils";
+import {
+  dateKeyAtInstant,
+  type CalendarView,
+} from "@/features/appointments/client/appointments/calendar";
 import { formatSlot } from "./format";
 
 export type AppointmentView = "list" | CalendarView;
@@ -45,6 +65,9 @@ export type AppointmentView = "list" | CalendarView;
 export type Range = "upcoming" | "past";
 
 const RANGES: readonly Range[] = ["upcoming", "past"];
+const UPCOMING_PREVIEW_COUNT = 5;
+const STATUS_FILTERS = ["all", ...APPOINTMENT_STATUSES] as const;
+type StatusFilter = (typeof STATUS_FILTERS)[number];
 
 function rangeKey(range: Range) {
   return orpc.appointments.listAppointments.queryKey({ input: { range } });
@@ -81,7 +104,14 @@ function StatusBadge({ status }: { status: AppointmentStatus }) {
         </Badge>
       );
     case "confirmed":
-      return <Badge variant="outline">{t("status.confirmed")}</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="border-transparent bg-emerald-600/15 text-emerald-700 dark:text-emerald-300"
+        >
+          {t("status.confirmed")}
+        </Badge>
+      );
     case "cancelled":
       return (
         <Badge variant="outline" className="text-muted-foreground line-through">
@@ -262,32 +292,122 @@ export function AppointmentRow({
   timezone,
   staleRemoteEvent,
   onStaleRemoteEvent,
+  featured = false,
+  detailed = false,
 }: {
   appointment: OwnerAppointment;
   range: Range;
   timezone: string;
   staleRemoteEvent: boolean;
   onStaleRemoteEvent: (id: string) => void;
+  featured?: boolean;
+  detailed?: boolean;
 }) {
   const t = useTranslations("appointments");
+  const scope = useCalendarScope();
+  const calendar = scope.calendarOf(appointment);
+  const slot = formatSlot(appointment.start, appointment.end, timezone);
   const cancellable =
     range === "upcoming" &&
     (appointment.status === "pending" || appointment.status === "confirmed");
+  if (!scope.matches(appointment)) return null;
   return (
-    <li className="grid min-w-0 gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:pr-6 md:pl-6">
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-sm font-medium tabular-nums">
-          {formatSlot(appointment.start, appointment.end, timezone)}
-        </span>
-        <span className="text-xs break-words text-muted-foreground">
-          {appointment.visitorName} · {appointment.visitorEmail} ·{" "}
-          {appointment.typeTitle} (
-          {t("list.minutes", { count: appointment.typeDurationMinutes })})
-        </span>
-        {appointment.notes ? (
-          <span className="text-xs whitespace-normal text-muted-foreground italic">
+    <li
+      className={
+        featured
+          ? "flex min-w-0 flex-col gap-3"
+          : "grid min-w-0 gap-3 px-5 py-4 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center"
+      }
+    >
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col",
+          detailed ? "gap-2" : "gap-0.5",
+        )}
+      >
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-2",
+            !detailed && "justify-between",
+          )}
+        >
+          <span
+            className={
+              featured || detailed
+                ? "text-base font-semibold wrap-anywhere tabular-nums"
+                : "text-sm font-medium tabular-nums"
+            }
+          >
+            {detailed ? appointment.typeTitle : slot}
+          </span>
+          <StatusBadge status={appointment.status} />
+        </div>
+        {detailed ? (
+          <div className="flex items-start gap-1.5 text-[13px] text-muted-foreground tabular-nums">
+            <CalendarClockIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>
+              {slot} ·{" "}
+              {t("list.minutes", { count: appointment.typeDurationMinutes })}
+            </span>
+          </div>
+        ) : (
+          <>
+            <span className="text-[13px] wrap-anywhere">
+              {appointment.visitorName} · {appointment.visitorEmail}
+            </span>
+            <span className="text-[13px] wrap-anywhere text-muted-foreground">
+              {appointment.typeTitle} (
+              {t("list.minutes", { count: appointment.typeDurationMinutes })})
+            </span>
+          </>
+        )}
+        {calendar ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CalendarDot color={calendar.color} />
+            {calendar.name}
+          </span>
+        ) : null}
+        {appointment.notes && detailed ? (
+          <div className="rounded-lg bg-muted/50 px-3 py-2 text-[13px]">
+            <p className="font-medium">{t("list.aboutAppointment")}</p>
+            <p className="mt-0.5 wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+              {appointment.notes}
+            </p>
+          </div>
+        ) : appointment.notes ? (
+          <span
+            className={
+              featured
+                ? "mt-2 rounded-lg bg-muted px-3 py-2 text-[13px] wrap-anywhere"
+                : "text-xs wrap-anywhere text-muted-foreground italic"
+            }
+          >
             “{appointment.notes}”
           </span>
+        ) : null}
+        {detailed ? (
+          <div className="flex items-center gap-2.5">
+            <Avatar aria-hidden>
+              <AvatarFallback>
+                {appointment.visitorName
+                  .trim()
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => Array.from(part)[0])
+                  .join("")
+                  .toLocaleUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium wrap-anywhere">
+                {appointment.visitorName}
+              </p>
+              <p className="text-xs wrap-anywhere text-muted-foreground">
+                {appointment.visitorEmail} ·{" "}
+                {t("list.attendeeCount", { count: 1 })}
+              </p>
+            </div>
+          </div>
         ) : null}
         {appointment.internalNotes ? (
           <span className="text-xs break-words text-muted-foreground">
@@ -309,22 +429,32 @@ export function AppointmentRow({
             {t("list.staleRemoteEvent")}
           </span>
         ) : null}
-      </span>
-      <div className="flex min-w-0 flex-wrap items-center gap-2 md:justify-end">
+      </div>
+      <div
+        className={cn(
+          "flex min-w-0 flex-wrap items-center gap-2",
+          detailed && "@2xl:justify-end @2xl:self-start",
+        )}
+      >
         {appointment.googleMeetLink && appointment.status !== "cancelled" ? (
-          <a
-            href={appointment.googleMeetLink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-9 items-center px-2 text-sm text-primary underline-offset-4 hover:underline"
+          <Button
+            nativeButton={false}
+            size="sm"
+            render={
+              <a
+                href={appointment.googleMeetLink}
+                target="_blank"
+                rel="noreferrer"
+              />
+            }
           >
+            <VideoIcon data-icon="inline-start" aria-hidden />
             {t("list.joinLink")}
-          </a>
+          </Button>
         ) : null}
         {appointment.status !== "cancelled" ? (
           <CopyManageLinkButton appointmentId={appointment.id} />
         ) : null}
-        <StatusBadge status={appointment.status} />
         {cancellable ? (
           <CancelAppointmentButton
             appointment={appointment}
@@ -337,7 +467,13 @@ export function AppointmentRow({
   );
 }
 
-function RangeList({ range }: { range: Range }) {
+function RangeList({
+  range,
+  statusFilter,
+}: {
+  range: Range;
+  statusFilter: StatusFilter;
+}) {
   const t = useTranslations("appointments");
   const { data: status } = useSuspenseQuery(
     orpc.calendarConnection.getStatus.queryOptions(),
@@ -355,11 +491,26 @@ function RangeList({ range }: { range: Range }) {
     new Set(),
   );
   const timezone = settings.schedule.timezone;
+  const { matches } = useCalendarScope();
+  const [expanded, setExpanded] = useState(false);
+  const visibleAppointments = appointments.filter(
+    (appointment) =>
+      matches(appointment) &&
+      (statusFilter === "all" || appointment.status === statusFilter),
+  );
+  const remaining =
+    range === "upcoming"
+      ? visibleAppointments.slice(UPCOMING_PREVIEW_COUNT)
+      : [];
+  const shownAppointments =
+    range === "upcoming"
+      ? visibleAppointments.slice(0, UPCOMING_PREVIEW_COUNT)
+      : visibleAppointments;
   const markStaleRemoteEvent = (id: string) =>
     setStaleRemoteEvents((previous) => new Set(previous).add(id));
 
-  if (appointments.length === 0) {
-    if (!status.connected) {
+  if (visibleAppointments.length === 0) {
+    if (!status.connected && statusFilter === "all") {
       return (
         <div className="flex flex-col items-center gap-3 py-8 text-center">
           <p className="text-sm text-muted-foreground">
@@ -379,37 +530,86 @@ function RangeList({ range }: { range: Range }) {
       <Empty className="py-8">
         <EmptyHeader>
           <EmptyTitle>
-            {range === "upcoming"
-              ? t("list.emptyUpcoming")
-              : t("list.emptyPast")}
+            {statusFilter !== "all"
+              ? t("list.noStatusMatches")
+              : range === "upcoming"
+                ? t("list.emptyUpcoming")
+                : t("list.emptyPast")}
           </EmptyTitle>
-          <EmptyDescription>
-            {range === "upcoming"
-              ? t("list.emptyUpcomingHint")
-              : t("list.emptyPastHint")}
-          </EmptyDescription>
+          {statusFilter === "all" ? (
+            <EmptyDescription>
+              {range === "upcoming"
+                ? t("list.emptyUpcomingHint")
+                : t("list.emptyPastHint")}
+            </EmptyDescription>
+          ) : null}
         </EmptyHeader>
       </Empty>
     );
   }
 
+  const renderAppointment = (appointment: OwnerAppointment) => (
+    <AppointmentRow
+      key={appointment.id}
+      appointment={appointment}
+      range={range}
+      detailed
+      timezone={timezone}
+      staleRemoteEvent={staleRemoteEvents.has(appointment.id)}
+      onStaleRemoteEvent={markStaleRemoteEvent}
+    />
+  );
+
   return (
-    <ul className="divide-y">
-      {appointments.map((appointment) => (
-        <AppointmentRow
-          key={appointment.id}
-          appointment={appointment}
-          range={range}
-          timezone={timezone}
-          staleRemoteEvent={staleRemoteEvents.has(appointment.id)}
-          onStaleRemoteEvent={markStaleRemoteEvent}
-        />
-      ))}
-    </ul>
+    <div
+      className={cn(
+        "flex flex-col gap-3 px-4 pb-4 md:px-5 md:pb-5",
+        range === "upcoming" && "pt-4 md:pt-5",
+      )}
+    >
+      <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        {shownAppointments.map(renderAppointment)}
+      </ul>
+      {remaining.length > 0 ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="self-start"
+            aria-controls="more-upcoming-appointments"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {t(
+              expanded
+                ? "list.hideMoreAppointments"
+                : "list.showMoreAppointments",
+              { count: remaining.length },
+            )}
+            <ChevronDownIcon
+              data-icon="inline-end"
+              className={cn(
+                "transition-transform motion-reduce:transition-none",
+                expanded && "rotate-180",
+              )}
+              aria-hidden
+            />
+          </Button>
+          <ul
+            id="more-upcoming-appointments"
+            hidden={!expanded}
+            className="divide-y overflow-hidden rounded-xl border bg-card"
+          >
+            {expanded ? remaining.map(renderAppointment) : null}
+          </ul>
+        </>
+      ) : null}
+    </div>
   );
 }
 
-function PastAppointments() {
+function PastAppointments({ statusFilter }: { statusFilter: StatusFilter }) {
   const t = useTranslations("appointments");
   const {
     data: { appointments },
@@ -419,16 +619,79 @@ function PastAppointments() {
     }),
   );
 
-  if (appointments.length === 0) return null;
+  const { matches } = useCalendarScope();
+  const count = appointments.filter(
+    (appointment) =>
+      matches(appointment) &&
+      (statusFilter === "all" || appointment.status === statusFilter),
+  ).length;
+  if (count === 0) return null;
 
   return (
-    <details className="border-t border-foreground/10">
-      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-5 text-sm font-medium marker:text-muted-foreground md:px-6">
+    <details className="group/past border-t border-foreground/10">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-sm font-medium hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:px-6 [&::-webkit-details-marker]:hidden">
         {t("list.pastAppointments")}
-        <Badge variant="outline">{appointments.length}</Badge>
+        <span className="flex shrink-0 items-center gap-2">
+          <Badge variant="outline" className="tabular-nums">
+            {count}
+          </Badge>
+          <ChevronDownIcon
+            aria-hidden
+            className="size-4 text-muted-foreground transition-transform group-open/past:rotate-180 motion-reduce:transition-none"
+          />
+        </span>
       </summary>
-      <RangeList range="past" />
+      <RangeList range="past" statusFilter={statusFilter} />
     </details>
+  );
+}
+
+function TodayMeetingSummary() {
+  const t = useTranslations("appointments");
+  const format = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
+  const { matches } = useCalendarScope();
+  const { data: settings } = useSuspenseQuery(
+    orpc.appointments.getSettings.queryOptions(),
+  );
+  const { data: upcoming } = useSuspenseQuery(
+    orpc.appointments.listAppointments.queryOptions({
+      input: { range: "upcoming" },
+    }),
+  );
+  const { data: past } = useSuspenseQuery(
+    orpc.appointments.listAppointments.queryOptions({
+      input: { range: "past" },
+    }),
+  );
+  const timeZone = settings.schedule.timezone;
+  const today = dateKeyAtInstant(now.toISOString(), timeZone);
+  const firstMeeting = [...upcoming.appointments, ...past.appointments]
+    .filter(
+      (appointment) =>
+        appointment.status !== "cancelled" &&
+        matches(appointment) &&
+        dateKeyAtInstant(appointment.start, timeZone) === today,
+    )
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0];
+
+  return (
+    <p
+      role="status"
+      className="flex items-center gap-2 border-b bg-muted/40 px-4 py-3 text-sm text-muted-foreground md:px-5"
+    >
+      <CalendarClockIcon className="size-4 shrink-0" aria-hidden />
+      {firstMeeting
+        ? t("list.firstMeetingToday", {
+            time: format.dateTime(new Date(firstMeeting.start), {
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+              timeZone,
+            }),
+          })
+        : t("list.noMeetingToday")}
+    </p>
   );
 }
 
@@ -436,14 +699,17 @@ function PastAppointments() {
 export function AppointmentsSection({
   view,
   onViewChange,
-  calendar,
+  renderCalendar,
 }: {
   view: AppointmentView;
   onViewChange: (view: AppointmentView) => void;
-  calendar: ReactNode;
+  renderCalendar: (viewControls: ReactNode) => ReactNode;
 }) {
   const t = useTranslations("appointments");
   const views: readonly AppointmentView[] = ["list", "day", "week", "month"];
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const statusLabel = (status: StatusFilter) =>
+    status === "all" ? t("list.allStatuses") : t(`status.${status}`);
   const viewLabels: Record<AppointmentView, string> = {
     list: t("list.viewList"),
     day: t("list.viewDay"),
@@ -451,44 +717,73 @@ export function AppointmentsSection({
     month: t("list.viewMonth"),
   };
 
-  return (
-    <SettingsSection
-      id="appointments"
-      title={t("title")}
-      description={t("list.sectionDescription")}
+  const viewControls = (
+    <div
+      role="group"
+      aria-label={t("list.viewLabel")}
+      className="inline-flex max-w-full items-center gap-0.5 rounded-lg bg-muted p-1"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 md:p-5">
-        <span className="text-xs font-medium text-muted-foreground">
-          {t("list.view")}
-        </span>
-        <div
-          role="group"
-          aria-label={t("list.viewLabel")}
-          className="flex w-full items-center gap-1 rounded-lg bg-muted p-1 sm:w-fit"
+      {views.map((option) => (
+        <Button
+          key={option}
+          type="button"
+          size="sm"
+          variant={view === option ? "default" : "ghost"}
+          aria-pressed={view === option}
+          onClick={() => onViewChange(option)}
+          className="min-w-0 px-2.5"
         >
-          {views.map((option) => (
-            <Button
-              key={option}
-              type="button"
-              size="sm"
-              variant={view === option ? "default" : "ghost"}
-              aria-pressed={view === option}
-              onClick={() => onViewChange(option)}
-              className="min-w-0 flex-1 px-2 sm:flex-none"
-            >
-              {viewLabels[option]}
-            </Button>
-          ))}
-        </div>
-      </div>
+          {viewLabels[option]}
+        </Button>
+      ))}
+    </div>
+  );
+
+  return (
+    <section
+      id="appointments"
+      aria-label={t("list.schedule")}
+      className="@container min-w-0 overflow-hidden rounded-xl border bg-card"
+    >
       {view === "list" ? (
         <>
-          <RangeList range="upcoming" />
-          <PastAppointments />
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 md:px-5">
+            <h2 className="text-base font-semibold">{t("list.schedule")}</h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={statusFilter}
+                onValueChange={(value) => {
+                  if (value !== null) setStatusFilter(value);
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t("list.filterStatus")}
+                  className="min-w-28"
+                >
+                  <SelectValue>{statusLabel(statusFilter)}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_FILTERS.map((status) => (
+                    <SelectItem key={status} value={status}>
+                      {statusLabel(status)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {viewControls}
+            </div>
+          </header>
+          <TodayMeetingSummary />
+          <RangeList
+            key={statusFilter}
+            range="upcoming"
+            statusFilter={statusFilter}
+          />
+          <PastAppointments statusFilter={statusFilter} />
         </>
       ) : (
-        calendar
+        renderCalendar(viewControls)
       )}
-    </SettingsSection>
+    </section>
   );
 }

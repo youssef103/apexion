@@ -318,6 +318,8 @@ Booking orchestration gets a workspace's calendar through `calendarForWorkspace`
 Required for booking (mirrors `apps/web/.env.example`):
 
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` — the Google Cloud OAuth client of type "Web application" with the Calendar API enabled; the redirect registered must be exactly `<app-origin>/auth/google-calendar/callback`.
+- `MICROSOFT_OAUTH_CLIENT_ID`, `MICROSOFT_OAUTH_CLIENT_SECRET`, `MICROSOFT_OAUTH_REDIRECT_URI` — optional, for Outlook calendars. A Microsoft Entra app registration (accounts in any organizational directory and personal accounts) with delegated `Calendars.ReadWrite`, `User.Read` and `offline_access`; the redirect must be exactly `<app-origin>/auth/microsoft-calendar/callback`. Without them the Outlook option shows as unavailable.
+- Apple iCloud and calendar links need no environment variables: iCloud uses an app-specific password the owner enters in the dashboard, and a link is any public `.ics`/`webcal` address. Their credentials are encrypted with `AGENT_CONFIG_SECRET`.
 - Reused from existing setup: `AGENT_CONFIG_SECRET` (OAuth state + token encryption), `VISITOR_TOKEN_SECRET` (self-service token signing), and `NEXT_PUBLIC_APP_URL` (the absolute origin manage links are built from).
 
 ---

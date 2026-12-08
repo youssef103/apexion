@@ -8,31 +8,38 @@
 @source "../../../packages/design-system/src";
 
 .dashboard-palette {
-  --background: oklch(0.982 0 0);
-  --card: oklch(1 0 0);
-  --muted: oklch(0.95 0 0);
-  --muted-foreground: oklch(0.49 0 0);
+  /* Warm paper canvas with ink text: the ledger look. Accent stays the owner's widget color. */
+  --background: oklch(0.972 0.008 85);
+  --card: oklch(0.993 0.004 85);
+  --muted: oklch(0.945 0.009 85);
+  --muted-foreground: oklch(0.47 0.012 70);
   --secondary: var(--muted);
-  --accent: oklch(0.936 0 0);
-  --border: oklch(0.886 0 0);
-  --input: oklch(0.62 0 0);
-  --sidebar: oklch(0.953 0 0);
-  --sidebar-accent: oklch(0.916 0 0);
+  --accent: oklch(0.928 0.01 85);
+  --border: oklch(0.885 0.011 80);
+  --input: oklch(0.64 0.01 75);
+  --sidebar: oklch(0.955 0.009 85);
+  --sidebar-accent: oklch(0.915 0.011 85);
   --sidebar-border: var(--border);
   --ring: color-mix(in srgb, var(--foreground) 75%, var(--brand));
   --sidebar-ring: var(--ring);
 }
 
 .dark .dashboard-palette {
-  --background: oklch(0.185 0 0);
-  --card: oklch(0.255 0 0);
-  --muted: oklch(0.281 0 0);
-  --muted-foreground: oklch(0.755 0 0);
-  --accent: oklch(0.312 0 0);
-  --border: oklch(0.337 0 0);
-  --input: oklch(0.55 0 0);
-  --sidebar: oklch(0.157 0 0);
-  --sidebar-accent: oklch(0.262 0 0);
+  --background: oklch(0.178 0.005 75);
+  --card: oklch(0.222 0.006 75);
+  --muted: oklch(0.262 0.007 75);
+  --muted-foreground: oklch(0.73 0.012 80);
+  --accent: oklch(0.298 0.008 75);
+  --border: oklch(0.322 0.008 75);
+  --input: oklch(0.55 0.008 75);
+  --sidebar: oklch(0.158 0.005 75);
+  --sidebar-accent: oklch(0.242 0.007 75);
+}
+
+/* Ledger numerals: stats and counts read as figures, never wobble. */
+.dashboard-palette .metric-figure,
+.dashboard-palette [data-slot="card-title"] {
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Safety net for components without their own motion-reduce variant. Spinners

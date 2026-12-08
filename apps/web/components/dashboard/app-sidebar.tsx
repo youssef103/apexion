@@ -25,7 +25,7 @@ export function AppSidebar(props: ComponentProps<typeof Sidebar>) {
       <SidebarHeader className="group-data-[collapsible=icon]:px-1">
         <LocationSwitcher variant="sidebar" />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="overscroll-y-contain group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <nav aria-label={t("navigation")}>
           <NavMain />
         </nav>

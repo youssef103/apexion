@@ -5,12 +5,52 @@ import {
   calendarPeriodLabel,
   moveCalendarAnchor,
   dateKeyAtInstant,
+  firstOpeningMinute,
 } from "./calendar.ts";
 
 test("calendar day keys use the workspace time zone", () => {
   assert.equal(
     dateKeyAtInstant("2026-11-17T00:30:00Z", "America/Los_Angeles"),
     "2026-11-16",
+  );
+});
+
+test("the grid focuses the earliest opening on the selected day", () => {
+  const schedule = {
+    timezone: "Europe/Stockholm",
+    intervals: [
+      { day: 2, open: "13:00", close: "17:00" },
+      { day: 2, open: "08:30", close: "12:00" },
+    ],
+  };
+  assert.equal(
+    firstOpeningMinute("2026-12-08", schedule.timezone, schedule),
+    510,
+  );
+  assert.equal(
+    firstOpeningMinute("2026-12-09", schedule.timezone, schedule),
+    null,
+  );
+});
+
+test("custom calendar hours are projected onto the displayed date", () => {
+  const schedule = {
+    timezone: "America/Los_Angeles",
+    intervals: [
+      { day: 1, open: "17:00", close: "18:00" },
+      { day: 2, open: "10:00", close: "12:00" },
+    ],
+  };
+  assert.equal(
+    firstOpeningMinute("2026-12-08", "Europe/Stockholm", schedule),
+    120,
+  );
+  assert.equal(
+    firstOpeningMinute("2026-12-08", "UTC", {
+      timezone: schedule.timezone,
+      intervals: [{ day: 1, open: "15:30", close: "18:00" }],
+    }),
+    0,
   );
 });
 

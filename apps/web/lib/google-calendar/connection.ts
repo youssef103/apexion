@@ -1,6 +1,7 @@
 import "server-only";
 import {
   clearCalendarConnection,
+  clearWorkspaceCalendars,
   getCalendarConnection,
   getCalendarConnectionMeta,
   replaceCalendarTokensIfCurrent,
@@ -45,6 +46,12 @@ export async function saveGoogleCalendarConnection(
       previous = null;
     }
   }
+  // A different Google account owns different calendar ids: forget the old
+  // account's rows so free/busy lookups don't fail against the new token.
+  const accountChanged =
+    existing !== null &&
+    previous !== null &&
+    previous.subject !== fresh.subject;
   const merged = mergeFreshTokens(previous, fresh);
   if (!merged) {
     throw new Error(
@@ -57,6 +64,7 @@ export async function saveGoogleCalendarConnection(
     calendarTimezone: null,
     ...sealTokenBundle(merged),
   });
+  if (accountChanged) await clearWorkspaceCalendars(workspaceId);
 }
 
 /**
@@ -98,6 +106,8 @@ export async function disconnectGoogleCalendar(
     }
   }
   const cleared = await clearCalendarConnection(workspaceId);
+  // The saved calendars belong to the account that was just disconnected.
+  if (cleared) await clearWorkspaceCalendars(workspaceId);
   return {
     ok: cleared || record === null,
     revoked: refreshToken

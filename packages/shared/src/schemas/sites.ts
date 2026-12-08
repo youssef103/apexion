@@ -104,6 +104,7 @@ export const siteBlockSchema = z
       "testimonial",
       "faq",
       "logos",
+      "booking",
     ]),
     content: z.string().max(20_000).default(""),
     settings: z.record(z.string(), z.string()).default({}),
@@ -114,10 +115,15 @@ export type SiteBlock = z.infer<typeof siteBlockSchema>;
 const siteSectionSchema = z.strictObject({
   id: z.uuid(),
   name: z.string().trim().min(1).max(120),
-  columns: z.array(z.strictObject({
-    id: z.uuid(),
-    blocks: z.array(siteBlockSchema).max(500),
-  })).min(1).max(4),
+  columns: z
+    .array(
+      z.strictObject({
+        id: z.uuid(),
+        blocks: z.array(siteBlockSchema).max(500),
+      }),
+    )
+    .min(1)
+    .max(4),
   /**
    * Section styling (see `sites-style.ts`): background, color, paddingY, gap,
    * backgroundImage, minHeight, plus `tablet.*` / `phone.*` overrides. Values
@@ -158,10 +164,14 @@ export type SitePage = z.infer<typeof sitePageSchema>;
 
 export function sitePages(document: SiteDocument): SitePage[] {
   switch (document.kind) {
-    case "funnels": return document.steps;
-    case "websites": return document.pages;
-    case "quizzes": return document.resultPages;
-    default: return [];
+    case "funnels":
+      return document.steps;
+    case "websites":
+      return document.pages;
+    case "quizzes":
+      return document.resultPages;
+    default:
+      return [];
   }
 }
 
@@ -169,22 +179,38 @@ export function sitePageBlocks(page: SitePage): SiteBlock[] {
   // Section mode wins once a page has any section; `blocks` may hold the stale
   // flat list the sections were created from.
   return page.sections && page.sections.length > 0
-    ? page.sections.flatMap((section) => section.columns.flatMap((column) => column.blocks))
+    ? page.sections.flatMap((section) =>
+        section.columns.flatMap((column) => column.blocks),
+      )
     : page.blocks;
 }
 
 export function hasActiveLegacySiteContent(page: SitePage): boolean {
-  return Boolean(page.visual?.enabled && (page.visual.html.trim() || page.visual.css.trim()));
+  return Boolean(
+    page.visual?.enabled && (page.visual.html.trim() || page.visual.css.trim()),
+  );
 }
 
-export function preservesLegacySiteContent(previous: SiteDocument | null, next: SiteDocument): boolean {
-  const before = new Map((previous ? sitePages(previous) : []).filter((page) => page.visual).map((page) => [page.id, page.visual]));
+export function preservesLegacySiteContent(
+  previous: SiteDocument | null,
+  next: SiteDocument,
+): boolean {
+  const before = new Map(
+    (previous ? sitePages(previous) : [])
+      .filter((page) => page.visual)
+      .map((page) => [page.id, page.visual]),
+  );
   const after = sitePages(next);
   for (const page of after) {
     const saved = before.get(page.id);
-    if (JSON.stringify(page.visual) !== JSON.stringify(saved) && (
-      !saved || !page.visual || JSON.stringify(page.visual) !== JSON.stringify({ ...saved, enabled: false })
-    )) return false;
+    if (
+      JSON.stringify(page.visual) !== JSON.stringify(saved) &&
+      (!saved ||
+        !page.visual ||
+        JSON.stringify(page.visual) !==
+          JSON.stringify({ ...saved, enabled: false }))
+    )
+      return false;
     before.delete(page.id);
   }
   return before.size === 0;

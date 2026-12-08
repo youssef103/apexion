@@ -1,8 +1,20 @@
 "use client";
 
-import { ImageIcon, MessageCircleQuestionIcon, QuoteIcon, GalleryHorizontalIcon } from "lucide-react";
+import {
+  CalendarPlusIcon,
+  ImageIcon,
+  MessageCircleQuestionIcon,
+  QuoteIcon,
+  GalleryHorizontalIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useContext, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import {
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   parseFaqItems,
   parseLogos,
@@ -13,8 +25,16 @@ import {
 import { safeHref } from "@/lib/sites/html-sanitize";
 import type { BuilderBlock } from "../page-builder-blocks";
 import { parseButtonContent } from "../page-builder-content";
-import { countdownRemaining, formatCountdown, normalizeCountdownTemplate } from "@/lib/sites/countdown";
-import { BuilderDataContext, CanvasLookupsContext, MergePreviewContext } from "./contexts";
+import {
+  countdownRemaining,
+  formatCountdown,
+  normalizeCountdownTemplate,
+} from "@/lib/sites/countdown";
+import {
+  BuilderDataContext,
+  CanvasLookupsContext,
+  MergePreviewContext,
+} from "./contexts";
 
 /** The publisher's rule for image and video sources. */
 function safeMediaUrl(value: string | undefined): string | null {
@@ -30,7 +50,15 @@ export function spacerHeight(settings: Record<string, string>): string {
   return /^\d{1,3}$/.test(raw) ? String(Math.min(Number(raw), 400)) : "32";
 }
 
-function Placeholder({ icon, children, style }: { icon?: ReactNode; children: ReactNode; style?: CSSProperties }) {
+function Placeholder({
+  icon,
+  children,
+  style,
+}: {
+  icon?: ReactNode;
+  children: ReactNode;
+  style?: CSSProperties;
+}) {
   return (
     <div
       style={style}
@@ -84,12 +112,20 @@ const SAMPLE_COUNTDOWN = "3d 12h 45m 10s";
  * deadline. Without a usable timer it shows sample digits and a hint instead.
  * Only text updates every second, so reduced-motion needs no special casing.
  */
-function CountdownPreview({ block, style }: { block: BuilderBlock; style: CSSProperties }) {
+function CountdownPreview({
+  block,
+  style,
+}: {
+  block: BuilderBlock;
+  style: CSSProperties;
+}) {
   const t = useTranslations("sites");
   const { timers, timersLoading } = useContext(BuilderDataContext);
   const now = useClock();
   const timerId = block.settings["timerId"] ?? "";
-  const timer = timerId ? timers.find((item) => item.id === timerId) : undefined;
+  const timer = timerId
+    ? timers.find((item) => item.id === timerId)
+    : undefined;
 
   if (timer) {
     const template = normalizeCountdownTemplate(timer.template);
@@ -100,7 +136,9 @@ function CountdownPreview({ block, style }: { block: BuilderBlock; style: CSSPro
           role="timer"
           aria-label={timer.name || t("builder.countdownFallback")}
         >
-          {now === null ? SAMPLE_COUNTDOWN : formatCountdown(countdownRemaining(timer.endsAt, now))}
+          {now === null
+            ? SAMPLE_COUNTDOWN
+            : formatCountdown(countdownRemaining(timer.endsAt, now))}
         </div>
       </div>
     );
@@ -151,7 +189,9 @@ export function BlockPreview({
     block.type === "spacer"
       ? { ...block.settings, height: spacerHeight(block.settings) }
       : block.settings;
-  const style = styleToReactCss(settings, breakpoint, scope, { includeHidden: false }) as CSSProperties;
+  const style = styleToReactCss(settings, breakpoint, scope, {
+    includeHidden: false,
+  }) as CSSProperties;
 
   switch (block.type) {
     case "heading":
@@ -197,7 +237,13 @@ export function BlockPreview({
       return url ? (
         <p style={style}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt={block.content} style={{ maxWidth: "100%" }} loading="lazy" decoding="async" />
+          <img
+            src={url}
+            alt={block.content}
+            style={{ maxWidth: "100%" }}
+            loading="lazy"
+            decoding="async"
+          />
         </p>
       ) : (
         <Placeholder icon={<ImageIcon aria-hidden />} style={style}>
@@ -222,7 +268,7 @@ export function BlockPreview({
         return (
           <p className="relative" style={style}>
             {block.content}
-            <span className="pointer-events-none absolute -top-2 start-0 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium leading-normal text-amber-900">
+            <span className="pointer-events-none absolute start-0 -top-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] leading-normal font-medium text-amber-900">
               {t("builder.buttonNotLinked")}
             </span>
           </p>
@@ -230,12 +276,29 @@ export function BlockPreview({
       }
       return (
         <p style={style}>
-          <a className="button" href="#" tabIndex={-1} onClick={(event) => event.preventDefault()}>
+          <a
+            className="button"
+            href="#"
+            tabIndex={-1}
+            onClick={(event) => event.preventDefault()}
+          >
             {label || t("builder.block.button")}
           </a>
         </p>
       );
     }
+    case "booking":
+      return (
+        <div
+          style={style}
+          className="flex items-center gap-3 rounded-lg border border-dashed border-foreground/30 px-4 py-6 text-sm text-foreground/70"
+        >
+          <CalendarPlusIcon className="size-5 shrink-0" aria-hidden />
+          {block.settings["widgetId"]
+            ? t("builder.booking.preview")
+            : t("builder.booking.choose")}
+        </div>
+      );
     case "countdown":
       return <CountdownPreview block={block} style={style} />;
     case "popup":
@@ -266,7 +329,12 @@ export function BlockPreview({
             <figcaption>
               {avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img className="testimonial-avatar" src={avatar} alt="" loading="lazy" />
+                <img
+                  className="testimonial-avatar"
+                  src={avatar}
+                  alt=""
+                  loading="lazy"
+                />
               ) : null}
               <span>
                 {author ? <strong>{author}</strong> : null}
@@ -281,7 +349,10 @@ export function BlockPreview({
       const items = parseFaqItems(block.content);
       if (items.length === 0) {
         return (
-          <Placeholder icon={<MessageCircleQuestionIcon aria-hidden />} style={style}>
+          <Placeholder
+            icon={<MessageCircleQuestionIcon aria-hidden />}
+            style={style}
+          >
             {t("builder.blocks2.faq.empty")}
           </Placeholder>
         );
@@ -290,7 +361,9 @@ export function BlockPreview({
         <div className="faq" style={style}>
           {items.map((item, index) => (
             <details key={index} open={index === 0}>
-              <summary onClick={(event) => event.preventDefault()}>{item.question}</summary>
+              <summary onClick={(event) => event.preventDefault()}>
+                {item.question}
+              </summary>
               {item.answer.map((line, lineIndex) => (
                 <p key={lineIndex}>{line}</p>
               ))}
@@ -303,14 +376,19 @@ export function BlockPreview({
       const logos = parseLogos(block.settings["urls"] ?? "");
       if (logos.length === 0) {
         return (
-          <Placeholder icon={<GalleryHorizontalIcon aria-hidden />} style={style}>
+          <Placeholder
+            icon={<GalleryHorizontalIcon aria-hidden />}
+            style={style}
+          >
             {t("builder.blocks2.logos.empty")}
           </Placeholder>
         );
       }
       return (
         <div className="logos" style={style}>
-          {block.content.trim() ? <p className="logos-caption">{block.content.trim()}</p> : null}
+          {block.content.trim() ? (
+            <p className="logos-caption">{block.content.trim()}</p>
+          ) : null}
           <ul>
             {logos.map((logo, index) => (
               <li key={index}>

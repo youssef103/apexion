@@ -48,6 +48,15 @@ export const env = {
   get GOOGLE_OAUTH_REDIRECT_URI(): string | undefined {
     return process.env["GOOGLE_OAUTH_REDIRECT_URI"];
   },
+  get MICROSOFT_OAUTH_CLIENT_ID(): string | undefined {
+    return process.env["MICROSOFT_OAUTH_CLIENT_ID"];
+  },
+  get MICROSOFT_OAUTH_CLIENT_SECRET(): string | undefined {
+    return process.env["MICROSOFT_OAUTH_CLIENT_SECRET"];
+  },
+  get MICROSOFT_OAUTH_REDIRECT_URI(): string | undefined {
+    return process.env["MICROSOFT_OAUTH_REDIRECT_URI"];
+  },
   get MCP_TOKEN_SECRET(): string | undefined {
     return process.env["MCP_TOKEN_SECRET"];
   },

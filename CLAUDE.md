@@ -1,7 +1,7 @@
 <!-- gitnexus:start -->
 # GitNexus — Code Intelligence
 
-This project is indexed by GitNexus as **apexion-x** (22876 symbols, 64325 relationships, 1427 execution flows).
+This project is indexed by GitNexus as **apexion** (29668 symbols, 81752 relationships, 1379 execution flows).
 
 > Index stale? Run `node .gitnexus/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
 
@@ -25,10 +25,10 @@ This project is indexed by GitNexus as **apexion-x** (22876 symbols, 64325 relat
 
 | Resource | Use for |
 | --- | --- |
-| `gitnexus://repo/apexion-x/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/apexion-x/clusters` | All functional areas |
-| `gitnexus://repo/apexion-x/processes` | All execution flows |
-| `gitnexus://repo/apexion-x/process/{name}` | Step-by-step execution trace |
+| `gitnexus://repo/apexion/context` | Codebase overview, check index freshness |
+| `gitnexus://repo/apexion/clusters` | All functional areas |
+| `gitnexus://repo/apexion/processes` | All execution flows |
+| `gitnexus://repo/apexion/process/{name}` | Step-by-step execution trace |
 
 ## CLI
 

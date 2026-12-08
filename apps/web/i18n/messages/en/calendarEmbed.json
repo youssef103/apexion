@@ -1,0 +1,67 @@
+{
+  "calendarEmbed": {
+    "iframeTitle": "Book an appointment",
+    "metadataTitle": "Booking",
+    "launcher": {
+      "label": "Book a meeting",
+      "close": "Close booking"
+    },
+    "panel": {
+      "title": "Book an appointment",
+      "close": "Close",
+      "back": "Back",
+      "progress": "Step {current} of {total}"
+    },
+    "steps": {
+      "type": "Choose an appointment",
+      "slot": "Pick a time",
+      "details": "Your details",
+      "done": "Booking confirmed"
+    },
+    "type": {
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "inPerson": "In person",
+      "videoCall": "Video call",
+      "empty": "There's nothing to book right now. Check back later."
+    },
+    "slot": {
+      "continue": "Continue",
+      "pickTime": "Pick a time to continue",
+      "taken": "That time was just taken. Pick another one; your details are kept."
+    },
+    "details": {
+      "name": "Name",
+      "email": "Email",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Anything to share before the meeting?",
+      "nameError": "Add the name to book under.",
+      "emailError": "Enter a valid email address.",
+      "notesError": "Keep the note under 1,000 characters.",
+      "changeTime": "Change time",
+      "book": "Book appointment",
+      "booking": "Booking…"
+    },
+    "confirmation": {
+      "title": "You're booked",
+      "sentTo": "The details are on their way to {email}.",
+      "yourTime": "(your time)",
+      "pending": "We're confirming the booking with the calendar.",
+      "joinCall": "Join the video call",
+      "callInInvite": "The video call link is in your calendar invite.",
+      "location": "Location: {location}",
+      "manage": "Reschedule or cancel",
+      "bookAnother": "Book another time"
+    },
+    "states": {
+      "loading": "Loading the calendar",
+      "unavailableTitle": "Booking isn't available right now",
+      "unavailableBody": "Please check back later.",
+      "errorTitle": "Something went wrong",
+      "errorBody": "The calendar couldn't load.",
+      "retry": "Try again",
+      "conflict": "The booking is changing right now. Try again shortly.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "bookError": "That time couldn't be booked. Try again."
+    }
+  }
+}

@@ -134,7 +134,7 @@ export const appointmentsContract = {
     )
     .output(appointmentTypeListSchema),
   createType: oc
-    .errors(ownerErrors)
+    .errors(appointmentTypeErrors)
     .meta(
       openapi({
         method: "POST",

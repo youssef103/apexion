@@ -33,6 +33,8 @@ export type AppointmentRecord = {
   status: AppointmentStatusValue;
   googleEventId: string | null;
   googleMeetLink: string | null;
+  /** Provider calendar holding the event; `null` is the legacy primary calendar. */
+  calendarExternalId: string | null;
   /** The one in-flight lifecycle operation, or `null`. */
   pendingOperation: AppointmentOperationValue | null;
   /** JSON snapshot of the pre-operation state; only a reschedule uses it. */
@@ -60,6 +62,7 @@ const appointmentFields = [
   "status",
   "googleEventId",
   "googleMeetLink",
+  "calendarExternalId",
   "pendingOperation",
   "pendingOperationData",
   "createdAt",
@@ -85,6 +88,7 @@ type AppointmentRow = {
   status: AppointmentStatusValue;
   googleEventId: string | null;
   googleMeetLink: string | null;
+  calendarExternalId: string | null;
   pendingOperation: AppointmentOperationValue | null;
   pendingOperationData: string | null;
   createdAt: { toString(): string };
@@ -111,6 +115,7 @@ function toRecord(row: AppointmentRow): AppointmentRecord {
     status: row.status,
     googleEventId: row.googleEventId,
     googleMeetLink: row.googleMeetLink,
+    calendarExternalId: row.calendarExternalId,
     pendingOperation: row.pendingOperation,
     pendingOperationData: row.pendingOperationData,
     createdAt: row.createdAt.toString(),
@@ -252,6 +257,8 @@ export type AppointmentInsert = {
   id?: string;
   workspaceId: string;
   conversationId: string | null;
+  /** Provider calendar the event is created on; omit for the legacy primary. */
+  calendarExternalId?: string | null;
   typeId: string | null;
   typeTitle: string;
   typeDurationMinutes: number;
@@ -370,6 +377,7 @@ export async function reserveAppointment(
       endAt: input.endAt,
       status: "pending",
       selfServiceTokenHash: input.selfServiceTokenHash,
+      calendarExternalId: input.calendarExternalId ?? null,
       pendingOperation: "book",
       ...(input.createdAt ? { createdAt: input.createdAt } : {}),
     });

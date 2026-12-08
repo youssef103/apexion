@@ -17,9 +17,21 @@ import * as demo from "./handlers/demo";
 import { agentConfig } from "@/features/agent-config/server";
 import * as voiceAi from "./handlers/voice-ai";
 import * as calendarConnection from "./handlers/calendar-connection";
-import { appointments, booking } from "@/features/appointments/server";
+import {
+  appointments,
+  booking,
+  workspaceCalendars,
+} from "@/features/appointments/server";
+import {
+  calendarWidget,
+  calendarWidgets,
+} from "@/features/calendar-widgets/server";
 import { crm } from "@/features/crm/shared/server";
-import { crmConversations, crmNotes, crmTags } from "@/features/crm/contacts/server";
+import {
+  crmConversations,
+  crmNotes,
+  crmTags,
+} from "@/features/crm/contacts/server";
 import { crmOpportunities } from "@/features/crm/opportunities/server";
 import { crmCustomFields } from "@/features/crm/custom-fields/server";
 import { crmTasks } from "@/features/crm/tasks/server";
@@ -153,6 +165,23 @@ export const router = base.router({
     requestHuman,
     getRealtimeToken,
   },
+  calendarWidgets: gateWrites(
+    {
+      list: calendarWidgets.list,
+      create: calendarWidgets.create,
+      get: calendarWidgets.get,
+      update: calendarWidgets.update,
+      rename: calendarWidgets.rename,
+      delete: calendarWidgets.remove,
+    },
+    "settings.manage",
+  ),
+  calendarWidget: {
+    getConfig: calendarWidget.getConfig,
+    listTypes: calendarWidget.listTypes,
+    getAvailability: calendarWidget.getAvailability,
+    book: calendarWidget.book,
+  },
   channels: gateWrites(
     {
       list: channels.list,
@@ -269,6 +298,20 @@ export const router = base.router({
     reschedule: booking.reschedule,
     cancel: booking.cancel,
   },
+  workspaceCalendars: gateWrites(
+    {
+      list: workspaceCalendars.list,
+      discover: workspaceCalendars.discover,
+      connections: workspaceCalendars.connections,
+      connectIcs: workspaceCalendars.connectIcs,
+      connectIcloud: workspaceCalendars.connectIcloud,
+      disconnectConnection: workspaceCalendars.disconnectConnection,
+      add: workspaceCalendars.add,
+      update: workspaceCalendars.update,
+      remove: workspaceCalendars.remove,
+    },
+    "settings.manage",
+  ),
   appointments: gateWrites(
     {
       listTypes: appointments.listTypes,

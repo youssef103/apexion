@@ -6,6 +6,11 @@ import { knowledgeContract } from "./contracts/knowledge";
 import { knowledgeParityContract } from "./contracts/knowledge-parity";
 import { widgetContract } from "./contracts/widget";
 import {
+  calendarWidgetContract,
+  calendarWidgetsContract,
+} from "./contracts/calendar-widget";
+import { workspaceCalendarsContract } from "./contracts/workspace-calendars";
+import {
   bookingContract,
   appointmentsContract,
 } from "./contracts/appointments";
@@ -341,6 +346,9 @@ export const contract = {
       .output(savedWidgetSettingsSchema),
   },
   widget: widgetContract,
+  calendarWidgets: calendarWidgetsContract,
+  calendarWidget: calendarWidgetContract,
+  workspaceCalendars: workspaceCalendarsContract,
   inbox: inboxContract,
   notifications: notificationsContract,
   dashboard: dashboardContract,
