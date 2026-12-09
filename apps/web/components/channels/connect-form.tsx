@@ -64,12 +64,7 @@ export function ConnectForm({
 
   return (
     <form id={formId} onSubmit={onSubmit}>
-      <div className="grid gap-4 p-4 @2xl:grid-cols-2 @2xl:gap-5 @2xl:p-5">
-        {t.has(`${channel}.configDescription`) ? (
-          <p className="max-w-[65ch] text-sm text-muted-foreground @2xl:col-span-2">
-            {t(`${channel}.configDescription`)}
-          </p>
-        ) : null}
+      <div className="grid gap-4 @2xl:grid-cols-2 @2xl:gap-5">
         {CHANNEL_FIELDS[channel].map((name) => {
           const id = `${formId}-${name}`;
           const helpId = `${id}-help`;

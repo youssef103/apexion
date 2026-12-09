@@ -1,0 +1,99 @@
+[
+  {
+    "id": "dropCheckConstraint.mailboxes.mailboxes_provider_check_941f575d",
+    "label": "Drop check constraint \"mailboxes_provider_check_941f575d\" on \"mailboxes\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "mailboxes_provider_check_941f575d",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mailboxes_provider_check_941f575d\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailboxes_provider_check_941f575d",
+          "public",
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"mailboxes_provider_check_941f575d\" on \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"mailboxes_provider_check_941f575d\"",
+        "sql": "ALTER TABLE \"public\".\"mailboxes\" DROP CONSTRAINT \"mailboxes_provider_check_941f575d\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mailboxes_provider_check_941f575d\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailboxes_provider_check_941f575d",
+          "public",
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mailboxes_provider_check_941f575d\" on \"mailboxes\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.mailboxes.mailboxes_provider_check_98de6307",
+    "label": "Add check constraint \"mailboxes_provider_check_98de6307\" on \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "mailboxes_provider_check_98de6307",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mailboxes_provider_check_98de6307\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailboxes_provider_check_98de6307",
+          "public",
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mailboxes_provider_check_98de6307\" on \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"mailboxes_provider_check_98de6307\"",
+        "sql": "ALTER TABLE \"public\".\"mailboxes\" ADD CONSTRAINT \"mailboxes_provider_check_98de6307\" CHECK (\"provider\" IN ('outlook', 'google', 'yahoo', 'imap', 'smtp', 'resend'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"mailboxes_provider_check_98de6307\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "mailboxes_provider_check_98de6307",
+          "public",
+          "\"public\".\"mailboxes\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

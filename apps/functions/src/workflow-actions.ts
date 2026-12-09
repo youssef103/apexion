@@ -7,14 +7,19 @@ import {
   configSchemaForKind,
   leadCapturedPayloadSchema,
   WORKFLOW_APPOINTMENT_TRANSITION_PATH,
+  WORKFLOW_SEND_EMAIL_PATH,
   workflowAppointmentTransitionResultSchema,
+  workflowSendEmailResultSchema,
   type WorkflowExtensionActionKind,
   type WorkflowExecutionContext,
   type WorkflowNode,
 } from "@systemcraft/shared";
+import { dndBlockingField } from "@systemcraft/shared/contact-dnd";
 import {
   appendConversationMessage,
+  findContactsForChannelAddress,
   findDuplicateBookingAppointment,
+  getConversationSummary,
   getCalendarConnectionMeta,
   getOrCreateAppointmentConfig,
   listAppointmentTypes,
@@ -41,6 +46,7 @@ import {
   linkConversationToContact,
   mergeContacts,
   OPEN_STATES,
+  readActiveContactFull,
   readContactFull,
   requestHumanForVisitor,
   setContactCustomValues,
@@ -123,7 +129,129 @@ export const WORKFLOW_EXTENSION_ACTION_HANDLERS: Record<
       },
     });
   },
+  sendEmail: (input) => sendWorkflowEmail(input),
 };
+
+/** `{{contact.email}}`-style tokens from the enrolled contact and run values. */
+export function fillWorkflowTokens(
+  template: string,
+  context: WorkflowExecutionContext,
+): string {
+  return template.replace(
+    /\{\{\s*(contact|values)\.([A-Za-z0-9_]+)\s*\}\}/g,
+    (_match, scope: string, key: string) => {
+      const source: Record<string, unknown> =
+        scope === "contact" ? context.contact : context.values;
+      const value = source[key];
+      if (value === undefined || value === null) return "";
+      return Array.isArray(value) ? value.join(", ") : String(value);
+    },
+  );
+}
+
+/**
+ * Whether a messaging action honors Do Not Disturb. On unless turned off;
+ * an action saved before the toggle existed respects DND too.
+ */
+function respectsDnd(config: Record<string, unknown>): boolean {
+  return config["respectDnd"] !== false;
+}
+
+/** True when a contact with this email address has email DND on (or all channels). */
+async function emailDndBlocks(
+  workspaceId: string,
+  address: string,
+): Promise<boolean> {
+  const ids = await findContactsForChannelAddress(
+    workspaceId,
+    "email",
+    address,
+  );
+  for (const id of ids) {
+    const contact = await readActiveContactFull(workspaceId, id);
+    if (contact && dndBlockingField(contact, "email")) return true;
+  }
+  return false;
+}
+
+/** The conversation's channel when its linked contact has DND on for it, else null. */
+async function conversationDndBlock(
+  workspaceId: string,
+  conversationId: string,
+): Promise<string | null> {
+  const summary = await getConversationSummary(workspaceId, conversationId);
+  if (!summary?.crmContactId) return null;
+  // A deleted contact's switches don't count, as in the Inbox.
+  const contact = await readActiveContactFull(
+    workspaceId,
+    summary.crmContactId,
+  );
+  if (!contact) return null;
+  return dndBlockingField(contact, summary.visitor.channel)
+    ? summary.visitor.channel
+    : null;
+}
+
+async function sendWorkflowEmail({
+  workspaceId,
+  context,
+  config,
+  idempotencyKey,
+  signal,
+  done,
+}: WorkflowActionHandlerInput): Promise<ActionOutcome> {
+  const to = fillWorkflowTokens(
+    text(config["to"]) || "{{contact.email}}",
+    context,
+  ).trim();
+  const subject = fillWorkflowTokens(text(config["subject"]), context).trim();
+  const body = fillWorkflowTokens(
+    typeof config["body"] === "string" ? config["body"] : "",
+    context,
+  );
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
+    return done("Send email skipped: no valid recipient address on this run");
+  }
+  if (!subject || !body.trim()) {
+    return done("Send email skipped: the subject or message is empty");
+  }
+  if (respectsDnd(config) && (await emailDndBlocks(workspaceId, to))) {
+    return done(
+      "Send email skipped: the contact has Do Not Disturb on for email",
+    );
+  }
+  const secret = process.env["FUNCTIONS_SECRET"];
+  const origin = process.env["NEXT_PUBLIC_APP_URL"];
+  if (!secret || !origin) throw new Error("Workflow email is not configured");
+  const raw = JSON.stringify({
+    workspaceId,
+    idempotencyKey,
+    mailbox: text(config["mailbox"]),
+    to,
+    subject: subject.slice(0, 300),
+    body: body.slice(0, 50_000),
+    expiresAt: Date.now() + 55_000,
+  });
+  const response = await fetch(new URL(WORKFLOW_SEND_EMAIL_PATH, origin), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-systemcraft-signature": createHmac("sha256", secret)
+        .update(`workflow-send-email:${raw}`)
+        .digest("hex"),
+    },
+    body: raw,
+    redirect: "error",
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+      : AbortSignal.timeout(30_000),
+  });
+  if (!response.ok)
+    throw new Error(`Send email was not accepted (${response.status})`);
+  const result = workflowSendEmailResultSchema.parse(await response.json());
+  if (result.status === "failed") throw new Error(result.detail);
+  return done(result.detail);
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -491,7 +619,14 @@ export async function applyWorkflowAction(
       node.kind as WorkflowExtensionActionKind
     ];
   if (handler) {
-    return handler({ workspaceId, context, config, idempotencyKey, signal, done });
+    return handler({
+      workspaceId,
+      context,
+      config,
+      idempotencyKey,
+      signal,
+      done,
+    });
   }
 
   switch (node.kind) {
@@ -1368,6 +1503,18 @@ export async function applyWorkflowAction(
       });
     }
     case "aiMessage": {
+      const dndConversationId = text(context.trigger.data["conversationId"]);
+      if (dndConversationId && respectsDnd(config)) {
+        const blocked = await conversationDndBlock(
+          workspaceId,
+          dndConversationId,
+        );
+        if (blocked) {
+          return done(
+            `AI message skipped: the contact has Do Not Disturb on for ${blocked}`,
+          );
+        }
+      }
       const reply = await generate(
         text(config["prompt"]) ||
           text(context.trigger.data["messageBody"]) ||
@@ -1396,6 +1543,14 @@ export async function applyWorkflowAction(
       const conversationId = text(context.trigger.data["conversationId"]);
       if (!conversationId)
         return done("Continue conversation skipped: no conversation");
+      if (respectsDnd(config)) {
+        const blocked = await conversationDndBlock(workspaceId, conversationId);
+        if (blocked) {
+          return done(
+            `Continue conversation skipped: the contact has Do Not Disturb on for ${blocked}`,
+          );
+        }
+      }
       const ids = await appendConversationMessage(workspaceId, conversationId, [
         { author: "agent", body: message },
       ]);

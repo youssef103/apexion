@@ -3,16 +3,22 @@ import {
   addVisitorMessage,
   createVisitor,
   findChannelVisitor,
+  findContactsForChannelAddress,
   getAgentContext,
   getConversationSummary,
   getWorkspaceFeatures,
   hasChannelMessage,
   hasKnowledge,
   isUniqueViolation,
+  linkConversationToContact,
+  readActiveContactFull,
+  setConversationMailbox,
+  transitionConversation,
   type StoredAttachment,
 } from "@systemcraft/db";
 import {
   attachmentMimeSchema,
+  dndBlockingField,
   initialConversationState,
   MESSAGE_MAX_LENGTH,
   notificationKeys,
@@ -87,10 +93,92 @@ async function storeProviderAttachments(
   return stored;
 }
 
+/** Stores attachments a mailbox sync already downloaded. */
+async function storeDownloadedAttachments(
+  workspaceId: string,
+  files: readonly DownloadedAttachment[],
+): Promise<StoredAttachment[]> {
+  const stored: StoredAttachment[] = [];
+  for (const file of files) {
+    try {
+      const mime = normalizeMime(file.mime, file.name);
+      if (!mime) continue;
+      if (file.bytes.byteLength > 10 * 1024 * 1024) continue;
+      const key = attachmentKey(workspaceId, file.name);
+      await storeAttachmentBytes(key, file.bytes, mime);
+      stored.push({ key, name: file.name, mime, size: file.bytes.byteLength });
+    } catch (error) {
+      console.error("Could not store mailbox attachment:", error);
+    }
+  }
+  return stored;
+}
+
 /**
  * Persists one inbound channel message, then starts the same agent turn the
  * widget uses. Returns false when the workspace has no inbox or widget config.
  */
+/** The visitor behind a channel address (an email, a phone), created on first contact. */
+export async function findOrCreateChannelVisitor(
+  workspaceId: string,
+  channel: Channel,
+  externalId: string,
+) {
+  const existing = await findChannelVisitor(workspaceId, channel, externalId);
+  if (existing) return existing;
+  try {
+    return await createVisitor(workspaceId, {
+      channel,
+      externalId,
+      details: CHANNEL_DETAILS,
+    });
+  } catch (error) {
+    // Two identical updates can race past the dedupe check; the loser reuses
+    // the visitor the winner created instead of failing the webhook.
+    if (
+      !isUniqueViolation(error, "visitors_workspace_id_channel_external_id_key")
+    ) {
+      throw error;
+    }
+    const winner = await findChannelVisitor(workspaceId, channel, externalId);
+    if (!winner) throw error;
+    return winner;
+  }
+}
+
+/**
+ * Links a conversation the sender just started to the one active contact
+ * with this email (email) or phone (SMS, WhatsApp), so it shows on the
+ * contact. Only new conversations: one an owner unlinked stays unlinked when
+ * the sender writes again. Nothing is linked when no contact, or more than
+ * one, has the address.
+ */
+async function linkNewConversationToContact(
+  workspaceId: string,
+  channel: Channel,
+  address: string,
+  conversationId: string,
+): Promise<boolean> {
+  const matches = await findContactsForChannelAddress(
+    workspaceId,
+    channel,
+    address,
+  );
+  if (matches.length !== 1) return false;
+  return linkConversationToContact(workspaceId, conversationId, matches[0]!);
+}
+
+/** True when the conversation's contact has DND on for its channel. */
+async function contactDndBlocks(
+  workspaceId: string,
+  contactId: string | null | undefined,
+  channel: Channel,
+): Promise<boolean> {
+  if (!contactId) return false;
+  const contact = await readActiveContactFull(workspaceId, contactId);
+  return contact !== null && dndBlockingField(contact, channel) !== null;
+}
+
 export async function handleInboundMessage(input: {
   workspaceId: string;
   channel: Channel;
@@ -101,6 +189,12 @@ export async function handleInboundMessage(input: {
   /** Downloaded after dedupe, so a retried webhook leaves no orphan objects. */
   credentials?: ChannelCredentials;
   attachmentRefs?: readonly string[];
+  /** Files a mailbox sync already downloaded (instead of provider refs). */
+  downloadedAttachments?: readonly DownloadedAttachment[];
+  /** Email: the mailbox the message arrived at; replies go out from it. */
+  mailboxId?: string;
+  /** False when the mailbox's agent replies are off: the owner answers. */
+  agentAllowed?: boolean;
 }): Promise<{ conversationId: string; visitorId: string } | null> {
   const { workspaceId, channel, externalId } = input;
   if (
@@ -118,39 +212,26 @@ export async function handleInboundMessage(input: {
   const settings = await getAgentContext(workspaceId);
   if (!settings) return null;
 
-  const attachments = input.credentials
-    ? await storeProviderAttachments(
-        workspaceId,
-        input.credentials,
-        input.attachmentRefs ?? [],
-      )
-    : [];
-
-  let visitor = await findChannelVisitor(workspaceId, channel, externalId);
-  if (!visitor) {
-    try {
-      visitor = await createVisitor(workspaceId, {
-        channel,
-        externalId,
-        details: CHANNEL_DETAILS,
-      });
-    } catch (error) {
-      // Two identical updates can race past the dedupe check; the loser reuses
-      // the visitor the winner created instead of failing the webhook.
-      if (
-        !isUniqueViolation(
-          error,
-          "visitors_workspace_id_channel_external_id_key",
+  const attachments = input.downloadedAttachments?.length
+    ? await storeDownloadedAttachments(workspaceId, input.downloadedAttachments)
+    : input.credentials
+      ? await storeProviderAttachments(
+          workspaceId,
+          input.credentials,
+          input.attachmentRefs ?? [],
         )
-      ) {
-        throw error;
-      }
-      visitor = await findChannelVisitor(workspaceId, channel, externalId);
-      if (!visitor) throw error;
-    }
-  }
+      : [];
+
+  const visitor = await findOrCreateChannelVisitor(
+    workspaceId,
+    channel,
+    externalId,
+  );
+  const agentAllowed = input.agentAllowed ?? true;
   const agentEnabled =
-    features.agent && agentTakesOver(settings, await hasKnowledge(workspaceId));
+    agentAllowed &&
+    features.agent &&
+    agentTakesOver(settings, await hasKnowledge(workspaceId));
   let write;
   try {
     write = await addVisitorMessage(workspaceId, visitor.id, {
@@ -172,6 +253,23 @@ export async function handleInboundMessage(input: {
     throw error;
   }
 
+  if (input.mailboxId) {
+    await setConversationMailbox(
+      workspaceId,
+      write.conversationId,
+      input.mailboxId,
+    );
+  }
+
+  if (write.changed && write.visitorMessageId) {
+    await linkNewConversationToContact(
+      workspaceId,
+      channel,
+      externalId,
+      write.conversationId,
+    );
+  }
+
   await publishSavedChange({
     workspaceId,
     conversationId: write.conversationId,
@@ -179,10 +277,38 @@ export async function handleInboundMessage(input: {
     stateChanged: write.changed,
   });
 
-  const summary = await getConversationSummary(
-    workspaceId,
-    write.conversationId,
-  );
+  let summary = await getConversationSummary(workspaceId, write.conversationId);
+  // Inbound always arrives, but the AI agent doesn't answer a contact with
+  // DND on for this channel: a person decides whether to reply.
+  const agentMayReply =
+    agentAllowed &&
+    !(await contactDndBlocks(workspaceId, summary?.crmContactId, channel));
+  // Agent replies are off for this mailbox (or blocked by DND) after the
+  // conversation started with the agent: hand it to a person instead of
+  // leaving it unanswered.
+  if (!agentMayReply && summary?.state === "ai") {
+    const handoff = await transitionConversation(
+      workspaceId,
+      write.conversationId,
+      {
+        fromStates: ["ai"],
+        toState: "waiting",
+        handoffReason: "agent_off",
+        messages: [
+          { author: "system", event: { kind: "handoff", reason: "agent_off" } },
+        ],
+      },
+    );
+    if (handoff.ok) {
+      await publishSavedChange({
+        workspaceId,
+        conversationId: write.conversationId,
+        messageIds: handoff.messageIds,
+        stateChanged: true,
+      });
+      summary = await getConversationSummary(workspaceId, write.conversationId);
+    }
+  }
   if (summary && (summary.state === "waiting" || summary.state === "human")) {
     await notifyWorkspace(workspaceId, {
       type: "visitor_message",
@@ -193,7 +319,7 @@ export async function handleInboundMessage(input: {
     });
   }
 
-  if (write.visitorMessageId) {
+  if (write.visitorMessageId && agentMayReply) {
     after(
       runAgentTurn({
         workspaceId,

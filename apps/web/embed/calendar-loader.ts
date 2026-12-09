@@ -139,22 +139,24 @@ function mount(
       fromFrame: event.source === frame.contentWindow,
       data: event.data,
       display,
-      kind,
     });
     if (accepted === null) return;
     const { message } = accepted;
+    if (kind !== accepted.kind || layout?.state === "hidden") lastMobile = null;
     kind = accepted.kind;
-    postViewport();
     if (message.type === "systemcraft-calendar:size") {
+      layout = null;
+      setScrollLock(frame, false);
       setStyles(frame, inlineFrameStyles(message.height));
       return;
     }
     layout = message;
+    if (layout.state !== "hidden") postViewport();
     applyLayout();
   });
 
   window.addEventListener("resize", () => {
-    if (kind === null) return;
+    if (!layout || layout.state === "hidden") return;
     postViewport();
     applyLayout();
   });

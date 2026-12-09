@@ -2,30 +2,23 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ChannelAccount } from "@systemcraft/shared";
-import {
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@systemcraft/design-system/components";
 import { AlertTriangleIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
-import { cn } from "@/lib/utils";
-import { CHANNEL_ICONS, type Channel } from "./channel-meta";
+import { CHANNEL_ICONS } from "./channel-meta";
 import { ConnectForm } from "./connect-form";
 import { ConnectedChannel } from "./connected-channel";
+import { EmailChannel } from "./email-channel";
+import { SetupSteps } from "./setup-steps";
+import { StatusDot } from "./status-dot";
+import { needsAction, type ChannelState } from "./channel-state";
 import { useChannelErrorText } from "./use-channel-error-text";
 
-/** One channel: its state in the header, its form or details in the panel. */
-export function ChannelPanel({
-  channel,
-  account,
-}: {
-  channel: Channel;
-  account?: ChannelAccount;
-}) {
+/** The selected channel: its state up top, then setup steps or its connection details. */
+export function ChannelPanel({ state }: { state: ChannelState }) {
+  const { channel, account } = state;
   const t = useTranslations("channels");
   const errorText = useChannelErrorText();
   const queryClient = useQueryClient();
@@ -55,79 +48,72 @@ export function ChannelPanel({
     }
   }
 
-  function onDisconnected() {
-    setWarning(null);
-    void refresh();
-  }
-
   return (
-    <AccordionItem
-      value={channel}
-      className="rounded-xl bg-card ring-1 ring-foreground/10"
+    <section
+      aria-labelledby={`channel-${channel}-title`}
+      className="flex flex-col gap-6 rounded-xl bg-card p-5 ring-1 ring-foreground/10 lg:p-6"
     >
-      <AccordionTrigger
-        headingLevel={2}
-        className="items-center gap-3 px-4 py-3.5 hover:no-underline"
-      >
-        <span aria-hidden className="text-muted-foreground [&_svg]:size-[18px]">
+      <header className="flex items-start gap-3">
+        <span aria-hidden className="mt-1 text-muted-foreground [&_svg]:size-5">
           <Icon />
         </span>
-        <span className="flex-1 text-base font-semibold tracking-[-0.01em]">
-          {title}
-        </span>
-        {account ? (
-          <span
-            className={cn(
-              "flex items-center gap-1.5 text-xs font-medium",
-              attention ? "text-warning-text" : "text-muted-foreground",
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                "size-1.5 rounded-full",
-                attention
-                  ? "bg-warning"
-                  : account.enabled
-                    ? "bg-emerald-600 dark:bg-emerald-400"
-                    : "bg-muted-foreground/40",
-              )}
-            />
-            {attention
-              ? t("needsAttention")
-              : account.enabled
-                ? t("active")
-                : t("paused")}
-          </span>
-        ) : null}
-      </AccordionTrigger>
-      <AccordionContent className="pb-0">
-        <p className="max-w-[65ch] px-4 pb-3 text-sm text-muted-foreground">
-          {t(`${channel}.description`)}
-        </p>
-        {attention ? (
-          <div
-            role="status"
-            className="mx-4 mb-3 flex gap-2.5 rounded-lg bg-warning/10 p-3 text-sm text-warning-text"
-          >
-            <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
-            <p>{attention}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2
+              id={`channel-${channel}-title`}
+              className="text-lg font-semibold tracking-[-0.02em]"
+            >
+              {title}
+            </h2>
+            <StatusDot status={state.status} showLabel />
           </div>
-        ) : null}
-        <div className="@container divide-y border-t border-foreground/10">
-          {account ? (
-            <ConnectedChannel
-              channel={channel}
-              account={account}
-              togglePending={toggle.isPending}
-              onToggle={(enabled) => toggle.mutate(enabled)}
-              onDisconnected={onDisconnected}
-            />
-          ) : (
-            <ConnectForm channel={channel} onConnected={onConnected} />
-          )}
+          <p className="max-w-[60ch] text-sm text-muted-foreground">
+            {t(`${channel}.description`)}
+          </p>
         </div>
-      </AccordionContent>
-    </AccordionItem>
+      </header>
+      {attention || (needsAction(state.status) && channel === "email") ? (
+        <div
+          role="status"
+          className="flex gap-2.5 rounded-lg bg-warning/10 p-3 text-sm text-warning-text"
+        >
+          <AlertTriangleIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <p>{attention ?? t("email.needsReconnect")}</p>
+        </div>
+      ) : null}
+      {channel === "email" ? (
+        <EmailChannel state={state} />
+      ) : account ? (
+        <div className="@container divide-y overflow-hidden rounded-xl ring-1 ring-foreground/10">
+          <ConnectedChannel
+            channel={channel}
+            account={account}
+            togglePending={toggle.isPending}
+            onToggle={(enabled) => toggle.mutate(enabled)}
+            onDisconnected={() => {
+              setWarning(null);
+              void refresh();
+            }}
+          />
+        </div>
+      ) : (
+        <SetupSteps
+          channel={channel}
+          current={2}
+          content={
+            <div className="@container">
+              <ConnectForm channel={channel} onConnected={onConnected} />
+            </div>
+          }
+          after={
+            channel === "telegram" ? null : (
+              <p className="mt-2 text-[13px]/snug text-muted-foreground">
+                {t("afterConnect")}
+              </p>
+            )
+          }
+        />
+      )}
+    </section>
   );
 }

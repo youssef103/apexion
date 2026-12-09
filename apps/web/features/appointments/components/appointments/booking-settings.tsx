@@ -3,7 +3,6 @@
 import {
   bookingSettingsSchema,
   type BookingSettings,
-  type WorkspaceCalendar,
   timeZoneSchema,
 } from "@systemcraft/shared";
 import { useTranslations } from "next-intl";
@@ -14,14 +13,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { CheckIcon, Loader2Icon } from "lucide-react";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useForm, useWatch, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -40,11 +32,9 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@systemcraft/design-system/components";
 import { SettingsRow } from "@/components/dashboard/settings-section";
 import { client, orpc } from "@/lib/orpc/client";
-import { useCalendarScope } from "../calendars/calendar-scope";
 import {
   allTimezones,
   browserTimezone,
@@ -376,29 +366,15 @@ function BookingSaveFooter({
 }
 
 /** The weekly schedule, booking window and minimum notice the widget books from. */
-export function BookingSettingsSection({
-  renderCalendarHours,
-}: {
-  renderCalendarHours?: (
-    calendar: WorkspaceCalendar,
-    editShared: () => void,
-  ) => ReactNode;
-}) {
+export function BookingSettingsSection() {
   const t = useTranslations("appointments");
   const { data: settings } = useSuspenseQuery(
     orpc.appointments.getSettings.queryOptions(),
   );
-  const [calendarId, setCalendarId] = useState<string | null>(null);
-  const { calendars } = useCalendarScope();
-  const writableCalendars = calendars.filter((calendar) => !calendar.readOnly);
-  const selectedCalendar = writableCalendars.find(
-    (calendar) => calendar.id === calendarId,
-  );
-  const selectedSettings = selectedCalendar?.bookingSettings ?? settings;
   const openDayCount = new Set(
-    selectedSettings.schedule.intervals.map(({ day }) => day),
+    settings.schedule.intervals.map(({ day }) => day),
   ).size;
-  const notice = selectedSettings.minNoticeMinutes;
+  const notice = settings.minNoticeMinutes;
 
   return (
     <section
@@ -412,23 +388,19 @@ export function BookingSettingsSection({
             {t("settings.title")}
           </h2>
           <p className="text-[13px] text-muted-foreground">
-            {t(
-              renderCalendarHours
-                ? "settings.calendarDescription"
-                : "settings.description",
-            )}
+            {t("settings.description")}
           </p>
         </header>
         <div>
           <p className="text-sm font-medium">
             {t("settings.daysOpen", {
               count: openDayCount,
-              timezone: selectedSettings.schedule.timezone,
+              timezone: settings.schedule.timezone,
             })}
           </p>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             {t("settings.daysAhead", {
-              count: selectedSettings.horizonDays,
+              count: settings.horizonDays,
             })}{" "}
             ·{" "}
             {notice === 0
@@ -438,55 +410,13 @@ export function BookingSettingsSection({
                 })}
           </p>
         </div>
-        {renderCalendarHours ? (
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="booking-schedule-calendar">
-              {t("settings.scheduleFor")}
-            </Label>
-            <Select
-              value={selectedCalendar?.id ?? "shared"}
-              onValueChange={(value) => {
-                setCalendarId(value === "shared" ? null : value);
-              }}
-              disabled={writableCalendars.length === 0}
-            >
-              <SelectTrigger id="booking-schedule-calendar" className="w-full">
-                <SelectValue>
-                  {selectedCalendar?.name ?? t("settings.sharedHours")}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="shared">
-                  {t("settings.sharedHours")}
-                </SelectItem>
-                {writableCalendars.map((calendar) => (
-                  <SelectItem key={calendar.id} value={calendar.id}>
-                    {calendar.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        ) : null}
-        <BookingScheduleDialog calendarName={selectedCalendar?.name}>
-          {selectedCalendar && renderCalendarHours ? (
-            <div key={selectedCalendar.id} className="p-5">
-              {renderCalendarHours(selectedCalendar, () => setCalendarId(null))}
-            </div>
-          ) : null}
-        </BookingScheduleDialog>
+        <BookingScheduleDialog />
       </div>
     </section>
   );
 }
 
-export function BookingScheduleDialog({
-  calendarName,
-  children,
-}: {
-  calendarName?: string;
-  children?: ReactNode;
-}) {
+export function BookingScheduleDialog() {
   const t = useTranslations("appointments");
   const { data: settings } = useSuspenseQuery(
     orpc.appointments.getSettings.queryOptions(),
@@ -527,130 +457,117 @@ export function BookingScheduleDialog({
       <DialogContent className="@container max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
         <DialogHeader className="border-b px-5 pe-12 pt-5 pb-4">
           <DialogTitle>{t("settings.editSchedule")}</DialogTitle>
-          <DialogDescription>
-            {calendarName ?? t("settings.sharedHours")}
-          </DialogDescription>
+          <DialogDescription>{t("settings.sharedHours")}</DialogDescription>
         </DialogHeader>
-        {children ?? (
-          <form
-            onSubmit={onSubmit}
-            noValidate
-            className="flex flex-col divide-y"
+        <form onSubmit={onSubmit} noValidate className="flex flex-col divide-y">
+          <SettingsRow
+            label={t("settings.weeklySchedule")}
+            description={t("settings.weeklyScheduleHint")}
           >
-            <SettingsRow
-              label={t("settings.weeklySchedule")}
-              description={t("settings.weeklyScheduleHint")}
-            >
-              <DayRows
-                days={days}
-                disabled={isSubmitting}
-                valid={scheduleValid}
-                onOpen={(day, value) =>
-                  void form.setValue(`days.${day}.open`, value, {
-                    shouldDirty: true,
-                  })
-                }
-                onClose={(day, value) =>
-                  void form.setValue(`days.${day}.close`, value, {
-                    shouldDirty: true,
-                  })
-                }
-              />
-            </SettingsRow>
-            <SettingsRow
-              label={t("settings.timeZone")}
-              htmlFor="booking-timezone"
-              description={t("settings.timeZoneHint")}
-            >
-              <Select
-                value={timezone ?? ""}
-                onValueChange={(value) => {
-                  if (value === null) return;
-                  void form.setValue("timezone", value, {
-                    shouldDirty: true,
-                  });
-                }}
-              >
-                <SelectTrigger
-                  id="booking-timezone"
-                  className="w-full max-w-sm"
-                >
-                  <span>{timezone ?? t("settings.pickTimeZone")}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  {zoneChoices.map((zone) => (
-                    <SelectItem key={zone} value={zone}>
-                      {zone}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[errors.timezone]} />
-            </SettingsRow>
-            <SettingsRow
-              label={t("screen.bookingWindow")}
-              htmlFor="booking-horizon-days"
-              description={t("settings.bookingWindowHint")}
-            >
-              <Select
-                value={String(horizonDays)}
-                onValueChange={(value) => {
-                  if (value === null) return;
-                  void form.setValue("horizonDays", value, {
-                    shouldDirty: true,
-                  });
-                }}
-              >
-                <SelectTrigger id="booking-horizon-days" className="w-32">
-                  <span>
-                    {t("screen.days", { count: Number(horizonDays) })}
-                  </span>
-                </SelectTrigger>
-                <SelectContent>
-                  {horizonChoices.map((choice) => (
-                    <SelectItem key={choice} value={String(choice)}>
-                      {t("screen.days", { count: choice })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[errors.horizonDays]} />
-            </SettingsRow>
-            <SettingsRow
-              label={t("settings.minimumNotice")}
-              htmlFor="booking-min-notice"
-              description={t("settings.minimumNoticeHint")}
-            >
-              <Select
-                value={String(minNoticeMinutes)}
-                onValueChange={(value) => {
-                  if (value === null) return;
-                  void form.setValue("minNoticeMinutes", value, {
-                    shouldDirty: true,
-                  });
-                }}
-              >
-                <SelectTrigger id="booking-min-notice" className="w-44">
-                  <span>{noticeLabel(Number(minNoticeMinutes), t)}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  {noticeChoices.map((choice) => (
-                    <SelectItem key={choice} value={String(choice)}>
-                      {noticeLabel(choice, t)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[errors.minNoticeMinutes]} />
-            </SettingsRow>
-            <BookingSaveFooter
-              isSubmitting={isSubmitting}
-              isDirty={isDirty}
-              isError={save.isError}
-              isSuccess={save.isSuccess}
+            <DayRows
+              days={days}
+              disabled={isSubmitting}
+              valid={scheduleValid}
+              onOpen={(day, value) =>
+                void form.setValue(`days.${day}.open`, value, {
+                  shouldDirty: true,
+                })
+              }
+              onClose={(day, value) =>
+                void form.setValue(`days.${day}.close`, value, {
+                  shouldDirty: true,
+                })
+              }
             />
-          </form>
-        )}
+          </SettingsRow>
+          <SettingsRow
+            label={t("settings.timeZone")}
+            htmlFor="booking-timezone"
+            description={t("settings.timeZoneHint")}
+          >
+            <Select
+              value={timezone ?? ""}
+              onValueChange={(value) => {
+                if (value === null) return;
+                void form.setValue("timezone", value, {
+                  shouldDirty: true,
+                });
+              }}
+            >
+              <SelectTrigger id="booking-timezone" className="w-full max-w-sm">
+                <span>{timezone ?? t("settings.pickTimeZone")}</span>
+              </SelectTrigger>
+              <SelectContent>
+                {zoneChoices.map((zone) => (
+                  <SelectItem key={zone} value={zone}>
+                    {zone}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError errors={[errors.timezone]} />
+          </SettingsRow>
+          <SettingsRow
+            label={t("screen.bookingWindow")}
+            htmlFor="booking-horizon-days"
+            description={t("settings.bookingWindowHint")}
+          >
+            <Select
+              value={String(horizonDays)}
+              onValueChange={(value) => {
+                if (value === null) return;
+                void form.setValue("horizonDays", value, {
+                  shouldDirty: true,
+                });
+              }}
+            >
+              <SelectTrigger id="booking-horizon-days" className="w-32">
+                <span>{t("screen.days", { count: Number(horizonDays) })}</span>
+              </SelectTrigger>
+              <SelectContent>
+                {horizonChoices.map((choice) => (
+                  <SelectItem key={choice} value={String(choice)}>
+                    {t("screen.days", { count: choice })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError errors={[errors.horizonDays]} />
+          </SettingsRow>
+          <SettingsRow
+            label={t("settings.minimumNotice")}
+            htmlFor="booking-min-notice"
+            description={t("settings.minimumNoticeHint")}
+          >
+            <Select
+              value={String(minNoticeMinutes)}
+              onValueChange={(value) => {
+                if (value === null) return;
+                void form.setValue("minNoticeMinutes", value, {
+                  shouldDirty: true,
+                });
+              }}
+            >
+              <SelectTrigger id="booking-min-notice" className="w-44">
+                <span>{noticeLabel(Number(minNoticeMinutes), t)}</span>
+              </SelectTrigger>
+              <SelectContent>
+                {noticeChoices.map((choice) => (
+                  <SelectItem key={choice} value={String(choice)}>
+                    {noticeLabel(choice, t)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError errors={[errors.minNoticeMinutes]} />
+          </SettingsRow>
+          <BookingSaveFooter
+            isSubmitting={isSubmitting}
+            isDirty={isDirty}
+            isError={save.isError}
+            isSuccess={save.isSuccess}
+          />
+        </form>
       </DialogContent>
     </Dialog>
   );

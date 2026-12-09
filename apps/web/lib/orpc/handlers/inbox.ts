@@ -2,15 +2,18 @@ import "server-only";
 import {
   appendConversationMessage,
   getConversation,
+  getConversationSummary,
   listAgentTurns,
   listConversations,
   listReplySources,
   markConversationRead,
+  readActiveContactFull,
   transitionConversation,
   type AgentTurnRecord,
   type MessageDraft,
   type MessageRecord,
   type TransitionResult,
+  isConversationMailboxDisconnected,
 } from "@systemcraft/db";
 import {
   allowedFromStates,
@@ -24,6 +27,11 @@ import {
   type ConversationDetail,
   type ConversationState,
   type MemberAction,
+  ConversationReadOnlyError,
+  ContactDndBlockedError,
+  channelSchema,
+  dndBlockingField,
+  type AttachmentInput,
 } from "@systemcraft/shared";
 import { after } from "next/server";
 
@@ -181,70 +189,108 @@ export const get = ownerProcedure.inbox.get.handler(({ context, input }) => {
   return loadConversationDetail(context.workspaceId, input.id, input.before);
 });
 
+/** Who is replying: the signed-in member of the workspace. */
+export type ReplyActor = {
+  workspaceId: string;
+  membershipId: string | null;
+  user: { id: string };
+  member: { name: string };
+};
+
+/**
+ * Refuses a reply when the conversation's contact has Do Not Disturb on for
+ * its channel. Inbound messages still arrive; only answering is blocked.
+ */
+export async function assertReplyAllowed(
+  workspaceId: string,
+  conversationId: string,
+): Promise<void> {
+  const summary = await getConversationSummary(workspaceId, conversationId);
+  if (!summary?.crmContactId) return;
+  const contact = await readActiveContactFull(
+    workspaceId,
+    summary.crmContactId,
+  );
+  if (!contact) return;
+  const channel = channelSchema.catch("widget").parse(summary.visitor.channel);
+  const field = dndBlockingField(contact, channel);
+  if (field) throw new ContactDndBlockedError({ data: { field, channel } });
+}
+
 // Replying takes over: from ai or waiting it's one guarded update that also
 // records the takeover; in human it only appends. A concurrent change between
 // the two guards is retried against the new state.
+export async function replyAsMember(
+  actor: ReplyActor,
+  conversationId: string,
+  input: { body: string; attachments?: AttachmentInput[] | undefined },
+): Promise<ConversationDetail> {
+  const { workspaceId } = actor;
+  if (await isConversationMailboxDisconnected(workspaceId, conversationId)) {
+    throw new ConversationReadOnlyError();
+  }
+  await assertReplyAllowed(workspaceId, conversationId);
+  for (const attachment of input.attachments ?? []) {
+    if (!isAttachmentKey(workspaceId, attachment.key)) {
+      throw new Error("Attachment does not belong to this workspace");
+    }
+  }
+  const member: MessageDraft = {
+    author: "member",
+    body: input.body,
+    memberId: actor.membershipId,
+    ...actorSnapshot(actor),
+    ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+  };
+  const takeOver = transitionFor("take_over");
+
+  async function finish(messageIds: readonly string[], stateChanged: boolean) {
+    const detail = await loadAndPublish(workspaceId, conversationId, {
+      messageIds,
+      stateChanged,
+    });
+    after(deliverSavedMessages(workspaceId, messageIds));
+    return detail;
+  }
+
+  for (let attempt = 0; attempt < MAX_REPLY_ATTEMPTS; attempt++) {
+    const takenOver = await transitionConversation(
+      workspaceId,
+      conversationId,
+      {
+        ...takeOver,
+        messages: [{ author: "system", event: { kind: "taken_over" } }, member],
+      },
+    );
+    if (takenOver.ok) {
+      return finish(takenOver.messageIds, true);
+    }
+    if (takenOver.state === null || !nextState(takenOver.state, "reply")) {
+      throw failure(takenOver);
+    }
+
+    const appended = await transitionConversation(workspaceId, conversationId, {
+      fromStates: ["human"],
+      toState: "human",
+      messages: [member],
+    });
+    if (appended.ok) {
+      return finish(appended.messageIds, false);
+    }
+    if (appended.state === null || !nextState(appended.state, "reply")) {
+      throw failure(appended);
+    }
+  }
+  throw new Error(`Reply to conversation ${conversationId} kept conflicting`);
+}
+
 export const reply = ownerProcedure.inbox.reply.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "inbox");
-    for (const attachment of input.attachments ?? []) {
-      if (!isAttachmentKey(context.workspaceId, attachment.key)) {
-        throw new Error("Attachment does not belong to this workspace");
-      }
-    }
-    const member: MessageDraft = {
-      author: "member",
+    return replyAsMember(context, input.id, {
       body: input.body,
-      memberId: context.membershipId,
-      ...actorSnapshot(context),
-      ...(input.attachments?.length ? { attachments: input.attachments } : {}),
-    };
-    const takeOver = transitionFor("take_over");
-
-    async function finish(
-      messageIds: readonly string[],
-      stateChanged: boolean,
-    ) {
-      const detail = await loadAndPublish(context.workspaceId, input.id, {
-        messageIds,
-        stateChanged,
-      });
-      after(deliverSavedMessages(context.workspaceId, messageIds));
-      return detail;
-    }
-
-    for (let attempt = 0; attempt < MAX_REPLY_ATTEMPTS; attempt++) {
-      const takenOver = await transitionConversation(
-        context.workspaceId,
-        input.id,
-        {
-          ...takeOver,
-          messages: [
-            { author: "system", event: { kind: "taken_over" } },
-            member,
-          ],
-        },
-      );
-      if (takenOver.ok) {
-        return finish(takenOver.messageIds, true);
-      }
-      if (takenOver.state === null || !nextState(takenOver.state, "reply")) {
-        throw failure(takenOver);
-      }
-
-      const appended = await transitionConversation(
-        context.workspaceId,
-        input.id,
-        { fromStates: ["human"], toState: "human", messages: [member] },
-      );
-      if (appended.ok) {
-        return finish(appended.messageIds, false);
-      }
-      if (appended.state === null || !nextState(appended.state, "reply")) {
-        throw failure(appended);
-      }
-    }
-    throw new Error(`Reply to conversation ${input.id} kept conflicting`);
+      attachments: input.attachments,
+    });
   },
 );
 

@@ -1,7 +1,11 @@
 import { oc } from "@orpc/contract";
 import { openapi } from "@orpc/openapi";
 import * as z from "zod";
-import { conversationErrors, ownerErrors } from "../errors";
+import {
+  conversationErrors,
+  conversationReplyErrors,
+  ownerErrors,
+} from "../errors";
 import { attachmentInputSchema } from "../schemas/channels";
 import {
   conversationDetailSchema,
@@ -57,7 +61,7 @@ export const inboxContract = {
     .input(conversationIdInput.extend({ before: z.uuid().optional() }))
     .output(conversationDetailSchema),
   reply: oc
-    .errors(conversationErrors)
+    .errors(conversationReplyErrors)
     .meta(
       openapi({
         method: "POST",

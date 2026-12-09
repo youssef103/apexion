@@ -41,6 +41,13 @@ export function ConnectedChannel({
   const errorText = useChannelErrorText();
   const [confirming, setConfirming] = useState(false);
   const title = t(`${channel}.title`);
+  const webhookHelp = t.has(`${channel}.step3Body`)
+    ? t(`${channel}.step3Body`)
+    : t("webhookUrlHelp");
+  const verifyNote =
+    channel === "whatsapp" || channel === "messenger"
+      ? t("verifyTokenNote")
+      : null;
 
   const removal = useMutation({
     mutationFn: () => client.channels.disconnect({ channel }),
@@ -68,23 +75,28 @@ export function ConnectedChannel({
           {account.identifier}
         </p>
       </SettingsRow>
-      <SettingsRow label={t("webhookUrl")} description={t("webhookUrlHelp")}>
-        <WebhookField url={account.webhookUrl} />
-      </SettingsRow>
-      <SettingsRow label={t("disconnect")} description={t("disconnectHelp")}>
-        <div className="flex justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="w-full @2xl:w-auto"
-            disabled={removal.isPending}
-            onClick={() => setConfirming(true)}
-          >
-            {t("disconnectAction", { name: title })}
-          </Button>
+      <SettingsRow label={t("webhookUrl")} description={webhookHelp}>
+        <div className="flex flex-col gap-2">
+          <WebhookField url={account.webhookUrl} />
+          {verifyNote ? (
+            <p className="text-[13px]/snug text-muted-foreground">
+              {verifyNote}
+            </p>
+          ) : null}
         </div>
       </SettingsRow>
+      <div className="flex justify-end p-3 @2xl:px-5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-destructive"
+          disabled={removal.isPending}
+          onClick={() => setConfirming(true)}
+        >
+          {t("disconnectAction", { name: title })}
+        </Button>
+      </div>
       <Dialog
         open={confirming}
         onOpenChange={(open) => {

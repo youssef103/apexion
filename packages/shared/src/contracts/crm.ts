@@ -16,6 +16,8 @@ import {
   crmTaskErrors,
   ConversationContactMissingError,
   conversationErrors,
+  conversationReplyErrors,
+  EmailConversationUnavailableError,
   CrmCustomFieldNotFoundError,
   ownerErrors,
   avatarErrors,
@@ -24,6 +26,10 @@ import {
   conversationDetailSchema,
   conversationSummarySchema,
 } from "../schemas/conversation";
+import {
+  contactReplyChannelsSchema,
+  startEmailConversationInputSchema,
+} from "../schemas/contact-reply";
 import {
   createAvatarUploadSchema,
   avatarUploadSchema,
@@ -313,6 +319,34 @@ export const crmContract = {
     )
     .input(crmIdInput.extend(saveCrmContactSchema.shape))
     .output(crmContactSchema),
+  setContactDnd: oc
+    .errors(crmContactErrors)
+    .meta(
+      openapi({
+        method: "PATCH",
+        path: "/crm/contacts/{id}/dnd",
+        summary: "Change a contact's Do Not Disturb switches",
+        description:
+          "Changes only the switches sent; every other contact field is left as it is.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(
+      crmIdInput
+        .extend({
+          dnd: z.boolean().optional(),
+          dndEmail: z.boolean().optional(),
+          dndSms: z.boolean().optional(),
+        })
+        .refine(
+          (input) =>
+            input.dnd !== undefined ||
+            input.dndEmail !== undefined ||
+            input.dndSms !== undefined,
+          { error: "Send at least one Do Not Disturb switch." },
+        ),
+    )
+    .output(crmContactSchema),
   deleteContact: oc
     .errors(crmContactErrors)
     .meta(
@@ -414,6 +448,39 @@ export const crmContract = {
       }),
     )
     .output(crmDeleteResultSchema),
+  replyChannels: oc
+    .errors({ ...crmContactErrors, ...conversationErrors })
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/crm/contacts/{contactId}/reply-channels",
+        summary: "List the channels a contact can be answered on",
+        description:
+          "One option per channel, with the open conversation to reply in, the Do Not Disturb switch that blocks it, and the channel the contact used last (the default).",
+        tags: ["CRM"],
+      }),
+    )
+    .input(z.object({ contactId: z.string().uuid() }))
+    .output(contactReplyChannelsSchema),
+  startEmailConversation: oc
+    .errors({
+      ...crmContactErrors,
+      ...conversationReplyErrors,
+      [EmailConversationUnavailableError.code]:
+        EmailConversationUnavailableError,
+    })
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/{contactId}/email-conversations",
+        summary: "Start a new email conversation with a contact",
+        description:
+          "Sends from the workspace's default mailbox to the contact's first email address. Refused when the contact has email Do Not Disturb on.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(startEmailConversationInputSchema)
+    .output(conversationDetailSchema),
   createContactFromConversation: oc
     .errors({
       ...crmContactErrors,

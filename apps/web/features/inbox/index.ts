@@ -1,3 +1,4 @@
+export { ChannelComposer } from "./components/channel-composer";
 export { Inbox } from "./components/inbox";
 export { InboxClockProvider } from "./components/inbox-clock";
 export { MessageThread } from "./components/message-thread";

@@ -616,6 +616,8 @@ async function createConversation(
     handoffReason: HandoffReasonValue | null;
     messages: readonly MessageDraft[];
     contact?: VisitorContact;
+    /** A thread the owner starts: its mailbox, subject and contact. */
+    thread?: { mailboxId: string; subject: string; contactId: string };
   },
 ): Promise<{ conversationId: string; messageIds: string[] }> {
   return getDb().transaction(async (tx) => {
@@ -638,6 +640,13 @@ async function createConversation(
             contactName: input.contact.name,
             contactEmail: input.contact.email,
             contactPhone: input.contact.phone,
+          }
+        : {}),
+      ...(input.thread
+        ? {
+            mailboxId: input.thread.mailboxId,
+            channelSubject: input.thread.subject,
+            crmContactId: input.thread.contactId,
           }
         : {}),
     });
@@ -796,6 +805,7 @@ export async function setConversationCrmContact(
       ? getDb().raw.sql`
         UPDATE conversations c
         SET crm_contact_id = NULL,
+            crm_contact_unlinked_at = clock_timestamp(),
             updated_at = GREATEST(clock_timestamp(), c.updated_at + interval '1 microsecond')
         WHERE c.id = ${conversationId}::uuid
           AND c.workspace_id = ${workspaceId}::uuid
@@ -803,6 +813,7 @@ export async function setConversationCrmContact(
       : getDb().raw.sql`
         UPDATE conversations c
         SET crm_contact_id = ${contactId}::uuid,
+            crm_contact_unlinked_at = NULL,
             updated_at = GREATEST(clock_timestamp(), c.updated_at + interval '1 microsecond')
         WHERE c.id = ${conversationId}::uuid
           AND c.workspace_id = ${workspaceId}::uuid
@@ -842,6 +853,181 @@ export async function linkVisitorConversationsToContact(
     .build();
   const rows = await getDb().runtime().query(plan);
   return rows.map((row) => row.id);
+}
+
+const MIN_PHONE_DIGITS = 7;
+/** Trailing digits compared when one number lacks the country code. */
+const PHONE_SUFFIX_DIGITS = 9;
+
+/** A phone number reduced to its digits, for matching across formats. */
+export function phoneDigits(value: string): string {
+  return value.replace(/[^0-9]/g, "");
+}
+
+/** `Jane <jane@x.com>` (as some providers send it) to `jane@x.com`. */
+export function bareEmailAddress(value: string): string {
+  return (/<([^>]+)>/.exec(value)?.[1] ?? value).trim().toLowerCase();
+}
+
+/**
+ * Active contacts whose email (email channel) or phone (SMS, WhatsApp)
+ * matches a channel visitor's address. Phones match on all digits, or on the
+ * last nine when one side lacks the country code. At most two ids: callers
+ * link only when exactly one contact matches.
+ */
+export async function findContactsForChannelAddress(
+  workspaceId: string,
+  channel: string,
+  address: string,
+): Promise<string[]> {
+  const email = bareEmailAddress(address);
+  const digits = phoneDigits(address);
+  const byPhone =
+    (channel === "sms" || channel === "whatsapp") &&
+    digits.length >= MIN_PHONE_DIGITS;
+  if (channel !== "email" && !byPhone) return [];
+  const plan = getDb().raw.sql`
+    SELECT ct.id
+    FROM crm_contacts ct
+    WHERE ct.workspace_id = ${workspaceId}::uuid
+      AND ct.deleted_at IS NULL
+      AND (
+        (${channel}::text = 'email' AND EXISTS (
+          SELECT 1 FROM crm_contact_emails e
+          WHERE e.contact_id = ct.id AND lower(trim(e.value)) = ${email}::text
+        ))
+        OR (${byPhone ? "phone" : ""}::text = 'phone' AND EXISTS (
+          SELECT 1 FROM crm_contact_phones p
+          CROSS JOIN LATERAL (
+            SELECT regexp_replace(p.value, '[^0-9]', '', 'g') AS d
+          ) pd
+          WHERE p.contact_id = ct.id
+            AND (
+              pd.d = ${digits}::text
+              OR (
+                length(pd.d) >= ${PHONE_SUFFIX_DIGITS}::int
+                AND length(${digits}::text) >= ${PHONE_SUFFIX_DIGITS}::int
+                AND right(pd.d, ${PHONE_SUFFIX_DIGITS}::int)
+                  = right(${digits}::text, ${PHONE_SUFFIX_DIGITS}::int)
+              )
+            )
+        ))
+      )
+    LIMIT 2`
+    .returnsRow({ id: { codecId: "pg/uuid@1" } })
+    .build();
+  const rows = await getDb().runtime().query(plan);
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Links a contact's unlinked email, SMS and WhatsApp conversations: those
+ * whose visitor address is one of the contact's emails or phones, and no
+ * other active contact's. Never touches a conversation an owner unlinked.
+ * Returns the ids it changed. Catches conversations that arrived before the
+ * contact (or its address) existed.
+ */
+export async function linkMatchingConversationsToContact(
+  workspaceId: string,
+  contactId: string,
+): Promise<string[]> {
+  const plan = getDb().raw.sql`
+    WITH visitor_address AS (
+      SELECT v.id,
+             v.channel,
+             lower(trim(coalesce(substring(v.external_id from '<([^>]+)>'), v.external_id))) AS email,
+             regexp_replace(v.external_id, '[^0-9]', '', 'g') AS digits
+      FROM visitors v
+      WHERE v.workspace_id = ${workspaceId}::uuid
+        AND v.channel IN ('email', 'sms', 'whatsapp')
+        AND v.external_id IS NOT NULL
+    ),
+    contact_phone AS (
+      SELECT p.contact_id, regexp_replace(p.value, '[^0-9]', '', 'g') AS digits
+      FROM crm_contact_phones p
+      JOIN crm_contacts ct ON ct.id = p.contact_id
+      WHERE ct.workspace_id = ${workspaceId}::uuid AND ct.deleted_at IS NULL
+    ),
+    contact_email AS (
+      SELECT e.contact_id, lower(trim(e.value)) AS email
+      FROM crm_contact_emails e
+      JOIN crm_contacts ct ON ct.id = e.contact_id
+      WHERE ct.workspace_id = ${workspaceId}::uuid AND ct.deleted_at IS NULL
+    ),
+    owners AS (
+      -- Every active contact whose address matches each visitor.
+      SELECT va.id AS visitor_id, ce.contact_id
+      FROM visitor_address va
+      JOIN contact_email ce ON va.channel = 'email' AND ce.email = va.email
+      UNION
+      SELECT va.id, cp.contact_id
+      FROM visitor_address va
+      JOIN contact_phone cp
+        ON va.channel IN ('sms', 'whatsapp')
+       AND length(va.digits) >= ${MIN_PHONE_DIGITS}::int
+       AND (
+         cp.digits = va.digits
+         OR (
+           length(cp.digits) >= ${PHONE_SUFFIX_DIGITS}::int
+           AND length(va.digits) >= ${PHONE_SUFFIX_DIGITS}::int
+           AND right(cp.digits, ${PHONE_SUFFIX_DIGITS}::int) = right(va.digits, ${PHONE_SUFFIX_DIGITS}::int)
+         )
+       )
+    ),
+    sole_owner AS (
+      SELECT visitor_id
+      FROM owners
+      GROUP BY visitor_id
+      HAVING count(*) = 1 AND bool_and(contact_id = ${contactId}::uuid)
+    )
+    UPDATE conversations c
+    SET crm_contact_id = ${contactId}::uuid,
+        updated_at = GREATEST(clock_timestamp(), c.updated_at + interval '1 microsecond')
+    FROM sole_owner so
+    WHERE c.workspace_id = ${workspaceId}::uuid
+      AND c.visitor_id = so.visitor_id
+      AND c.crm_contact_id IS NULL
+      AND c.crm_contact_unlinked_at IS NULL
+    RETURNING c.id`
+    .returnsRow({ id: { codecId: "pg/uuid@1" } })
+    .build();
+  const rows = await getDb().runtime().query(plan);
+  return rows.map((row) => row.id);
+}
+
+/**
+ * Opens a conversation that starts with the owner's message (a new email
+ * thread to a contact): `human` state, linked to the contact, sent from the
+ * mailbox with the subject. Null when the visitor already has an open
+ * conversation, which the caller replies in instead.
+ */
+export async function startMemberConversation(
+  workspaceId: string,
+  visitorId: string,
+  input: {
+    message: MessageDraft;
+    contactId: string;
+    mailboxId: string;
+    subject: string;
+  },
+): Promise<{ conversationId: string; messageIds: string[] } | null> {
+  let created: { conversationId: string; messageIds: string[] };
+  try {
+    created = await createConversation(workspaceId, visitorId, {
+      state: "human",
+      handoffReason: null,
+      messages: [input.message],
+      thread: {
+        mailboxId: input.mailboxId,
+        subject: input.subject,
+        contactId: input.contactId,
+      },
+    });
+  } catch (error) {
+    if (isUniqueViolation(error, OPEN_CONVERSATION_INDEX)) return null;
+    throw error;
+  }
+  return created;
 }
 
 /** A contact's linked conversations, newest activity first. */

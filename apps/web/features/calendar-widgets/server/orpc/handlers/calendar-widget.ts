@@ -8,6 +8,7 @@ import {
 import {
   CalendarWidgetNotFoundError,
   normalizeCalendarWidgetFeatures,
+  normalizeDomain,
   notificationKeys,
 } from "@systemcraft/shared";
 import {
@@ -37,10 +38,18 @@ async function publicWidget(widgetId: string): Promise<CalendarWidgetRecord> {
 }
 
 export const getConfig = base.calendarWidget.getConfig.handler(
-  async ({ input }) => {
+  async ({ context, input }) => {
     const widget = await publicWidget(input.widgetId);
-    // The first load on a real page proves the snippet is installed.
-    if (widget.snippetInstalledAt === null) {
+    if (
+      widget.snippetInstalledAt === null &&
+      input.embedHost &&
+      widget.allowedDomains.includes(normalizeDomain(input.embedHost))
+    ) {
+      await enforcePublicWriteLimit(
+        context.headers,
+        "calendarWidget.read",
+        BOOKING_PUBLIC_LIMITS.read,
+      );
       await markCalendarWidgetInstalled(widget.id);
     }
     return toPublicCalendarWidgetConfig(widget);

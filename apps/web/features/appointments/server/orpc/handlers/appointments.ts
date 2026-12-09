@@ -1,4 +1,5 @@
 import "server-only";
+import { queueBookingEmail } from "../../booking/booking-emails";
 import { Temporal } from "temporal-polyfill";
 import {
   listCalendarBlocks,
@@ -61,12 +62,8 @@ export const createAppointment =
 export const updateType = ownerProcedure.appointments.updateType.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "appointments");
-    return updateOwnerAppointmentType(context.workspaceId, input.id, {
-      title: input.title,
-      durationMinutes: input.durationMinutes,
-      meetingType: input.meetingType,
-      location: input.location,
-    });
+    const { id, ...appointmentType } = input;
+    return updateOwnerAppointmentType(context.workspaceId, id, appointmentType);
   },
 );
 
@@ -160,6 +157,9 @@ export const cancelAppointment =
         context.workspaceId,
         input.id,
       );
+      if (result.appointment.status === "cancelled") {
+        queueBookingEmail(context.workspaceId, input.id, "cancellation");
+      }
       await dispatchWorkflowTriggers({
         workspaceId: context.workspaceId,
         triggerKind: "appointmentStatus",

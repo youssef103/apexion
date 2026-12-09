@@ -564,6 +564,39 @@ export const ownerProcedure = verifiedProcedure.use(
 );
 
 /**
+ * The workspace and capabilities `ownerProcedure` would give this user, for
+ * plain route handlers (OAuth redirects) that can't run as a procedure. Null
+ * when the user has no workspace or the selected tenant is forbidden.
+ */
+export async function resolveOwnerAccess(
+  headers: Headers,
+  userId: string,
+): Promise<{ workspaceId: string; capabilities: Capability[] } | null> {
+  let resolved: Awaited<ReturnType<typeof resolveWorkspaceTenant>>;
+  try {
+    resolved = await resolveWorkspaceTenant(headers, userId);
+  } catch (error) {
+    if (error instanceof ForbiddenError) return null;
+    throw error;
+  }
+  if (resolved) {
+    return {
+      workspaceId: resolved.workspaceId,
+      capabilities: resolved.capabilities,
+    };
+  }
+  const membership = await findMembershipByUserId(userId);
+  if (!membership) return null;
+  const isSuperadmin = await isPlatformAdmin(userId);
+  return {
+    workspaceId: membership.workspace.id,
+    capabilities: isSuperadmin
+      ? [...allCapabilities]
+      : capabilitiesForRole(membership.member.role),
+  };
+}
+
+/**
  * The legacy `owner|admin` check still works; `workspaces.access` also passes
  * so agency and superadmin operators keep their inherited workspace access.
  */

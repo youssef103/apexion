@@ -1,0 +1,1446 @@
+[
+  {
+    "id": "table.mailbox_sends",
+    "label": "Create table \"mailbox_sends\"",
+    "summary": "Creates table \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"mailbox_sends\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"mailbox_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"mailbox_sends\"",
+        "sql": "CREATE TABLE \"public\".\"mailbox_sends\" (\n  \"campaign_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"error\" text,\n  \"id\" uuid NOT NULL,\n  \"idempotency_key\" text,\n  \"mailbox_id\" uuid NOT NULL,\n  \"purpose\" text NOT NULL,\n  \"recipient\" text,\n  \"recipients\" int4 DEFAULT 1 NOT NULL,\n  \"sent_at\" timestamptz,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"mailbox_sends_purpose_check_95795c1f\" CHECK (\"purpose\" IN ('reply', 'booking', 'workflow', 'campaign')),\n  CONSTRAINT \"mailbox_sends_status_check_a1bd2f80\" CHECK (\"status\" IN ('pending', 'sent', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"mailbox_sends\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"mailbox_sends\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.mailboxes",
+    "label": "Create table \"mailboxes\"",
+    "summary": "Creates table \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"mailboxes\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"mailboxes\"",
+        "sql": "CREATE TABLE \"public\".\"mailboxes\" (\n  \"address\" text NOT NULL,\n  \"agent_auto_reply\" bool DEFAULT false NOT NULL,\n  \"campaign_share_percent\" int4 DEFAULT 80 NOT NULL,\n  \"connected_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"credentials\" jsonb NOT NULL,\n  \"daily_send_limit\" int4 NOT NULL,\n  \"disconnected_at\" timestamptz,\n  \"display_name\" text,\n  \"id\" uuid NOT NULL,\n  \"inbound_folder_id\" text,\n  \"inbound_folder_name\" text,\n  \"is_default\" bool DEFAULT false NOT NULL,\n  \"last_synced_at\" timestamptz,\n  \"provider\" text NOT NULL,\n  \"status\" text DEFAULT 'connected' NOT NULL,\n  \"status_detail\" text,\n  \"sync_state\" jsonb,\n  \"updated_at\" timestamptz NOT NULL,\n  \"webhook_token\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"mailboxes_provider_check_941f575d\" CHECK (\"provider\" IN ('outlook', 'google', 'imap', 'smtp', 'resend')),\n  CONSTRAINT \"mailboxes_status_check_9f80cac8\" CHECK (\"status\" IN ('connected', 'needs_reconnect', 'disconnected'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"mailboxes\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"mailboxes\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.conversations.mailbox_id",
+    "label": "Add column \"mailbox_id\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "mailbox_id",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"mailbox_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "mailbox_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"mailbox_id\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"mailbox_id\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"mailbox_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"mailbox_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "mailbox_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"mailbox_id\" on \"conversations\""
+        }
+      },
+      {
+        "description": "verify column \"mailbox_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "mailbox_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.message_deliveries.mailbox_id",
+    "label": "Add column \"mailbox_id\" to \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "mailbox_id",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"mailbox_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "message_deliveries",
+          "mailbox_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"mailbox_id\" on \"message_deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"mailbox_id\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\" ADD COLUMN \"mailbox_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"mailbox_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "message_deliveries",
+          "mailbox_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"mailbox_id\" on \"message_deliveries\""
+        }
+      },
+      {
+        "description": "verify column \"mailbox_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "message_deliveries",
+          "mailbox_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_calendars.mailbox_id",
+    "label": "Add column \"mailbox_id\" to \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "mailbox_id",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"mailbox_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "mailbox_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"mailbox_id\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"mailbox_id\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\" ADD COLUMN \"mailbox_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"mailbox_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "mailbox_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"mailbox_id\" on \"workspace_calendars\""
+        }
+      },
+      {
+        "description": "verify column \"mailbox_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_calendars",
+          "mailbox_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.dropNotNull.message_deliveries.channel_account_id",
+    "label": "Drop NOT NULL on \"message_deliveries\".\"channel_account_id\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channel_account_id",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channel_account_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "message_deliveries",
+          "channel_account_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"channel_account_id\" on \"message_deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"channel_account_id\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\" ALTER COLUMN \"channel_account_id\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channel_account_id\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "message_deliveries",
+          "channel_account_id",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.mailbox_sends.mailbox_sends_workspace_id_idempotency_key_key",
+    "label": "Add unique constraint on \"mailbox_sends\" (workspace_id, idempotency_key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mailbox_sends_workspace_id_idempotency_key_key",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mailbox_sends_workspace_id_idempotency_key_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailbox_sends_workspace_id_idempotency_key_key",
+          "public",
+          "\"public\".\"mailbox_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mailbox_sends_workspace_id_idempotency_key_key\" on \"mailbox_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mailbox_sends_workspace_id_idempotency_key_key\"",
+        "sql": "ALTER TABLE \"public\".\"mailbox_sends\" ADD CONSTRAINT \"mailbox_sends_workspace_id_idempotency_key_key\" UNIQUE (\"workspace_id\", \"idempotency_key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mailbox_sends_workspace_id_idempotency_key_key\" exists on (workspace_id, idempotency_key)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mailbox_sends_workspace_id_idempotency_key_key",
+          "public",
+          "\"public\".\"mailbox_sends\"",
+          "u",
+          "[\"workspace_id\",\"idempotency_key\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.mailboxes.mailboxes_webhook_token_key",
+    "label": "Add unique constraint on \"mailboxes\" (webhook_token)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mailboxes_webhook_token_key",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mailboxes_webhook_token_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailboxes_webhook_token_key",
+          "public",
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mailboxes_webhook_token_key\" on \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mailboxes_webhook_token_key\"",
+        "sql": "ALTER TABLE \"public\".\"mailboxes\" ADD CONSTRAINT \"mailboxes_webhook_token_key\" UNIQUE (\"webhook_token\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mailboxes_webhook_token_key\" exists on (webhook_token)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mailboxes_webhook_token_key",
+          "public",
+          "\"public\".\"mailboxes\"",
+          "u",
+          "[\"webhook_token\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.mailboxes.mailboxes_workspace_id_address_key",
+    "label": "Add unique constraint on \"mailboxes\" (workspace_id, address)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mailboxes_workspace_id_address_key",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mailboxes_workspace_id_address_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailboxes_workspace_id_address_key",
+          "public",
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mailboxes_workspace_id_address_key\" on \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mailboxes_workspace_id_address_key\"",
+        "sql": "ALTER TABLE \"public\".\"mailboxes\" ADD CONSTRAINT \"mailboxes_workspace_id_address_key\" UNIQUE (\"workspace_id\", \"address\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mailboxes_workspace_id_address_key\" exists on (workspace_id, address)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mailboxes_workspace_id_address_key",
+          "public",
+          "\"public\".\"mailboxes\"",
+          "u",
+          "[\"workspace_id\",\"address\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.conversations.conversations_mailbox_id_idx_6e8e30b0",
+    "label": "Create index \"conversations_mailbox_id_idx_6e8e30b0\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "conversations_mailbox_id_idx_6e8e30b0",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"conversations_mailbox_id_idx_6e8e30b0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_mailbox_id_idx_6e8e30b0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"conversations_mailbox_id_idx_6e8e30b0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"conversations_mailbox_id_idx_6e8e30b0\"",
+        "sql": "CREATE INDEX \"conversations_mailbox_id_idx_6e8e30b0\" ON \"public\".\"conversations\" (\"mailbox_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"conversations_mailbox_id_idx_6e8e30b0\" exists on \"conversations\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"conversations_mailbox_id_idx_6e8e30b0\"",
+          "i",
+          "I",
+          "\"public\".\"conversations\"",
+          "btree",
+          "[\"mailbox_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailbox_sends.mailbox_sends_campaign_id_idx_77cd6c37",
+    "label": "Create index \"mailbox_sends_campaign_id_idx_77cd6c37\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailbox_sends_campaign_id_idx_77cd6c37",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailbox_sends_campaign_id_idx_77cd6c37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_campaign_id_idx_77cd6c37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailbox_sends_campaign_id_idx_77cd6c37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailbox_sends_campaign_id_idx_77cd6c37\"",
+        "sql": "CREATE INDEX \"mailbox_sends_campaign_id_idx_77cd6c37\" ON \"public\".\"mailbox_sends\" (\"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailbox_sends_campaign_id_idx_77cd6c37\" exists on \"mailbox_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_campaign_id_idx_77cd6c37\"",
+          "i",
+          "I",
+          "\"public\".\"mailbox_sends\"",
+          "btree",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailbox_sends.mailbox_sends_campaign_id_status_idx_df8077c3",
+    "label": "Create index \"mailbox_sends_campaign_id_status_idx_df8077c3\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailbox_sends_campaign_id_status_idx_df8077c3",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailbox_sends_campaign_id_status_idx_df8077c3\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_campaign_id_status_idx_df8077c3\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailbox_sends_campaign_id_status_idx_df8077c3\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailbox_sends_campaign_id_status_idx_df8077c3\"",
+        "sql": "CREATE INDEX \"mailbox_sends_campaign_id_status_idx_df8077c3\" ON \"public\".\"mailbox_sends\" (\"campaign_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailbox_sends_campaign_id_status_idx_df8077c3\" exists on \"mailbox_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_campaign_id_status_idx_df8077c3\"",
+          "i",
+          "I",
+          "\"public\".\"mailbox_sends\"",
+          "btree",
+          "[\"campaign_id\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailbox_sends.mailbox_sends_mailbox_id_created_at_idx_0539b91f",
+    "label": "Create index \"mailbox_sends_mailbox_id_created_at_idx_0539b91f\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailbox_sends_mailbox_id_created_at_idx_0539b91f",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailbox_sends_mailbox_id_created_at_idx_0539b91f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_mailbox_id_created_at_idx_0539b91f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailbox_sends_mailbox_id_created_at_idx_0539b91f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailbox_sends_mailbox_id_created_at_idx_0539b91f\"",
+        "sql": "CREATE INDEX \"mailbox_sends_mailbox_id_created_at_idx_0539b91f\" ON \"public\".\"mailbox_sends\" (\"mailbox_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailbox_sends_mailbox_id_created_at_idx_0539b91f\" exists on \"mailbox_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_mailbox_id_created_at_idx_0539b91f\"",
+          "i",
+          "I",
+          "\"public\".\"mailbox_sends\"",
+          "btree",
+          "[\"mailbox_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailbox_sends.mailbox_sends_mailbox_id_idx_6e8e30b0",
+    "label": "Create index \"mailbox_sends_mailbox_id_idx_6e8e30b0\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailbox_sends_mailbox_id_idx_6e8e30b0",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailbox_sends_mailbox_id_idx_6e8e30b0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_mailbox_id_idx_6e8e30b0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailbox_sends_mailbox_id_idx_6e8e30b0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailbox_sends_mailbox_id_idx_6e8e30b0\"",
+        "sql": "CREATE INDEX \"mailbox_sends_mailbox_id_idx_6e8e30b0\" ON \"public\".\"mailbox_sends\" (\"mailbox_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailbox_sends_mailbox_id_idx_6e8e30b0\" exists on \"mailbox_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_mailbox_id_idx_6e8e30b0\"",
+          "i",
+          "I",
+          "\"public\".\"mailbox_sends\"",
+          "btree",
+          "[\"mailbox_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailbox_sends.mailbox_sends_status_purpose_idx_0239be96",
+    "label": "Create index \"mailbox_sends_status_purpose_idx_0239be96\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailbox_sends_status_purpose_idx_0239be96",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailbox_sends_status_purpose_idx_0239be96\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_status_purpose_idx_0239be96\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailbox_sends_status_purpose_idx_0239be96\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailbox_sends_status_purpose_idx_0239be96\"",
+        "sql": "CREATE INDEX \"mailbox_sends_status_purpose_idx_0239be96\" ON \"public\".\"mailbox_sends\" (\"status\", \"purpose\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailbox_sends_status_purpose_idx_0239be96\" exists on \"mailbox_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_status_purpose_idx_0239be96\"",
+          "i",
+          "I",
+          "\"public\".\"mailbox_sends\"",
+          "btree",
+          "[\"status\",\"purpose\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailbox_sends.mailbox_sends_workspace_id_idx_90a9f461",
+    "label": "Create index \"mailbox_sends_workspace_id_idx_90a9f461\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailbox_sends_workspace_id_idx_90a9f461",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailbox_sends_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailbox_sends_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailbox_sends_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"mailbox_sends_workspace_id_idx_90a9f461\" ON \"public\".\"mailbox_sends\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailbox_sends_workspace_id_idx_90a9f461\" exists on \"mailbox_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailbox_sends_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"mailbox_sends\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailboxes.mailboxes_one_default_e7a02d0f",
+    "label": "Create index \"mailboxes_one_default_e7a02d0f\" on \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailboxes_one_default_e7a02d0f",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailboxes_one_default_e7a02d0f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes_one_default_e7a02d0f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailboxes_one_default_e7a02d0f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailboxes_one_default_e7a02d0f\"",
+        "sql": "CREATE UNIQUE INDEX \"mailboxes_one_default_e7a02d0f\" ON \"public\".\"mailboxes\" (\"workspace_id\") WHERE ((is_default))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailboxes_one_default_e7a02d0f\" exists on \"mailboxes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes_one_default_e7a02d0f\"",
+          "i",
+          "I",
+          "\"public\".\"mailboxes\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailboxes.mailboxes_provider_status_idx_a4835fbc",
+    "label": "Create index \"mailboxes_provider_status_idx_a4835fbc\" on \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailboxes_provider_status_idx_a4835fbc",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailboxes_provider_status_idx_a4835fbc\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes_provider_status_idx_a4835fbc\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailboxes_provider_status_idx_a4835fbc\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailboxes_provider_status_idx_a4835fbc\"",
+        "sql": "CREATE INDEX \"mailboxes_provider_status_idx_a4835fbc\" ON \"public\".\"mailboxes\" (\"provider\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailboxes_provider_status_idx_a4835fbc\" exists on \"mailboxes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes_provider_status_idx_a4835fbc\"",
+          "i",
+          "I",
+          "\"public\".\"mailboxes\"",
+          "btree",
+          "[\"provider\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.mailboxes.mailboxes_workspace_id_idx_90a9f461",
+    "label": "Create index \"mailboxes_workspace_id_idx_90a9f461\" on \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mailboxes_workspace_id_idx_90a9f461",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mailboxes_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mailboxes_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mailboxes_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"mailboxes_workspace_id_idx_90a9f461\" ON \"public\".\"mailboxes\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mailboxes_workspace_id_idx_90a9f461\" exists on \"mailboxes\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mailboxes_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"mailboxes\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.message_deliveries.message_deliveries_mailbox_id_idx_6e8e30b0",
+    "label": "Create index \"message_deliveries_mailbox_id_idx_6e8e30b0\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "message_deliveries_mailbox_id_idx_6e8e30b0",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"message_deliveries_mailbox_id_idx_6e8e30b0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_mailbox_id_idx_6e8e30b0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"message_deliveries_mailbox_id_idx_6e8e30b0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"message_deliveries_mailbox_id_idx_6e8e30b0\"",
+        "sql": "CREATE INDEX \"message_deliveries_mailbox_id_idx_6e8e30b0\" ON \"public\".\"message_deliveries\" (\"mailbox_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"message_deliveries_mailbox_id_idx_6e8e30b0\" exists on \"message_deliveries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"message_deliveries_mailbox_id_idx_6e8e30b0\"",
+          "i",
+          "I",
+          "\"public\".\"message_deliveries\"",
+          "btree",
+          "[\"mailbox_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.workspace_calendars.workspace_calendars_mailbox_id_idx_6e8e30b0",
+    "label": "Create index \"workspace_calendars_mailbox_id_idx_6e8e30b0\" on \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "workspace_calendars_mailbox_id_idx_6e8e30b0",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"workspace_calendars_mailbox_id_idx_6e8e30b0\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_calendars_mailbox_id_idx_6e8e30b0\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"workspace_calendars_mailbox_id_idx_6e8e30b0\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"workspace_calendars_mailbox_id_idx_6e8e30b0\"",
+        "sql": "CREATE INDEX \"workspace_calendars_mailbox_id_idx_6e8e30b0\" ON \"public\".\"workspace_calendars\" (\"mailbox_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"workspace_calendars_mailbox_id_idx_6e8e30b0\" exists on \"workspace_calendars\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"workspace_calendars_mailbox_id_idx_6e8e30b0\"",
+          "i",
+          "I",
+          "\"public\".\"workspace_calendars\"",
+          "btree",
+          "[\"mailbox_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.mailbox_sends.mailbox_sends_campaign_id_fkey",
+    "label": "Add foreign key \"mailbox_sends_campaign_id_fkey\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "mailbox_sends_campaign_id_fkey",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"mailbox_sends_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailbox_sends_campaign_id_fkey",
+          "public",
+          "\"public\".\"mailbox_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"mailbox_sends_campaign_id_fkey\" on \"mailbox_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"mailbox_sends_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"mailbox_sends\"\nADD CONSTRAINT \"mailbox_sends_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_email_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"mailbox_sends_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "mailbox_sends_campaign_id_fkey",
+          "public",
+          "\"public\".\"mailbox_sends\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_email_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.mailbox_sends.mailbox_sends_mailbox_id_fkey",
+    "label": "Add foreign key \"mailbox_sends_mailbox_id_fkey\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "mailbox_sends_mailbox_id_fkey",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"mailbox_sends_mailbox_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailbox_sends_mailbox_id_fkey",
+          "public",
+          "\"public\".\"mailbox_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"mailbox_sends_mailbox_id_fkey\" on \"mailbox_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"mailbox_sends_mailbox_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"mailbox_sends\"\nADD CONSTRAINT \"mailbox_sends_mailbox_id_fkey\"\nFOREIGN KEY (\"mailbox_id\")\nREFERENCES \"public\".\"mailboxes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"mailbox_sends_mailbox_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "mailbox_sends_mailbox_id_fkey",
+          "public",
+          "\"public\".\"mailbox_sends\"",
+          "f",
+          "[\"mailbox_id\"]",
+          "\"public\".\"mailboxes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.mailbox_sends.mailbox_sends_workspace_id_fkey",
+    "label": "Add foreign key \"mailbox_sends_workspace_id_fkey\" on \"mailbox_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "mailbox_sends_workspace_id_fkey",
+        "table": "mailbox_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"mailbox_sends_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailbox_sends_workspace_id_fkey",
+          "public",
+          "\"public\".\"mailbox_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"mailbox_sends_workspace_id_fkey\" on \"mailbox_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"mailbox_sends_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"mailbox_sends\"\nADD CONSTRAINT \"mailbox_sends_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"mailbox_sends_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "mailbox_sends_workspace_id_fkey",
+          "public",
+          "\"public\".\"mailbox_sends\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.mailboxes.mailboxes_workspace_id_fkey",
+    "label": "Add foreign key \"mailboxes_workspace_id_fkey\" on \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "mailboxes_workspace_id_fkey",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"mailboxes_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mailboxes_workspace_id_fkey",
+          "public",
+          "\"public\".\"mailboxes\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"mailboxes_workspace_id_fkey\" on \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"mailboxes_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"mailboxes\"\nADD CONSTRAINT \"mailboxes_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"mailboxes_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "mailboxes_workspace_id_fkey",
+          "public",
+          "\"public\".\"mailboxes\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.conversations.conversations_mailbox_id_fkey",
+    "label": "Add foreign key \"conversations_mailbox_id_fkey\" on \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "conversations_mailbox_id_fkey",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"conversations_mailbox_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "conversations_mailbox_id_fkey",
+          "public",
+          "\"public\".\"conversations\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"conversations_mailbox_id_fkey\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"conversations_mailbox_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\"\nADD CONSTRAINT \"conversations_mailbox_id_fkey\"\nFOREIGN KEY (\"mailbox_id\")\nREFERENCES \"public\".\"mailboxes\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"conversations_mailbox_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "conversations_mailbox_id_fkey",
+          "public",
+          "\"public\".\"conversations\"",
+          "f",
+          "[\"mailbox_id\"]",
+          "\"public\".\"mailboxes\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.message_deliveries.message_deliveries_mailbox_id_fkey",
+    "label": "Add foreign key \"message_deliveries_mailbox_id_fkey\" on \"message_deliveries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "message_deliveries_mailbox_id_fkey",
+        "table": "message_deliveries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"message_deliveries_mailbox_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "message_deliveries_mailbox_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"message_deliveries_mailbox_id_fkey\" on \"message_deliveries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"message_deliveries_mailbox_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"message_deliveries\"\nADD CONSTRAINT \"message_deliveries_mailbox_id_fkey\"\nFOREIGN KEY (\"mailbox_id\")\nREFERENCES \"public\".\"mailboxes\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"message_deliveries_mailbox_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "message_deliveries_mailbox_id_fkey",
+          "public",
+          "\"public\".\"message_deliveries\"",
+          "f",
+          "[\"mailbox_id\"]",
+          "\"public\".\"mailboxes\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.workspace_calendars.workspace_calendars_mailbox_id_fkey",
+    "label": "Add foreign key \"workspace_calendars_mailbox_id_fkey\" on \"workspace_calendars\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "workspace_calendars_mailbox_id_fkey",
+        "table": "workspace_calendars"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"workspace_calendars_mailbox_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "workspace_calendars_mailbox_id_fkey",
+          "public",
+          "\"public\".\"workspace_calendars\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"workspace_calendars_mailbox_id_fkey\" on \"workspace_calendars\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"workspace_calendars_mailbox_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_calendars\"\nADD CONSTRAINT \"workspace_calendars_mailbox_id_fkey\"\nFOREIGN KEY (\"mailbox_id\")\nREFERENCES \"public\".\"mailboxes\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"workspace_calendars_mailbox_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "workspace_calendars_mailbox_id_fkey",
+          "public",
+          "\"public\".\"workspace_calendars\"",
+          "f",
+          "[\"mailbox_id\"]",
+          "\"public\".\"mailboxes\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data.mailboxes_from_resend_channel",
+    "label": "Carry each Resend email channel over as a mailbox",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "copy can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "insert a resend mailbox for every email channel account",
+        "sql": "INSERT INTO \"public\".\"mailboxes\" (\"id\", \"workspace_id\", \"provider\", \"address\", \"credentials\", \"status\", \"is_default\", \"inbound_folder_id\", \"inbound_folder_name\", \"agent_auto_reply\", \"daily_send_limit\", \"campaign_share_percent\", \"webhook_token\", \"connected_at\", \"created_at\", \"updated_at\")\nSELECT gen_random_uuid(), ca.\"workspace_id\", 'resend', lower(ca.\"identifier\"), CASE WHEN ca.\"enabled\" THEN ca.\"credentials\" ELSE '{}'::jsonb END, CASE WHEN ca.\"enabled\" THEN 'connected' ELSE 'disconnected' END, ca.\"enabled\", 'resend-inbound', 'Resend inbound', TRUE, 5000, 80, replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', ''), ca.\"created_at\", now(), now()\nFROM \"public\".\"channel_accounts\" ca\nWHERE ca.\"channel\" = 'email'\nON CONFLICT (\"workspace_id\", \"address\") DO NOTHING"
+      },
+      {
+        "description": "link existing email conversations to that mailbox",
+        "sql": "UPDATE \"public\".\"conversations\" c SET \"mailbox_id\" = m.\"id\"\nFROM \"public\".\"visitors\" v, \"public\".\"mailboxes\" m\nWHERE c.\"visitor_id\" = v.\"id\" AND v.\"channel\" = 'email' AND m.\"workspace_id\" = c.\"workspace_id\" AND m.\"provider\" = 'resend' AND c.\"mailbox_id\" IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "every email channel account has a mailbox",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"channel_accounts\" ca WHERE ca.\"channel\" = 'email' AND NOT EXISTS (SELECT 1 FROM \"public\".\"mailboxes\" m WHERE m.\"workspace_id\" = ca.\"workspace_id\" AND m.\"address\" = lower(ca.\"identifier\"))) AS \"result\""
+      }
+    ]
+  }
+]

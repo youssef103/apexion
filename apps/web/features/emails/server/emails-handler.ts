@@ -27,6 +27,10 @@ import {
 } from "./marketing/campaign-merge";
 import { loadWorkspaceMergeContext } from "./marketing/merge-context";
 import { sendTestEmail } from "./marketing/test-send";
+import {
+  MAILBOX_CAMPAIGN_PROVIDER,
+  startMailboxCampaign,
+} from "./marketing/mailbox-campaigns";
 import { checkSharedLimit } from "@/platform/security/shared-rate-limit";
 import { assertFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
@@ -132,6 +136,15 @@ const campaigns = {
       assertFeature(context.workspaceFeatures, FLAG);
       const campaign = await getEmailCampaign(context.workspaceId, input.id);
       if (!campaign) throw new Error("This email campaign doesn't exist.");
+
+      if (input.mailboxId) {
+        return startMailboxCampaign(context.workspaceId, campaign, {
+          mailboxId: input.mailboxId,
+          contactIds: input.audience.contactIds,
+          mode: input.mode,
+          scheduledAt: input.scheduledAt,
+        });
+      }
 
       const connector = await getEmailConnector(
         context.workspaceId,
@@ -244,6 +257,8 @@ const campaigns = {
       assertFeature(context.workspaceFeatures, FLAG);
       const campaign = await getEmailCampaign(context.workspaceId, input.id);
       if (!campaign) throw new Error("This email campaign doesn't exist.");
+      // Mailbox campaigns have no provider statistics; progress comes from the queue.
+      if (campaign.provider === MAILBOX_CAMPAIGN_PROVIDER) return campaign;
       const parsed = marketingEmailProviderSchema.safeParse(campaign.provider);
       if (!parsed.success || !campaign.providerCampaignId) {
         return patchState(context.workspaceId, input.id, {

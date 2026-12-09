@@ -10,7 +10,3 @@ export {
 export { PublicCalendarBooking } from "./components/booking/public-calendar-booking";
 export { SlotPicker } from "./components/booking/slot-picker";
 export { bookingSelfServiceUrl } from "./booking-self-service-url";
-export {
-  CALENDARS_ROUTE,
-  CalendarsManagerScreen,
-} from "./components/calendars/calendars-manager-screen";

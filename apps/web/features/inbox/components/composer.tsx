@@ -9,6 +9,7 @@ import {
 import {
   attachmentMimeSchema,
   type AttachmentInput,
+  type ConversationDetail,
   type ConversationState,
   type ConversationSummary,
   MESSAGE_MAX_LENGTH,
@@ -68,9 +69,12 @@ function useIsApple(): boolean {
 export function Composer({
   conversation,
   onTyping,
+  onSent,
 }: {
   conversation: ConversationSummary;
   onTyping?: (typing: boolean) => void;
+  /** After the server saved the reply (e.g. to refresh another view of it). */
+  onSent?: (detail: ConversationDetail) => void;
 }) {
   const tA11y = useTranslations("a11y");
   const { reply } = useConversationActions(conversation.id);
@@ -146,7 +150,8 @@ export function Composer({
     reply.mutate(
       { id: conversation.id, body, attachments: files },
       {
-        onSuccess: () => {
+        onSuccess: (detail) => {
+          onSent?.(detail);
           setDraft((current) =>
             current.startsWith(body)
               ? current.slice(body.length).trimStart()

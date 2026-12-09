@@ -853,7 +853,12 @@ const BASE_WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] = [
     "Custom objects",
   ),
   // Communication (32)
-  deferred("planned:Communication:Send email", "Send email", "Communication"),
+  action(
+    "sendEmail",
+    "Send email",
+    "Communication",
+    "Sends an email from one of the workspace's connected mailboxes.",
+  ),
   deferred("planned:Communication:Send SMS", "Send SMS", "Communication"),
   deferred("planned:Communication:Call", "Call", "Communication"),
   deferred("planned:Communication:Voicemail", "Voicemail", "Communication"),

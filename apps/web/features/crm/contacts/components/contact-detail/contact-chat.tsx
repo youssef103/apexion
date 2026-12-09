@@ -33,8 +33,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@systemcraft/design-system/components";
-import type { ConversationDetail, CrmNote } from "@systemcraft/shared";
+import type { Channel, ConversationDetail, CrmNote } from "@systemcraft/shared";
 import {
+  ChannelComposer,
   MessageThread,
   conversationLabel,
   handoffReasonLabel,
@@ -48,8 +49,10 @@ import { RichTextContent } from "@/components/ui/rich-text/rich-text-editor";
 
 /**
  * The center column's Conversations thread. When the contact has linked
- * conversations, the whole thread (including internal comments) is shown here.
- * Untitled notes remain the fallback for contacts with no linked conversation.
+ * conversations, the whole thread (including internal comments) is shown here,
+ * starting on the channel the contact used last, with the Inbox reply box to
+ * answer on any of their channels (or start an email).
+ * Untitled notes remain the fallback for contacts with no channel at all.
  */
 export function ContactChat({ contactId }: { contactId: string }) {
   const t = useTranslations("crm");
@@ -58,11 +61,27 @@ export function ContactChat({ contactId }: { contactId: string }) {
   } = useSuspenseQuery(
     orpc.crm.listContactConversations.queryOptions({ input: { contactId } }),
   );
+  const { data: replyChannels } = useQuery(
+    orpc.crm.replyChannels.queryOptions({ input: { contactId } }),
+  );
   const [chosenId, setChosenId] = useState<string | null>(null);
+  const [chosenChannel, setChosenChannel] = useState<Channel | null>(null);
+  const defaultChannel = replyChannels?.defaultChannel ?? null;
+  const defaultOption = replyChannels?.options.find(
+    (option) => option.channel === defaultChannel,
+  );
   const activeId =
     chosenId && conversations.some((item) => item.id === chosenId)
       ? chosenId
-      : (conversations[0]?.id ?? null);
+      : (defaultOption?.conversation?.id ??
+        conversations.find((item) => item.channel === defaultChannel)?.id ??
+        conversations[0]?.id ??
+        null);
+  const activeChannel =
+    chosenChannel ??
+    conversations.find((item) => item.id === activeId)?.channel ??
+    null;
+  const canReply = (replyChannels?.options.length ?? 0) > 0;
   const { data: detail, isLoading } = useQuery({
     ...orpc.crm.getLinkedConversation.queryOptions({
       input: { contactId, conversationId: activeId ?? "" },
@@ -88,7 +107,12 @@ export function ContactChat({ contactId }: { contactId: string }) {
               value: conversation.id,
               label: `${conversationLabel(conversation)} · ${formatDate(conversation.lastMessageAt)}`,
             }))}
-            onValueChange={(id) => setChosenId(id ?? null)}
+            onValueChange={(id) => {
+              setChosenId(id ?? null);
+              setChosenChannel(
+                conversations.find((item) => item.id === id)?.channel ?? null,
+              );
+            }}
           >
             <SelectTrigger
               aria-label={t("chooseConversation")}
@@ -112,6 +136,14 @@ export function ContactChat({ contactId }: { contactId: string }) {
           <ConversationMeta detail={detail} />
           <LinkedThread detail={detail} />
         </>
+      ) : conversations.length === 0 && canReply ? (
+        <div className="flex min-h-0 flex-1 items-center justify-center p-4">
+          <Empty className="bg-transparent ring-0">
+            <EmptyHeader>
+              <EmptyTitle>{t("startAConversation")}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        </div>
       ) : conversations.length > 0 ? (
         <div className="flex min-h-0 flex-1 items-center justify-center text-sm text-muted-foreground">
           {isLoading ? (
@@ -128,6 +160,28 @@ export function ContactChat({ contactId }: { contactId: string }) {
       ) : (
         <NotesChat contactId={contactId} />
       )}
+      {canReply ? (
+        <div className="border-t">
+          <ChannelComposer
+            contactId={contactId}
+            channel={activeChannel}
+            onChannelChange={(option) => {
+              setChosenChannel(option.channel);
+              // Show that channel's thread: the open one, else its latest.
+              const shown =
+                option.conversation?.id ??
+                conversations.find((item) => item.channel === option.channel)
+                  ?.id;
+              if (shown) setChosenId(shown);
+            }}
+            onSent={(sent) => {
+              // A new email thread becomes the one on screen.
+              setChosenId(sent.id);
+              setChosenChannel(sent.channel);
+            }}
+          />
+        </div>
+      ) : null}
     </section>
   );
 }

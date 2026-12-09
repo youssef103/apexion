@@ -36,7 +36,11 @@
       "accountLabel": "Bot id",
       "botToken": "Bot token",
       "botTokenPlaceholder": "123456789:AA...",
-      "botTokenHelp": "Create a bot with @BotFather in Telegram and paste its token here. The token is verified with Telegram when you save, so a wrong one is refused here rather than failing silently later."
+      "botTokenHelp": "Create a bot with @BotFather in Telegram and paste its token here. The token is verified with Telegram when you save, so a wrong one is refused here rather than failing silently later.",
+      "step1Title": "Create a bot",
+      "step1Body": "Message @BotFather in Telegram, send /newbot, and copy the token it gives you.",
+      "step2Title": "Paste the token",
+      "step2Body": "The token is checked with Telegram and the webhook is registered for you."
     },
     "whatsapp": {
       "title": "WhatsApp",
@@ -47,7 +51,13 @@
       "accessToken": "Access token",
       "accessTokenHelp": "Checked with Meta when you save so a wrong value is caught right away.",
       "appSecret": "App secret",
-      "verifyToken": "Verify token"
+      "verifyToken": "Verify token",
+      "step1Title": "Create a Meta app",
+      "step1Body": "In Meta for Developers, add WhatsApp to an app and open its API setup page.",
+      "step2Title": "Paste its credentials",
+      "step2Body": "Enter the phone number id, access token and app secret. Choose any verify token and keep it for the next step.",
+      "step3Title": "Add the webhook in Meta",
+      "step3Body": "Paste this URL and the same verify token into the app's webhook settings."
     },
     "messenger": {
       "title": "Messenger",
@@ -58,7 +68,13 @@
       "pageAccessToken": "Page access token",
       "pageAccessTokenHelp": "Checked with Meta when you save so a wrong value is caught right away.",
       "appSecret": "App secret",
-      "verifyToken": "Verify token"
+      "verifyToken": "Verify token",
+      "step1Title": "Create a Meta app",
+      "step1Body": "In Meta for Developers, add Messenger to an app and link your Facebook Page.",
+      "step2Title": "Paste its credentials",
+      "step2Body": "Enter the Page id, Page access token and app secret. Choose any verify token and keep it for the next step.",
+      "step3Title": "Add the webhook in Meta",
+      "step3Body": "Paste this URL and the same verify token into the app's webhook settings."
     },
     "sms": {
       "title": "SMS",
@@ -68,7 +84,13 @@
       "accountSid": "Account SID",
       "authToken": "Auth token",
       "fromNumber": "Twilio number",
-      "fromNumberPlaceholder": "+15551234567"
+      "fromNumberPlaceholder": "+15551234567",
+      "step1Title": "Get a Twilio number",
+      "step1Body": "Buy or choose a Twilio phone number that can send and receive texts.",
+      "step2Title": "Paste its credentials",
+      "step2Body": "Enter the account SID, auth token and the number.",
+      "step3Title": "Point the number at the webhook",
+      "step3Body": "In Twilio, set the number's messaging webhook to this URL."
     },
     "email": {
       "title": "Email",
@@ -78,7 +100,30 @@
       "apiKey": "API key",
       "fromEmail": "Support address",
       "fromEmailPlaceholder": "support@example.com",
-      "webhookSecret": "Webhook secret"
-    }
+      "webhookSecret": "Webhook secret",
+      "movedToMailboxes": "Email now works through mailboxes. Connect Outlook, Google, any IMAP mailbox or Resend in Settings, and choose which folder reaches the Inbox.",
+      "openMailboxes": "Open mailboxes",
+      "addMailbox": "Add a mailbox",
+      "needsReconnect": "A mailbox needs reconnecting before mail can flow again.",
+      "sendOnly": "Sending only",
+      "noFolder": "No folder chosen yet",
+      "mailboxStatus": {
+        "connected": "Connected",
+        "needs_reconnect": "Needs reconnecting",
+        "disconnected": "Disconnected"
+      }
+    },
+    "listLabel": "Channels",
+    "status": {
+      "live": "Live",
+      "paused": "Paused",
+      "attention": "Needs attention",
+      "reconnect": "Needs reconnecting",
+      "notConnected": "Not connected"
+    },
+    "lastMessage": "Last message {time}",
+    "stepOf": "Step {step} of {count}:",
+    "afterConnect": "Once connected, this step shows the webhook URL to paste.",
+    "verifyTokenNote": "Use the same verify token you entered when connecting. It is stored write-only, so it isn't shown here."
   }
 }

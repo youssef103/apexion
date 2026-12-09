@@ -10,6 +10,10 @@ const LABELS: Record<Channel, string> = {
   email: "Email",
 };
 
+export function channelLabel(channel: Channel): string {
+  return LABELS[channel];
+}
+
 /** Every conversation shows where it came from; the widget is a channel too. */
 export function ChannelBadge({ channel }: { channel: Channel }) {
   return <Badge variant="outline">{LABELS[channel]}</Badge>;

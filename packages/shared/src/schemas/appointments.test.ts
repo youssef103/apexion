@@ -26,6 +26,7 @@ const VALID_TYPE = {
   durationMinutes: 30,
   meetingType: "remote",
   location: null,
+  calendarId: null,
   status: "active",
   archivedAt: null,
   createdAt: "2026-11-14T00:00:00.000Z",

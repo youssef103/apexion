@@ -56,7 +56,11 @@ export function CalendarWidgetSettingsScreen({
 }) {
   const t = useTranslations("calendarWidgets");
   const { data: saved } = useSuspenseQuery(
-    orpc.calendarWidgets.get.queryOptions({ input: { widgetId } }),
+    orpc.calendarWidgets.get.queryOptions({
+      input: { widgetId },
+      refetchInterval: (query) =>
+        query.state.data?.snippetInstalledAt ? false : 2_000,
+    }),
   );
   const origin = useAppOrigin();
 

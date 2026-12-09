@@ -38,6 +38,7 @@ export function calendarFrameUrl(input: {
   );
   url.searchParams.set("display", input.display);
   url.searchParams.set("host", input.host);
+  url.searchParams.set("liveLayout", "1");
   return url.toString();
 }
 
@@ -174,26 +175,21 @@ export function inlineFrameStyles(height: number): FrameStyles {
 }
 
 /**
- * Which kind of frame a message commits to. A frame placed inline never goes
- * floating, and once committed a frame ignores the other kind's messages.
- * `null` means the message must be ignored.
+ * An auto frame follows the saved mode. An explicit inline placement may
+ * collapse when unavailable, but it never becomes a floating launcher.
  */
 export function resolveFrameKind(
   display: CalendarEmbedDisplay,
-  current: CalendarFrameKind | null,
   message: CalendarFrameMessage,
 ): CalendarFrameKind | null {
-  const wanted: CalendarFrameKind =
-    message.type === "systemcraft-calendar:size" ? "inline" : "floating";
-  if (display === "inline" && wanted === "floating") return null;
-  if (current !== null && current !== wanted) return null;
-  return wanted;
+  if (message.type === "systemcraft-calendar:size") return "inline";
+  return display === "auto" || message.state === "hidden" ? "floating" : null;
 }
 
 /**
  * Whether a `message` event on the host page is for this frame: it must come
  * from the app's origin and from this frame's own window, carry a known
- * payload, and agree with the kind the frame has already committed to.
+ * payload, and respect an explicit inline placement.
  */
 export function acceptFrameMessage(input: {
   origin: string;
@@ -201,11 +197,10 @@ export function acceptFrameMessage(input: {
   fromFrame: boolean;
   data: unknown;
   display: CalendarEmbedDisplay;
-  kind: CalendarFrameKind | null;
 }): { kind: CalendarFrameKind; message: CalendarFrameMessage } | null {
   if (input.origin !== input.appOrigin || !input.fromFrame) return null;
   if (!isCalendarFrameMessage(input.data)) return null;
-  const kind = resolveFrameKind(input.display, input.kind, input.data);
+  const kind = resolveFrameKind(input.display, input.data);
   return kind === null ? null : { kind, message: input.data };
 }
 

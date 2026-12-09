@@ -1,6 +1,7 @@
 import "server-only";
 import {
   claimMessageDelivery,
+  createMailboxMessageDelivery,
   createMessageDelivery,
   failMessageDelivery,
   getChannelAccount,
@@ -8,10 +9,97 @@ import {
   outboundMessageContext,
 } from "@systemcraft/db";
 import { attachmentSchema } from "@systemcraft/shared";
+import { deliverConversationEmail } from "@/features/mailboxes/send";
 import { publishWorkspaceEvent } from "@/lib/realtime/publish";
 import { presignAttachmentDownload } from "@/platform/storage/attachments";
 import { decryptChannelCredentials } from "./credentials";
 import { sendToChannel } from "./providers";
+
+const ATTACHMENT_TIMEOUT_MS = 15_000;
+
+function replySubject(subject: string | null): string {
+  return subject && !/^re:/i.test(subject)
+    ? `Re: ${subject}`
+    : (subject ?? "Your conversation with us");
+}
+
+async function recordFailure(
+  workspaceId: string,
+  conversationId: string,
+  messageId: string,
+  message: string,
+): Promise<void> {
+  await failMessageDelivery(workspaceId, messageId, message.slice(0, 500));
+  await publishWorkspaceEvent(workspaceId, {
+    type: "delivery.failed",
+    conversationId,
+    messageId,
+    error: message.slice(0, 300),
+  });
+}
+
+/** Email replies go out from the conversation's mailbox, with the same delivery row and claim. */
+async function deliverThroughMailbox(
+  workspaceId: string,
+  context: NonNullable<Awaited<ReturnType<typeof outboundMessageContext>>> & {
+    mailboxId: string;
+    externalId: string;
+  },
+): Promise<void> {
+  const delivery =
+    (await createMailboxMessageDelivery(
+      workspaceId,
+      context.messageId,
+      context.mailboxId,
+    )) ?? (await getMessageDelivery(workspaceId, context.messageId));
+  if (!delivery || delivery.status !== "pending") return;
+  if (!(await claimMessageDelivery(workspaceId, context.messageId))) return;
+
+  try {
+    const attachments = attachmentSchema
+      .array()
+      .catch([])
+      .parse(context.attachments);
+    const files: { filename: string; content: Buffer; contentType: string }[] =
+      [];
+    for (const attachment of attachments) {
+      const response = await fetch(
+        await presignAttachmentDownload(attachment.key),
+        { signal: AbortSignal.timeout(ATTACHMENT_TIMEOUT_MS) },
+      ).catch(() => null);
+      if (!response?.ok) continue;
+      files.push({
+        filename: attachment.name,
+        content: Buffer.from(await response.arrayBuffer()),
+        contentType: attachment.mime,
+      });
+    }
+    const outcome = await deliverConversationEmail({
+      workspaceId,
+      messageId: context.messageId,
+      mailboxId: context.mailboxId,
+      to: context.externalId,
+      // A thread the owner started has no email to reply to: its subject
+      // goes out as written, without "Re:".
+      subject: context.inReplyTo
+        ? replySubject(context.subject)
+        : (context.subject ?? replySubject(null)),
+      text: context.body,
+      inReplyTo: context.inReplyTo,
+      attachments: files,
+      automated: context.author === "agent",
+    });
+    if (!outcome.ok) throw new Error(outcome.error);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await recordFailure(
+      workspaceId,
+      context.conversationId,
+      context.messageId,
+      message,
+    );
+  }
+}
 
 /**
  * Sends one saved reply back through the channel the visitor used. One delivery
@@ -27,6 +115,14 @@ async function deliverSavedMessage(
   if (context.channel === "widget") return;
   if (context.author !== "agent" && context.author !== "member") return;
   if (!context.externalId) return;
+  if (context.channel === "email" && context.mailboxId) {
+    await deliverThroughMailbox(workspaceId, {
+      ...context,
+      mailboxId: context.mailboxId,
+      externalId: context.externalId,
+    });
+    return;
+  }
   const account = await getChannelAccount(workspaceId, context.channel);
   if (!account || !account.enabled) return;
 

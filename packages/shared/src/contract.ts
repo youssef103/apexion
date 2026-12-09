@@ -33,6 +33,7 @@ import { externalApiContract } from "./contracts/external-api";
 import { sitesContract } from "./contracts/sites";
 import { portalContract } from "./contracts/portal";
 import { channelsContract } from "./contracts/channels";
+import { mailboxesContract } from "./contracts/mailboxes";
 import { workflowsContract } from "./contracts/workflows";
 import { mediaStorageContract } from "./contracts/media";
 import { marketingContract } from "./contracts/marketing";
@@ -353,6 +354,7 @@ export const contract = {
   notifications: notificationsContract,
   dashboard: dashboardContract,
   channels: channelsContract,
+  mailboxes: mailboxesContract,
   knowledge: knowledgeContract,
   knowledgeParity: knowledgeParityContract,
   booking: bookingContract,

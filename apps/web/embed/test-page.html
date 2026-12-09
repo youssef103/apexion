@@ -365,12 +365,14 @@
             inlineSlot.append(placeholder);
           }
           const script = document.createElement("script");
-          script.src = parsed.src;
+          const loader = new URL(parsed.src);
+          loader.searchParams.set("test", Date.now().toString());
+          script.src = loader.href;
           if (parsed.floatingId)
             script.dataset.calendarWidget = parsed.floatingId;
           if (parsed.inline) script.setAttribute("data-inline", "");
           script.async = true;
-          (parsed.inline ? inlineSlot : document.body).append(script);
+          inlineSlot.append(script);
           setStatus(
             `Calendar widget embedded (${parsed.inlineId || parsed.inline ? "inline" : "saved mode"}) on ${location.host}.`,
           );

@@ -83,6 +83,7 @@ import {
   verifySelfServiceToken,
 } from "./self-service-token";
 import { bookingSelfServiceUrl } from "../../booking-self-service-url";
+import { queueBookingEmail } from "./booking-emails";
 
 /**
  * Meet conference creation is asynchronous; poll a bounded number of times
@@ -829,6 +830,9 @@ export async function bookAppointment(
     token,
     selfServiceUrl,
   );
+  if (appointment.status === "confirmed") {
+    queueBookingEmail(workspaceId, appointmentId, "confirmation");
+  }
   await dispatchWorkflowTriggers({
     workspaceId,
     triggerKind: "appointmentBooked",
@@ -900,6 +904,9 @@ export async function transitionWorkflowAppointment(
 ) {
   if (target === "cancelled") {
     const result = await cancelOwnerAppointment(workspaceId, appointmentId);
+    if (result.appointment.status === "cancelled") {
+      queueBookingEmail(workspaceId, appointmentId, "cancellation");
+    }
     return {
       status: result.appointment.status,
       remoteEventRemoved: result.remoteEventRemoved,
@@ -952,6 +959,9 @@ export async function transitionWorkflowAppointment(
     token,
     selfServiceUrl,
   );
+  if (settled.status === "confirmed") {
+    queueBookingEmail(workspaceId, appointmentId, "confirmation");
+  }
   return { status: settled.status, remoteEventRemoved: null };
 }
 
@@ -986,6 +996,9 @@ async function resumeInFlightReschedule(
   await reconcileReschedule(record, operation);
   const updated = await getAppointment(record.workspaceId, record.id);
   if (!updated) throw new Error("The appointment disappeared while moving.");
+  if (updated.status === "confirmed") {
+    queueBookingEmail(record.workspaceId, record.id, "reschedule");
+  }
   return toAppointment(updated);
 }
 
@@ -1114,6 +1127,9 @@ export async function rescheduleAppointment(input: {
   }
   const updated = await getAppointment(record.workspaceId, record.id);
   if (!updated) throw new Error("The appointment disappeared while moving.");
+  if (updated.status === "confirmed") {
+    queueBookingEmail(record.workspaceId, record.id, "reschedule");
+  }
   return toAppointment(updated);
 }
 
@@ -1186,6 +1202,9 @@ export async function cancelAppointment(input: { token: string }) {
   const updated = await getAppointment(record.workspaceId, record.id);
   if (!updated)
     throw new Error("The appointment disappeared while cancelling.");
+  if (updated.status === "cancelled") {
+    queueBookingEmail(record.workspaceId, record.id, "cancellation");
+  }
   return toAppointment(updated);
 }
 

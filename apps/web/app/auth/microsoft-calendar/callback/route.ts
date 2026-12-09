@@ -22,9 +22,8 @@ function appUrl(path: string): URL {
   return new URL(path, appOrigin);
 }
 
-/** Results land on the Calendars page, which reads the `microsoft` query param. */
-function redirectToCalendars(status: "connected" | "error"): NextResponse {
-  const url = appUrl(`${routes.appointments}/calendars`);
+function redirectToAppointments(status: "connected" | "error"): NextResponse {
+  const url = appUrl(routes.appointments);
   url.searchParams.set("microsoft", status);
   const response = NextResponse.redirect(url);
   response.cookies.set(COOKIE_NAME, "", {
@@ -40,36 +39,37 @@ function redirectToCalendars(status: "connected" | "error"): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
-  if (!microsoftCalendarOAuthConfigured()) return redirectToCalendars("error");
+  if (!microsoftCalendarOAuthConfigured())
+    return redirectToAppointments("error");
 
   const cookie = request.cookies.get(COOKIE_NAME)?.value;
   const transaction = cookie ? openMicrosoftTransaction(cookie) : null;
   const returnedState = request.nextUrl.searchParams.get("state");
   if (!transaction || !returnedState || returnedState !== transaction.state) {
-    return redirectToCalendars("error");
+    return redirectToAppointments("error");
   }
 
   const { data } = await auth.getSession();
   if (!data?.user?.id || !data.user.emailVerified)
-    return redirectToCalendars("error");
+    return redirectToAppointments("error");
   const membership = await findMembershipByUserId(data.user.id);
   if (
     !membership ||
     data.user.id !== transaction.ownerId ||
     membership.workspace.id !== transaction.workspaceId
   ) {
-    return redirectToCalendars("error");
+    return redirectToAppointments("error");
   }
 
   const code = request.nextUrl.searchParams.get("code");
   if (request.nextUrl.searchParams.has("error") || !code) {
-    return redirectToCalendars("error");
+    return redirectToAppointments("error");
   }
   try {
     const tokens = await exchangeMicrosoftCode(code, transaction);
     await saveMicrosoftConnection(transaction.workspaceId, tokens);
-    return redirectToCalendars("connected");
+    return redirectToAppointments("connected");
   } catch {
-    return redirectToCalendars("error");
+    return redirectToAppointments("error");
   }
 }

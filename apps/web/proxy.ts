@@ -34,7 +34,7 @@ const LOCALE_COOKIE = "systemcraft:locale";
 const WIDGET_PATH = /^\/widget\/([^/]+)/;
 const LOCALE_PREFIX = /^\/(en|ar)(?:\/|$)/;
 const NON_LOCALIZED_PATH =
-  /^\/(?:_next|api|rpc|mcp|webhooks|attachments|s|widget|calendar-widget|media\/shared|embed\.js|favicon|auth\/(?:google-calendar|microsoft-calendar|google-drive|openai)|portal\/(?:claim|signout)|[^/]*\.)/;
+  /^\/(?:_next|api|rpc|mcp|webhooks|attachments|s|widget|calendar-widget|media\/shared|embed\.js|favicon|auth\/(?:google-calendar|microsoft-calendar|google-drive|openai|mailboxes)|portal\/(?:claim|signout)|[^/]*\.)/;
 
 const neonAuthProxy = auth.middleware({ loginUrl: routes.signIn });
 

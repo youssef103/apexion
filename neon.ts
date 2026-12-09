@@ -73,6 +73,14 @@ export default defineConfig({
       cron: "* * * * *",
       functionPath: "/triggers/workflows",
     },
+    // New mail in, campaign batches out, booking reminders: the web app does
+    // the work (it holds the mailbox credentials); this only wakes it.
+    mailboxes: {
+      type: "schedule",
+      function: "jobs",
+      cron: "* * * * *",
+      functionPath: "/triggers/mailboxes",
+    },
   },
   preview: {
     realtime: true,

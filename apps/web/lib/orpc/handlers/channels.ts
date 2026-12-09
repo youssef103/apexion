@@ -2,6 +2,7 @@ import "server-only";
 import {
   deleteChannelAccount,
   getChannelAccount,
+  lastInboundAtByChannel,
   listChannelAccounts,
   setChannelAccountEnabled,
   setChannelAccountWarning,
@@ -67,11 +68,15 @@ function toAccount(
 export const list = ownerProcedure.channels.list.handler(
   async ({ context }) => {
     assertFeature(context.workspaceFeatures, "inbox");
-    const accounts = await listChannelAccounts(context.workspaceId);
+    const [accounts, lastInbound] = await Promise.all([
+      listChannelAccounts(context.workspaceId),
+      lastInboundAtByChannel(context.workspaceId),
+    ]);
     return {
-      accounts: accounts.map((account) =>
-        toAccount(context.workspaceId, account),
-      ),
+      accounts: accounts.map((account) => ({
+        ...toAccount(context.workspaceId, account),
+        lastMessageAt: lastInbound.get(account.channel) ?? null,
+      })),
     };
   },
 );

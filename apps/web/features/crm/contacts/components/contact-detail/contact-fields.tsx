@@ -998,9 +998,7 @@ export function DndGroup({
           />
         </label>
       ))}
-      <p className="text-[13px] text-muted-foreground">
-        {t("dataOnlyForNowTheAgentDoesnTCheckThemYet")}
-      </p>
+      <p className="text-[13px] text-muted-foreground">{t("dndHelp")}</p>
     </div>
   );
 }

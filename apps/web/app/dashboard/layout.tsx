@@ -59,8 +59,8 @@ export default async function DashboardLayout({
                 defaultOpen={defaultOpen}
                 style={
                   {
-                    "--sidebar-width": "calc(var(--spacing) * 72)",
-                    "--sidebar-width-icon": "calc(var(--spacing) * 13)",
+                    "--sidebar-width": "calc(var(--spacing) * 62)",
+                    "--sidebar-width-icon": "calc(var(--spacing) * 14)",
                     "--header-height": "calc(var(--spacing) * 12)",
                   } as CSSProperties
                 }

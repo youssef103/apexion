@@ -98,6 +98,8 @@ export const workspaceCalendarSchema = z.object({
   bookingSettings: bookingSettingsSchema.nullable(),
   /** The connected account this calendar belongs to; null for Google. */
   connectionId: z.uuid().nullable(),
+  /** Mailbox that sends booking emails; null uses the workspace's default mailbox. */
+  mailboxId: z.uuid().nullable(),
   /** New bookings are created here unless an appointment type says otherwise. */
   isDefault: z.boolean(),
 });
@@ -144,6 +146,8 @@ export const updateWorkspaceCalendarSchema = z.object({
   bookingSettings: bookingSettingsSchema.nullable().optional(),
   /** Only `true` is meaningful: another calendar loses the flag. */
   isDefault: z.literal(true).optional(),
+  /** Mailbox for booking emails; null goes back to the workspace default. */
+  mailboxId: z.uuid().nullable().optional(),
 });
 
 export const removeWorkspaceCalendarSchema = z.object({

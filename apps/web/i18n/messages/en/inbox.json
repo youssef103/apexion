@@ -19,6 +19,32 @@
       "searchEmpty": "No matching contact.",
       "linkHint": "The whole conversation will appear on the contact's page.",
       "linkFailed": "Couldn't update the link. Try again."
+    },
+    "replyChannel": {
+      "label": "Reply via",
+      "choose": "Choose a channel",
+      "newThread": "new email",
+      "closed": "closed",
+      "dndBadge": "DND",
+      "dndField": {
+        "dnd": "Do Not Disturb (all channels)",
+        "dndEmail": "Email Do Not Disturb",
+        "dndSms": "Text message Do Not Disturb"
+      },
+      "dndTitle": "Replies on {channel} are blocked",
+      "dndContacted": "This contact wrote to you on {channel}, but {setting} is on for them, so a reply here won't be sent. Turn it off if they should hear back on {channel}.",
+      "dndNoContact": "{setting} is on for this contact, so a reply on {channel} won't be sent.",
+      "turnOff": "Turn off {setting}",
+      "turningOff": "Turning off…",
+      "turnOffFailed": "Couldn't change Do Not Disturb. Try again.",
+      "closedNote": "There's no open {channel} conversation. A new one starts when the contact writes to you on {channel}.",
+      "subject": "Subject",
+      "subjectPlaceholder": "What's this about?",
+      "newEmailTo": "A new email to {address} from your default mailbox.",
+      "messagePlaceholder": "Write your email…",
+      "send": "Send",
+      "sending": "Sending…",
+      "sendFailed": "Your email wasn't sent. Try again."
     }
   }
 }

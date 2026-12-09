@@ -447,6 +447,18 @@ Added Nov 24, 2026 (user-requested area, GHL Voice AI parity). The builder lives
 
 ---
 
+## 23. Mailboxes
+
+Added Dec 8, 2026 (PRD section 15). Feature folder `apps/web/features/mailboxes` (public entries: the barrel, `server`, `send`, `oauth`).
+
+- **Data:** `Mailbox` (provider, address, encrypted credentials, status, inbound folder, agent switch, daily limit, campaign share, sync cursor, webhook token) and `MailboxSend` (one row per send: purpose, recipients, idempotency key, campaign queue rows). `Conversation.mailboxId`, `WorkspaceCalendar.mailboxId`, and `MessageDelivery.mailboxId` (with `channelAccountId` now optional). Migration `20261208T1701_mailboxes` copies every Resend email channel account into a Resend mailbox with its sealed credentials unchanged.
+- **Dependencies:** `nodemailer` (SMTP and MIME composition), `imapflow` (IMAP), `postal-mime` (parsing incoming mail). Approved Dec 8, 2026. Both socket libraries are in `serverExternalPackages`.
+- **Providers:** one `MailboxAdapter` each (`listFolders`, `send`, `sync`, optional `ensurePush`/`stopPush`). Outlook sends MIME through Graph `sendMail` so threading headers survive; Gmail sends raw MIME with the thread id; IMAP mailboxes send by SMTP and append to Sent. Custom servers resolve once, refuse private and metadata addresses, pin the resolved IP (hostname kept for TLS), and require TLS (implicit or mandatory STARTTLS) on standard mail ports only.
+- **OAuth:** separate callbacks `/auth/mailboxes/{outlook|google}/callback` on the existing OAuth clients, PKCE, sealed state cookie, owner and workspace re-checked on return. Scopes: Graph `offline_access User.Read Mail.ReadWrite Mail.Send`; Gmail `gmail.modify` (restricted).
+- **Incoming mail:** the Neon `mailboxes` schedule (every minute) wakes `POST /api/internal/mailboxes/tick` (bearer `FUNCTIONS_SECRET`), which syncs each connected mailbox with a folder, sends due campaign batches and booking reminders. Graph change notifications (`/webhooks/mailboxes/outlook`, matched by clientState and subscription id) and Gmail Pub/Sub pushes (`/webhooks/mailboxes/google?token=`) trigger an immediate sync; their payloads are never trusted as content. Resend keeps `/webhooks/email`, now routed to the mailbox whose own secret verifies the signature. Messages dedupe on the provider message id (`messages.external_id`).
+- **Sending:** `sendFromMailbox` checks status and the rolling 24-hour budget, records the send first (idempotency key, counts at once), then calls the provider. Campaigns use at most their share; 1:1 mail keeps the rest. Campaign sends are queued rows claimed with `FOR UPDATE SKIP LOCKED`; a claim older than ten minutes is retried (at-least-once).
+- **Workflows:** the `sendEmail` extension action runs in the jobs function and calls `POST /api/internal/mailboxes/workflow-send` with an HMAC-SHA256 signature over the body (`FUNCTIONS_SECRET`) and a one-minute expiry.
+
 ## 22. Provider and platform boundaries
 
 - **Channels:** `apps/web/lib/channels/providers.ts` owns the typed outbound and attachment-download transports for Telegram, WhatsApp, Messenger, Twilio SMS, and Resend email. Webhook routes verify and parse each vendor's envelope at the edge, then pass the same normalized `{ workspaceId, channel, externalId, providerMessageId, text, attachmentRefs }` input to `handleInboundMessage` in `lib/channels/inbound.ts`. That shared path owns deduplication, tenant-scoped persistence, and conversation behavior. Auth verification mail is separate and remains Neon Auth's responsibility.

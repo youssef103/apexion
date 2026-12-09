@@ -46,6 +46,7 @@ test("the frame URL encodes the id, display and host", () => {
   assert.equal(url.pathname, "/calendar-widget/a%2Fb");
   assert.equal(url.searchParams.get("display"), "inline");
   assert.equal(url.searchParams.get("host"), "shop.example");
+  assert.equal(url.searchParams.get("liveLayout"), "1");
 });
 
 test("phones are 640px wide or narrower", () => {
@@ -115,20 +116,19 @@ test("launcher and inline sizes are clamped", () => {
 
 test("an inline frame never goes floating", () => {
   const size = { type: "systemcraft-calendar:size", height: 400 } as const;
-  assert.equal(resolveFrameKind("inline", "inline", layout("open")), null);
-  assert.equal(resolveFrameKind("inline", "inline", size), "inline");
+  assert.equal(resolveFrameKind("inline", layout("open")), null);
+  assert.equal(resolveFrameKind("inline", size), "inline");
 });
 
-test("an auto frame commits to the first kind it hears and ignores the other", () => {
+test("an auto frame can switch display mode after the initial load", () => {
   const size = { type: "systemcraft-calendar:size", height: 400 } as const;
-  assert.equal(resolveFrameKind("auto", null, layout("collapsed")), "floating");
-  assert.equal(resolveFrameKind("auto", null, size), "inline");
-  assert.equal(resolveFrameKind("auto", "floating", size), null);
-  assert.equal(resolveFrameKind("auto", "inline", layout("open")), null);
-  assert.equal(
-    resolveFrameKind("auto", "floating", layout("open")),
-    "floating",
-  );
+  assert.equal(resolveFrameKind("auto", layout("collapsed")), "floating");
+  assert.equal(resolveFrameKind("auto", size), "inline");
+  assert.equal(resolveFrameKind("auto", layout("open")), "floating");
+});
+
+test("an explicitly inline frame can still be hidden", () => {
+  assert.equal(resolveFrameKind("inline", layout("hidden")), "floating");
 });
 
 test("a script tag mounts its widget once, inline when asked", () => {
@@ -192,7 +192,6 @@ test("the loader accepts only messages from the app's own frame", () => {
     fromFrame: true,
     data: layout("open"),
     display: "auto" as const,
-    kind: null,
   };
   assert.equal(acceptFrameMessage(base)?.kind, "floating");
   assert.equal(
@@ -203,7 +202,6 @@ test("the loader accepts only messages from the app's own frame", () => {
   assert.equal(acceptFrameMessage({ ...base, data: { type: "nope" } }), null);
   assert.equal(acceptFrameMessage({ ...base, data: "systemcraft" }), null);
   assert.equal(acceptFrameMessage({ ...base, display: "inline" }), null);
-  assert.equal(acceptFrameMessage({ ...base, kind: "inline" }), null);
   const size = { type: "systemcraft-calendar:size", height: 400 } as const;
   assert.equal(
     acceptFrameMessage({ ...base, data: size, display: "inline" })?.kind,

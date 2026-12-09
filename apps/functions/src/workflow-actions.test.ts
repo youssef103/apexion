@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { mock } from "node:test";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { WorkflowNode } from "@systemcraft/shared";
 import { WORKFLOW_ACTION_DEFINITIONS } from "@systemcraft/shared/workflow-node-definitions";
 
@@ -27,7 +27,9 @@ const DB_NAMES = [
   "createTag",
   "createTask",
   "deleteContact",
+  "findContactsForChannelAddress",
   "findDuplicateBookingAppointment",
+  "getConversationSummary",
   "getAppointmentType",
   "getCalendarConnectionMeta",
   "getOrCreateAppointmentConfig",
@@ -47,6 +49,7 @@ const DB_NAMES = [
   "listTasks",
   "linkConversationToContact",
   "mergeContacts",
+  "readActiveContactFull",
   "readContactFull",
   "requestHumanForVisitor",
   "setContactCustomValues",
@@ -75,6 +78,8 @@ mock.module("@systemcraft/shared", {
     workflowAppointmentTransitionResultSchema: {
       parse: (value: unknown) => value,
     },
+    WORKFLOW_SEND_EMAIL_PATH: "/api/internal/mailboxes/workflow-send",
+    workflowSendEmailResultSchema: { parse: (value: unknown) => value },
     leadCapturedPayloadSchema: {
       safeParse: (value: unknown) => {
         const input =
@@ -210,6 +215,8 @@ function reset(): void {
     bytes: new TextEncoder().encode('{"data":{"value":"from response"}}'),
   };
   overrides.set("readContactFull", async () => contact);
+  overrides.set("readActiveContactFull", async () => contact);
+  overrides.set("findContactsForChannelAddress", async () => []);
   overrides.set("listCompanies", async () => [
     { id: contact.companyId, name: "Acme" },
   ]);
@@ -388,7 +395,10 @@ test("webhook response JSON is available to later workflow steps", async () => {
     contentType: "application/json",
     body: { data: { value: "from response" } },
   });
-  assert.equal(outboundRequests.at(-1)?.options["body"], '{"query":"{ value }"}');
+  assert.equal(
+    outboundRequests.at(-1)?.options["body"],
+    '{"query":"{ value }"}',
+  );
 
   const laterStep = await applyWorkflowAction(
     KEYS.workspace,
@@ -964,4 +974,187 @@ test("bookAppointment uses the lead payload, requires a calendar when confirming
   );
   assert.match(replay.detail, /idempotent replay/);
   assert.equal(created.length, 1, "a replay never double-books");
+});
+
+test("sendEmail fills contact tokens and sends a signed, expiring request", async () => {
+  reset();
+  const env = process.env as unknown as Record<string, string | undefined>;
+  const saved = [env["FUNCTIONS_SECRET"], env["NEXT_PUBLIC_APP_URL"]];
+  env["FUNCTIONS_SECRET"] = "workflow-email-secret";
+  env["NEXT_PUBLIC_APP_URL"] = "https://app.example.com";
+  const requests: { url: string; init: RequestInit }[] = [];
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL, init: RequestInit) => {
+      requests.push({ url: String(url), init });
+      return Response.json({
+        status: "sent",
+        detail: "Sent email to test@example.com",
+      });
+    },
+  );
+  try {
+    const result = await applyWorkflowAction(
+      KEYS.workspace,
+      node("sendEmail", {
+        mailbox: "",
+        to: "{{contact.email}}",
+        subject: "Hi {{contact.name}}",
+        body: "Welcome, {{contact.name}}.",
+      }),
+      {
+        ...context(),
+        contact: {
+          ...context().contact,
+          email: "test@example.com",
+          name: "Test",
+        },
+      },
+      KEYS.run,
+      `${KEYS.run}:send-email:execute`,
+    );
+    assert.equal(result.detail, "Sent email to test@example.com");
+    assert.equal(requests.length, 1);
+    const request = requests[0]!;
+    assert.equal(
+      request.url,
+      "https://app.example.com/api/internal/mailboxes/workflow-send",
+    );
+    const raw = String(request.init.body);
+    const payload = JSON.parse(raw) as Record<string, unknown>;
+    assert.equal(payload["to"], "test@example.com");
+    assert.equal(payload["subject"], "Hi Test");
+    assert.equal(payload["body"], "Welcome, Test.");
+    assert.equal(payload["idempotencyKey"], `${KEYS.run}:send-email:execute`);
+    assert.ok(Number(payload["expiresAt"]) - Date.now() <= 60_000);
+    const headers = new Headers(request.init.headers);
+    assert.equal(
+      headers.get("x-systemcraft-signature"),
+      createHmac("sha256", "workflow-email-secret")
+        .update(`workflow-send-email:${raw}`)
+        .digest("hex"),
+    );
+  } finally {
+    fetchMock.mock.restore();
+    [env["FUNCTIONS_SECRET"], env["NEXT_PUBLIC_APP_URL"]] = saved;
+    if (saved[0] === undefined) delete env["FUNCTIONS_SECRET"];
+    if (saved[1] === undefined) delete env["NEXT_PUBLIC_APP_URL"];
+  }
+});
+
+test("sendEmail skips a run without a valid recipient and never calls out", async () => {
+  reset();
+  const fetchMock = mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  try {
+    const result = await applyWorkflowAction(
+      KEYS.workspace,
+      node("sendEmail", {
+        to: "{{contact.missing}}",
+        subject: "Hi",
+        body: "Hi",
+      }),
+      context(),
+      KEYS.run,
+      `${KEYS.run}:send-email-skip:execute`,
+    );
+    assert.match(result.detail, /no valid recipient/);
+    assert.equal(fetchMock.mock.callCount(), 0);
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
+
+test("sendEmail respects email Do Not Disturb unless the toggle is off", async () => {
+  reset();
+  overrides.set("findContactsForChannelAddress", async () => [CONTACT_ID]);
+  overrides.set("readActiveContactFull", async () => ({
+    ...contact,
+    dnd: false,
+    dndEmail: true,
+    dndSms: false,
+  }));
+  const env = process.env as unknown as Record<string, string | undefined>;
+  const saved = [env["FUNCTIONS_SECRET"], env["NEXT_PUBLIC_APP_URL"]];
+  env["FUNCTIONS_SECRET"] = "workflow-email-secret";
+  env["NEXT_PUBLIC_APP_URL"] = "https://app.example.com";
+  const fetchMock = mock.method(globalThis, "fetch", async () =>
+    Response.json({ status: "sent", detail: "Sent email to test@example.com" }),
+  );
+  const send = (config: Record<string, unknown>) =>
+    applyWorkflowAction(
+      KEYS.workspace,
+      node("sendEmail", {
+        to: "test@example.com",
+        subject: "Hi",
+        body: "Hi",
+        ...config,
+      }),
+      context(),
+      KEYS.run,
+      `${KEYS.run}:send-email-dnd:${JSON.stringify(config)}`,
+    );
+  try {
+    // A node saved before the toggle existed respects DND too.
+    assert.match((await send({})).detail, /Do Not Disturb on for email/);
+    assert.match(
+      (await send({ respectDnd: true })).detail,
+      /Do Not Disturb on for email/,
+    );
+    assert.equal(fetchMock.mock.callCount(), 0);
+    assert.equal(
+      (await send({ respectDnd: false })).detail,
+      "Sent email to test@example.com",
+    );
+    assert.equal(fetchMock.mock.callCount(), 1);
+  } finally {
+    fetchMock.mock.restore();
+    [env["FUNCTIONS_SECRET"], env["NEXT_PUBLIC_APP_URL"]] = saved;
+    if (saved[0] === undefined) delete env["FUNCTIONS_SECRET"];
+    if (saved[1] === undefined) delete env["NEXT_PUBLIC_APP_URL"];
+  }
+});
+
+test("conversation messages skip a contact with DND on for that channel", async () => {
+  reset();
+  const conversationId = randomUUID();
+  overrides.set("getConversationSummary", async () => ({
+    id: conversationId,
+    crmContactId: CONTACT_ID,
+    visitor: { channel: "whatsapp" },
+  }));
+  overrides.set("readActiveContactFull", async () => ({
+    ...contact,
+    dnd: true,
+    dndEmail: true,
+    dndSms: true,
+  }));
+  overrides.set("appendConversationMessage", async () => ["message-1"]);
+  const withConversation = {
+    ...context(),
+    trigger: { ...context().trigger, data: { conversationId } },
+  };
+  const skipped = await applyWorkflowAction(
+    KEYS.workspace,
+    node("conversationContinue", { message: "Following up" }),
+    withConversation,
+    KEYS.run,
+    `${KEYS.run}:continue-dnd:execute`,
+  );
+  assert.match(skipped.detail, /Do Not Disturb on for whatsapp/);
+  assert.equal(calls.get("appendConversationMessage"), undefined);
+
+  const sent = await applyWorkflowAction(
+    KEYS.workspace,
+    node("conversationContinue", {
+      message: "Following up",
+      respectDnd: false,
+    }),
+    withConversation,
+    KEYS.run,
+    `${KEYS.run}:continue-dnd-off:execute`,
+  );
+  assert.equal(sent.detail, "Continued conversation");
 });

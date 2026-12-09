@@ -64,6 +64,8 @@ export const channelAccountSchema = z.object({
   verifyToken: z.string().nullable(),
   /** Set when the webhook couldn't be registered automatically (e.g. non-HTTPS URL). */
   warning: z.string().nullable().optional(),
+  /** When a visitor last wrote on this channel; null if never. */
+  lastMessageAt: z.string().nullable().optional(),
 });
 export type ChannelAccount = z.infer<typeof channelAccountSchema>;
 

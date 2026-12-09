@@ -13,6 +13,7 @@ import {
   setDefaultWorkspaceCalendar,
   updateWorkspaceCalendar,
   type WorkspaceCalendarRecord,
+  getMailbox,
 } from "@systemcraft/db";
 import {
   CalendarCannotBookError,
@@ -78,6 +79,7 @@ function toCalendar(record: WorkspaceCalendarRecord): WorkspaceCalendar {
     blocksBusy: record.blocksBusy,
     bookingSettings: parseCalendarBookingSettings(record.bookingSettings),
     connectionId: record.connectionId,
+    mailboxId: record.mailboxId,
     isDefault: record.isDefault,
   };
 }
@@ -414,6 +416,11 @@ export const update = ownerProcedure.workspaceCalendars.update.handler(
     assertFeature(context.workspaceFeatures, "appointments");
     const { workspaceId } = context;
     const { calendarId, isDefault, ...patch } = input;
+    if (patch.mailboxId && !(await getMailbox(workspaceId, patch.mailboxId))) {
+      throw new WorkspaceCalendarNotFoundError({
+        message: "This mailbox isn't in your workspace.",
+      });
+    }
     if (isDefault) {
       const target = (await listWorkspaceCalendars(workspaceId)).find(
         (calendar) => calendar.id === calendarId,

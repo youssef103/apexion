@@ -48,6 +48,14 @@ export const env = {
   get GOOGLE_OAUTH_REDIRECT_URI(): string | undefined {
     return process.env["GOOGLE_OAUTH_REDIRECT_URI"];
   },
+  /** Pub/Sub topic Gmail publishes mailbox changes to, like projects/<id>/topics/<name>. */
+  get GOOGLE_PUBSUB_TOPIC(): string | undefined {
+    return process.env["GOOGLE_PUBSUB_TOPIC"];
+  },
+  /** Shared token in the Pub/Sub push endpoint URL that proves a push came from our subscription. */
+  get GOOGLE_PUBSUB_VERIFICATION_TOKEN(): string | undefined {
+    return process.env["GOOGLE_PUBSUB_VERIFICATION_TOKEN"];
+  },
   get MICROSOFT_OAUTH_CLIENT_ID(): string | undefined {
     return process.env["MICROSOFT_OAUTH_CLIENT_ID"];
   },
@@ -56,6 +64,13 @@ export const env = {
   },
   get MICROSOFT_OAUTH_REDIRECT_URI(): string | undefined {
     return process.env["MICROSOFT_OAUTH_REDIRECT_URI"];
+  },
+  /** Yahoo developer app for Yahoo Mail mailboxes; needs Yahoo's approved mail-w access. */
+  get YAHOO_OAUTH_CLIENT_ID(): string | undefined {
+    return process.env["YAHOO_OAUTH_CLIENT_ID"];
+  },
+  get YAHOO_OAUTH_CLIENT_SECRET(): string | undefined {
+    return process.env["YAHOO_OAUTH_CLIENT_SECRET"];
   },
   get MCP_TOKEN_SECRET(): string | undefined {
     return process.env["MCP_TOKEN_SECRET"];

@@ -130,7 +130,11 @@ export const calendarWidgetContract = {
         tags: ["Calendar widgets"],
       }),
     )
-    .input(publicWidgetInput)
+    .input(
+      publicWidgetInput.extend({
+        embedHost: z.string().min(1).max(253).optional(),
+      }),
+    )
     .output(publicCalendarWidgetConfigSchema),
   listTypes: oc
     .errors(publicWidgetErrors)

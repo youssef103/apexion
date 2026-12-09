@@ -22,7 +22,7 @@ import type { Route } from "next";
 import type { ReactElement, ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { loadOlderMessages } from "@/features/inbox/lib/cache";
-import { Composer } from "@/features/inbox/components/composer";
+import { ConversationComposer } from "@/features/inbox/components/channel-composer";
 import { LoadingRegion } from "@/components/loading/loading-layouts";
 import { ConnectionNote } from "@/features/inbox/components/connection-note";
 import { useNow } from "@/features/inbox/components/inbox-clock";
@@ -430,7 +430,7 @@ export function ConversationPane({
         onRetry={onRetry}
         room={room}
       />
-      <Composer
+      <ConversationComposer
         key={`${conversation.id}-composer`}
         conversation={conversation}
         onTyping={room.setTyping}

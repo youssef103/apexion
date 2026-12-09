@@ -384,6 +384,8 @@ export const sendMarketingEmailSchema = z
     mode: z.enum(["now", "schedule"]),
     scheduledAt: z.iso.datetime({ offset: true }).optional(),
     provider: marketingEmailProviderSchema,
+    /** When set, the campaign goes out through this mailbox instead of `provider`, paced under its sending limit. */
+    mailboxId: idSchema.optional(),
     audience: z.object({
       contactIds: z.array(idSchema).max(10_000).default([]),
       listOrSegmentId: z.string().max(200).optional(),
@@ -391,6 +393,9 @@ export const sendMarketingEmailSchema = z
   })
   .refine((v) => v.mode !== "schedule" || !!v.scheduledAt, {
     error: "Choose when to send the scheduled campaign.",
+  })
+  .refine((v) => !v.mailboxId || !v.audience.listOrSegmentId, {
+    error: "A mailbox sends to chosen contacts, not to a provider list.",
   });
 
 // ---------------------------------------------------------------------------

@@ -546,7 +546,14 @@
       "notAvailableTitle": "{label} غير متاح",
       "notAvailableYet": "{item} غير متاح بعد",
       "editTemplateAria": "استخدام {name} لحملة",
-      "selectSmartList": "اختر قائمة ذكية"
+      "selectSmartList": "اختر قائمة ذكية",
+      "mailboxSender": "صندوق البريد: {address}",
+      "mailboxNeedsContacts": "يرسل صندوق البريد إلى جهات اتصال مختارة. غيّر الجمهور إلى جهات الاتصال، أو استخدم مزوّدًا للقوائم.",
+      "mailboxPaced": "يجري الإرسال بوتيرة تُبقي صندوق البريد تحت حدّه اليومي، مع ترك مجال للردود ورسائل الحجوزات.",
+      "mailboxNoShare": "حصة الحملات لهذا الصندوق 0%. ارفعها من الإعدادات ← خدمات البريد لإرسال الحملات منه.",
+      "mailboxThrottled": "لن تتسع {recipients} رسالة في حد اليوم: تُرسل {now} الآن، ثم حتى {perDay} يوميًا. يستغرق الإرسال نحو {days} أيام.",
+      "mailboxFitsToday": "تتسع جميع الرسائل ({recipients}) في حد اليوم.",
+      "campaignQueued": "الحملة قيد الإرسال"
     },
     "meta": {
       "emails": "البريد الإلكتروني · systemcraft",

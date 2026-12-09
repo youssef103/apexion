@@ -65,6 +65,38 @@ export async function listChannelAccounts(
   return rows.map((row) => toAccount(row as AccountRow));
 }
 
+/**
+ * When each channel last received a visitor message in this workspace, as
+ * ISO instants keyed by channel. Channels with no messages are absent.
+ */
+export async function lastInboundAtByChannel(
+  workspaceId: string,
+): Promise<Map<string, string>> {
+  const plan = getDb().raw.sql`
+    SELECT v.channel,
+           to_char(
+             max(c.last_visitor_message_at) AT TIME ZONE 'UTC',
+             'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+           ) AS last_at
+    FROM conversations c
+    JOIN visitors v ON v.id = c.visitor_id
+    WHERE c.workspace_id = ${workspaceId}::uuid
+      AND v.workspace_id = ${workspaceId}::uuid
+      AND c.last_visitor_message_at IS NOT NULL
+    GROUP BY v.channel`
+    .returnsRow({
+      channel: { codecId: "pg/text@1" },
+      last_at: { codecId: "pg/text@1", nullable: true },
+    })
+    .build();
+  const rows = await getDb().runtime().query(plan);
+  const latest = new Map<string, string>();
+  for (const row of rows) {
+    if (row.last_at) latest.set(row.channel, row.last_at);
+  }
+  return latest;
+}
+
 /** All accounts for a channel, for Meta's app-wide webhook verify challenge. */
 export async function listChannelAccountsByChannel(
   channel: ChannelValue,
@@ -170,6 +202,8 @@ export async function outboundMessageContext(
   externalId: string | null;
   subject: string | null;
   inReplyTo: string | null;
+  /** Email only: the mailbox replies go out from; null is the legacy channel account. */
+  mailboxId: string | null;
 } | null> {
   const row = await getDb()
     .orm.public.Message.select(
@@ -181,7 +215,7 @@ export async function outboundMessageContext(
     )
     .include("conversation", (conversation) =>
       conversation
-        .select("visitorId", "channelSubject", "channelMessageId")
+        .select("visitorId", "channelSubject", "channelMessageId", "mailboxId")
         .include("visitor", (visitor) =>
           visitor.select("channel", "externalId"),
         ),
@@ -191,7 +225,11 @@ export async function outboundMessageContext(
   const visitor = row?.conversation?.visitor as
     { channel: ChannelValue; externalId: string | null } | null | undefined;
   const thread = row?.conversation as
-    | { channelSubject: string | null; channelMessageId: string | null }
+    | {
+        channelSubject: string | null;
+        channelMessageId: string | null;
+        mailboxId: string | null;
+      }
     | null
     | undefined;
   if (!row || !visitor) return null;
@@ -212,6 +250,7 @@ export async function outboundMessageContext(
     externalId: visitor.externalId,
     subject: thread?.channelSubject ?? null,
     inReplyTo: thread?.channelMessageId ?? null,
+    mailboxId: thread?.mailboxId ?? null,
   };
 }
 
@@ -256,7 +295,9 @@ export type DeliveryRecord = {
   id: string;
   workspaceId: string;
   messageId: string;
-  channelAccountId: string;
+  /** Null for a delivery through a mailbox. */
+  channelAccountId: string | null;
+  mailboxId: string | null;
   status: DeliveryStatusValue;
   error: string | null;
   attempts: number;
@@ -267,6 +308,7 @@ const deliveryFields = [
   "workspaceId",
   "messageId",
   "channelAccountId",
+  "mailboxId",
   "status",
   "error",
   "attempts",
@@ -276,7 +318,8 @@ type DeliveryRow = {
   id: string;
   workspaceId: string;
   messageId: string;
-  channelAccountId: string;
+  channelAccountId: string | null;
+  mailboxId: string | null;
   status: DeliveryStatusValue;
   error: string | null;
   attempts: number;
@@ -288,6 +331,7 @@ function toDelivery(row: DeliveryRow): DeliveryRecord {
     workspaceId: row.workspaceId,
     messageId: row.messageId,
     channelAccountId: row.channelAccountId,
+    mailboxId: row.mailboxId,
     status: row.status,
     error: row.error,
     attempts: row.attempts,
@@ -304,6 +348,24 @@ export async function createMessageDelivery(
     const row = await getDb()
       .orm.public.MessageDelivery.select(...deliveryFields)
       .create({ workspaceId, messageId, channelAccountId });
+    return toDelivery(row as DeliveryRow);
+  } catch (error) {
+    if (!isUniqueViolation(error, "message_deliveries_message_id_key"))
+      throw error;
+    return null;
+  }
+}
+
+/** The mailbox counterpart of `createMessageDelivery`; same idempotency. */
+export async function createMailboxMessageDelivery(
+  workspaceId: string,
+  messageId: string,
+  mailboxId: string,
+): Promise<DeliveryRecord | null> {
+  try {
+    const row = await getDb()
+      .orm.public.MessageDelivery.select(...deliveryFields)
+      .create({ workspaceId, messageId, mailboxId });
     return toDelivery(row as DeliveryRow);
   } catch (error) {
     if (!isUniqueViolation(error, "message_deliveries_message_id_key"))

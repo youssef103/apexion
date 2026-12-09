@@ -19,6 +19,7 @@ import {
   triggerEnvelopeSchema,
   workflowRequestSchema,
   workflowStepTestRequestSchema,
+  MAILBOX_TICK_PATH,
 } from "@systemcraft/shared";
 import { waitUntil } from "@neon/functions";
 import { closeIdleConversations } from "./auto-close";
@@ -329,6 +330,22 @@ async function handleSchedule(): Promise<Response> {
   return status(200, { closed, staleSources: failed, refreshed: due.length });
 }
 
+async function handleMailboxSchedule(): Promise<Response> {
+  const origin = process.env["NEXT_PUBLIC_APP_URL"];
+  const secret = process.env["FUNCTIONS_SECRET"];
+  if (!origin || !secret) return status(503, { error: "not_configured" });
+  inBackground("mailbox_schedule", {}, async () => {
+    const response = await fetch(new URL(MAILBOX_TICK_PATH, origin), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(55_000),
+    });
+    logInfo("mailboxes.tick", { status: response.status });
+  });
+  return status(202, { accepted: true });
+}
+
 async function handleBulkJobSchedule(): Promise<Response> {
   inBackground("bulk_jobs_schedule", {}, async () => {
     const bulk = await sweepBulkJobs();
@@ -386,6 +403,9 @@ async function route(request: Request): Promise<Response> {
     case FUNCTION_ROUTES.workflowTrigger:
       if (!isTrigger(request)) return status(401, { error: "unauthorized" });
       return handleWorkflowSchedule();
+    case FUNCTION_ROUTES.mailboxTrigger:
+      if (!isTrigger(request)) return status(401, { error: "unauthorized" });
+      return handleMailboxSchedule();
     default: {
       const unreachable: never = pathname;
       return status(404, { error: "not_found", path: String(unreachable) });

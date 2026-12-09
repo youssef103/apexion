@@ -285,10 +285,11 @@
       "sharedScheduleHint": "Visitors book from the weekly hours on the Appointments page.",
       "editSchedule": "Edit schedule",
       "typesItTakes": "Appointment types it takes",
-      "typesHint": "Types that book into this calendar. Change a type's calendar from its settings.",
+      "typesHint": "Select the appointment types that book into this calendar. Types without an assigned calendar use the default calendar.",
       "noTypes": "No appointment type books into this calendar.",
       "widgetsTitle": "Booking widgets",
       "widgetsHint": "Put your booking calendar on your site with a booking widget.",
+      "publicBookingHint": "Open the workspace’s booking page as a visitor.",
       "createWidget": "Booking widgets",
       "savesAsYouGo": "Changes save as you go.",
       "selectCalendar": "Show settings for {name}",
@@ -309,6 +310,8 @@
       "connected": "Connected",
       "addAnother": "Add another",
       "accounts": "Connected accounts",
+      "accountsHint": "Manage the accounts that supply your calendars.",
+      "reconnectAccount": "Reconnect",
       "disconnect": "Disconnect",
       "disconnectedToast": "Disconnected. Its calendars were removed.",
       "disconnectFailed": "Couldn't disconnect. Try again.",
@@ -338,7 +341,13 @@
       "hasAppointments": "{count, plural, one {# upcoming appointment is} other {# upcoming appointments are}} booked on this calendar. Move or cancel them first.",
       "blocksBusyAlways": "This calendar takes bookings, so its busy time always blocks slots.",
       "colorOption": "Color {number}",
-      "hours": "Booking hours"
+      "hours": "Booking hours",
+      "bookingEmails": "Booking emails from",
+      "bookingEmailsDefault": "Default mailbox ({address})",
+      "bookingEmailsNone": "Default mailbox (none connected)",
+      "bookingEmailsHint": "Visitors get a confirmation, a reminder a day before, and notices when their booking moves or is cancelled.",
+      "bookingEmailsNoMailbox": "Connect a mailbox in Settings → Email services to send booking emails. Until then visitors only get the calendar invitation.",
+      "bookingEmailsUnavailable": "This mailbox needs reconnecting, so booking emails aren't being sent."
     }
   }
 }

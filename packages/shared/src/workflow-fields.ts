@@ -82,7 +82,7 @@ export function defaultConfigForKind(kind: string): Record<string, unknown> {
   }
   for (const spec of workflowFieldSpecsForKind(kind)) {
     if (Object.hasOwn(config, spec.key)) continue;
-    if (spec.kind === "toggle") config[spec.key] = false;
+    if (spec.kind === "toggle") config[spec.key] = spec.defaultValue ?? false;
     else if (spec.kind === "multiselect" || spec.kind === "keyvalue")
       config[spec.key] = [];
     else if (spec.kind === "number") config[spec.key] = spec.min ?? 1;

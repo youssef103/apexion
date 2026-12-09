@@ -71,6 +71,8 @@ export function useEmailsScreen() {
   const [sendFor, setSendFor] = useState<MarketingEmailCampaign | null>(null);
   const [sendTab, setSendTab] = useState<SendTab>("now");
   const [provider, setProvider] = useState<MarketingEmailProvider | "">("");
+  /** A connected mailbox to send through instead of a provider; "" when a provider is used. */
+  const [mailboxId, setMailboxId] = useState("");
   const [providerDialogOpen, setProviderDialogOpen] = useState(false);
   const [providerChoice, setProviderChoice] =
     useState<MarketingEmailProvider>("loops");
@@ -123,6 +125,16 @@ export function useEmailsScreen() {
   const providersQuery = useQuery(
     orpc.marketing.emailProviders.queryOptions({ input: {} }),
   );
+  const mailboxesQuery = useQuery({
+    ...orpc.mailboxes.list.queryOptions(),
+    enabled: sendFor !== null,
+  });
+  const campaignPlanQuery = useQuery({
+    ...orpc.mailboxes.campaignPlan.queryOptions({
+      input: { mailboxId, recipients: contactIds.length },
+    }),
+    enabled: sendFor !== null && mailboxId !== "" && contactIds.length > 0,
+  });
   const contactsQuery = useQuery({
     ...orpc.crm.listContacts.queryOptions({
       input: { filters: { groups: [] }, sort: null, page: 1, pageSize: 100 },
@@ -329,6 +341,7 @@ export function useEmailsScreen() {
     setSendFor(campaign);
     setSendTab("now");
     setProvider(providers[0] ?? "");
+    setMailboxId("");
     setAudienceKind("contacts");
     setContactIds([]);
     setListOrSegmentId("");
@@ -341,8 +354,13 @@ export function useEmailsScreen() {
       ? contactIds.length > 0
       : listOrSegmentId.trim().length > 0;
   const sendSupported = sendTab === "now" || sendTab === "schedule";
+  // A mailbox sends to chosen contacts only; provider lists stay with providers.
   const canSend = Boolean(
-    sendFor && provider && sendSupported && audienceReady,
+    sendFor &&
+    (provider || mailboxId) &&
+    sendSupported &&
+    audienceReady &&
+    (!mailboxId || audienceKind === "contacts"),
   );
 
   /** Throws on any non-delivery so the test box shows its failed state. */
@@ -380,7 +398,7 @@ export function useEmailsScreen() {
   }
 
   async function confirmSend() {
-    if (!sendFor || !provider || !canSend) return;
+    if (!sendFor || (!provider && !mailboxId) || !canSend) return;
     setError(null);
     try {
       await updateCampaign.mutateAsync({
@@ -401,7 +419,9 @@ export function useEmailsScreen() {
           sendTab === "schedule"
             ? new Date(scheduleAt).toISOString()
             : undefined,
-        provider,
+        // The schema needs a provider value; it is ignored when a mailbox sends.
+        provider: provider || "loops",
+        ...(mailboxId ? { mailboxId } : {}),
         audience:
           audienceKind === "contacts"
             ? { contactIds, listOrSegmentId: undefined }
@@ -416,7 +436,9 @@ export function useEmailsScreen() {
         toast.success(
           result.status === "scheduled"
             ? t("emails.campaignScheduled")
-            : t("emails.campaignSent"),
+            : result.status === "sending"
+              ? t("emails.campaignQueued")
+              : t("emails.campaignSent"),
         );
       }
     } catch (err) {
@@ -515,6 +537,10 @@ export function useEmailsScreen() {
     setSendTab,
     provider,
     setProvider,
+    mailboxId,
+    setMailboxId,
+    mailboxesQuery,
+    campaignPlanQuery,
     providerDialogOpen,
     setProviderDialogOpen,
     providerChoice,

@@ -19,6 +19,8 @@ export type WorkspaceCalendarRecord = {
   blocksBusy: boolean;
   /** The Microsoft, iCloud or link account this belongs to; null is Google. */
   connectionId: string | null;
+  /** Mailbox that sends this calendar's booking emails; null is the workspace default. */
+  mailboxId: string | null;
   /** Raw JSON; validate before use. Null uses the shared workspace schedule. */
   bookingSettings: unknown;
   isDefault: boolean;
@@ -44,6 +46,8 @@ export type WorkspaceCalendarPatch = Partial<
 > & {
   /** A validated settings value, or null to go back to the shared schedule. */
   bookingSettings?: JsonValue | null;
+  /** A mailbox of this workspace (checked by the caller), or null for the default. */
+  mailboxId?: string | null;
 };
 
 const fields = [
@@ -58,6 +62,7 @@ const fields = [
   "showInSchedule",
   "blocksBusy",
   "connectionId",
+  "mailboxId",
   "bookingSettings",
   "isDefault",
 ] as const;

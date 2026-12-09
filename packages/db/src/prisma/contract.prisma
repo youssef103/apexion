@@ -121,6 +121,8 @@ model Workspace {
   messages      Message[]
   channelAccounts ChannelAccount[]
   messageDeliveries MessageDelivery[]
+  mailboxes Mailbox[]
+  mailboxSends MailboxSend[]
   sources       Source[]
   knowledgeBases KnowledgeBase[]
   knowledgeGaps KnowledgeGap[]
@@ -461,17 +463,24 @@ model Conversation {
   /// Email support: subject and RFC Message-ID of the latest inbound email.
   channelSubject       String?           @map("channel_subject")
   channelMessageId     String?           @map("channel_message_id")
+  /// Email support: the mailbox the customer last wrote to; replies go out from it.
+  mailboxId            Uuid?             @map("mailbox_id")
   // A linked sales-side CRM contact. Separate from the offline contact form above.
   crmContactId         Uuid?             @map("crm_contact_id")
+  // Set when an owner unlinks the contact: matching by email or phone then
+  // leaves the conversation alone. Cleared when it is linked again.
+  crmContactUnlinkedAt TimestamptzTemporal?         @map("crm_contact_unlinked_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   visitor   Visitor   @relation(fields: [visitorId], references: [id], onDelete: Cascade)
   widget    Widget?   @relation(fields: [widgetId], references: [id], onDelete: SetNull)
   crmContact CrmContact? @relation(fields: [crmContactId], references: [id], onDelete: SetNull)
+  mailbox   Mailbox?  @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
   messages  Message[]
   appointments Appointment[]
   crmOpportunities CrmOpportunity[]
 
+  @@index([mailboxId])
   @@index([workspaceId, lastMessageAt])
   @@index([workspaceId, crmContactId])
   @@index([visitorId], where: sql`(state <> 'closed')`, unique: true, name: "conversations_one_open_per_visitor")
@@ -545,7 +554,9 @@ model MessageDelivery {
   id              Uuid                 @id @onCreate(uuid(7))
   workspaceId     Uuid                 @map("workspace_id")
   messageId       Uuid                 @unique @map("message_id")
-  channelAccountId Uuid                @map("channel_account_id")
+  /// Exactly one of these is set: a messaging channel account or a mailbox.
+  channelAccountId Uuid?               @map("channel_account_id")
+  mailboxId       Uuid?                @map("mailbox_id")
   status          MessageDeliveryStatus @default(Pending)
   error           String?
   attempts        Int                  @default(0)
@@ -554,9 +565,11 @@ model MessageDelivery {
 
   workspace      Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   message        Message         @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  channelAccount ChannelAccount  @relation(fields: [channelAccountId], references: [id], onDelete: Cascade)
+  channelAccount ChannelAccount? @relation(fields: [channelAccountId], references: [id], onDelete: Cascade)
+  mailbox        Mailbox?        @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, status])
+  @@index([mailboxId])
   @@map("message_deliveries")
 }
 
@@ -955,6 +968,120 @@ model AppointmentConfig {
   @@map("appointment_configs")
 }
 
+// ---------------------------------------------------------------------------
+// Mailboxes
+
+enum MailboxProvider {
+  @@type("pg/text@1")
+  Outlook = "outlook"
+  Google  = "google"
+  Yahoo   = "yahoo"
+  Imap    = "imap"
+  Smtp    = "smtp"
+  Resend  = "resend"
+}
+
+enum MailboxStatus {
+  @@type("pg/text@1")
+  Connected      = "connected"
+  NeedsReconnect = "needs_reconnect"
+  Disconnected   = "disconnected"
+}
+
+enum MailboxSendPurpose {
+  @@type("pg/text@1")
+  Reply    = "reply"
+  Booking  = "booking"
+  Workflow = "workflow"
+  Campaign = "campaign"
+}
+
+enum MailboxSendStatus {
+  @@type("pg/text@1")
+  Pending = "pending"
+  Sent    = "sent"
+  Failed  = "failed"
+}
+
+/// One connected email account. Credentials (OAuth tokens or a password) are
+/// one encrypted blob; never return them through an API. A disconnected
+/// mailbox keeps its row so its conversations stay readable.
+model Mailbox {
+  id                   Uuid               @id @onCreate(uuid(7))
+  workspaceId          Uuid               @map("workspace_id")
+  provider             MailboxProvider
+  /// Lowercased sending address.
+  address              String
+  displayName          String?            @map("display_name")
+  /// encryptSecret(JSON of the provider credentials).
+  credentials          Jsonb
+  status               MailboxStatus      @default(Connected)
+  /// Why the mailbox needs attention, shown to the owner.
+  statusDetail         String?            @map("status_detail")
+  isDefault            Boolean            @default(false) @map("is_default")
+  /// Folder (Outlook, IMAP) or label (Gmail) whose mail becomes conversations.
+  /// Null means the mailbox only sends.
+  inboundFolderId      String?            @map("inbound_folder_id")
+  inboundFolderName    String?            @map("inbound_folder_name")
+  agentAutoReply       Boolean            @default(false) @map("agent_auto_reply")
+  /// The provider's rolling 24-hour sending limit this mailbox stays under.
+  dailySendLimit       Int                @map("daily_send_limit")
+  /// Share of the daily limit campaigns may use; the rest stays for 1:1 mail.
+  campaignSharePercent Int                @default(80) @map("campaign_share_percent")
+  /// Provider sync cursor and push subscription: Gmail historyId and watch
+  /// expiry, Graph subscription id and expiry, IMAP uidValidity and last uid.
+  syncState            Jsonb?             @map("sync_state")
+  /// Random secret that push notifications must echo (Graph clientState).
+  webhookToken         String             @unique @map("webhook_token")
+  lastSyncedAt         TimestamptzTemporal? @map("last_synced_at")
+  connectedAt          TimestamptzTemporal  @default(now()) @map("connected_at")
+  disconnectedAt       TimestamptzTemporal? @map("disconnected_at")
+  createdAt            TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt            TimestamptzTemporal  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace     Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+  deliveries    MessageDelivery[]
+  calendars     WorkspaceCalendar[]
+  sends         MailboxSend[]
+
+  @@unique([workspaceId, address])
+  @@index([workspaceId])
+  @@index([provider, status])
+  @@index([workspaceId], where: sql`(is_default)`, unique: true, name: "mailboxes_one_default")
+  @@map("mailboxes")
+}
+
+/// One send attempt through a mailbox. Counts toward the rolling sending
+/// budget, and its idempotency key makes a retried send a no-op.
+model MailboxSend {
+  id                Uuid               @id @onCreate(uuid(7))
+  workspaceId       Uuid               @map("workspace_id")
+  mailboxId         Uuid               @map("mailbox_id")
+  purpose           MailboxSendPurpose
+  recipients        Int                @default(1)
+  status            MailboxSendStatus  @default(Pending)
+  idempotencyKey    String?            @map("idempotency_key")
+  /// Campaign sends are queued: one pending row per recipient, sent in
+  /// batches that stay inside the mailbox's campaign budget.
+  campaignId        Uuid?              @map("campaign_id")
+  recipient         String?
+  error             String?
+  sentAt            TimestamptzTemporal? @map("sent_at")
+  createdAt         TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt         TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  mailbox   Mailbox   @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  campaign  MarketingEmailCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([mailboxId, createdAt])
+  @@index([campaignId, status])
+  @@index([status, purpose])
+  @@map("mailbox_sends")
+}
+
 model CalendarConnection {
   id          Uuid     @id @onCreate(uuid(7))
   workspaceId Uuid     @unique @map("workspace_id")
@@ -1000,18 +1127,22 @@ model WorkspaceCalendar {
   // The non-Google account or link this calendar belongs to; null means the
   // workspace's Google `CalendarConnection`.
   connectionId     Uuid?                     @map("connection_id")
+  /// Mailbox that sends this calendar's booking emails; null uses the workspace default.
+  mailboxId        Uuid?                     @map("mailbox_id")
   isDefault        Boolean                   @default(false) @map("is_default")
   createdAt        TimestamptzTemporal       @default(now()) @map("created_at")
   updatedAt        TimestamptzTemporal       @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace  Workspace                   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   connection CalendarProviderConnection? @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  mailbox    Mailbox?                    @relation(fields: [mailboxId], references: [id], onDelete: SetNull)
   appointmentTypes AppointmentType[]
   calendarWidgets  CalendarWidget[]
 
   @@unique([workspaceId, provider, externalId])
   @@index([workspaceId])
   @@index([connectionId])
+  @@index([mailboxId])
   @@index([workspaceId], where: sql`(is_default)`, unique: true, name: "workspace_calendars_one_default")
   @@map("workspace_calendars")
 }
@@ -2738,6 +2869,7 @@ model MarketingEmailCampaign {
   updatedAt          TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  mailboxSends MailboxSend[]
 
   @@index([workspaceId, status, updatedAt], map: "mkt_i_09")
   @@map("marketing_email_campaigns")

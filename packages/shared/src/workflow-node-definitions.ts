@@ -64,6 +64,47 @@ export const WORKFLOW_ACTION_DEFINITIONS = {
     defaults: { actionName: "", tags: [] },
     preflightRequiredInputs: ["tags"],
   },
+  sendEmail: {
+    type: "action",
+    label: "Send email",
+    category: "Communication",
+    description:
+      "Sends an email from one of the workspace's connected mailboxes. Use {{contact.email}} or {{contact.firstName}} to fill in contact details.",
+    fields: [
+      { key: "actionName", label: "Action name", kind: "text" },
+      {
+        key: "mailbox",
+        label: "From mailbox",
+        kind: "text",
+        placeholder: "Leave empty for the default mailbox",
+      },
+      {
+        key: "to",
+        label: "To",
+        kind: "text",
+        placeholder: "{{contact.email}}",
+      },
+      { key: "subject", label: "Subject", kind: "text" },
+      { key: "body", label: "Message", kind: "textarea" },
+      {
+        key: "respectDnd",
+        label: "Respect Do Not Disturb",
+        kind: "toggle",
+        description:
+          "Skip this email when the recipient's contact has Do Not Disturb on for email (or all channels). Turn it off only for messages they must get, such as receipts.",
+        defaultValue: true,
+      },
+    ],
+    defaults: {
+      actionName: "",
+      mailbox: "",
+      to: "{{contact.email}}",
+      subject: "",
+      body: "",
+      respectDnd: true,
+    },
+    preflightRequiredInputs: ["subject", "body"],
+  },
 } as const satisfies Record<string, WorkflowNodeDefinition>;
 
 export const WORKFLOW_NODE_DEFINITIONS = {

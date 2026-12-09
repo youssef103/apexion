@@ -33,6 +33,7 @@ const features = [
   { dir: "calendar-widgets", label: "calendar widgets", extra: ["embed"] },
   { dir: "inbox", label: "inbox", extra: ["realtime"] },
   { dir: "knowledge", label: "knowledge", extra: ["realtime", "helpers"] },
+  { dir: "mailboxes", label: "mailboxes", extra: ["send", "oauth"] },
 ];
 
 function boundaryPatterns(list) {

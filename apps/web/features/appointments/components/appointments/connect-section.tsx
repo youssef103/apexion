@@ -50,7 +50,9 @@ export function ConnectCallbackNotice() {
         id: "calendar-connect-result",
       });
     }
-    window.history.replaceState(null, "", window.location.pathname);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("calendar");
+    window.history.replaceState(null, "", url);
   }, [searchParams, t]);
 
   return null;

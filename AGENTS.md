@@ -100,7 +100,7 @@ Add dependencies to the package that uses them: `pnpm --filter @systemcraft/web 
 
 ## Scope guardrails
 
-Don't build these in v1 (full list in PRD section 3): team features (invites, roles), multiple workspaces per owner, billing, **rate limits or usage quotas** (only the safety limits in PRD L-3), email notifications, business hours, compliance tooling (consent, data notices, AI labels, retention), identified visitors, a help center, integrations, or automated agent tests. If something seems necessary but is listed as a non-goal, ask first.
+Don't build these in v1 (full list in PRD section 3): team features (invites, roles), multiple workspaces per owner, billing, **rate limits or usage quotas** (only the safety limits in PRD L-3, plus the per-mailbox sending budgets in PRD section 15, which stay under the email provider's own limits), email notifications to the owner, business hours, compliance tooling (consent, data notices, AI labels, retention), identified visitors, a help center, integrations beyond those listed in the PRD addenda, or automated agent tests. Connected mailboxes (Outlook, Google, IMAP/SMTP, SMTP services, Resend) and the booking, workflow and campaign emails they send are in scope since Dec 8, 2026 (PRD section 15). If something seems necessary but is listed as a non-goal, ask first.
 
 Decisions intentionally left open for implementation are listed in TECH-STACK section 15 (models, DOCX, magic links, DiceBear style, PartyServer details, Prisma 8 ↔ Neon connection, the embed script bundler, `neon.ts`). Resolve them by research, then tell Youssef what you picked and why.
 

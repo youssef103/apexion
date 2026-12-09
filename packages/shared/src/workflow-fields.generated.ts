@@ -20,6 +20,10 @@ export type WorkflowFieldSpec = {
   min?: number;
   max?: number;
   placeholder?: string;
+  /** Help text shown with the field (toggles show it under the switch). */
+  description?: string;
+  /** Starting value for a new node; toggles default to off without it. */
+  defaultValue?: boolean;
 };
 
 export const WORKFLOW_CONFIG_FIELDS: Record<string, WorkflowFieldSpec[]> = {
@@ -360,6 +364,14 @@ export const WORKFLOW_CONFIG_FIELDS: Record<string, WorkflowFieldSpec[]> = {
   conversationContinue: [
     { key: "actionName", label: "Action name", kind: "text" },
     { key: "message", label: "Message", kind: "textarea" },
+    {
+      key: "respectDnd",
+      label: "Respect Do Not Disturb",
+      kind: "toggle",
+      description:
+        "Skip this message when the conversation's contact has Do Not Disturb on for its channel (or all channels). Website chat is never blocked.",
+      defaultValue: true,
+    },
   ],
   aiMessage: [
     { key: "actionName", label: "Action name", kind: "text" },
@@ -369,6 +381,14 @@ export const WORKFLOW_CONFIG_FIELDS: Record<string, WorkflowFieldSpec[]> = {
       label: "Model",
       kind: "select",
       options: ["Gateway default"],
+    },
+    {
+      key: "respectDnd",
+      label: "Respect Do Not Disturb",
+      kind: "toggle",
+      description:
+        "Skip this message when the conversation's contact has Do Not Disturb on for its channel (or all channels). Website chat is never blocked.",
+      defaultValue: true,
     },
   ],
   transferBot: [

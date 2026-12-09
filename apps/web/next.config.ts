@@ -11,7 +11,14 @@ const nextConfig: NextConfig = {
     "@systemcraft/db",
     "@systemcraft/design-system",
   ],
-  serverExternalPackages: ["@prisma/orm-postgres", "pg"],
+  // imapflow and nodemailer open sockets and load their logger at runtime;
+  // they run from node_modules instead of being bundled.
+  serverExternalPackages: [
+    "@prisma/orm-postgres",
+    "pg",
+    "imapflow",
+    "nodemailer",
+  ],
   // Only user-facing page trees are localized. Endpoints and iframe/public
   // permalinks keep their stable unprefixed URLs.
   async rewrites() {

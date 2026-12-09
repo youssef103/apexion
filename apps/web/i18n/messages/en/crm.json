@@ -243,7 +243,7 @@
     "customValuesFillTheStayingRecordSEmptySlots": "Custom values fill the staying record's empty slots.",
     "dangerZone": "Danger zone",
     "danishKrone": "Danish krone",
-    "dataOnlyForNowTheAgentDoesnTCheckThemYet": "Data-only for now: the agent doesn't check them yet.",
+    "dndHelp": "Replies and the AI agent respect these switches; automations do when their Respect DND toggle is on. Inbound messages always arrive. The calls and inbound switches are records only for now.",
     "dataQuality": "Data quality",
     "dataQualityChecks": "Data quality checks",
     "date": "Date",

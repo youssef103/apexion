@@ -4,6 +4,8 @@ import {
   ConversationConflictError,
   type ConversationDetail,
   ConversationNotFoundError,
+  ConversationReadOnlyError,
+  ContactDndBlockedError,
   type ConversationSummary,
 } from "@systemcraft/shared";
 import { isDefinedError } from "@orpc/client";
@@ -90,6 +92,18 @@ function actionErrorHandler(
     if (error instanceof ConversationNotFoundError) {
       toast("This conversation doesn't exist anymore.");
       void refreshConversation(queryClient, id);
+      return;
+    }
+    if (error instanceof ConversationReadOnlyError) {
+      toast.error(error.message);
+      return;
+    }
+    if (error instanceof ContactDndBlockedError) {
+      // The contact's DND changed since the reply box loaded: show why.
+      toast.error(error.message);
+      void queryClient.invalidateQueries({
+        queryKey: orpc.crm.replyChannels.key(),
+      });
       return;
     }
     toast.error(failure);

@@ -12,7 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ChannelsPage() {
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery(orpcServer.channels.list.queryOptions());
+  await Promise.all([
+    queryClient.prefetchQuery(orpcServer.channels.list.queryOptions()),
+    queryClient.prefetchQuery(orpcServer.mailboxes.list.queryOptions()),
+  ]);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <ChannelsScreen />

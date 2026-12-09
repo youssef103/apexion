@@ -332,6 +332,31 @@ export const updateContact = ownerProcedure.crm.updateContact.handler(
   },
 );
 
+/** Flips DND switches only, so a reply box can lift DND without a full contact save. */
+export const setContactDnd = ownerProcedure.crm.setContactDnd.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "contacts");
+    const { id, ...switches } = input;
+    const contact = await crmDb.updateContact(
+      context.workspaceId,
+      id,
+      switches,
+      {
+        actorId: context.membershipId,
+        actorName: context.member.name,
+      },
+    );
+    if (!contact) throw new CrmContactNotFoundError();
+    await dispatchWorkflowTriggers({
+      workspaceId: context.workspaceId,
+      triggerKind: "contactChanged",
+      contactKey: contact.id,
+      contact: { name: contact.name },
+    });
+    return contact;
+  },
+);
+
 export const deleteContact = ownerProcedure.crm.deleteContact.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "contacts");

@@ -10,7 +10,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { toast } from "sonner";
 import {
   Button,
@@ -44,13 +44,17 @@ function toDays(settings: BookingSettings): Day[] {
 
 function RadioRow({
   id,
+  name,
   checked,
+  disabled,
   onChange,
   title,
   hint,
 }: {
   id: string;
+  name: string;
   checked: boolean;
+  disabled: boolean;
   onChange: () => void;
   title: string;
   hint: string;
@@ -60,15 +64,21 @@ function RadioRow({
       <input
         id={id}
         type="radio"
-        name="calendar-hours-mode"
+        name={name}
         checked={checked}
+        disabled={disabled}
+        aria-describedby={`${id}-hint`}
         onChange={onChange}
         className="mt-1 size-4 accent-foreground"
       />
-      <Label htmlFor={id} className="flex-col items-start gap-0 font-normal">
-        <span className="text-sm font-medium">{title}</span>
-        <span className="text-[13px] text-muted-foreground">{hint}</span>
-      </Label>
+      <div>
+        <Label htmlFor={id} className="cursor-pointer text-sm">
+          {title}
+        </Label>
+        <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">
+          {hint}
+        </p>
+      </div>
     </div>
   );
 }
@@ -218,14 +228,9 @@ function CustomHoursEditor({
 }
 
 /** Shared workspace hours, or this calendar's own. */
-export function CalendarHours({
-  calendar,
-  onEditShared,
-}: {
-  calendar: WorkspaceCalendar;
-  onEditShared?: () => void;
-}) {
+export function CalendarHours({ calendar }: { calendar: WorkspaceCalendar }) {
   const t = useTranslations("appointments");
+  const id = useId();
   const queryClient = useQueryClient();
   const { data: shared } = useSuspenseQuery(
     orpc.appointments.getSettings.queryOptions(),
@@ -243,49 +248,46 @@ export function CalendarHours({
   );
 
   return (
-    <div
-      role="radiogroup"
-      aria-label={t("calendars.hours")}
-      className="flex flex-col gap-3"
-    >
-      <RadioRow
-        id={`hours-shared-${calendar.id}`}
-        checked={!custom}
-        title={t("calendars.sharedSchedule")}
-        hint={t("calendars.sharedScheduleHint")}
-        onChange={() => {
-          if (calendar.bookingSettings === null) {
-            setCustom(false);
-            return;
-          }
-          // Only switch once the server has dropped the custom hours.
-          useShared.mutate(
-            { calendarId: calendar.id, bookingSettings: null },
-            { onSuccess: () => setCustom(false) },
-          );
-        }}
-      />
-      <RadioRow
-        id={`hours-custom-${calendar.id}`}
-        checked={custom}
-        title={t("calendars.customHours")}
-        hint={t("calendars.customHoursHint", { name: calendar.name })}
-        onChange={() => setCustom(true)}
-      />
+    <div className="flex flex-col gap-3">
+      <div
+        role="radiogroup"
+        aria-label={t("calendars.hours")}
+        className="flex flex-col gap-3"
+      >
+        <RadioRow
+          id={`${id}-shared`}
+          name={id}
+          checked={!custom}
+          disabled={useShared.isPending}
+          title={t("calendars.sharedSchedule")}
+          hint={t("calendars.sharedScheduleHint")}
+          onChange={() => {
+            if (calendar.bookingSettings === null) {
+              setCustom(false);
+              return;
+            }
+            // Only switch once the server has dropped the custom hours.
+            useShared.mutate(
+              { calendarId: calendar.id, bookingSettings: null },
+              { onSuccess: () => setCustom(false) },
+            );
+          }}
+        />
+        <RadioRow
+          id={`${id}-custom`}
+          name={id}
+          checked={custom}
+          disabled={useShared.isPending}
+          title={t("calendars.customHours")}
+          hint={t("calendars.customHoursHint", { name: calendar.name })}
+          onChange={() => setCustom(true)}
+        />
+      </div>
       {custom ? (
         <CustomHoursEditor
           calendar={calendar}
           initial={calendar.bookingSettings ?? shared}
         />
-      ) : onEditShared ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="self-start"
-          onClick={onEditShared}
-        >
-          {t("calendars.editSchedule")}
-        </Button>
       ) : (
         <BookingScheduleDialog />
       )}

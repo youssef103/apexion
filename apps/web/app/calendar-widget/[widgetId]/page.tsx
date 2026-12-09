@@ -17,7 +17,9 @@ export default async function CalendarWidgetPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { widgetId } = await params;
-  const { display, host } = await searchParams;
+  const { display, host, preview, liveLayout } = await searchParams;
+  const loaderDisplay = isCalendarEmbedDisplay(display) ? display : null;
+  const hostName = typeof host === "string" && host ? host : null;
 
   const [error, data] = await safe(
     serverClient.calendarWidget.getConfig({ widgetId }),
@@ -36,9 +38,15 @@ export default async function CalendarWidgetPage({
 
   return (
     <CalendarEmbedApp
-      config={config}
-      display={isCalendarEmbedDisplay(display) ? display : "auto"}
-      host={typeof host === "string" ? host : null}
+      key={widgetId}
+      widgetId={widgetId}
+      initialConfig={config}
+      display={loaderDisplay ?? "auto"}
+      host={hostName}
+      liveLayout={liveLayout === "1"}
+      embedded={
+        preview === undefined && loaderDisplay !== null && hostName !== null
+      }
     />
   );
 }

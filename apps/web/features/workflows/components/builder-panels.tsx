@@ -690,14 +690,22 @@ function SpecField({
     );
   }
   if (spec.kind === "toggle") {
+    // A toggle with a default of "on" stays on in nodes saved before it existed.
+    const checked =
+      value === undefined ? (spec.defaultValue ?? false) : Boolean(value);
     return (
-      <div className="flex items-center justify-between rounded-md border px-3 py-2">
-        <span className="text-sm">{spec.label}</span>
-        <Switch
-          checked={Boolean(value)}
-          onCheckedChange={onChange}
-          aria-label={spec.label}
-        />
+      <div className="flex flex-col gap-1 rounded-md border px-3 py-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm">{spec.label}</span>
+          <Switch
+            checked={checked}
+            onCheckedChange={onChange}
+            aria-label={spec.label}
+          />
+        </div>
+        {spec.description ? (
+          <p className="text-xs text-muted-foreground">{spec.description}</p>
+        ) : null}
       </div>
     );
   }

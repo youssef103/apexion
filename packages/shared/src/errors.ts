@@ -3,6 +3,7 @@ import * as z from "zod";
 import { conversationStateSchema } from "./schemas/conversation.ts";
 import { bookingAvailabilitySchema } from "./schemas/appointments.ts";
 import { featureFlagSchema } from "./schemas/features.ts";
+import { MAILBOX_CONNECTION_FAILURES } from "./schemas/mailboxes.ts";
 
 export const UnauthorizedError = error("UNAUTHORIZED", {
   message: "Sign in to continue.",
@@ -155,11 +156,43 @@ export const visitorErrors = {
   [FeatureDisabledError.code]: FeatureDisabledError,
 };
 
+/** The conversation's mailbox was disconnected, so it can't be replied to. */
+export const ConversationReadOnlyError = error("CONVERSATION_READ_ONLY", {
+  message:
+    "This conversation's mailbox is disconnected, so it's read-only. Reconnect the mailbox to reply.",
+});
+
 export const conversationErrors = {
   ...ownerErrors,
   [ConversationNotFoundError.code]: ConversationNotFoundError,
   [ConversationConflictError.code]: ConversationConflictError,
   [FeatureDisabledError.code]: FeatureDisabledError,
+};
+
+/**
+ * The conversation's contact has Do Not Disturb on for this channel. `field`
+ * is the switch to turn off (all channels, email or SMS) to reply here.
+ */
+export const ContactDndBlockedError = error("CONTACT_DND_BLOCKED", {
+  message:
+    "This contact has Do Not Disturb on for this channel. Turn it off on the contact to reply here.",
+  data: z.object({
+    field: z.enum(["dnd", "dndEmail", "dndSms"]),
+    channel: z.string(),
+  }),
+});
+
+/** Email can't start: no connected default mailbox, or the contact has no address. */
+export const EmailConversationUnavailableError = error("PRECONDITION_FAILED", {
+  message:
+    "A new email can't be started: connect a default mailbox and give the contact an email address.",
+  data: z.object({ reason: z.enum(["no_mailbox", "no_address"]) }),
+});
+
+export const conversationReplyErrors = {
+  ...conversationErrors,
+  [ConversationReadOnlyError.code]: ConversationReadOnlyError,
+  [ContactDndBlockedError.code]: ContactDndBlockedError,
 };
 
 export const sourceErrors = {
@@ -188,6 +221,27 @@ export const ChannelRejectedError = error("UNPROCESSABLE_CONTENT", {
 export const ChannelNotConnectedError = error("PRECONDITION_FAILED", {
   message: "Connect this channel before turning it on or off.",
 });
+
+/** The mailbox id isn't one of this workspace's mailboxes. */
+export const MailboxNotFoundError = error("NOT_FOUND", {
+  message: "This mailbox isn't in your workspace.",
+});
+/** A mailbox couldn't be connected; `reason` says why. */
+export const MailboxConnectionFailedError = error("MAILBOX_CONNECTION_FAILED", {
+  message: "That mailbox couldn't be connected.",
+  data: z.object({ reason: z.enum(MAILBOX_CONNECTION_FAILURES) }),
+});
+/** The mailbox is disconnected or needs reconnecting, so it can't do that. */
+export const MailboxUnavailableError = error("PRECONDITION_FAILED", {
+  message: "Reconnect this mailbox first.",
+});
+
+export const mailboxErrors = {
+  ...ownerErrors,
+  [MailboxNotFoundError.code]: MailboxNotFoundError,
+  [MailboxConnectionFailedError.code]: MailboxConnectionFailedError,
+  [MailboxUnavailableError.code]: MailboxUnavailableError,
+};
 
 export const channelErrors = {
   ...ownerErrors,

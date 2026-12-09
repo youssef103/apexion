@@ -52,6 +52,7 @@ import * as siteTemplates from "./handlers/sites-templates";
 import * as siteAi from "./handlers/sites-ai";
 import * as portal from "./handlers/portal";
 import { workflows } from "@/features/workflows/server";
+import { mailboxes } from "@/features/mailboxes/server";
 import * as media from "./handlers/media";
 import * as widgets from "./handlers/widgets";
 import { getToken as getTokenFromHandler } from "./handlers/realtime";
@@ -191,6 +192,24 @@ export const router = base.router({
       createAttachmentUpload: channels.createAttachmentUpload,
     },
     "integrations.manage",
+  ),
+  mailboxes: gateWrites(
+    {
+      list: mailboxes.list,
+      connectImap: mailboxes.connectImap,
+      connectSmtp: mailboxes.connectSmtp,
+      connectResend: mailboxes.connectResend,
+      folders: mailboxes.folders,
+      update: mailboxes.update,
+      setDefault: mailboxes.setDefault,
+      disconnect: mailboxes.disconnect,
+      campaignPlan: mailboxes.campaignPlan,
+      campaignProgress: mailboxes.campaignProgress,
+    },
+    "integrations.manage",
+    // Reads the classifier doesn't know by name. Folder lists stay gated:
+    // they show a mailbox's own labels.
+    ["campaignPlan", "campaignProgress"],
   ),
   inbox: gateWrites(
     {
@@ -343,11 +362,14 @@ export const router = base.router({
       getContact: crmConversations.getContact,
       createContact: crm.createContact,
       updateContact: crm.updateContact,
+      setContactDnd: crm.setContactDnd,
       deleteContact: crm.deleteContact,
       restoreContact: crm.restoreContact,
       listContactConversations: crmConversations.listContactConversations,
       getLinkedConversation: crmConversations.getLinkedConversation,
       linkConversation: crmConversations.linkConversation,
+      replyChannels: crmConversations.replyChannels,
+      startEmailConversation: crmConversations.startEmailConversation,
       unlinkConversation: crmConversations.unlinkConversation,
       createContactFromConversation:
         crmConversations.createContactFromConversation,

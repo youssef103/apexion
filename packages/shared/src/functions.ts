@@ -23,6 +23,7 @@ export const FUNCTION_ROUTES = {
   workflow: "/workflows/process",
   workflowStepTest: "/workflows/test-step",
   workflowTrigger: "/triggers/workflows",
+  mailboxTrigger: "/triggers/mailboxes",
 } as const;
 
 export const bulkJobRequestSchema = z.object({

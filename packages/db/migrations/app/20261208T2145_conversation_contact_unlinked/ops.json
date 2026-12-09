@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.conversations.crm_contact_unlinked_at",
+    "label": "Add column \"crm_contact_unlinked_at\" to \"conversations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "crm_contact_unlinked_at",
+        "table": "conversations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"crm_contact_unlinked_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "crm_contact_unlinked_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"crm_contact_unlinked_at\" on \"conversations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"crm_contact_unlinked_at\"",
+        "sql": "ALTER TABLE \"public\".\"conversations\" ADD COLUMN \"crm_contact_unlinked_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"crm_contact_unlinked_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "crm_contact_unlinked_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"crm_contact_unlinked_at\" on \"conversations\""
+        }
+      },
+      {
+        "description": "verify column \"crm_contact_unlinked_at\" has type \"timestamp with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "conversations",
+          "crm_contact_unlinked_at",
+          "timestamp with time zone"
+        ]
+      }
+    ]
+  }
+]

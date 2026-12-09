@@ -31,7 +31,8 @@ The owner uses a desktop-oriented dashboard to configure widget settings, knowle
 - Visitors book by selecting an appointment type and available time, then providing a name and email. They can manage a booking through its self-service link.
 - Booking settings include a weekly schedule in one time zone, a booking window of up to 90 days, and minimum notice of up to 7 days.
 - The dashboard is English. The widget is responsive and usable on phones; the dashboard is designed primarily for desktop.
-- v1 is a showcase product. Billing, team roles, business hours, compliance tooling, and integrations beyond Google Calendar are out of scope.
+- Owners connect several mailboxes (Outlook, Google, IMAP/SMTP, SMTP services, Resend). Mail in a chosen folder becomes Inbox conversations, and the mailboxes send replies, booking emails, workflow emails and paced campaigns.
+- v1 is a showcase product. Billing, team roles, business hours and compliance tooling are out of scope.
 
 ## Evidence on Hand
 

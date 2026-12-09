@@ -546,7 +546,14 @@
       "notAvailableTitle": "{label} isn't available",
       "notAvailableYet": "{item} isn't available yet",
       "editTemplateAria": "Use {name} for a campaign",
-      "selectSmartList": "Select a smart list"
+      "selectSmartList": "Select a smart list",
+      "mailboxSender": "Mailbox: {address}",
+      "mailboxNeedsContacts": "A mailbox sends to chosen contacts. Switch the audience to contacts, or use a provider for lists.",
+      "mailboxPaced": "Sending is paced so the mailbox stays under its daily limit, with room left for replies and booking emails.",
+      "mailboxNoShare": "This mailbox's campaign share is 0%. Raise it in Settings → Email services to send campaigns from it.",
+      "mailboxThrottled": "{recipients} emails won't fit in today's limit: {now} go out now, then up to {perDay} a day. Sending takes about {days} days.",
+      "mailboxFitsToday": "All {recipients} emails fit in today's limit.",
+      "campaignQueued": "Campaign is sending"
     },
     "meta": {
       "emails": "Emails · systemcraft",

@@ -247,7 +247,34 @@ test("book limits first, strips disabled notes, and books with the key", async (
   assert.equal(notified?.args[0], WORKSPACE_A);
 });
 
-test("public reads are rate limited, the first config load marks the snippet installed, and the widget calendar is used", async () => {
+test("only an embed config request from an allowed domain records installation", async () => {
+  calls.length = 0;
+  store.set(WIDGET_A, {
+    ...widget(WIDGET_A, WORKSPACE_A),
+    allowedDomains: ["example.com"],
+  });
+  await publicCall(pub.getConfig, { widgetId: WIDGET_A });
+  await publicCall(pub.getConfig, {
+    widgetId: WIDGET_A,
+    embedHost: "localhost",
+  });
+  assert.equal(
+    calls.some((c) => c.name === "markCalendarWidgetInstalled"),
+    false,
+  );
+
+  await publicCall(pub.getConfig, {
+    widgetId: WIDGET_A,
+    embedHost: "example.com",
+  });
+  assert.deepEqual(
+    calls.find((c) => c.name === "markCalendarWidgetInstalled")?.args,
+    [WIDGET_A],
+  );
+  store.set(WIDGET_A, widget(WIDGET_A, WORKSPACE_A));
+});
+
+test("public booking reads are rate limited and use the widget calendar", async () => {
   calls.length = 0;
   const calendarId = uuid(60);
   store.set(WIDGET_A, { ...widget(WIDGET_A, WORKSPACE_A), calendarId });
@@ -256,14 +283,12 @@ test("public reads are rate limited, the first config load marks the snippet ins
     widgetId: WIDGET_A,
     typeId: uuid(50),
   });
-  await publicCall(pub.getConfig, { widgetId: WIDGET_A });
   await publicCall(pub.book, { widgetId: WIDGET_A, ...booking });
   const limited = calls.filter((c) => c.name === "enforcePublicWriteLimit");
   assert.deepEqual(
     limited.map((c) => c.args[1]),
     ["calendarWidget.read", "calendarWidget.read", "booking.book"],
   );
-  assert.ok(calls.some((c) => c.name === "markCalendarWidgetInstalled"));
   const availability = calls.find((c) => c.name === "getBookingAvailability");
   assert.deepEqual(availability?.args[2], { calendarId });
   const booked = calls.find((c) => c.name === "bookAppointment");

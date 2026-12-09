@@ -20,8 +20,6 @@ import {
   useCalendarScope,
 } from "../calendars/calendar-scope";
 import { CalendarSwitcher } from "../calendars/calendar-switcher";
-import { CalendarHours } from "../calendars/calendar-hours";
-import { CALENDARS_ROUTE } from "../calendars/calendars-manager-screen";
 import { CalendarsSection } from "../calendars/calendars-section";
 import { NextUp } from "../calendars/next-up";
 
@@ -116,7 +114,6 @@ function BookingOverview() {
   );
 }
 
-/** Asks for the Google connection until there is one; the calendars page owns it afterwards. */
 function ConnectPrompt() {
   const { data: status } = useSuspenseQuery(
     orpc.calendarConnection.getStatus.queryOptions(),
@@ -133,10 +130,6 @@ export function AppointmentsScreen() {
     null,
   );
   const [creating, setCreating] = useState(false);
-  const { data: status } = useSuspenseQuery(
-    orpc.calendarConnection.getStatus.queryOptions(),
-  );
-
   return (
     <CalendarScopeProvider>
       <div className="@container mx-auto flex w-full max-w-400 flex-1 flex-col gap-5 px-4 py-6 lg:gap-6 lg:px-6 lg:py-8">
@@ -151,16 +144,6 @@ export function AppointmentsScreen() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            {status.bookingId ? (
-              <a
-                href={`/book/${status.bookingId}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                {t("connect.openPublicBooking")}
-              </a>
-            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -198,12 +181,8 @@ export function AppointmentsScreen() {
           </div>
           <aside className="flex min-w-0 flex-col gap-5 lg:gap-6">
             <NextUp />
-            <CalendarsSection manageHref={CALENDARS_ROUTE} />
-            <BookingSettingsSection
-              renderCalendarHours={(calendar, editShared) => (
-                <CalendarHours calendar={calendar} onEditShared={editShared} />
-              )}
-            />
+            <CalendarsSection />
+            <BookingSettingsSection />
             <CalendarBlocksSection />
           </aside>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
   Button,
   Checkbox,
@@ -30,7 +31,10 @@ import {
   TabsTrigger,
   Textarea,
 } from "@systemcraft/design-system/components";
-import { MarketingEmailProvider } from "@systemcraft/shared";
+import {
+  MarketingEmailProvider,
+  type MailboxCampaignPlan,
+} from "@systemcraft/shared";
 import {
   GENERIC_MERGE_CONTACT,
   resolveMergeTokensInHtml,
@@ -238,6 +242,10 @@ export function EmailsEditorDialog({
     setSendTab,
     provider,
     setProvider,
+    mailboxId,
+    setMailboxId,
+    mailboxesQuery,
+    campaignPlanQuery,
     audienceKind,
     setAudienceKind,
     contactIds,
@@ -258,6 +266,16 @@ export function EmailsEditorDialog({
     canSend,
     confirmSend,
   } = ctx;
+  const sendingMailboxes = (mailboxesQuery.data?.items ?? []).filter(
+    (mailbox) => mailbox.status === "connected",
+  );
+  const senderItems = [
+    ...providers.map((value) => ({ value, label: PROVIDER_LABELS[value] })),
+    ...sendingMailboxes.map((mailbox) => ({
+      value: `mailbox:${mailbox.id}`,
+      label: t("emails.mailboxSender", { address: mailbox.address }),
+    })),
+  ];
   return (
     <>
       <Dialog
@@ -346,24 +364,27 @@ export function EmailsEditorDialog({
 
                 <Field>
                   <FieldLabel>{t("emails.emailProvider")}</FieldLabel>
-                  {providersQuery.isLoading ? (
+                  {providersQuery.isLoading || mailboxesQuery.isLoading ? (
                     <Skeleton className="h-9 w-full" />
                   ) : providersQuery.isError ? (
                     <ErrorNote message={readableError(providersQuery.error)} />
-                  ) : providers.length === 0 ? (
+                  ) : senderItems.length === 0 ? (
                     <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
                       {t("emails.noProvider")}
                     </p>
                   ) : (
                     <Select
-                      value={provider}
-                      items={providers.map((value) => ({
-                        value,
-                        label: PROVIDER_LABELS[value],
-                      }))}
-                      onValueChange={(value) =>
-                        value && setProvider(value as MarketingEmailProvider)
-                      }
+                      value={mailboxId ? `mailbox:${mailboxId}` : provider}
+                      items={senderItems}
+                      onValueChange={(value) => {
+                        if (!value) return;
+                        if (value.startsWith("mailbox:")) {
+                          setMailboxId(value.slice("mailbox:".length));
+                        } else {
+                          setMailboxId("");
+                          setProvider(value as MarketingEmailProvider);
+                        }
+                      }}
                     >
                       <SelectTrigger
                         className="w-full"
@@ -372,14 +393,21 @@ export function EmailsEditorDialog({
                         <SelectValue placeholder={t("emails.selectProvider")} />
                       </SelectTrigger>
                       <SelectContent>
-                        {providers.map((value) => (
-                          <SelectItem key={value} value={value}>
-                            {PROVIDER_LABELS[value]}
+                        {senderItems.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   )}
+                  {mailboxId ? (
+                    <MailboxPlanNote
+                      recipients={contactIds.length}
+                      audienceIsList={audienceKind !== "contacts"}
+                      plan={campaignPlanQuery.data ?? null}
+                    />
+                  ) : null}
                 </Field>
 
                 {sendTab === "schedule" ? (
@@ -637,5 +665,56 @@ export function EmailsEditorDialog({
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+/** How a campaign through a mailbox will be paced under its daily limit. */
+function MailboxPlanNote({
+  recipients,
+  audienceIsList,
+  plan,
+}: {
+  recipients: number;
+  audienceIsList: boolean;
+  plan: MailboxCampaignPlan | null;
+}) {
+  const t = useTranslations("marketing");
+  if (audienceIsList) {
+    return (
+      <p className="text-sm text-destructive">
+        {t("emails.mailboxNeedsContacts")}
+      </p>
+    );
+  }
+  if (!plan || recipients === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {t("emails.mailboxPaced")}
+      </p>
+    );
+  }
+  if (plan.perDay === 0) {
+    return (
+      <p className="text-sm text-destructive">{t("emails.mailboxNoShare")}</p>
+    );
+  }
+  return (
+    <p
+      role="status"
+      className={
+        plan.throttled
+          ? "rounded-md bg-amber-500/10 px-3 py-2 text-sm text-warning-text"
+          : "text-sm text-muted-foreground"
+      }
+    >
+      {plan.throttled
+        ? t("emails.mailboxThrottled", {
+            recipients: plan.recipients,
+            now: plan.availableNow,
+            perDay: plan.perDay,
+            days: plan.days,
+          })
+        : t("emails.mailboxFitsToday", { recipients: plan.recipients })}
+    </p>
   );
 }
