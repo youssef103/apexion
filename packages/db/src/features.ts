@@ -29,12 +29,15 @@ export type WorkspaceFeaturesRecord = {
   workflows: boolean;
   mediaStorage: boolean;
   socialPlanner: boolean;
+  disabledSocialPlatforms: string[];
+  disabledLocationFeatures: string[];
   marketingEmails: boolean;
   snippets: boolean;
   countdownTimers: boolean;
   triggerLinks: boolean;
   brandBoards: boolean;
   adManager: boolean;
+  affiliates: boolean;
   siteAi: boolean;
 };
 
@@ -72,6 +75,7 @@ export type WorkspaceFeaturesUpdate = {
   triggerLinks?: boolean;
   brandBoards?: boolean;
   adManager?: boolean;
+  affiliates?: boolean;
   siteAi?: boolean;
 };
 
@@ -105,12 +109,15 @@ const workspaceFeaturesFields = [
   "workflows",
   "mediaStorage",
   "socialPlanner",
+  "disabledSocialPlatforms",
+  "disabledLocationFeatures",
   "marketingEmails",
   "snippets",
   "countdownTimers",
   "triggerLinks",
   "brandBoards",
   "adManager",
+  "affiliates",
   "siteAi",
 ] as const;
 
@@ -141,12 +148,15 @@ type WorkspaceFeaturesRow = {
   workflows: boolean;
   mediaStorage: boolean;
   socialPlanner: boolean;
+  disabledSocialPlatforms: readonly string[];
+  disabledLocationFeatures: readonly string[];
   marketingEmails: boolean;
   snippets: boolean;
   countdownTimers: boolean;
   triggerLinks: boolean;
   brandBoards: boolean;
   adManager: boolean;
+  affiliates: boolean;
   siteAi: boolean;
 };
 
@@ -178,12 +188,15 @@ function toWorkspaceFeaturesRecord(
     workflows: row.workflows,
     mediaStorage: row.mediaStorage,
     socialPlanner: row.socialPlanner,
+    disabledSocialPlatforms: [...row.disabledSocialPlatforms],
+    disabledLocationFeatures: [...row.disabledLocationFeatures],
     marketingEmails: row.marketingEmails,
     snippets: row.snippets,
     countdownTimers: row.countdownTimers,
     triggerLinks: row.triggerLinks,
     brandBoards: row.brandBoards,
     adManager: row.adManager,
+    affiliates: row.affiliates,
     siteAi: row.siteAi,
   };
 }
@@ -308,6 +321,9 @@ export async function updateWorkspaceFeatures(
         ...(update.adManager !== undefined
           ? { adManager: update.adManager }
           : {}),
+        ...(update.affiliates !== undefined
+          ? { affiliates: update.affiliates }
+          : {}),
         ...(update.siteAi !== undefined ? { siteAi: update.siteAi } : {}),
       });
     if (!row) throw new Error("The workspace features row is gone.");
@@ -315,4 +331,71 @@ export async function updateWorkspaceFeatures(
   const result = await readFeatures(workspaceId);
   if (!result) throw new Error("The workspace features row is gone.");
   return result;
+}
+
+export async function setWorkspaceSocialIntegration(
+  workspaceId: string,
+  platform: string,
+  enabled: boolean,
+): Promise<WorkspaceFeaturesRecord> {
+  await getWorkspaceFeatures(workspaceId);
+  const plan = getDb().raw.sql`
+    UPDATE workspace_features
+    SET disabled_social_platforms = CASE WHEN ${enabled}::boolean
+      THEN array_remove(disabled_social_platforms, ${platform}::text)
+      ELSE array_append(array_remove(disabled_social_platforms, ${platform}::text), ${platform}::text)
+    END, updated_at = NOW()
+    WHERE workspace_id = ${workspaceId}::uuid
+    RETURNING id`
+    .returnsRow({ id: "pg/uuid@1" })
+    .build();
+  await getDb().runtime().query(plan);
+  return getWorkspaceFeatures(workspaceId);
+}
+
+export async function getWorkspaceFeaturePolicy(workspaceId: string): Promise<{
+  features: WorkspaceFeaturesRecord;
+  revision: string;
+}> {
+  await getWorkspaceFeatures(workspaceId);
+  const row = await getDb().orm.public.WorkspaceFeatures.select(...workspaceFeaturesFields, "updatedAt")
+    .where({ workspaceId }).first();
+  if (!row) throw new Error("The workspace features row is gone.");
+  return { features: toWorkspaceFeaturesRecord(row), revision: row.updatedAt.toString() };
+}
+
+type LocationPreferenceChange =
+  | { kind: "core"; patch: WorkspaceFeaturesUpdate }
+  | { kind: "social" | "location"; id: string; enabled: boolean };
+
+export async function updateWorkspaceFeaturePolicy(
+  workspaceId: string,
+  revision: string,
+  change: LocationPreferenceChange,
+): Promise<boolean> {
+  const db = getDb();
+  const lock = db.raw.sql`
+    SELECT id FROM workspace_features
+    WHERE workspace_id = ${workspaceId}::uuid AND updated_at = ${revision}::timestamptz
+    FOR UPDATE`
+    .returnsRow({ id: "pg/uuid@1" })
+    .build();
+
+  return db.transaction(async (tx) => {
+    if ((await tx.query(lock)).length === 0) return false;
+    const query = tx.orm.public.WorkspaceFeatures.where({ workspaceId });
+    if (change.kind === "core") {
+      await query.select("id").update(change.patch);
+    } else {
+      const field = change.kind === "social" ? "disabledSocialPlatforms" : "disabledLocationFeatures";
+      const row = await query.select(field).first();
+      if (!row) return false;
+      const ids = row[field].filter((id) => id !== change.id);
+      if (!change.enabled) ids.push(change.id);
+      await query.select("id").update(change.kind === "social"
+        ? { disabledSocialPlatforms: ids }
+        : { disabledLocationFeatures: ids });
+    }
+    return true;
+  });
 }

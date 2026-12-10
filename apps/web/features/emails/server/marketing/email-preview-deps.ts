@@ -43,7 +43,7 @@ export const emailPreviewDeps: EmailPreviewDeps = {
   getFeatures: (workspaceId) => getWorkspaceFeatures(workspaceId),
   async rateLimitedMessage() {
     const t = await getTranslations("marketing");
-    return t("emails.previewRateLimited");
+    return t("emails.builder.previewRateLimited");
   },
   getTemplate: (workspaceId, id) => getEmailTemplate(workspaceId, id),
   async checkRateLimit({ workspaceId }) {

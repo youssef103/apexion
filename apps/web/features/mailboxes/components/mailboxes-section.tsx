@@ -55,12 +55,19 @@ function MailboxRow({
     onSuccess: refresh,
     onError: () => toast.error(t("mailboxes.saveFailed")),
   });
-  const disconnect = useMutation({
-    mutationFn: () => client.mailboxes.disconnect({ mailboxId: mailbox.id }),
+  const disconnected = mailbox.status === "disconnected";
+  const removeOrDisconnect = useMutation({
+    mutationFn: async () => {
+      if (disconnected) {
+        await client.mailboxes.remove({ mailboxId: mailbox.id });
+      } else {
+        await client.mailboxes.disconnect({ mailboxId: mailbox.id });
+      }
+    },
     onSuccess: async () => {
-      await refresh();
       setConfirmOpen(false);
-      toast.success(t("mailboxes.disconnectedToast"));
+      await refresh();
+      toast.success(t(disconnected ? "mailboxes.removedToast" : "mailboxes.disconnectedToast"));
     },
     onError: () => toast.error(t("mailboxes.saveFailed")),
   });
@@ -161,7 +168,7 @@ function MailboxRow({
             {t("mailboxes.makeDefault")}
           </Button>
         ) : null}
-        {mailbox.status !== "disconnected" ? (
+        {!disconnected ? (
           <>
             <Button
               size="sm"
@@ -178,7 +185,11 @@ function MailboxRow({
               {t("mailboxes.disconnect")}
             </Button>
           </>
-        ) : null}
+        ) : (
+          <Button size="sm" variant="outline" onClick={() => setConfirmOpen(true)}>
+            {t("mailboxes.remove")}
+          </Button>
+        )}
       </div>
 
       {settingsOpen ? (
@@ -192,10 +203,12 @@ function MailboxRow({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {t("mailboxes.disconnectTitle", { address: mailbox.address })}
+              {t(disconnected ? "mailboxes.removeTitle" : "mailboxes.disconnectTitle", {
+                address: mailbox.address,
+              })}
             </DialogTitle>
             <DialogDescription>
-              {t("mailboxes.disconnectDescription")}
+              {t(disconnected ? "mailboxes.removeDescription" : "mailboxes.disconnectDescription")}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -204,10 +217,10 @@ function MailboxRow({
             </Button>
             <Button
               variant="destructive"
-              disabled={disconnect.isPending}
-              onClick={() => disconnect.mutate()}
+              disabled={removeOrDisconnect.isPending}
+              onClick={() => removeOrDisconnect.mutate()}
             >
-              {t("mailboxes.disconnect")}
+              {t(disconnected ? "mailboxes.remove" : "mailboxes.disconnect")}
             </Button>
           </DialogFooter>
         </DialogContent>

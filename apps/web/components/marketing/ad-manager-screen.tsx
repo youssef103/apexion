@@ -47,7 +47,6 @@ import {
 } from "@systemcraft/design-system/components";
 import type { MarketingAdCampaign } from "@systemcraft/shared";
 import {
-  CircleAlertIcon,
   EllipsisIcon,
   GlobeIcon,
   Link2Icon,
@@ -62,6 +61,8 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
+import { AdGrowthPanels } from "./ad-growth-panels";
+import { useReadableError, ErrorNote } from "./marketing-shared";
 
 const AD_PLATFORMS = [
   { platform: "meta", label: "Meta", icon: UsersRoundIcon },
@@ -76,14 +77,6 @@ const PLATFORM_LABELS: Record<AdPlatform, string> = {
   google: "Google",
   linkedin: "LinkedIn",
 };
-
-function useReadableError() {
-  const t = useTranslations("marketing");
-  return (error: unknown): string =>
-    error instanceof Error && error.message
-      ? error.message
-      : t("common.somethingWrong");
-}
 
 function formatNumber(value: number): string {
   return new Intl.NumberFormat().format(value);
@@ -117,17 +110,6 @@ function statusVariant(
       return exhaustive;
     }
   }
-}
-
-function ErrorNote({ message }: { message: string }) {
-  return (
-    <p
-      className="flex items-center gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
-      role="alert"
-    >
-      <CircleAlertIcon className="size-4 shrink-0" /> {message}
-    </p>
-  );
 }
 
 export function AdManagerScreen() {
@@ -437,7 +419,7 @@ export function AdManagerScreen() {
             }}
           >
             {activate.isPending ? (
-              <RefreshCwIcon className="size-4 animate-spin" />
+              <RefreshCwIcon className="size-4 animate-spin motion-reduce:animate-none" />
             ) : (
               <RocketIcon className="size-4" />
             )}
@@ -598,7 +580,7 @@ export function AdManagerScreen() {
                           variant={statusVariant(campaign.status)}
                           className="capitalize"
                         >
-                          {campaign.status}
+                          {t(`ads.campaignStatus.${campaign.status}`)}
                         </Badge>
                       </TableCell>
                       <TableCell className="tabular-nums">
@@ -812,7 +794,7 @@ export function AdManagerScreen() {
               onClick={() => void submitConnect()}
             >
               {connect.isPending ? (
-                <RefreshCwIcon className="size-4 animate-spin" />
+                <RefreshCwIcon className="size-4 animate-spin motion-reduce:animate-none" />
               ) : (
                 <Link2Icon className="size-4" />
               )}
@@ -864,7 +846,7 @@ export function AdManagerScreen() {
                   <SelectContent>
                     {connectedAccounts.map((account) => (
                       <SelectItem key={account.id} value={account.id}>
-                        {account.name} · {account.platform}
+                        {account.name} · {t(`ads.platform.${account.platform}`)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -976,6 +958,7 @@ export function AdManagerScreen() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <AdGrowthPanels />
     </div>
   );
 }

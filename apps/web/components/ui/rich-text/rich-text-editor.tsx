@@ -39,6 +39,7 @@ export function RichTextEditor({
   const editor = useEditor(
     {
       extensions: [StarterKit],
+      immediatelyRender: false,
       content: value,
       editable: true,
       editorProps: {

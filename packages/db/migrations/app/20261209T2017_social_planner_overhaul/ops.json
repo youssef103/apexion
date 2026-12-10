@@ -1,0 +1,2532 @@
+[
+  {
+    "id": "dropCheckConstraint.marketing_social_posts.marketing_social_posts_status_check_78abcead",
+    "label": "Drop check constraint \"marketing_social_posts_status_check_78abcead\" on \"marketing_social_posts\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "marketing_social_posts_status_check_78abcead",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketing_social_posts_status_check_78abcead\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_status_check_78abcead",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"marketing_social_posts_status_check_78abcead\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"marketing_social_posts_status_check_78abcead\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" DROP CONSTRAINT \"marketing_social_posts_status_check_78abcead\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"marketing_social_posts_status_check_78abcead\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_status_check_78abcead",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"marketing_social_posts_status_check_78abcead\" on \"marketing_social_posts\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_categories",
+    "label": "Create table \"marketing_social_categories\"",
+    "summary": "Creates table \"marketing_social_categories\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_categories"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_categories\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_categories\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_social_categories\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_categories\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_categories\" (\n  \"color\" text,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(80) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_categories\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_categories\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_social_categories\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_invites",
+    "label": "Create table \"marketing_social_invites\"",
+    "summary": "Creates table \"marketing_social_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_invites\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_invites\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_social_invites\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_invites\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_invites\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"expires_at\" timestamptz NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"status\" text DEFAULT 'pending' NOT NULL,\n  \"token_hash\" text NOT NULL,\n  \"used_at\" timestamptz,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_social_invites_status_check_dd496921\" CHECK (\"status\" IN ('pending', 'used', 'expired', 'revoked'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_invites\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_invites\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_social_invites\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_metrics",
+    "label": "Create table \"marketing_social_metrics\"",
+    "summary": "Creates table \"marketing_social_metrics\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_metrics"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_metrics\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_metrics\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_social_metrics\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_metrics\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_metrics\" (\n  \"clicks\" int4 DEFAULT 0 NOT NULL,\n  \"comments\" int4 DEFAULT 0 NOT NULL,\n  \"fetched_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"impressions\" int4 DEFAULT 0 NOT NULL,\n  \"likes\" int4 DEFAULT 0 NOT NULL,\n  \"post_id\" uuid NOT NULL,\n  \"shares\" int4 DEFAULT 0 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_metrics\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_metrics\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_social_metrics\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_oauth_states",
+    "label": "Create table \"marketing_social_oauth_states\"",
+    "summary": "Creates table \"marketing_social_oauth_states\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_oauth_states"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_oauth_states\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_oauth_states\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_social_oauth_states\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_oauth_states\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_oauth_states\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"encrypted_verifier\" text,\n  \"expires_at\" timestamptz NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"invite_id\" uuid,\n  \"platform\" character varying(40) NOT NULL,\n  \"state_hash\" text NOT NULL,\n  \"used_at\" timestamptz,\n  \"verifier_iv\" text,\n  \"verifier_tag\" text,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_oauth_states\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_oauth_states\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_social_oauth_states\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_queue_slots",
+    "label": "Create table \"marketing_social_queue_slots\"",
+    "summary": "Creates table \"marketing_social_queue_slots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_queue_slots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_queue_slots\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_queue_slots\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_social_queue_slots\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_queue_slots\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_queue_slots\" (\n  \"account_id\" uuid,\n  \"category_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"minute_of_day\" int4 NOT NULL,\n  \"weekday\" int4 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_queue_slots\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_queue_slots\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_social_queue_slots\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_social_rss_feeds",
+    "label": "Create table \"marketing_social_rss_feeds\"",
+    "summary": "Creates table \"marketing_social_rss_feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_social_rss_feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_social_rss_feeds\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_rss_feeds\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_social_rss_feeds\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_social_rss_feeds\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_social_rss_feeds\" (\n  \"account_ids\" jsonb NOT NULL,\n  \"active\" bool DEFAULT true NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_checked_at\" timestamptz,\n  \"last_error\" text,\n  \"last_item_guid\" text,\n  \"template\" text DEFAULT '{{title}} {{link}}' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"url\" text NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_social_rss_feeds\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_rss_feeds\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_social_rss_feeds\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_accounts.encrypted_tokens",
+    "label": "Add column \"encrypted_tokens\" to \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "encrypted_tokens",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"encrypted_tokens\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "encrypted_tokens"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"encrypted_tokens\" on \"marketing_social_accounts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"encrypted_tokens\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\" ADD COLUMN \"encrypted_tokens\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"encrypted_tokens\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "encrypted_tokens"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"encrypted_tokens\" on \"marketing_social_accounts\""
+        }
+      },
+      {
+        "description": "verify column \"encrypted_tokens\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "encrypted_tokens",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_accounts.last_error",
+    "label": "Add column \"last_error\" to \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "last_error",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"last_error\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "last_error"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"last_error\" on \"marketing_social_accounts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"last_error\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\" ADD COLUMN \"last_error\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"last_error\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "last_error"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"last_error\" on \"marketing_social_accounts\""
+        }
+      },
+      {
+        "description": "verify column \"last_error\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "last_error",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_accounts.token_expires_at",
+    "label": "Add column \"token_expires_at\" to \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_expires_at",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_expires_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_expires_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"token_expires_at\" on \"marketing_social_accounts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"token_expires_at\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\" ADD COLUMN \"token_expires_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_expires_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_expires_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"token_expires_at\" on \"marketing_social_accounts\""
+        }
+      },
+      {
+        "description": "verify column \"token_expires_at\" has type \"timestamp with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_expires_at",
+          "timestamp with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_accounts.token_iv",
+    "label": "Add column \"token_iv\" to \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_iv",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_iv\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_iv"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"token_iv\" on \"marketing_social_accounts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"token_iv\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\" ADD COLUMN \"token_iv\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_iv\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_iv"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"token_iv\" on \"marketing_social_accounts\""
+        }
+      },
+      {
+        "description": "verify column \"token_iv\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_iv",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_accounts.token_tag",
+    "label": "Add column \"token_tag\" to \"marketing_social_accounts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_tag",
+        "table": "marketing_social_accounts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_tag\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_tag"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"token_tag\" on \"marketing_social_accounts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"token_tag\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_accounts\" ADD COLUMN \"token_tag\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_tag\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_tag"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"token_tag\" on \"marketing_social_accounts\""
+        }
+      },
+      {
+        "description": "verify column \"token_tag\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_accounts",
+          "token_tag",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.approval_state",
+    "label": "Add column \"approval_state\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "approval_state",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"approval_state\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "approval_state"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"approval_state\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"approval_state\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"approval_state\" text DEFAULT 'none' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"approval_state\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "approval_state"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"approval_state\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"approval_state\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "approval_state",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"approval_state\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "approval_state",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.attempts",
+    "label": "Add column \"attempts\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attempts",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attempts\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "attempts"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"attempts\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attempts\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"attempts\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "attempts"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"attempts\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"attempts\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "attempts",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"attempts\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "attempts",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.category_id",
+    "label": "Add column \"category_id\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "category_id",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"category_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "category_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"category_id\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"category_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"category_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"category_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "category_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"category_id\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"category_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "category_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.claimed_at",
+    "label": "Add column \"claimed_at\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "claimed_at",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"claimed_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "claimed_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"claimed_at\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"claimed_at\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"claimed_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"claimed_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "claimed_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"claimed_at\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"claimed_at\" has type \"timestamp with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "claimed_at",
+          "timestamp with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.first_comment",
+    "label": "Add column \"first_comment\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "first_comment",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"first_comment\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "first_comment"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"first_comment\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"first_comment\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"first_comment\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"first_comment\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "first_comment"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"first_comment\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"first_comment\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "first_comment",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.group_id",
+    "label": "Add column \"group_id\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "group_id",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"group_id\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "group_id"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"group_id\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"group_id\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"group_id\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"group_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "group_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"group_id\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"group_id\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "group_id",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.next_attempt_at",
+    "label": "Add column \"next_attempt_at\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "next_attempt_at",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"next_attempt_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "next_attempt_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"next_attempt_at\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"next_attempt_at\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"next_attempt_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"next_attempt_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "next_attempt_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"next_attempt_at\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"next_attempt_at\" has type \"timestamp with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "next_attempt_at",
+          "timestamp with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.recurrence_rule",
+    "label": "Add column \"recurrence_rule\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "recurrence_rule",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"recurrence_rule\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "recurrence_rule"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"recurrence_rule\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"recurrence_rule\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"recurrence_rule\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"recurrence_rule\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "recurrence_rule"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"recurrence_rule\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"recurrence_rule\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "recurrence_rule",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_social_posts.timezone",
+    "label": "Add column \"timezone\" to \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "timezone",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"timezone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "timezone"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"timezone\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"timezone\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD COLUMN \"timezone\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"timezone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "timezone"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"timezone\" on \"marketing_social_posts\""
+        }
+      },
+      {
+        "description": "verify column \"timezone\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_social_posts",
+          "timezone",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_social_categories.mkt_u_s03",
+    "label": "Add unique constraint on \"marketing_social_categories\" (workspace_id, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_s03",
+        "table": "marketing_social_categories"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_s03\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_s03",
+          "public",
+          "\"public\".\"marketing_social_categories\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_s03\" on \"marketing_social_categories\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_s03\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_categories\" ADD CONSTRAINT \"mkt_u_s03\" UNIQUE (\"workspace_id\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_s03\" exists on (workspace_id, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_s03",
+          "public",
+          "\"public\".\"marketing_social_categories\"",
+          "u",
+          "[\"workspace_id\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_social_invites.mkt_u_s06",
+    "label": "Add unique constraint on \"marketing_social_invites\" (token_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_s06",
+        "table": "marketing_social_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_s06\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_s06",
+          "public",
+          "\"public\".\"marketing_social_invites\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_s06\" on \"marketing_social_invites\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_s06\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_invites\" ADD CONSTRAINT \"mkt_u_s06\" UNIQUE (\"token_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_s06\" exists on (token_hash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_s06",
+          "public",
+          "\"public\".\"marketing_social_invites\"",
+          "u",
+          "[\"token_hash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_social_oauth_states.mkt_u_s08",
+    "label": "Add unique constraint on \"marketing_social_oauth_states\" (state_hash)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_s08",
+        "table": "marketing_social_oauth_states"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_s08\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_s08",
+          "public",
+          "\"public\".\"marketing_social_oauth_states\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_s08\" on \"marketing_social_oauth_states\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_s08\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_oauth_states\" ADD CONSTRAINT \"mkt_u_s08\" UNIQUE (\"state_hash\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_s08\" exists on (state_hash)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_s08",
+          "public",
+          "\"public\".\"marketing_social_oauth_states\"",
+          "u",
+          "[\"state_hash\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.marketing_social_posts.marketing_social_posts_approval_state_check_186461af",
+    "label": "Add check constraint \"marketing_social_posts_approval_state_check_186461af\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "marketing_social_posts_approval_state_check_186461af",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketing_social_posts_approval_state_check_186461af\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_approval_state_check_186461af",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"marketing_social_posts_approval_state_check_186461af\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"marketing_social_posts_approval_state_check_186461af\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD CONSTRAINT \"marketing_social_posts_approval_state_check_186461af\" CHECK (\"approval_state\" IN ('none', 'pending', 'approved', 'rejected'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"marketing_social_posts_approval_state_check_186461af\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "marketing_social_posts_approval_state_check_186461af",
+          "public",
+          "\"public\".\"marketing_social_posts\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.marketing_social_posts.marketing_social_posts_status_check_79acebea",
+    "label": "Add check constraint \"marketing_social_posts_status_check_79acebea\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "marketing_social_posts_status_check_79acebea",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"marketing_social_posts_status_check_79acebea\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_posts_status_check_79acebea",
+          "public",
+          "\"public\".\"marketing_social_posts\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"marketing_social_posts_status_check_79acebea\" on \"marketing_social_posts\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"marketing_social_posts_status_check_79acebea\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_posts\" ADD CONSTRAINT \"marketing_social_posts_status_check_79acebea\" CHECK (\"status\" IN ('draft', 'scheduled', 'publishing', 'published', 'failed'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"marketing_social_posts_status_check_79acebea\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "marketing_social_posts_status_check_79acebea",
+          "public",
+          "\"public\".\"marketing_social_posts\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_categories.marketing_social_categories_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_categories_workspace_id_idx_90a9f461\" on \"marketing_social_categories\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_categories_workspace_id_idx_90a9f461",
+        "table": "marketing_social_categories"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_categories_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_categories_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_categories_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_categories_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_categories_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_categories\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_categories_workspace_id_idx_90a9f461\" exists on \"marketing_social_categories\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_categories_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_categories\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_invites.marketing_social_invites_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_invites_workspace_id_idx_90a9f461\" on \"marketing_social_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_invites_workspace_id_idx_90a9f461",
+        "table": "marketing_social_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_invites_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_invites_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_invites_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_invites_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_invites_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_invites\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_invites_workspace_id_idx_90a9f461\" exists on \"marketing_social_invites\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_invites_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_invites\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_invites.mkt_i_s07",
+    "label": "Create index \"mkt_i_s07\" on \"marketing_social_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_s07",
+        "table": "marketing_social_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_s07\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s07\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_s07\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_s07\"",
+        "sql": "CREATE INDEX \"mkt_i_s07\" ON \"public\".\"marketing_social_invites\" (\"workspace_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_s07\" exists on \"marketing_social_invites\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s07\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_invites\"",
+          "btree",
+          "[\"workspace_id\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_metrics.marketing_social_metrics_post_id_idx_865a6df2",
+    "label": "Create index \"marketing_social_metrics_post_id_idx_865a6df2\" on \"marketing_social_metrics\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_metrics_post_id_idx_865a6df2",
+        "table": "marketing_social_metrics"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_metrics_post_id_idx_865a6df2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_metrics_post_id_idx_865a6df2\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_metrics_post_id_idx_865a6df2\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_metrics_post_id_idx_865a6df2\"",
+        "sql": "CREATE INDEX \"marketing_social_metrics_post_id_idx_865a6df2\" ON \"public\".\"marketing_social_metrics\" (\"post_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_metrics_post_id_idx_865a6df2\" exists on \"marketing_social_metrics\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_metrics_post_id_idx_865a6df2\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_metrics\"",
+          "btree",
+          "[\"post_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_metrics.marketing_social_metrics_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_metrics_workspace_id_idx_90a9f461\" on \"marketing_social_metrics\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_metrics_workspace_id_idx_90a9f461",
+        "table": "marketing_social_metrics"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_metrics_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_metrics_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_metrics_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_metrics_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_metrics_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_metrics\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_metrics_workspace_id_idx_90a9f461\" exists on \"marketing_social_metrics\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_metrics_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_metrics\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_metrics.mkt_i_s09",
+    "label": "Create index \"mkt_i_s09\" on \"marketing_social_metrics\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_s09",
+        "table": "marketing_social_metrics"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_s09\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s09\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_s09\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_s09\"",
+        "sql": "CREATE INDEX \"mkt_i_s09\" ON \"public\".\"marketing_social_metrics\" (\"workspace_id\", \"post_id\", \"fetched_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_s09\" exists on \"marketing_social_metrics\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s09\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_metrics\"",
+          "btree",
+          "[\"workspace_id\",\"post_id\",\"fetched_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_oauth_states.marketing_social_oauth_states_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_oauth_states_workspace_id_idx_90a9f461\" on \"marketing_social_oauth_states\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_oauth_states_workspace_id_idx_90a9f461",
+        "table": "marketing_social_oauth_states"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_oauth_states_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_oauth_states_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_oauth_states_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_oauth_states_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_oauth_states_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_oauth_states\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_oauth_states_workspace_id_idx_90a9f461\" exists on \"marketing_social_oauth_states\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_oauth_states_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_oauth_states\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_posts.mkt_i_s01",
+    "label": "Create index \"mkt_i_s01\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_s01",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_s01\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s01\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_s01\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_s01\"",
+        "sql": "CREATE INDEX \"mkt_i_s01\" ON \"public\".\"marketing_social_posts\" (\"status\", \"next_attempt_at\", \"scheduled_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_s01\" exists on \"marketing_social_posts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s01\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_posts\"",
+          "btree",
+          "[\"status\",\"next_attempt_at\",\"scheduled_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_posts.mkt_i_s02",
+    "label": "Create index \"mkt_i_s02\" on \"marketing_social_posts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_s02",
+        "table": "marketing_social_posts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_s02\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s02\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_s02\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_s02\"",
+        "sql": "CREATE INDEX \"mkt_i_s02\" ON \"public\".\"marketing_social_posts\" (\"workspace_id\", \"group_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_s02\" exists on \"marketing_social_posts\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s02\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_posts\"",
+          "btree",
+          "[\"workspace_id\",\"group_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_queue_slots.marketing_social_queue_slots_category_id_idx_da7213d4",
+    "label": "Create index \"marketing_social_queue_slots_category_id_idx_da7213d4\" on \"marketing_social_queue_slots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_queue_slots_category_id_idx_da7213d4",
+        "table": "marketing_social_queue_slots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_queue_slots_category_id_idx_da7213d4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_queue_slots_category_id_idx_da7213d4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_queue_slots_category_id_idx_da7213d4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_queue_slots_category_id_idx_da7213d4\"",
+        "sql": "CREATE INDEX \"marketing_social_queue_slots_category_id_idx_da7213d4\" ON \"public\".\"marketing_social_queue_slots\" (\"category_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_queue_slots_category_id_idx_da7213d4\" exists on \"marketing_social_queue_slots\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_queue_slots_category_id_idx_da7213d4\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_queue_slots\"",
+          "btree",
+          "[\"category_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_queue_slots.marketing_social_queue_slots_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_queue_slots_workspace_id_idx_90a9f461\" on \"marketing_social_queue_slots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_queue_slots_workspace_id_idx_90a9f461",
+        "table": "marketing_social_queue_slots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_queue_slots_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_queue_slots_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_queue_slots_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_queue_slots_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_queue_slots_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_queue_slots\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_queue_slots_workspace_id_idx_90a9f461\" exists on \"marketing_social_queue_slots\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_queue_slots_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_queue_slots\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_queue_slots.mkt_i_s04",
+    "label": "Create index \"mkt_i_s04\" on \"marketing_social_queue_slots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_s04",
+        "table": "marketing_social_queue_slots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_s04\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s04\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_s04\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_s04\"",
+        "sql": "CREATE INDEX \"mkt_i_s04\" ON \"public\".\"marketing_social_queue_slots\" (\"workspace_id\", \"category_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_s04\" exists on \"marketing_social_queue_slots\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s04\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_queue_slots\"",
+          "btree",
+          "[\"workspace_id\",\"category_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_rss_feeds.marketing_social_rss_feeds_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_social_rss_feeds_workspace_id_idx_90a9f461\" on \"marketing_social_rss_feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_social_rss_feeds_workspace_id_idx_90a9f461",
+        "table": "marketing_social_rss_feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_social_rss_feeds_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_rss_feeds_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_social_rss_feeds_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_social_rss_feeds_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_social_rss_feeds_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_social_rss_feeds\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_social_rss_feeds_workspace_id_idx_90a9f461\" exists on \"marketing_social_rss_feeds\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_social_rss_feeds_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_rss_feeds\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_social_rss_feeds.mkt_i_s05",
+    "label": "Create index \"mkt_i_s05\" on \"marketing_social_rss_feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_s05",
+        "table": "marketing_social_rss_feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_s05\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s05\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_s05\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_s05\"",
+        "sql": "CREATE INDEX \"mkt_i_s05\" ON \"public\".\"marketing_social_rss_feeds\" (\"workspace_id\", \"active\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_s05\" exists on \"marketing_social_rss_feeds\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_s05\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_social_rss_feeds\"",
+          "btree",
+          "[\"workspace_id\",\"active\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_categories.marketing_social_categories_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_categories_workspace_id_fkey\" on \"marketing_social_categories\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_categories_workspace_id_fkey",
+        "table": "marketing_social_categories"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_categories_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_categories_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_categories\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_categories_workspace_id_fkey\" on \"marketing_social_categories\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_categories_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_categories\"\nADD CONSTRAINT \"marketing_social_categories_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_categories_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_categories_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_categories\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_invites.marketing_social_invites_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_invites_workspace_id_fkey\" on \"marketing_social_invites\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_invites_workspace_id_fkey",
+        "table": "marketing_social_invites"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_invites_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_invites_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_invites\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_invites_workspace_id_fkey\" on \"marketing_social_invites\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_invites_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_invites\"\nADD CONSTRAINT \"marketing_social_invites_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_invites_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_invites_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_invites\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_metrics.marketing_social_metrics_post_id_fkey",
+    "label": "Add foreign key \"marketing_social_metrics_post_id_fkey\" on \"marketing_social_metrics\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_metrics_post_id_fkey",
+        "table": "marketing_social_metrics"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_metrics_post_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_metrics_post_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_metrics\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_metrics_post_id_fkey\" on \"marketing_social_metrics\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_metrics_post_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_metrics\"\nADD CONSTRAINT \"marketing_social_metrics_post_id_fkey\"\nFOREIGN KEY (\"post_id\")\nREFERENCES \"public\".\"marketing_social_posts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_metrics_post_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_metrics_post_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_metrics\"",
+          "f",
+          "[\"post_id\"]",
+          "\"public\".\"marketing_social_posts\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_metrics.marketing_social_metrics_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_metrics_workspace_id_fkey\" on \"marketing_social_metrics\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_metrics_workspace_id_fkey",
+        "table": "marketing_social_metrics"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_metrics_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_metrics_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_metrics\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_metrics_workspace_id_fkey\" on \"marketing_social_metrics\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_metrics_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_metrics\"\nADD CONSTRAINT \"marketing_social_metrics_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_metrics_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_metrics_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_metrics\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_oauth_states.marketing_social_oauth_states_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_oauth_states_workspace_id_fkey\" on \"marketing_social_oauth_states\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_oauth_states_workspace_id_fkey",
+        "table": "marketing_social_oauth_states"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_oauth_states_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_oauth_states_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_oauth_states\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_oauth_states_workspace_id_fkey\" on \"marketing_social_oauth_states\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_oauth_states_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_oauth_states\"\nADD CONSTRAINT \"marketing_social_oauth_states_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_oauth_states_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_oauth_states_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_oauth_states\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_queue_slots.marketing_social_queue_slots_category_id_fkey",
+    "label": "Add foreign key \"marketing_social_queue_slots_category_id_fkey\" on \"marketing_social_queue_slots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_queue_slots_category_id_fkey",
+        "table": "marketing_social_queue_slots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_queue_slots_category_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_queue_slots_category_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_queue_slots\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_queue_slots_category_id_fkey\" on \"marketing_social_queue_slots\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_queue_slots_category_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_queue_slots\"\nADD CONSTRAINT \"marketing_social_queue_slots_category_id_fkey\"\nFOREIGN KEY (\"category_id\")\nREFERENCES \"public\".\"marketing_social_categories\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_queue_slots_category_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_queue_slots_category_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_queue_slots\"",
+          "f",
+          "[\"category_id\"]",
+          "\"public\".\"marketing_social_categories\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_queue_slots.marketing_social_queue_slots_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_queue_slots_workspace_id_fkey\" on \"marketing_social_queue_slots\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_queue_slots_workspace_id_fkey",
+        "table": "marketing_social_queue_slots"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_queue_slots_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_queue_slots_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_queue_slots\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_queue_slots_workspace_id_fkey\" on \"marketing_social_queue_slots\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_queue_slots_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_queue_slots\"\nADD CONSTRAINT \"marketing_social_queue_slots_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_queue_slots_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_queue_slots_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_queue_slots\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_social_rss_feeds.marketing_social_rss_feeds_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_social_rss_feeds_workspace_id_fkey\" on \"marketing_social_rss_feeds\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_social_rss_feeds_workspace_id_fkey",
+        "table": "marketing_social_rss_feeds"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_social_rss_feeds_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_social_rss_feeds_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_rss_feeds\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_social_rss_feeds_workspace_id_fkey\" on \"marketing_social_rss_feeds\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_social_rss_feeds_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_social_rss_feeds\"\nADD CONSTRAINT \"marketing_social_rss_feeds_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_social_rss_feeds_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_social_rss_feeds_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_social_rss_feeds\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

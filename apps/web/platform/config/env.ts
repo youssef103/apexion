@@ -72,6 +72,37 @@ export const env = {
   get YAHOO_OAUTH_CLIENT_SECRET(): string | undefined {
     return process.env["YAHOO_OAUTH_CLIENT_SECRET"];
   },
+  /** Social Planner developer apps; a network without its pair shows as not configured. */
+  get META_APP_ID(): string | undefined {
+    return process.env["META_APP_ID"];
+  },
+  get META_APP_SECRET(): string | undefined {
+    return process.env["META_APP_SECRET"];
+  },
+  get THREADS_APP_ID(): string | undefined {
+    return process.env["THREADS_APP_ID"];
+  },
+  get THREADS_APP_SECRET(): string | undefined {
+    return process.env["THREADS_APP_SECRET"];
+  },
+  get LINKEDIN_SOCIAL_CLIENT_ID(): string | undefined {
+    return process.env["LINKEDIN_SOCIAL_CLIENT_ID"];
+  },
+  get LINKEDIN_SOCIAL_CLIENT_SECRET(): string | undefined {
+    return process.env["LINKEDIN_SOCIAL_CLIENT_SECRET"];
+  },
+  get TIKTOK_CLIENT_KEY(): string | undefined {
+    return process.env["TIKTOK_CLIENT_KEY"];
+  },
+  get TIKTOK_CLIENT_SECRET(): string | undefined {
+    return process.env["TIKTOK_CLIENT_SECRET"];
+  },
+  get PINTEREST_APP_ID(): string | undefined {
+    return process.env["PINTEREST_APP_ID"];
+  },
+  get PINTEREST_APP_SECRET(): string | undefined {
+    return process.env["PINTEREST_APP_SECRET"];
+  },
   get MCP_TOKEN_SECRET(): string | undefined {
     return process.env["MCP_TOKEN_SECRET"];
   },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import {
   keepPreviousData,
@@ -54,6 +54,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   CopyIcon,
+  BarChart3Icon,
   EllipsisIcon,
   LinkIcon,
   PencilIcon,
@@ -64,20 +65,20 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
+import { cn } from "@/lib/utils";
+import { useReadableError, formatDate } from "./marketing-shared";
 
-function useReadableError() {
-  const t = useTranslations("marketing");
-  return (error: unknown): string =>
-    error instanceof Error && error.message
-      ? error.message
-      : t("common.somethingWrong");
-}
+const MERGE_TAGS = [
+  "{{contact.first_name}}",
+  "{{contact.last_name}}",
+  "{{contact.email}}",
+  "{{contact.phone}}",
+  "{{location.name}}",
+] as const;
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+function trackedUrl(linkKey: string | null): string | null {
+  if (!linkKey || typeof window === "undefined") return null;
+  return `${window.location.origin}/t/${linkKey}`;
 }
 
 function useCopyText() {
@@ -130,6 +131,13 @@ function TriggerLinkDialog({
 
   const parsed = createMarketingTriggerLinkSchema.safeParse({ name, url });
   const valid = parsed.success;
+  const [touched, setTouched] = useState(false);
+  const nameProblem = !name.trim() ? t("trigger.nameRequired") : null;
+  const urlProblem = !url.trim()
+    ? t("trigger.urlRequired")
+    : parsed.success || nameProblem
+      ? null
+      : t("trigger.urlInvalid");
 
   const save = useMutation({
     mutationFn: async () => {
@@ -166,8 +174,14 @@ function TriggerLinkDialog({
               maxLength={160}
               placeholder={t("trigger.enterName")}
               onChange={(event) => setName(event.target.value)}
+              onBlur={() => setTouched(true)}
+              aria-invalid={touched && nameProblem ? true : undefined}
+              aria-describedby="trigger-name-problem"
               autoFocus
             />
+            {touched && nameProblem ? (
+              <FieldError id="trigger-name-problem">{nameProblem}</FieldError>
+            ) : null}
           </Field>
           <Field>
             <FieldLabel>
@@ -180,11 +194,40 @@ function TriggerLinkDialog({
                 value={url}
                 placeholder={t("trigger.enterUrl")}
                 onChange={(event) => setUrl(event.target.value)}
+                onBlur={() => setTouched(true)}
+                aria-invalid={touched && urlProblem ? true : undefined}
+                aria-describedby="trigger-url-problem"
               />
               <InputGroupAddon align="inline-end">
                 <LinkIcon className="size-4 text-muted-foreground" />
               </InputGroupAddon>
             </InputGroup>
+            {touched && urlProblem ? (
+              <FieldError id="trigger-url-problem">{urlProblem}</FieldError>
+            ) : null}
+            <div className="flex flex-col gap-1.5 pt-1">
+              <span className="text-xs text-muted-foreground">
+                {t("trigger.mergeTagHint")}
+              </span>
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label={t("trigger.insertMergeTag")}
+              >
+                {MERGE_TAGS.map((tag) => (
+                  <Button
+                    key={tag}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 font-mono text-xs"
+                    onClick={() => setUrl((value) => `${value}${tag}`)}
+                  >
+                    {tag}
+                  </Button>
+                ))}
+              </div>
+            </div>
           </Field>
           {error ? <FieldError>{error}</FieldError> : null}
         </div>
@@ -193,8 +236,11 @@ function TriggerLinkDialog({
             {t("common.cancel")}
           </Button>
           <Button
-            disabled={!valid || save.isPending}
-            onClick={() => save.mutate()}
+            disabled={save.isPending}
+            onClick={() => {
+              setTouched(true);
+              if (valid) save.mutate();
+            }}
           >
             {save.isPending ? t("common.saving") : t("common.save")}
           </Button>
@@ -204,8 +250,119 @@ function TriggerLinkDialog({
   );
 }
 
+function AnalyzePanel() {
+  const t = useTranslations("marketing");
+  const analytics = useQuery(
+    orpc.marketing.triggerLinks.analytics.queryOptions({ input: {} }),
+  );
+  if (analytics.isPending) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+        <Skeleton className="h-8 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
+    );
+  }
+  if (analytics.isError) {
+    return (
+      <div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
+        {t("trigger.analyzeLoadError")}{" "}
+        <Button variant="outline" size="sm" onClick={() => void analytics.refetch()}>
+          {t("common.tryAgain")}
+        </Button>
+      </div>
+    );
+  }
+  const data = analytics.data;
+  const last30 = data.byDay.reduce((sum, d) => sum + d.clicks, 0);
+  // Zero-fill the last 30 days so a single busy day doesn't fill the chart.
+  const counts = new Map(data.byDay.map((d) => [d.day.slice(0, 10), d.clicks]));
+  const days = Array.from({ length: 30 }, (_, index) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - (29 - index));
+    const day = date.toISOString().slice(0, 10);
+    return { day, clicks: counts.get(day) ?? 0 };
+  });
+  const max = Math.max(1, ...days.map((d) => d.clicks));
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">{t("trigger.analyzeTotal")}</p>
+          <p className="text-2xl font-semibold tabular-nums">{data.totalClicks}</p>
+        </div>
+        <div className="rounded-xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">{t("trigger.analyzeLast30")}</p>
+          <p className="text-2xl font-semibold tabular-nums">{last30}</p>
+        </div>
+      </div>
+      <div className="rounded-xl border bg-card p-4">
+        <h2 className="mb-3 text-sm font-medium">{t("trigger.analyzeDaily")}</h2>
+        {data.byDay.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("trigger.analyzeNoClicks")}</p>
+        ) : (
+          <div className="flex h-32 items-end gap-1" role="img" aria-label={t("trigger.analyzeDaily")}>
+            {days.map((d) => (
+              <div
+                key={d.day}
+                title={`${d.day}: ${d.clicks}`}
+                className={cn(
+                  "min-w-1 flex-1 rounded-t",
+                  d.clicks > 0 ? "bg-primary" : "bg-muted",
+                )}
+                style={{ height: `${Math.max(4, (d.clicks / max) * 100)}%` }}
+              />
+            ))}
+          </div>
+        )}
+        {data.byDay.length > 0 ? (
+          <div className="mt-1 flex justify-between text-xs text-muted-foreground tabular-nums" aria-hidden="true">
+            <span>{days[0]?.day}</span>
+            <span>{days[days.length - 1]?.day}</span>
+          </div>
+        ) : null}
+        {data.byDay.length > 0 ? (
+          <table className="sr-only">
+            <caption>{t("trigger.analyzeDaily")}</caption>
+            <tbody>
+              {data.byDay.map((d) => (
+                <tr key={d.day}>
+                  <th scope="row">{d.day}</th>
+                  <td>{d.clicks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </div>
+      <div className="rounded-xl border bg-card">
+        <h2 className="border-b p-3 text-sm font-medium">{t("trigger.analyzeTopLinks")}</h2>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("common.name")}</TableHead>
+              <TableHead>{t("trigger.clicksRecorded")}</TableHead>
+              <TableHead>{t("trigger.analyzeLast30")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {data.links.map((l) => (
+              <TableRow key={l.id}>
+                <TableCell>{l.name}</TableCell>
+                <TableCell className="tabular-nums">{l.clicks}</TableCell>
+                <TableCell className="tabular-nums">{l.last30Days}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
+  );
+}
+
 export function TriggerLinksScreen() {
   const t = useTranslations("marketing");
+  const locale = useLocale();
   const readableError = useReadableError();
   const copyText = useCopyText();
   const queryClient = useQueryClient();
@@ -215,6 +372,7 @@ export function TriggerLinksScreen() {
   const [editing, setEditing] = useState<MarketingTriggerLink | "new" | null>(
     null,
   );
+  const [tab, setTab] = useState<"link" | "analyze">("link");
 
   const term = search.trim();
   const listInput = term
@@ -257,7 +415,31 @@ export function TriggerLinksScreen() {
         </Button>
       </div>
 
-      <div className="flex flex-col rounded-xl border border-border bg-card">
+      <div role="tablist" className="flex gap-1 border-b">
+        {(["link", "analyze"] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={tab === value}
+            className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+              tab === value
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
+            }`}
+            onClick={() => setTab(value)}
+          >
+            {value === "analyze" ? <BarChart3Icon className="size-4" /> : <LinkIcon className="size-4" />}
+            {value === "link" ? t("trigger.tabLink") : t("trigger.tabAnalyze")}
+          </button>
+        ))}
+      </div>
+
+      {tab === "analyze" ? <AnalyzePanel /> : null}
+      <div
+        hidden={tab !== "link"}
+        className="flex flex-col rounded-xl border border-border bg-card"
+      >
         <div className="flex justify-end border-b p-3">
           <div className="relative w-64 max-w-full">
             <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -306,6 +488,7 @@ export function TriggerLinksScreen() {
                 <TableHead className="min-w-64">
                   {t("trigger.urlLabel")}
                 </TableHead>
+                <TableHead>{t("trigger.linkKey")}</TableHead>
                 <TableHead title={t("trigger.clicksHint")}>
                   {t("trigger.clicksRecorded")}
                 </TableHead>
@@ -345,11 +528,32 @@ export function TriggerLinksScreen() {
                       </Button>
                     </div>
                   </TableCell>
+                  <TableCell className="text-sm">
+                    {link.linkKey ? (
+                      <div className="flex items-center gap-1">
+                        <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
+                          {link.linkKey}
+                        </code>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("trigger.copyTracked")}
+                          onClick={() =>
+                            void copyText(trackedUrl(link.linkKey) ?? link.url)
+                          }
+                        >
+                          <CopyIcon />
+                        </Button>
+                      </div>
+                    ) : (
+                      "—"
+                    )}
+                  </TableCell>
                   <TableCell className="text-sm tabular-nums">
                     {link.clicks}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {formatDate(link.updatedAt)}
+                    {formatDate(link.updatedAt, locale)}
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
@@ -421,7 +625,7 @@ export function TriggerLinksScreen() {
               </SelectContent>
             </Select>
             <span className="tabular-nums">
-              {items.length} of {total}
+              {t("common.countOfTotal", { count: items.length, total })}
             </span>
           </div>
           <div className="flex items-center gap-2">

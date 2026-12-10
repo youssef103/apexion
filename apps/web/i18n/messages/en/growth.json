@@ -1,0 +1,159 @@
+{
+  "growth": {
+    "meta": {
+      "affiliates": "Affiliate Manager · systemcraft"
+    },
+    "affiliates": {
+      "title": "Affiliate Manager",
+      "subtitle": "Referral programs, commission rules, conversions and payouts.",
+      "tabs": {
+        "campaigns": "Campaigns",
+        "affiliates": "Affiliates",
+        "conversions": "Conversions",
+        "payouts": "Payouts & ledger"
+      },
+      "overview": {
+        "campaigns": "Active campaigns",
+        "affiliates": "Affiliates",
+        "clicks": "Clicks",
+        "conversions": "Conversions",
+        "money": "Commission ({currency})",
+        "pending": "Pending",
+        "balance": "Balance owed",
+        "paid": "Paid"
+      },
+      "campaigns": {
+        "new": "New campaign",
+        "name": "Campaign",
+        "commission": "Commission",
+        "hold": "Hold period (days)",
+        "cookie": "Cookie window (days)",
+        "affiliates": "Affiliates",
+        "type": "Commission type",
+        "percent": "Percent of sale",
+        "fixed": "Fixed amount",
+        "percentValue": "Percent (%)",
+        "fixedValue": "Amount per sale",
+        "currency": "Currency",
+        "valueInvalid": "Enter a commission greater than zero.",
+        "created": "Campaign created",
+        "emptyTitle": "No campaigns yet",
+        "emptyHint": "Create a campaign with a commission rule to start recruiting affiliates."
+      },
+      "affiliates": {
+        "new": "Add affiliate",
+        "name": "Affiliate",
+        "email": "Email",
+        "code": "Referral code",
+        "campaign": "Campaign",
+        "noCampaign": "No campaign",
+        "clicks": "Clicks",
+        "conversions": "Conversions",
+        "pending": "Pending",
+        "balance": "Balance",
+        "copyLink": "Copy referral link",
+        "linkCopied": "Referral link copied",
+        "suspend": "Suspend",
+        "activate": "Activate",
+        "created": "Affiliate added",
+        "emptyTitle": "No affiliates yet",
+        "emptyHint": "Add an affiliate and enroll them in a campaign to get a referral link.",
+        "copyLinkFor": "Copy link for {campaign}"
+      },
+      "conversions": {
+        "record": "Record conversion",
+        "order": "Order reference",
+        "affiliate": "Affiliate",
+        "amount": "Amount",
+        "commission": "Commission",
+        "state": "Status",
+        "approve": "Approve",
+        "reverse": "Reverse",
+        "amountInvalid": "Enter a sale amount greater than zero.",
+        "recorded": "Conversion recorded",
+        "emptyTitle": "No conversions yet",
+        "emptyHint": "Conversions appear when an attributed order is recorded."
+      },
+      "payouts": {
+        "manualNote": "Payout batches are bookkeeping only. Pay your affiliates outside the app, then mark the batch paid.",
+        "new": "Create payout batch",
+        "created": "Created",
+        "items": "Affiliates",
+        "total": "Total",
+        "approve": "Approve",
+        "markPaid": "Mark paid",
+        "cancel": "Cancel",
+        "kind": "Entry",
+        "ledger": "Commission ledger",
+        "ledgerEmpty": "No ledger entries",
+        "ledgerHint": "Approved commissions, reversals and payouts are listed here.",
+        "emptyTitle": "No payout batches",
+        "emptyHint": "Create a batch once affiliates have an approved balance."
+      },
+      "common": {
+        "error": "Something went wrong. Try again.",
+        "days": "{n} days",
+        "delete": "Delete",
+        "create": "Create"
+      },
+      "states": {
+        "active": "Active",
+        "paused": "Paused",
+        "archived": "Archived",
+        "pending": "Pending",
+        "suspended": "Suspended",
+        "approved": "Approved",
+        "reversed": "Reversed",
+        "draft": "Draft",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      },
+      "ledgerKind": {
+        "accrual": "Accrual",
+        "reversal": "Reversal",
+        "payout": "Payout",
+        "adjustment": "Adjustment"
+      }
+    },
+    "ads": {
+      "roiTitle": "ROI by campaign",
+      "roiEmpty": "No campaign spend yet. Sync a campaign to see ROAS and CPA.",
+      "campaign": "Campaign",
+      "spend": "Spend",
+      "revenue": "Revenue",
+      "conversions": "Conversions",
+      "pixelsTitle": "Pixels",
+      "pixelsNoAccount": "Connect an ad account to register a pixel.",
+      "account": "Ad account",
+      "pixelName": "Name",
+      "pixelId": "Pixel ID",
+      "addPixel": "Add pixel",
+      "pixelsEmpty": "No pixels registered.",
+      "remove": "Remove",
+      "pixelAdded": "Pixel added",
+      "conversionsTitle": "Server-side conversions",
+      "conversionsNote": "Events are recorded locally. Without consent nothing is stored or sent. Platform delivery is simulated.",
+      "conversionsEmpty": "No conversion events yet.",
+      "error": "Something went wrong. Try again.",
+      "roas": "ROAS",
+      "cpa": "CPA",
+      "conversionStatus": {
+        "simulated": "Simulated",
+        "sent": "Sent",
+        "blocked_no_consent": "Blocked (no consent)",
+        "failed": "Failed"
+      },
+      "platform": {
+        "meta": "Meta",
+        "google": "Google",
+        "linkedin": "LinkedIn"
+      }
+    },
+    "errors": {
+      "currencyMismatch": "This campaign pays in {expected}, not {received}.",
+      "adCampaignNotFound": "This ad campaign doesn't exist in this workspace.",
+      "adAccountNotFound": "This ad account doesn't exist in this workspace.",
+      "adPixelNotFound": "This pixel isn't registered in this workspace for that platform."
+    }
+  }
+}

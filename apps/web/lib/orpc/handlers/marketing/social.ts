@@ -1,72 +1,56 @@
 import "server-only";
 import {
+  claimSocialPostForManualPublish,
   createSocialAccount,
   createSocialPost,
   deleteConnectorCredential,
   deleteSocialAccount,
   deleteSocialPost,
   getSocialAccount,
+  getSocialPostById,
   listConnectorCredentials,
   listSocialAccounts,
   listSocialPosts,
-  patchSocialPostState,
   saveConnectorCredential,
   updateSocialPost,
 } from "@systemcraft/db";
-import type {
-  MarketingCredential,
-  MarketingSocialPost,
-} from "@systemcraft/shared";
+import type { MarketingCredential } from "@systemcraft/shared";
 import { encryptSecret } from "@/lib/crypto/secrets";
-import { NO_CREDENTIAL_MESSAGE } from "@/lib/marketing/connectors/types";
 import { CREDENTIAL_KIND } from "@/lib/marketing/connectors/registry";
 import {
-  getSocialConnector,
   socialCapabilitiesFor,
 } from "@/lib/marketing/connectors/social/registry";
-import { assertFeature } from "@/lib/orpc/feature-guard";
+import { runClaimedPost } from "@/lib/marketing/social/runtime";
+import {
+  assertPostFits,
+  analytics,
+  categories,
+  invites,
+  oauth,
+  postsExtra,
+  providers,
+  rss,
+} from "./social-extra";
+import { assertFeature, assertSocialIntegration, socialIntegrationEnabled } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "socialPlanner";
 
-function readableError(error: unknown): string {
-  return error instanceof Error
-    ? error.message.slice(0, 500)
-    : "Publishing failed.";
-}
-
-async function patchState(
-  workspaceId: string,
-  id: string,
-  patch: Parameters<typeof patchSocialPostState>[2],
-) {
-  const updated = await patchSocialPostState(workspaceId, id, patch);
-  if (!updated) throw new Error("This social post doesn't exist.");
-  return updated;
-}
-
 async function findPost(workspaceId: string, id: string) {
-  for (let page = 1; page <= 100; page++) {
-    const result = await listSocialPosts(workspaceId, { page, pageSize: 100 });
-    const found = result.items.find(
-      (item: MarketingSocialPost) => item.id === id,
-    );
-    if (found) return found;
-    if (page * 100 >= result.total) break;
-  }
-  return null;
+  return getSocialPostById(workspaceId, id);
 }
 
 const accounts = {
   list: ownerProcedure.marketing.socialPlanner.accounts.list.handler(
-    ({ context }) => {
+    async ({ context }) => {
       assertFeature(context.workspaceFeatures, FLAG);
-      return listSocialAccounts(context.workspaceId);
+      const accounts = await listSocialAccounts(context.workspaceId);
+      return accounts.filter((account) => socialIntegrationEnabled(context.workspaceFeatures, account.platform));
     },
   ),
   connect: ownerProcedure.marketing.socialPlanner.accounts.connect.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertSocialIntegration(context.workspaceFeatures, input.platform);
       const tokens: Record<string, string> = { accessToken: input.accessToken };
       if (input.refreshToken) tokens["refreshToken"] = input.refreshToken;
       const encrypted = encryptSecret(JSON.stringify(tokens));
@@ -117,8 +101,15 @@ const posts = {
     },
   ),
   create: ownerProcedure.marketing.socialPlanner.posts.create.handler(
-    ({ context, input }) => {
+    async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
+      const account = await getSocialAccount(context.workspaceId, input.accountId);
+      if (!account) throw new Error("This social account doesn't exist.");
+      assertSocialIntegration(context.workspaceFeatures, account.platform);
+      assertPostFits(account.platform, input.content, input.mediaUrls);
+      if (input.status === "scheduled" && !input.scheduledAt) {
+        throw new Error("Pick a time to schedule this post.");
+      }
       return createSocialPost(context.workspaceId, input);
     },
   ),
@@ -126,15 +117,26 @@ const posts = {
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
       const { id, ...patch } = input;
-      const updated = await updateSocialPost(context.workspaceId, id, patch);
+      const existing = await findPost(context.workspaceId, id);
+      if (!existing) throw new Error("This social post doesn't exist.");
+      // Validate against the network the post will end up on, with the content it will end up with.
+      const account = await getSocialAccount(context.workspaceId, patch.accountId ?? existing.accountId);
+      if (!account) throw new Error("This social account doesn't exist.");
+      assertSocialIntegration(context.workspaceFeatures, account.platform);
+      assertPostFits(account.platform, patch.content ?? existing.content, patch.mediaUrls ?? existing.mediaUrls);
+      const updated = await updateSocialPost(context.workspaceId, id, {
+        ...patch,
+        // Removing the category takes the post out of the queue.
+        ...(patch.categoryId === null ? { queued: false } : {}),
+      });
       if (!updated) throw new Error("This social post doesn't exist.");
       return updated;
     },
   ),
   remove: ownerProcedure.marketing.socialPlanner.posts.remove.handler(
-    ({ context, input }) => {
+    async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
-      if (!deleteSocialPost(context.workspaceId, input.id)) {
+      if (!(await deleteSocialPost(context.workspaceId, input.id))) {
         throw new Error("This social post doesn't exist.");
       }
       return { success: true };
@@ -145,52 +147,34 @@ const posts = {
       assertFeature(context.workspaceFeatures, FLAG);
       const post = await findPost(context.workspaceId, input.id);
       if (!post) throw new Error("This social post doesn't exist.");
-      const account = await getSocialAccount(
-        context.workspaceId,
-        post.accountId,
-      );
+      const account = await getSocialAccount(context.workspaceId, post.accountId);
       if (!account) throw new Error("This social account doesn't exist.");
-
-      const connector = await getSocialConnector(
-        context.workspaceId,
-        account.platform,
-      );
-      if (connector.simulated) {
-        return patchState(context.workspaceId, input.id, {
-          status: "draft",
-          lastError: NO_CREDENTIAL_MESSAGE,
-        });
+      assertSocialIntegration(context.workspaceFeatures, account.platform);
+      if (post.status === "publishing" || post.status === "published") {
+        return post;
       }
-      if (post.scheduledAt && !account.capabilities.supportsSchedule) {
-        return patchState(context.workspaceId, input.id, {
-          status: "failed",
-          lastError: "This platform can't schedule posts.",
-        });
+      if (post.approvalState === "pending" || post.approvalState === "rejected") {
+        throw new Error("This post needs approval before it can be published.");
       }
-
-      try {
-        const result = await connector.publishPost({
-          accountId: account.externalId,
-          content: post.content,
-          mediaUrls: post.mediaUrls,
-          scheduledAt: post.scheduledAt,
-        });
-        return patchState(context.workspaceId, input.id, {
-          status: result.scheduled ? "scheduled" : "published",
-          ...(result.scheduled
-            ? {}
-            : { publishedAt: new Date().toISOString() }),
-          providerPostId: result.providerPostId,
-          lastError: null,
-        });
-      } catch (error) {
-        return patchState(context.workspaceId, input.id, {
-          status: "failed",
-          lastError: readableError(error),
-        });
-      }
+      // Same path the scheduler uses, so manual and scheduled publishing can't diverge.
+      const claimToken = await claimSocialPostForManualPublish(context.workspaceId, input.id);
+      if (claimToken) await runClaimedPost(context.workspaceId, input.id, claimToken);
+      const after = await findPost(context.workspaceId, input.id);
+      if (!after) throw new Error("This social post doesn't exist.");
+      return after;
     },
   ),
 };
 
-export { accounts, posts };
+const postsAll = { ...posts, ...postsExtra };
+
+export {
+  accounts,
+  analytics,
+  categories,
+  invites,
+  oauth,
+  postsAll as posts,
+  providers,
+  rss,
+};

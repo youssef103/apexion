@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo } from "react"
+import { useEffect, useId, useMemo, useRef } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
@@ -69,17 +69,58 @@ const fieldVariants = cva(
   }
 )
 
+const LABELABLE =
+  "input:not([type=hidden]), textarea, select, button[role=combobox], [role=combobox], [role=switch], [role=checkbox]"
+
 function Field({
   className,
   orientation = "vertical",
+  ref,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof fieldVariants>) {
+  const innerRef = useRef<HTMLDivElement | null>(null)
+  const uid = useId()
+
+  // Pair an unpaired label with the field's first control so every FieldLabel
+  // is programmatically associated without touching each call site.
+  useEffect(() => {
+    const root = innerRef.current
+    if (!root) return
+    const label = root.querySelector<HTMLLabelElement>(
+      ":scope > [data-slot=field-label]"
+    )
+    if (!label || label.htmlFor || label.querySelector("[data-slot=field]"))
+      return
+    // Prefer a combobox (Select trigger) so a hidden companion <input> is not
+    // picked instead.
+    const control =
+      root.querySelector<HTMLElement>("[role=combobox]") ??
+      root.querySelector<HTMLElement>(LABELABLE)
+    if (!control || label.contains(control)) return
+    if (control.getAttribute("aria-label") || control.getAttribute("aria-labelledby"))
+      return
+    if (control.matches("input, textarea, select")) {
+      if (!control.id) control.id = `${uid}-control`
+      label.htmlFor = control.id
+    } else {
+      // Buttons/comboboxes: `for` only works on native form controls here, so
+      // reference the label by id instead.
+      if (!label.id) label.id = `${uid}-label`
+      control.setAttribute("aria-labelledby", label.id)
+    }
+  })
+
   return (
     <div
       role="group"
       data-slot="field"
       data-orientation={orientation}
       className={cn(fieldVariants({ orientation }), className)}
+      ref={(node) => {
+        innerRef.current = node
+        if (typeof ref === "function") ref(node)
+        else if (ref) ref.current = node
+      }}
       {...props}
     />
   )

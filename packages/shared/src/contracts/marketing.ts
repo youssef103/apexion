@@ -10,6 +10,7 @@ import {
   createMarketingBrandBoardSchema,
   createMarketingCountdownTimerSchema,
   createMarketingEmailCampaignSchema,
+  marketingEmailCampaignListInputSchema,
   createMarketingEmailTemplateSchema,
   createMarketingSnippetFolderSchema,
   createMarketingSnippetSchema,
@@ -29,6 +30,7 @@ import {
   marketingSnippetSchema,
   marketingSocialAccountSchema,
   marketingSocialPostSchema,
+  marketingTriggerLinkAnalyticsSchema,
   marketingTriggerLinkSchema,
   sendMarketingEmailSchema,
   updateMarketingAdCampaignSchema,
@@ -37,17 +39,62 @@ import {
   updateMarketingEmailCampaignSchema,
   updateMarketingEmailTemplateSchema,
   updateMarketingSnippetSchema,
-  updateMarketingSocialPostSchema,
   updateMarketingTriggerLinkSchema,
 } from "../schemas/marketing";
+import {
+  bulkImportSocialPostsResultSchema,
+  bulkImportSocialPostsSchema,
+  connectBlueskySchema,
+  createMarketingSocialPostsSchema,
+  createSocialCategorySchema,
+  createSocialInviteResultSchema,
+  createSocialInviteSchema,
+  createSocialRssFeedSchema,
+  decideSocialPostSchema,
+  enqueueSocialPostSchema,
+  listMarketingSocialPostsInputSchema,
+  marketingSocialCategorySchema,
+  marketingSocialInviteSchema,
+  marketingSocialQueueSlotSchema,
+  marketingSocialRssFeedSchema,
+  setSocialQueueSlotsSchema,
+  setSocialRssFeedActiveSchema,
+  socialAnalyticsOverviewSchema,
+  socialProviderStatusSchema,
+  startSocialOAuthResultSchema,
+  startSocialOAuthSchema,
+  updateMarketingSocialPostSchema,
+} from "../schemas/marketing-social";
 import {
   marketingTestEmailResultSchema,
   sendMarketingTestEmailSchema,
 } from "../schemas/marketing-test-send";
 
+import { adGrowthContract, affiliatesContract } from "./marketing-growth";
+import {
+  emailCampaignOpsContract,
+  emailDeliverabilityContract,
+  emailFoldersContract,
+  emailTemplateOpsContract,
+} from "./marketing-emails";
+
 const tag = "Marketing";
 const errors = featureDisabledErrors;
 const id = z.object({ id: z.uuid() });
+
+function route<TIn extends z.ZodType, TOut extends z.ZodType>(
+  method: "GET" | "POST" | "PUT" | "DELETE",
+  path: `/${string}`,
+  summary: string,
+  input: TIn,
+  output: TOut,
+) {
+  return oc
+    .errors(errors)
+    .meta(openapi({ method, path, summary, tags: [tag] }))
+    .input(input)
+    .output(output);
+}
 
 /** A small factory for the repeated list/create/update/remove quartet. */
 function crud<
@@ -150,6 +197,18 @@ const triggerLinks = {
     )
     .input(id)
     .output(marketingTriggerLinkSchema),
+  analytics: oc
+    .errors(errors)
+    .meta(
+      openapi({
+        method: "GET",
+        path: "/marketing/trigger-links/analytics",
+        summary: "Click analytics across trigger links",
+        tags: [tag],
+      }),
+    )
+    .input(z.object({}))
+    .output(marketingTriggerLinkAnalyticsSchema),
 };
 
 const countdownTimers = crud({
@@ -168,6 +227,18 @@ const brandBoards = {
     update: updateMarketingBrandBoardSchema,
     output: marketingBrandBoardSchema,
   }),
+  setDefault: oc
+    .errors(errors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/marketing/brand-boards/{id}/default",
+        summary: "Make a brand board the workspace default",
+        tags: [tag],
+      }),
+    )
+    .input(id)
+    .output(marketingBrandBoardSchema),
   importBrandKit: oc
     .errors(errors)
     .meta(
@@ -208,13 +279,18 @@ const emails = {
         campaignsWithStats: z.number().int().nonnegative(),
       }),
     ),
-  templates: crud({
-    path: "/marketing/emails/templates",
-    title: "email template",
-    create: createMarketingEmailTemplateSchema,
-    update: updateMarketingEmailTemplateSchema,
-    output: marketingEmailTemplateSchema,
-  }),
+  templates: {
+    ...crud({
+      path: "/marketing/emails/templates",
+      title: "email template",
+      create: createMarketingEmailTemplateSchema,
+      update: updateMarketingEmailTemplateSchema,
+      output: marketingEmailTemplateSchema,
+    }),
+    ...emailTemplateOpsContract,
+  },
+  folders: emailFoldersContract,
+  deliverability: emailDeliverabilityContract,
   campaigns: {
     ...crud({
       path: "/marketing/emails/campaigns",
@@ -223,6 +299,18 @@ const emails = {
       update: updateMarketingEmailCampaignSchema,
       output: marketingEmailCampaignSchema,
     }),
+    list: oc
+      .errors(errors)
+      .meta(
+        openapi({
+          method: "GET",
+          path: "/marketing/emails/campaigns",
+          summary: "List email campaigns",
+          tags: [tag],
+        }),
+      )
+      .input(marketingEmailCampaignListInputSchema)
+      .output(marketingPageResultSchema(marketingEmailCampaignSchema)),
     send: oc
       .errors(errors)
       .meta(
@@ -247,6 +335,7 @@ const emails = {
       )
       .input(id)
       .output(marketingEmailCampaignSchema),
+    ...emailCampaignOpsContract,
   },
   sendTest: oc
     .errors(errors)
@@ -309,6 +398,18 @@ const socialPlanner = {
       update: updateMarketingSocialPostSchema,
       output: marketingSocialPostSchema,
     }),
+    list: oc
+      .errors(errors)
+      .meta(
+        openapi({
+          method: "GET",
+          path: "/marketing/social/posts",
+          summary: "List social posts",
+          tags: [tag],
+        }),
+      )
+      .input(listMarketingSocialPostsInputSchema)
+      .output(marketingPageResultSchema(marketingSocialPostSchema)),
     publish: oc
       .errors(errors)
       .meta(
@@ -321,6 +422,156 @@ const socialPlanner = {
       )
       .input(id)
       .output(marketingSocialPostSchema),
+    createMany: route(
+      "POST",
+      "/marketing/social/posts/bulk-create",
+      "Create one post per selected account",
+      createMarketingSocialPostsSchema,
+      z.array(marketingSocialPostSchema),
+    ),
+    decide: route(
+      "POST",
+      "/marketing/social/posts/{id}/decision",
+      "Request, approve or reject a social post",
+      decideSocialPostSchema,
+      marketingSocialPostSchema,
+    ),
+    enqueue: route(
+      "POST",
+      "/marketing/social/posts/enqueue",
+      "Add a post to a category queue",
+      enqueueSocialPostSchema,
+      z.array(marketingSocialPostSchema),
+    ),
+    bulkImport: route(
+      "POST",
+      "/marketing/social/posts/import",
+      "Validate or import posts from CSV",
+      bulkImportSocialPostsSchema,
+      bulkImportSocialPostsResultSchema,
+    ),
+  },
+  providers: route(
+    "GET",
+    "/marketing/social/providers",
+    "List networks with connect mode and configuration state",
+    z.object({}),
+    z.array(socialProviderStatusSchema),
+  ),
+  oauth: {
+    start: route(
+      "POST",
+      "/marketing/social/oauth/start",
+      "Start an OAuth connect flow",
+      startSocialOAuthSchema,
+      startSocialOAuthResultSchema,
+    ),
+    connectBluesky: route(
+      "POST",
+      "/marketing/social/oauth/bluesky",
+      "Connect Bluesky with an app password",
+      connectBlueskySchema,
+      marketingSocialAccountSchema,
+    ),
+  },
+  categories: {
+    list: route(
+      "GET",
+      "/marketing/social/categories",
+      "List queue categories",
+      z.object({}),
+      z.array(marketingSocialCategorySchema),
+    ),
+    create: route(
+      "POST",
+      "/marketing/social/categories",
+      "Create a queue category",
+      createSocialCategorySchema,
+      marketingSocialCategorySchema,
+    ),
+    remove: route(
+      "DELETE",
+      "/marketing/social/categories/{id}",
+      "Delete a queue category",
+      id,
+      z.object({ success: z.boolean() }),
+    ),
+    slots: route(
+      "GET",
+      "/marketing/social/categories/slots",
+      "List weekly queue slots",
+      z.object({}),
+      z.array(marketingSocialQueueSlotSchema),
+    ),
+    setSlots: route(
+      "PUT",
+      "/marketing/social/categories/slots",
+      "Replace a category's weekly queue slots",
+      setSocialQueueSlotsSchema,
+      z.array(marketingSocialQueueSlotSchema),
+    ),
+  },
+  rss: {
+    list: route(
+      "GET",
+      "/marketing/social/rss",
+      "List RSS feeds",
+      z.object({}),
+      z.array(marketingSocialRssFeedSchema),
+    ),
+    create: route(
+      "POST",
+      "/marketing/social/rss",
+      "Add an RSS feed",
+      createSocialRssFeedSchema,
+      marketingSocialRssFeedSchema,
+    ),
+    setActive: route(
+      "PUT",
+      "/marketing/social/rss/{id}",
+      "Pause or resume an RSS feed",
+      setSocialRssFeedActiveSchema,
+      marketingSocialRssFeedSchema,
+    ),
+    remove: route(
+      "DELETE",
+      "/marketing/social/rss/{id}",
+      "Delete an RSS feed",
+      id,
+      z.object({ success: z.boolean() }),
+    ),
+  },
+  invites: {
+    list: route(
+      "GET",
+      "/marketing/social/invites",
+      "List social connect invites",
+      z.object({}),
+      z.array(marketingSocialInviteSchema),
+    ),
+    create: route(
+      "POST",
+      "/marketing/social/invites",
+      "Send a social connect invite",
+      createSocialInviteSchema,
+      createSocialInviteResultSchema,
+    ),
+    revoke: route(
+      "DELETE",
+      "/marketing/social/invites/{id}",
+      "Revoke a pending invite",
+      id,
+      z.object({ success: z.boolean() }),
+    ),
+  },
+  analytics: {
+    overview: route(
+      "GET",
+      "/marketing/social/analytics",
+      "Social performance overview",
+      z.object({ rangeDays: z.coerce.number().int().min(1).max(365).default(30) }),
+      socialAnalyticsOverviewSchema,
+    ),
   },
 };
 
@@ -418,7 +669,8 @@ export const marketingContract = {
     brandBoards,
     emails,
     socialPlanner,
-    adManager,
+    adManager: { ...adManager, ...adGrowthContract },
+    affiliates: affiliatesContract,
     credentials: {
       list: oc
         .errors(errors)

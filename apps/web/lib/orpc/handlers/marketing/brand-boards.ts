@@ -8,6 +8,7 @@ import {
   createBrandBoard,
   deleteBrandBoard,
   listBrandBoards,
+  setDefaultBrandBoard,
   updateBrandBoard,
 } from "@systemcraft/db";
 import type { BrandBoardTokens } from "@systemcraft/shared";
@@ -32,6 +33,7 @@ const PRESETS: Record<string, BrandBoardTokens> = {
       { label: "Body", fontFamily: "Arial", fontSize: 16, fontWeight: 400 },
     ],
     logoUrl: null,
+    logos: {},
   },
   earth: preset(["#3F4A36", "#8B7355", "#D9CFC0", "#F4EFE6"], "Georgia"),
   lagoon: preset(["#0F3D3E", "#1D7A7C", "#8FD3C7", "#F0FBF8"], "Verdana"),
@@ -55,6 +57,7 @@ function preset(colors: string[], fontFamily: string): BrandBoardTokens {
       { label: "Body", fontFamily, fontSize: 16, fontWeight: 400 },
     ],
     logoUrl: null,
+    logos: {},
   };
 }
 
@@ -450,6 +453,7 @@ async function importTokens(url: string): Promise<BrandBoardTokens> {
       { label: "Body", fontFamily, fontSize: 16, fontWeight: 400 },
     ],
     logoUrl: logoUrl?.startsWith("https://") ? logoUrl : null,
+    logos: {},
   };
 }
 
@@ -482,9 +486,9 @@ export const update = ownerProcedure.marketing.brandBoards.update.handler(
 );
 
 export const remove = ownerProcedure.marketing.brandBoards.remove.handler(
-  ({ context, input }) => {
+  async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, FLAG);
-    if (!deleteBrandBoard(context.workspaceId, input.id)) {
+    if (!(await deleteBrandBoard(context.workspaceId, input.id))) {
       throw new Error("This brand board doesn't exist.");
     }
     return { success: true };
@@ -496,5 +500,15 @@ export const importBrandKit =
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
       return importTokens(input.url);
+    },
+  );
+
+export const setDefault =
+  ownerProcedure.marketing.brandBoards.setDefault.handler(
+    async ({ context, input }) => {
+      assertFeature(context.workspaceFeatures, FLAG);
+      const board = await setDefaultBrandBoard(context.workspaceId, input.id);
+      if (!board) throw new Error("This brand board doesn't exist.");
+      return board;
     },
   );

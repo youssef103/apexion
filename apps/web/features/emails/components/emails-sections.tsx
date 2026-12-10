@@ -41,6 +41,9 @@ export function EmailsHeader({
               <TabsTrigger value="templates">
                 {t("emails.tabTemplates")}
               </TabsTrigger>
+              <TabsTrigger value="deliverability">
+                {t("emails.tabDeliverability")}
+              </TabsTrigger>
             </TabsList>
           </Tabs>
           <Button

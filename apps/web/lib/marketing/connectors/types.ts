@@ -37,6 +37,24 @@ export type PublishPostInput = {
   content: string;
   mediaUrls: readonly string[];
   scheduledAt?: string | null;
+  /** Posted as the first comment where the network supports it. */
+  firstComment?: string | null;
+};
+
+export type PostMetrics = {
+  impressions: number;
+  clicks: number;
+  likes: number;
+  comments: number;
+  shares: number;
+};
+
+/** What a connector reports after exchanging or refreshing tokens. */
+export type RefreshedTokens = {
+  accessToken: string;
+  refreshToken?: string;
+  /** Seconds until the access token expires. */
+  expiresIn?: number;
 };
 
 export type PublishPostResult = ConnectorResult & {
@@ -62,6 +80,11 @@ export interface SocialConnector {
   listAccounts(): Promise<ConnectorAccount[]>;
   publishPost(input: PublishPostInput): Promise<PublishPostResult>;
   getInsights(input: InsightsInput): Promise<InsightsResult>;
+  /** Per-post engagement; absent when the network exposes none. */
+  fetchPostMetrics?(input: {
+    accountId: string;
+    providerPostId: string;
+  }): Promise<PostMetrics | null>;
 }
 
 export type UpsertContactInput = {
@@ -283,3 +306,28 @@ export async function jsonRequest(
     throw new Error(`${provider} returned an unreadable response.`);
   }
 }
+
+/** Like `jsonRequest`, but also returns the response headers (e.g. LinkedIn's `x-restli-id`). */
+export async function jsonRequestWithHeaders(
+  provider: string,
+  url: string,
+  init: RequestInit,
+): Promise<{ body: Record<string, unknown>; headers: Headers; status: number }> {
+  const response = await fetch(url, init);
+  const text = await response.text();
+  if (!response.ok) throw providerError(provider, response.status, text);
+  if (!text) return { body: {}, headers: response.headers, status: response.status };
+  try {
+    return {
+      body: asRecord(JSON.parse(text) as unknown),
+      headers: response.headers,
+      status: response.status,
+    };
+  } catch {
+    throw new Error(`${provider} returned an unreadable response.`);
+  }
+}
+
+/** Resolves after `ms`; tests can pass a no-op through `sleep` options. */
+export const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms));

@@ -530,6 +530,44 @@
       "tokenShownOnce": "Token shown once",
       "revokeHint": "Revoking an integration disables its token immediately."
     },
+    "emailSignatures": {
+      "title": "Email signatures",
+      "description": "The default signature is added to outgoing emails from your connected mailboxes.",
+      "empty": "No email signatures yet.",
+      "name": "Signature name",
+      "text": "Signature text",
+      "untitled": "Signature {number}",
+      "default": "Default",
+      "makeDefault": "Set as default",
+      "clearDefault": "Clear default",
+      "add": "Add signature",
+      "delete": "Delete",
+      "deleteNamed": "Delete {name}",
+      "save": "Save signatures",
+      "discard": "Discard changes",
+      "reload": "Discard changes and reload",
+      "saved": "Email signatures saved.",
+      "invalid": "Enter a name and text for each signature.",
+      "conflict": "Signatures changed in another session. Reload them before saving.",
+      "saveFailed": "Couldn't save the signatures. Try again."
+    },
+    "socialIntegrationFlags": {
+      "title": "Social Planner integrations",
+      "description": "Turn off a network to hide it and pause publishing. Existing accounts and posts are kept.",
+      "saveFailed": "Couldn't update the integration. Try again.",
+      "platforms": {
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "linkedin": "LinkedIn",
+        "tiktok": "TikTok",
+        "youtube": "YouTube",
+        "pinterest": "Pinterest",
+        "threads": "Threads",
+        "bluesky": "Bluesky",
+        "gbp": "Google Business Profile",
+        "community": "Workspace community"
+      }
+    },
     "mailboxes": {
       "title": "Mailboxes",
       "description": "Connect the email accounts Apexion reads customer mail from and sends from: replies, booking emails, workflow emails and campaigns.",
@@ -601,6 +639,10 @@
       "disconnectDescription": "Apexion stops reading and sending from this mailbox and forgets its login. Its conversations stay in the Inbox but can't be replied to. Queued campaign emails from it are cancelled.",
       "disconnectedToast": "Mailbox disconnected",
       "disconnectedNote": "Its conversations stay in the Inbox, read-only.",
+      "remove": "Delete mailbox",
+      "removeTitle": "Delete {address}?",
+      "removeDescription": "This removes the disconnected mailbox from settings. Its conversations stay in the Inbox, read-only.",
+      "removedToast": "Mailbox deleted from settings.",
       "usage": "{sent} of {limit} emails sent in the last 24 hours",
       "readingFolder": "Inbox reads “{folder}”",
       "noFolderYet": "No folder chosen yet",
@@ -631,6 +673,12 @@
       "savedToast": "Mailbox saved",
       "saveFailed": "Couldn't save the mailbox. Try again.",
       "usernameDescription": "Usually your full email address. Most providers only send from the address you sign in with."
+    },
+    "featureLabels": {
+      "affiliates": {
+        "name": "Affiliate Manager",
+        "description": "Referral programs, commissions and payouts."
+      }
     }
   }
 }

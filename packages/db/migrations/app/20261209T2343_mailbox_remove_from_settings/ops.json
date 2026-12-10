@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.mailboxes.removed_at",
+    "label": "Add column \"removed_at\" to \"mailboxes\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "removed_at",
+        "table": "mailboxes"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"removed_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "mailboxes",
+          "removed_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"removed_at\" on \"mailboxes\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"removed_at\"",
+        "sql": "ALTER TABLE \"public\".\"mailboxes\" ADD COLUMN \"removed_at\" timestamptz"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"removed_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "mailboxes",
+          "removed_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"removed_at\" on \"mailboxes\""
+        }
+      },
+      {
+        "description": "verify column \"removed_at\" has type \"timestamp with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "mailboxes",
+          "removed_at",
+          "timestamp with time zone"
+        ]
+      }
+    ]
+  }
+]

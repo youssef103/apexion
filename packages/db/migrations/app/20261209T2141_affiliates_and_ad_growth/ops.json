@@ -1,0 +1,3034 @@
+[
+  {
+    "id": "table.marketing_ad_conversions",
+    "label": "Create table \"marketing_ad_conversions\"",
+    "summary": "Creates table \"marketing_ad_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_ad_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_ad_conversions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_ad_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_ad_conversions\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_ad_conversions\" (\n  \"campaign_id\" uuid,\n  \"consent\" bool DEFAULT false NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currency\" character varying(8) NOT NULL,\n  \"email_hash\" text,\n  \"event_name\" character varying(80) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"occurred_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"pixel_id\" text,\n  \"platform\" character varying(40) NOT NULL,\n  \"status\" text DEFAULT 'simulated' NOT NULL,\n  \"value_minor\" int4 DEFAULT 0 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_ad_conversions_status_check_9aeb5bd2\" CHECK (\"status\" IN ('simulated', 'sent', 'blocked_no_consent', 'failed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_ad_conversions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_conversions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_ad_conversions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_ad_pixels",
+    "label": "Create table \"marketing_ad_pixels\"",
+    "summary": "Creates table \"marketing_ad_pixels\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_ad_pixels\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_pixels\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_ad_pixels\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_ad_pixels\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_ad_pixels\" (\n  \"account_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(160) NOT NULL,\n  \"pixel_id\" character varying(120) NOT NULL,\n  \"platform\" character varying(40) NOT NULL,\n  \"status\" text DEFAULT 'connected' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_ad_pixels_status_check_f57d64b3\" CHECK (\"status\" IN ('connected', 'disconnected', 'error'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_ad_pixels\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_pixels\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_ad_pixels\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_campaigns",
+    "label": "Create table \"marketing_affiliate_campaigns\"",
+    "summary": "Creates table \"marketing_affiliate_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_campaigns\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_campaigns\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_campaigns\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_campaigns\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_campaigns\" (\n  \"attribution\" text DEFAULT 'last' NOT NULL,\n  \"cookie_days\" int4 DEFAULT 30 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currency\" character varying(8) NOT NULL,\n  \"description\" text,\n  \"hold_days\" int4 DEFAULT 30 NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(160) NOT NULL,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliate_campaigns_attribution_check_47e8a9bd\" CHECK (\"attribution\" IN ('first', 'last')),\n  CONSTRAINT \"marketing_affiliate_campaigns_status_check_b804dad8\" CHECK (\"status\" IN ('active', 'paused', 'archived'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_campaigns\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_campaigns\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_commission_rules",
+    "label": "Create table \"marketing_affiliate_commission_rules\"",
+    "summary": "Creates table \"marketing_affiliate_commission_rules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_commission_rules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_commission_rules\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_commission_rules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_commission_rules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_commission_rules\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_commission_rules\" (\n  \"campaign_id\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"recurring_months\" int4 DEFAULT 0 NOT NULL,\n  \"tier\" int4 DEFAULT 1 NOT NULL,\n  \"type\" text NOT NULL,\n  \"value\" int4 NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliate_commission_rules_type_check_4a5d33c9\" CHECK (\"type\" IN ('percent', 'fixed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_commission_rules\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_commission_rules\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_commission_rules\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_conversions",
+    "label": "Create table \"marketing_affiliate_conversions\"",
+    "summary": "Creates table \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_conversions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_conversions\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_conversions\" (\n  \"affiliate_id\" uuid NOT NULL,\n  \"amount_minor\" int4 NOT NULL,\n  \"approve_at\" timestamptz NOT NULL,\n  \"campaign_id\" uuid NOT NULL,\n  \"commission_minor\" int4 NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currency\" character varying(8) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"order_ref\" text NOT NULL,\n  \"state\" text DEFAULT 'pending' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliate_conversions_state_check_52f3a0a0\" CHECK (\"state\" IN ('pending', 'approved', 'reversed'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_conversions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_conversions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_enrollments",
+    "label": "Create table \"marketing_affiliate_enrollments\"",
+    "summary": "Creates table \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_enrollments\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_enrollments\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_enrollments\" (\n  \"affiliate_id\" uuid NOT NULL,\n  \"campaign_id\" uuid NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_enrollments\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_enrollments\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_ledger",
+    "label": "Create table \"marketing_affiliate_ledger\"",
+    "summary": "Creates table \"marketing_affiliate_ledger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_ledger\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_ledger\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_ledger\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_ledger\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_ledger\" (\n  \"affiliate_id\" uuid NOT NULL,\n  \"amount_minor\" int4 NOT NULL,\n  \"conversion_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currency\" character varying(8) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"note\" text,\n  \"payout_batch_id\" uuid,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliate_ledger_kind_check_788d2afa\" CHECK (\"kind\" IN ('accrual', 'reversal', 'payout', 'adjustment'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_ledger\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_ledger\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_payout_batches",
+    "label": "Create table \"marketing_affiliate_payout_batches\"",
+    "summary": "Creates table \"marketing_affiliate_payout_batches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_payout_batches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_payout_batches\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_payout_batches\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_payout_batches\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_payout_batches\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_payout_batches\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"currency\" character varying(8) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"items\" jsonb NOT NULL,\n  \"paid_at\" timestamptz,\n  \"state\" text DEFAULT 'draft' NOT NULL,\n  \"total_minor\" int4 NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliate_payout_batches_state_check_95c49332\" CHECK (\"state\" IN ('draft', 'approved', 'paid', 'cancelled'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_payout_batches\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_payout_batches\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_payout_batches\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliate_referrals",
+    "label": "Create table \"marketing_affiliate_referrals\"",
+    "summary": "Creates table \"marketing_affiliate_referrals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_referrals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliate_referrals\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_referrals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliate_referrals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliate_referrals\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliate_referrals\" (\n  \"affiliate_id\" uuid NOT NULL,\n  \"campaign_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"source\" text DEFAULT 'click' NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliate_referrals_source_check_00e56d55\" CHECK (\"source\" IN ('click', 'lead', 'coupon'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliate_referrals\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_referrals\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliate_referrals\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_affiliates",
+    "label": "Create table \"marketing_affiliates\"",
+    "summary": "Creates table \"marketing_affiliates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_affiliates\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_affiliates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_affiliates\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_affiliates\" (\n  \"code\" character varying(40) NOT NULL,\n  \"contact_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"email\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(160) NOT NULL,\n  \"payout_method\" text,\n  \"status\" text DEFAULT 'active' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"marketing_affiliates_status_check_3a7d05a1\" CHECK (\"status\" IN ('pending', 'active', 'suspended'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_affiliates\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliates\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_affiliates\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.workspace_features.affiliates",
+    "label": "Add column \"affiliates\" to \"workspace_features\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "affiliates",
+        "table": "workspace_features"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"affiliates\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "affiliates"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"affiliates\" on \"workspace_features\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"affiliates\"",
+        "sql": "ALTER TABLE \"public\".\"workspace_features\" ADD COLUMN \"affiliates\" bool DEFAULT true NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"affiliates\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "affiliates"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"affiliates\" on \"workspace_features\""
+        }
+      },
+      {
+        "description": "verify column \"affiliates\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "affiliates",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"affiliates\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "workspace_features",
+          "affiliates",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_ad_pixels.mkt_u_a01",
+    "label": "Add unique constraint on \"marketing_ad_pixels\" (workspace_id, platform, pixel_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a01",
+        "table": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a01\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a01",
+          "public",
+          "\"public\".\"marketing_ad_pixels\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a01\" on \"marketing_ad_pixels\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_a01\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_pixels\" ADD CONSTRAINT \"mkt_u_a01\" UNIQUE (\"workspace_id\", \"platform\", \"pixel_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_a01\" exists on (workspace_id, platform, pixel_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_a01",
+          "public",
+          "\"public\".\"marketing_ad_pixels\"",
+          "u",
+          "[\"workspace_id\",\"platform\",\"pixel_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_affiliate_conversions.mkt_u_a12",
+    "label": "Add unique constraint on \"marketing_affiliate_conversions\" (workspace_id, order_ref, affiliate_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a12",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a12\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a12",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a12\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_a12\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_conversions\" ADD CONSTRAINT \"mkt_u_a12\" UNIQUE (\"workspace_id\", \"order_ref\", \"affiliate_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_a12\" exists on (workspace_id, order_ref, affiliate_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_a12",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "u",
+          "[\"workspace_id\",\"order_ref\",\"affiliate_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_affiliate_enrollments.mkt_u_a09",
+    "label": "Add unique constraint on \"marketing_affiliate_enrollments\" (affiliate_id, campaign_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a09",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a09\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a09",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a09\" on \"marketing_affiliate_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_a09\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_enrollments\" ADD CONSTRAINT \"mkt_u_a09\" UNIQUE (\"affiliate_id\", \"campaign_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_a09\" exists on (affiliate_id, campaign_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_a09",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "u",
+          "[\"affiliate_id\",\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_affiliate_ledger.mkt_u_a15",
+    "label": "Add unique constraint on \"marketing_affiliate_ledger\" (conversion_id, kind)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a15",
+        "table": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a15\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a15",
+          "public",
+          "\"public\".\"marketing_affiliate_ledger\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a15\" on \"marketing_affiliate_ledger\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_a15\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_ledger\" ADD CONSTRAINT \"mkt_u_a15\" UNIQUE (\"conversion_id\", \"kind\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_a15\" exists on (conversion_id, kind)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_a15",
+          "public",
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "u",
+          "[\"conversion_id\",\"kind\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_affiliates.mkt_u_a07",
+    "label": "Add unique constraint on \"marketing_affiliates\" (workspace_id, code)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a07",
+        "table": "marketing_affiliates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a07\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a07",
+          "public",
+          "\"public\".\"marketing_affiliates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a07\" on \"marketing_affiliates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_a07\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliates\" ADD CONSTRAINT \"mkt_u_a07\" UNIQUE (\"workspace_id\", \"code\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_a07\" exists on (workspace_id, code)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_a07",
+          "public",
+          "\"public\".\"marketing_affiliates\"",
+          "u",
+          "[\"workspace_id\",\"code\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_conversions.marketing_ad_conversions_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_ad_conversions_workspace_id_idx_90a9f461\" on \"marketing_ad_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_ad_conversions_workspace_id_idx_90a9f461",
+        "table": "marketing_ad_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_ad_conversions_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_conversions_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_ad_conversions_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_ad_conversions_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_ad_conversions_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_ad_conversions\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_ad_conversions_workspace_id_idx_90a9f461\" exists on \"marketing_ad_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_conversions_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_ad_conversions\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_conversions.mkt_i_a03",
+    "label": "Create index \"mkt_i_a03\" on \"marketing_ad_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a03",
+        "table": "marketing_ad_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a03\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a03\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a03\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a03\"",
+        "sql": "CREATE INDEX \"mkt_i_a03\" ON \"public\".\"marketing_ad_conversions\" (\"workspace_id\", \"occurred_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a03\" exists on \"marketing_ad_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a03\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_ad_conversions\"",
+          "btree",
+          "[\"workspace_id\",\"occurred_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_conversions.mkt_i_a04",
+    "label": "Create index \"mkt_i_a04\" on \"marketing_ad_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a04",
+        "table": "marketing_ad_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a04\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a04\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a04\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a04\"",
+        "sql": "CREATE INDEX \"mkt_i_a04\" ON \"public\".\"marketing_ad_conversions\" (\"workspace_id\", \"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a04\" exists on \"marketing_ad_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a04\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_ad_conversions\"",
+          "btree",
+          "[\"workspace_id\",\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_pixels.marketing_ad_pixels_account_id_idx_3b48271c",
+    "label": "Create index \"marketing_ad_pixels_account_id_idx_3b48271c\" on \"marketing_ad_pixels\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_ad_pixels_account_id_idx_3b48271c",
+        "table": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_ad_pixels_account_id_idx_3b48271c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_pixels_account_id_idx_3b48271c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_ad_pixels_account_id_idx_3b48271c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_ad_pixels_account_id_idx_3b48271c\"",
+        "sql": "CREATE INDEX \"marketing_ad_pixels_account_id_idx_3b48271c\" ON \"public\".\"marketing_ad_pixels\" (\"account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_ad_pixels_account_id_idx_3b48271c\" exists on \"marketing_ad_pixels\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_pixels_account_id_idx_3b48271c\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_ad_pixels\"",
+          "btree",
+          "[\"account_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_pixels.marketing_ad_pixels_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_ad_pixels_workspace_id_idx_90a9f461\" on \"marketing_ad_pixels\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_ad_pixels_workspace_id_idx_90a9f461",
+        "table": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_ad_pixels_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_pixels_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_ad_pixels_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_ad_pixels_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_ad_pixels_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_ad_pixels\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_ad_pixels_workspace_id_idx_90a9f461\" exists on \"marketing_ad_pixels\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_ad_pixels_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_ad_pixels\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_ad_pixels.mkt_i_a02",
+    "label": "Create index \"mkt_i_a02\" on \"marketing_ad_pixels\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a02",
+        "table": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a02\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a02\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a02\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a02\"",
+        "sql": "CREATE INDEX \"mkt_i_a02\" ON \"public\".\"marketing_ad_pixels\" (\"workspace_id\", \"account_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a02\" exists on \"marketing_ad_pixels\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a02\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_ad_pixels\"",
+          "btree",
+          "[\"workspace_id\",\"account_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_campaigns.marketing_affiliate_campaigns_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\" on \"marketing_affiliate_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_campaigns_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_campaigns\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_campaigns\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_campaigns_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_campaigns.mkt_i_a05",
+    "label": "Create index \"mkt_i_a05\" on \"marketing_affiliate_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a05",
+        "table": "marketing_affiliate_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a05\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a05\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a05\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a05\"",
+        "sql": "CREATE INDEX \"mkt_i_a05\" ON \"public\".\"marketing_affiliate_campaigns\" (\"workspace_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a05\" exists on \"marketing_affiliate_campaigns\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a05\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "btree",
+          "[\"workspace_id\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_commission_rules.marketing_affiliate_commission_rules_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\" on \"marketing_affiliate_commission_rules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_commission_rules_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_commission_rules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_commission_rules\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_commission_rules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_commission_rules_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_commission_rules\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_commission_rules.mkt_i_a06",
+    "label": "Create index \"mkt_i_a06\" on \"marketing_affiliate_commission_rules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a06",
+        "table": "marketing_affiliate_commission_rules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a06\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a06\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a06\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a06\"",
+        "sql": "CREATE INDEX \"mkt_i_a06\" ON \"public\".\"marketing_affiliate_commission_rules\" (\"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a06\" exists on \"marketing_affiliate_commission_rules\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a06\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_commission_rules\"",
+          "btree",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_conversions.marketing_affiliate_conversions_affiliate_id_idx_9f93cb76",
+    "label": "Create index \"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_conversions_affiliate_id_idx_9f93cb76",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\" ON \"public\".\"marketing_affiliate_conversions\" (\"affiliate_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\" exists on \"marketing_affiliate_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions_affiliate_id_idx_9f93cb76\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "btree",
+          "[\"affiliate_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_conversions.marketing_affiliate_conversions_campaign_id_idx_77cd6c37",
+    "label": "Create index \"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_conversions_campaign_id_idx_77cd6c37",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\" ON \"public\".\"marketing_affiliate_conversions\" (\"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\" exists on \"marketing_affiliate_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions_campaign_id_idx_77cd6c37\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "btree",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_conversions.marketing_affiliate_conversions_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_conversions_workspace_id_idx_90a9f461\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_conversions_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_conversions_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_conversions_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_conversions_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_conversions_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_conversions\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_conversions_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_conversions_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_conversions.mkt_i_a13",
+    "label": "Create index \"mkt_i_a13\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a13",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a13\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a13\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a13\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a13\"",
+        "sql": "CREATE INDEX \"mkt_i_a13\" ON \"public\".\"marketing_affiliate_conversions\" (\"workspace_id\", \"state\", \"approve_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a13\" exists on \"marketing_affiliate_conversions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a13\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "btree",
+          "[\"workspace_id\",\"state\",\"approve_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_enrollments.marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76",
+    "label": "Create index \"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\" on \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\" ON \"public\".\"marketing_affiliate_enrollments\" (\"affiliate_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\" exists on \"marketing_affiliate_enrollments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments_affiliate_id_idx_9f93cb76\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "btree",
+          "[\"affiliate_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_enrollments.marketing_affiliate_enrollments_campaign_id_idx_77cd6c37",
+    "label": "Create index \"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\" on \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_enrollments_campaign_id_idx_77cd6c37",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\" ON \"public\".\"marketing_affiliate_enrollments\" (\"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\" exists on \"marketing_affiliate_enrollments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments_campaign_id_idx_77cd6c37\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "btree",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_enrollments.marketing_affiliate_enrollments_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\" on \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_enrollments_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_enrollments\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_enrollments\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_enrollments_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_ledger.marketing_affiliate_ledger_affiliate_id_idx_9f93cb76",
+    "label": "Create index \"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\" on \"marketing_affiliate_ledger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_ledger_affiliate_id_idx_9f93cb76",
+        "table": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\" ON \"public\".\"marketing_affiliate_ledger\" (\"affiliate_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\" exists on \"marketing_affiliate_ledger\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_ledger_affiliate_id_idx_9f93cb76\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "btree",
+          "[\"affiliate_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_ledger.marketing_affiliate_ledger_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_ledger_workspace_id_idx_90a9f461\" on \"marketing_affiliate_ledger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_ledger_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_ledger_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_ledger_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_ledger_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_ledger_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_ledger_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_ledger\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_ledger_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_ledger\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_ledger_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_ledger.mkt_i_a16",
+    "label": "Create index \"mkt_i_a16\" on \"marketing_affiliate_ledger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a16",
+        "table": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a16\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a16\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a16\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a16\"",
+        "sql": "CREATE INDEX \"mkt_i_a16\" ON \"public\".\"marketing_affiliate_ledger\" (\"workspace_id\", \"affiliate_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a16\" exists on \"marketing_affiliate_ledger\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a16\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "btree",
+          "[\"workspace_id\",\"affiliate_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_payout_batches.marketing_affiliate_payout_batches_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\" on \"marketing_affiliate_payout_batches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_payout_batches_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_payout_batches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_payout_batches\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_payout_batches\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_payout_batches_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_payout_batches\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_payout_batches.mkt_i_a14",
+    "label": "Create index \"mkt_i_a14\" on \"marketing_affiliate_payout_batches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a14",
+        "table": "marketing_affiliate_payout_batches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a14\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a14\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a14\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a14\"",
+        "sql": "CREATE INDEX \"mkt_i_a14\" ON \"public\".\"marketing_affiliate_payout_batches\" (\"workspace_id\", \"state\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a14\" exists on \"marketing_affiliate_payout_batches\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a14\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_payout_batches\"",
+          "btree",
+          "[\"workspace_id\",\"state\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_referrals.marketing_affiliate_referrals_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliate_referrals_workspace_id_idx_90a9f461\" on \"marketing_affiliate_referrals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliate_referrals_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliate_referrals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliate_referrals_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_referrals_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliate_referrals_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliate_referrals_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliate_referrals_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliate_referrals\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliate_referrals_workspace_id_idx_90a9f461\" exists on \"marketing_affiliate_referrals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliate_referrals_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_referrals\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_referrals.mkt_i_a10",
+    "label": "Create index \"mkt_i_a10\" on \"marketing_affiliate_referrals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a10",
+        "table": "marketing_affiliate_referrals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a10\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a10\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a10\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a10\"",
+        "sql": "CREATE INDEX \"mkt_i_a10\" ON \"public\".\"marketing_affiliate_referrals\" (\"workspace_id\", \"created_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a10\" exists on \"marketing_affiliate_referrals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a10\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_referrals\"",
+          "btree",
+          "[\"workspace_id\",\"created_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliate_referrals.mkt_i_a11",
+    "label": "Create index \"mkt_i_a11\" on \"marketing_affiliate_referrals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a11",
+        "table": "marketing_affiliate_referrals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a11\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a11\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a11\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a11\"",
+        "sql": "CREATE INDEX \"mkt_i_a11\" ON \"public\".\"marketing_affiliate_referrals\" (\"affiliate_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a11\" exists on \"marketing_affiliate_referrals\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a11\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliate_referrals\"",
+          "btree",
+          "[\"affiliate_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliates.marketing_affiliates_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_affiliates_workspace_id_idx_90a9f461\" on \"marketing_affiliates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_affiliates_workspace_id_idx_90a9f461",
+        "table": "marketing_affiliates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_affiliates_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliates_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_affiliates_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_affiliates_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_affiliates_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_affiliates\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_affiliates_workspace_id_idx_90a9f461\" exists on \"marketing_affiliates\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_affiliates_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliates\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_affiliates.mkt_i_a08",
+    "label": "Create index \"mkt_i_a08\" on \"marketing_affiliates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_a08",
+        "table": "marketing_affiliates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_a08\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a08\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_a08\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_a08\"",
+        "sql": "CREATE INDEX \"mkt_i_a08\" ON \"public\".\"marketing_affiliates\" (\"workspace_id\", \"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_a08\" exists on \"marketing_affiliates\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_a08\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_affiliates\"",
+          "btree",
+          "[\"workspace_id\",\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_ad_conversions.marketing_ad_conversions_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_ad_conversions_workspace_id_fkey\" on \"marketing_ad_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_ad_conversions_workspace_id_fkey",
+        "table": "marketing_ad_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_ad_conversions_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_conversions_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_ad_conversions_workspace_id_fkey\" on \"marketing_ad_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_ad_conversions_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_conversions\"\nADD CONSTRAINT \"marketing_ad_conversions_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_ad_conversions_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_ad_conversions_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_conversions\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_ad_pixels.marketing_ad_pixels_account_id_fkey",
+    "label": "Add foreign key \"marketing_ad_pixels_account_id_fkey\" on \"marketing_ad_pixels\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_ad_pixels_account_id_fkey",
+        "table": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_ad_pixels_account_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_pixels_account_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_pixels\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_ad_pixels_account_id_fkey\" on \"marketing_ad_pixels\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_ad_pixels_account_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_pixels\"\nADD CONSTRAINT \"marketing_ad_pixels_account_id_fkey\"\nFOREIGN KEY (\"account_id\")\nREFERENCES \"public\".\"marketing_ad_accounts\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_ad_pixels_account_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_ad_pixels_account_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_pixels\"",
+          "f",
+          "[\"account_id\"]",
+          "\"public\".\"marketing_ad_accounts\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_ad_pixels.marketing_ad_pixels_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_ad_pixels_workspace_id_fkey\" on \"marketing_ad_pixels\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_ad_pixels_workspace_id_fkey",
+        "table": "marketing_ad_pixels"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_ad_pixels_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_ad_pixels_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_pixels\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_ad_pixels_workspace_id_fkey\" on \"marketing_ad_pixels\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_ad_pixels_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_ad_pixels\"\nADD CONSTRAINT \"marketing_ad_pixels_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_ad_pixels_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_ad_pixels_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_ad_pixels\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_campaigns.marketing_affiliate_campaigns_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_campaigns_workspace_id_fkey\" on \"marketing_affiliate_campaigns\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_campaigns_workspace_id_fkey",
+        "table": "marketing_affiliate_campaigns"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_campaigns_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_campaigns_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_campaigns\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_campaigns_workspace_id_fkey\" on \"marketing_affiliate_campaigns\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_campaigns_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_campaigns\"\nADD CONSTRAINT \"marketing_affiliate_campaigns_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_campaigns_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_campaigns_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_commission_rules.marketing_affiliate_commission_rules_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_commission_rules_workspace_id_fkey\" on \"marketing_affiliate_commission_rules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_commission_rules_workspace_id_fkey",
+        "table": "marketing_affiliate_commission_rules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_commission_rules_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_commission_rules_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_commission_rules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_commission_rules_workspace_id_fkey\" on \"marketing_affiliate_commission_rules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_commission_rules_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_commission_rules\"\nADD CONSTRAINT \"marketing_affiliate_commission_rules_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_commission_rules_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_commission_rules_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_commission_rules\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_commission_rules.marketing_affiliate_commission_rules_campaign_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_commission_rules_campaign_id_fkey\" on \"marketing_affiliate_commission_rules\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_commission_rules_campaign_id_fkey",
+        "table": "marketing_affiliate_commission_rules"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_commission_rules_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_commission_rules_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_commission_rules\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_commission_rules_campaign_id_fkey\" on \"marketing_affiliate_commission_rules\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_commission_rules_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_commission_rules\"\nADD CONSTRAINT \"marketing_affiliate_commission_rules_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_affiliate_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_commission_rules_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_commission_rules_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_commission_rules\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_conversions.marketing_affiliate_conversions_affiliate_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_conversions_affiliate_id_fkey\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_conversions_affiliate_id_fkey",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_conversions_affiliate_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_conversions_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_conversions_affiliate_id_fkey\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_conversions_affiliate_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_conversions\"\nADD CONSTRAINT \"marketing_affiliate_conversions_affiliate_id_fkey\"\nFOREIGN KEY (\"affiliate_id\")\nREFERENCES \"public\".\"marketing_affiliates\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_conversions_affiliate_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_conversions_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "f",
+          "[\"affiliate_id\"]",
+          "\"public\".\"marketing_affiliates\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_conversions.marketing_affiliate_conversions_campaign_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_conversions_campaign_id_fkey\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_conversions_campaign_id_fkey",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_conversions_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_conversions_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_conversions_campaign_id_fkey\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_conversions_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_conversions\"\nADD CONSTRAINT \"marketing_affiliate_conversions_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_affiliate_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_conversions_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_conversions_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_conversions.marketing_affiliate_conversions_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_conversions_workspace_id_fkey\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_conversions_workspace_id_fkey",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_conversions_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_conversions_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_conversions_workspace_id_fkey\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_conversions_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_conversions\"\nADD CONSTRAINT \"marketing_affiliate_conversions_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_conversions_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_conversions_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_enrollments.marketing_affiliate_enrollments_affiliate_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_enrollments_affiliate_id_fkey\" on \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_enrollments_affiliate_id_fkey",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_enrollments_affiliate_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_enrollments_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_enrollments_affiliate_id_fkey\" on \"marketing_affiliate_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_enrollments_affiliate_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_enrollments\"\nADD CONSTRAINT \"marketing_affiliate_enrollments_affiliate_id_fkey\"\nFOREIGN KEY (\"affiliate_id\")\nREFERENCES \"public\".\"marketing_affiliates\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_enrollments_affiliate_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_enrollments_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "f",
+          "[\"affiliate_id\"]",
+          "\"public\".\"marketing_affiliates\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_enrollments.marketing_affiliate_enrollments_campaign_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_enrollments_campaign_id_fkey\" on \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_enrollments_campaign_id_fkey",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_enrollments_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_enrollments_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_enrollments_campaign_id_fkey\" on \"marketing_affiliate_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_enrollments_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_enrollments\"\nADD CONSTRAINT \"marketing_affiliate_enrollments_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_affiliate_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_enrollments_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_enrollments_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_affiliate_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_enrollments.marketing_affiliate_enrollments_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_enrollments_workspace_id_fkey\" on \"marketing_affiliate_enrollments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_enrollments_workspace_id_fkey",
+        "table": "marketing_affiliate_enrollments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_enrollments_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_enrollments_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_enrollments_workspace_id_fkey\" on \"marketing_affiliate_enrollments\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_enrollments_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_enrollments\"\nADD CONSTRAINT \"marketing_affiliate_enrollments_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_enrollments_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_enrollments_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_enrollments\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_ledger.marketing_affiliate_ledger_affiliate_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_ledger_affiliate_id_fkey\" on \"marketing_affiliate_ledger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_ledger_affiliate_id_fkey",
+        "table": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_ledger_affiliate_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_ledger_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_ledger\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_ledger_affiliate_id_fkey\" on \"marketing_affiliate_ledger\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_ledger_affiliate_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_ledger\"\nADD CONSTRAINT \"marketing_affiliate_ledger_affiliate_id_fkey\"\nFOREIGN KEY (\"affiliate_id\")\nREFERENCES \"public\".\"marketing_affiliates\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_ledger_affiliate_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_ledger_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "f",
+          "[\"affiliate_id\"]",
+          "\"public\".\"marketing_affiliates\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_ledger.marketing_affiliate_ledger_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_ledger_workspace_id_fkey\" on \"marketing_affiliate_ledger\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_ledger_workspace_id_fkey",
+        "table": "marketing_affiliate_ledger"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_ledger_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_ledger_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_ledger\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_ledger_workspace_id_fkey\" on \"marketing_affiliate_ledger\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_ledger_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_ledger\"\nADD CONSTRAINT \"marketing_affiliate_ledger_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_ledger_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_ledger_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_ledger\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_payout_batches.marketing_affiliate_payout_batches_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_payout_batches_workspace_id_fkey\" on \"marketing_affiliate_payout_batches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_payout_batches_workspace_id_fkey",
+        "table": "marketing_affiliate_payout_batches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_payout_batches_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_payout_batches_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_payout_batches\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_payout_batches_workspace_id_fkey\" on \"marketing_affiliate_payout_batches\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_payout_batches_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_payout_batches\"\nADD CONSTRAINT \"marketing_affiliate_payout_batches_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_payout_batches_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_payout_batches_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_payout_batches\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_referrals.marketing_affiliate_referrals_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_referrals_workspace_id_fkey\" on \"marketing_affiliate_referrals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_referrals_workspace_id_fkey",
+        "table": "marketing_affiliate_referrals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_referrals_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_referrals_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_referrals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_referrals_workspace_id_fkey\" on \"marketing_affiliate_referrals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_referrals_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_referrals\"\nADD CONSTRAINT \"marketing_affiliate_referrals_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_referrals_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_referrals_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_referrals\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliate_referrals.marketing_affiliate_referrals_affiliate_id_fkey",
+    "label": "Add foreign key \"marketing_affiliate_referrals_affiliate_id_fkey\" on \"marketing_affiliate_referrals\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliate_referrals_affiliate_id_fkey",
+        "table": "marketing_affiliate_referrals"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliate_referrals_affiliate_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliate_referrals_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_referrals\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliate_referrals_affiliate_id_fkey\" on \"marketing_affiliate_referrals\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliate_referrals_affiliate_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_referrals\"\nADD CONSTRAINT \"marketing_affiliate_referrals_affiliate_id_fkey\"\nFOREIGN KEY (\"affiliate_id\")\nREFERENCES \"public\".\"marketing_affiliates\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliate_referrals_affiliate_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliate_referrals_affiliate_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliate_referrals\"",
+          "f",
+          "[\"affiliate_id\"]",
+          "\"public\".\"marketing_affiliates\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_affiliates.marketing_affiliates_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_affiliates_workspace_id_fkey\" on \"marketing_affiliates\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_affiliates_workspace_id_fkey",
+        "table": "marketing_affiliates"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_affiliates_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_affiliates_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliates\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_affiliates_workspace_id_fkey\" on \"marketing_affiliates\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_affiliates_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliates\"\nADD CONSTRAINT \"marketing_affiliates_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_affiliates_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_affiliates_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_affiliates\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

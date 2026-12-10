@@ -191,6 +191,7 @@ export const navGroups: readonly NavGroup[] = [
           "triggerLinks",
           "brandBoards",
           "adManager",
+          "affiliates",
         ],
         isActive: (pathname) =>
           pathname === routes.marketing ||

@@ -196,6 +196,8 @@ export const router = base.router({
   mailboxes: gateWrites(
     {
       list: mailboxes.list,
+      getSignatures: mailboxes.getSignatures,
+      saveSignatures: mailboxes.saveSignatures,
       connectImap: mailboxes.connectImap,
       connectSmtp: mailboxes.connectSmtp,
       connectResend: mailboxes.connectResend,
@@ -203,6 +205,7 @@ export const router = base.router({
       update: mailboxes.update,
       setDefault: mailboxes.setDefault,
       disconnect: mailboxes.disconnect,
+      remove: mailboxes.remove,
       campaignPlan: mailboxes.campaignPlan,
       campaignProgress: mailboxes.campaignProgress,
     },
@@ -448,6 +451,9 @@ export const router = base.router({
     {
       get: features.get,
       update: features.update,
+      updateSocialIntegration: features.updateSocialIntegration,
+      getPolicy: features.getPolicy,
+      updatePolicy: features.updatePolicy,
     },
     "features.manage",
   ),

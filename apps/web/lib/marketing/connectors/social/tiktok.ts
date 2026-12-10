@@ -3,12 +3,30 @@ import {
   asRecord,
   asString,
   jsonRequest,
+  sleep,
   type ConnectorAuth,
   type SocialConnector,
   type SocialConnectorFactory,
 } from "../types";
 
 const BASE = "https://open.tiktokapis.com/v2";
+/** Caption limit is 2200 UTF-16 code units. */
+const TITLE_LIMIT = 2200;
+/** Bounded status polling; the queue's retry handles anything still processing. */
+export const tiktokPolling = { attempts: 8, intervalMs: 3000 };
+const PRIVACY_PREFERENCE = [
+  "PUBLIC_TO_EVERYONE",
+  "FOLLOWER_OF_CREATOR",
+  "MUTUAL_FOLLOW_FRIENDS",
+  "SELF_ONLY",
+];
+
+export function pickPrivacyLevel(options: unknown): string {
+  const allowed = Array.isArray(options) ? options.map(String) : [];
+  const chosen = PRIVACY_PREFERENCE.find((level) => allowed.includes(level));
+  if (!chosen) throw new Error("TikTok offered no privacy option for this account.");
+  return chosen;
+}
 
 function headers(auth: ConnectorAuth): Record<string, string> {
   return {
@@ -22,7 +40,7 @@ export const createTikTokSocialConnector: SocialConnectorFactory = (
 ): SocialConnector => ({
   simulated: false,
   capabilities: {
-    supportsSchedule: false,
+    supportsSchedule: true,
     supportsMedia: true,
     supportsInsights: false,
   },
@@ -44,7 +62,7 @@ export const createTikTokSocialConnector: SocialConnectorFactory = (
         externalId: openId,
         name: asString(user["display_name"]) ?? "TikTok account",
         capabilities: {
-          supportsSchedule: false,
+          supportsSchedule: true,
           supportsMedia: true,
           supportsInsights: false,
         },
@@ -58,32 +76,54 @@ export const createTikTokSocialConnector: SocialConnectorFactory = (
     if (!videoUrl) {
       throw new Error("TikTok posts need a hosted video URL.");
     }
-    const started = await jsonRequest("TikTok", `${BASE}/video/publish/`, {
+    // Privacy must be one of the options this creator is currently allowed
+    // (unaudited apps are limited to SELF_ONLY).
+    const creator = await jsonRequest("TikTok", `${BASE}/post/publish/creator_info/query/`, {
+      method: "POST",
+      headers: headers(auth),
+      body: "{}",
+    });
+    const privacy = pickPrivacyLevel(asRecord(creator?.["data"])["privacy_level_options"]);
+    const started = await jsonRequest("TikTok", `${BASE}/post/publish/video/init/`, {
       method: "POST",
       headers: headers(auth),
       body: JSON.stringify({
-        video: { url: videoUrl },
-        metadata: {
-          title: content.slice(0, 150),
-          privacy_level: "PUBLIC_TO_EVERYONE",
+        post_info: {
+          title: content.slice(0, TITLE_LIMIT),
+          privacy_level: privacy,
         },
+        source_info: { source: "PULL_FROM_URL", video_url: videoUrl },
       }),
     });
-    const data = asRecord(started?.["data"]);
-    const publishId = asString(data["publish_id"]);
+    const publishId = asString(asRecord(started?.["data"])["publish_id"]);
     if (!publishId) {
       throw new Error("TikTok did not return a publish id.");
     }
-    const status = await jsonRequest(
-      "TikTok",
-      `${BASE}/video/publish/?publish_id=${encodeURIComponent(publishId)}`,
-      { method: "GET", headers: headers(auth) },
-    );
+    let status: Record<string, unknown> = {};
+    let state = "";
+    for (let attempt = 0; attempt < tiktokPolling.attempts; attempt++) {
+      status = asRecord(
+        await jsonRequest("TikTok", `${BASE}/post/publish/status/fetch/`, {
+          method: "POST",
+          headers: headers(auth),
+          body: JSON.stringify({ publish_id: publishId }),
+        }),
+      );
+      state = asString(asRecord(status["data"])["status"]) ?? "";
+      if (state === "FAILED") {
+        const reason = asString(asRecord(status["data"])["fail_reason"]) ?? "unknown";
+        throw new Error(`TikTok couldn't publish the video (${reason}).`);
+      }
+      if (state === "PUBLISH_COMPLETE" || state === "SEND_TO_USER_INBOX") break;
+      await sleep(tiktokPolling.intervalMs);
+    }
+    const ids = asRecord(status["data"])["publicaly_available_post_id"];
+    const postId = Array.isArray(ids) && ids.length > 0 ? String(ids[0]) : null;
     return {
       simulated: false,
-      providerPostId: publishId,
+      providerPostId: postId ?? publishId,
       scheduled: false,
-      raw: { started: asRecord(started), status: asRecord(status) },
+      raw: { started: asRecord(started), status, state },
     };
   },
 

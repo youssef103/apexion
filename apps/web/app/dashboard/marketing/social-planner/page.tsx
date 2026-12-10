@@ -1,7 +1,7 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { SocialPlannerScreen } from "@/components/marketing/social-planner-screen";
+import { SocialPostsScreen } from "@/components/marketing/social/social-posts-screen";
 import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
@@ -22,13 +22,13 @@ export default async function SocialPlannerPage() {
     ),
     queryClient.prefetchQuery(
       orpcServer.marketing.socialPlanner.posts.list.queryOptions({
-        input: { page: 1, pageSize: 20 },
+        input: { page: 1, pageSize: 50 },
       }),
     ),
   ]);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <SocialPlannerScreen />
+      <SocialPostsScreen />
     </HydrationBoundary>
   );
 }

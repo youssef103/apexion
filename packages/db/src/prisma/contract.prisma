@@ -77,6 +77,7 @@ model Workspace {
   // Business profile settings.
   legalBusinessName String?            @map("legal_business_name")
   businessEmail     String?            @map("business_email")
+  emailSignatures   Jsonb?             @map("email_signatures")
   businessPhone     String?            @map("business_phone")
   website           String?
   businessNiche     String?            @map("business_niche")
@@ -1036,6 +1037,7 @@ model Mailbox {
   lastSyncedAt         TimestamptzTemporal? @map("last_synced_at")
   connectedAt          TimestamptzTemporal  @default(now()) @map("connected_at")
   disconnectedAt       TimestamptzTemporal? @map("disconnected_at")
+  removedAt            TimestamptzTemporal? @map("removed_at")
   createdAt            TimestamptzTemporal  @default(now()) @map("created_at")
   updatedAt            TimestamptzTemporal  @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
@@ -2037,12 +2039,15 @@ model WorkspaceFeatures {
   workflows    Boolean @default(true)
   mediaStorage Boolean @default(true) @map("media_storage")
   socialPlanner  Boolean @default(true) @map("social_planner")
+  disabledSocialPlatforms String[] @default([]) @map("disabled_social_platforms")
+  disabledLocationFeatures String[] @default([]) @map("disabled_location_features")
   marketingEmails Boolean @default(true) @map("marketing_emails")
   snippets       Boolean @default(true)
   countdownTimers Boolean @default(true) @map("countdown_timers")
   triggerLinks   Boolean @default(true) @map("trigger_links")
   brandBoards    Boolean @default(true) @map("brand_boards")
   adManager      Boolean @default(true) @map("ad_manager")
+  affiliates     Boolean @default(true)
   siteAi         Boolean @default(true) @map("site_ai")
   createdAt    TimestamptzTemporal @default(now()) @map("created_at")
   updatedAt    TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
@@ -2721,8 +2726,89 @@ enum MarketingSocialPostStatus {
   @@type("pg/text@1")
   Draft     = "draft"
   Scheduled = "scheduled"
+  Publishing = "publishing"
   Published = "published"
   Failed    = "failed"
+}
+
+enum MarketingSocialApprovalState {
+  @@type("pg/text@1")
+  None     = "none"
+  Pending  = "pending"
+  Approved = "approved"
+  Rejected = "rejected"
+}
+
+enum MarketingSocialInviteStatus {
+  @@type("pg/text@1")
+  Pending = "pending"
+  Used    = "used"
+  Expired = "expired"
+  Revoked = "revoked"
+}
+
+enum MarketingAffiliateCampaignStatus {
+  @@type("pg/text@1")
+  Active   = "active"
+  Paused   = "paused"
+  Archived = "archived"
+}
+
+enum MarketingAffiliateAttribution {
+  @@type("pg/text@1")
+  First = "first"
+  Last  = "last"
+}
+
+enum MarketingCommissionType {
+  @@type("pg/text@1")
+  Percent = "percent"
+  Fixed   = "fixed"
+}
+
+enum MarketingAffiliateStatus {
+  @@type("pg/text@1")
+  Pending   = "pending"
+  Active    = "active"
+  Suspended = "suspended"
+}
+
+enum MarketingAffiliateReferralSource {
+  @@type("pg/text@1")
+  Click  = "click"
+  Lead   = "lead"
+  Coupon = "coupon"
+}
+
+enum MarketingAffiliateConversionState {
+  @@type("pg/text@1")
+  Pending  = "pending"
+  Approved = "approved"
+  Reversed = "reversed"
+}
+
+enum MarketingAffiliateLedgerKind {
+  @@type("pg/text@1")
+  Accrual    = "accrual"
+  Reversal   = "reversal"
+  Payout     = "payout"
+  Adjustment = "adjustment"
+}
+
+enum MarketingAffiliatePayoutState {
+  @@type("pg/text@1")
+  Draft     = "draft"
+  Approved  = "approved"
+  Paid      = "paid"
+  Cancelled = "cancelled"
+}
+
+enum MarketingAdConversionStatus {
+  @@type("pg/text@1")
+  Simulated        = "simulated"
+  Sent             = "sent"
+  BlockedNoConsent = "blocked_no_consent"
+  Failed           = "failed"
 }
 
 enum MarketingConnectionStatus {
@@ -2781,14 +2867,33 @@ model MarketingTriggerLink {
   workspaceId Uuid                @map("workspace_id")
   name        String(storage: varchar, length: 120)
   url         String
+  /// Public slug used in /t/{linkKey}; unique across workspaces.
+  linkKey     String?             @map("link_key")
   clicks      Int                 @default(0)
   createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
   updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  clickEvents MarketingTriggerLinkClick[]
 
+  @@unique([linkKey], map: "mkt_u_d01")
   @@index([workspaceId, updatedAt], map: "mkt_i_05")
   @@map("marketing_trigger_links")
+}
+
+/// One recorded click on a trigger link, for the Analyze tab.
+model MarketingTriggerLinkClick {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  linkId      Uuid     @map("link_id")
+  referrer    String?
+  clickedAt   TimestamptzTemporal @default(now()) @map("clicked_at")
+
+  workspace Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  link      MarketingTriggerLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, linkId, clickedAt], map: "mkt_i_d02")
+  @@map("marketing_trigger_link_clicks")
 }
 
 /// A saved countdown timer with a chosen presentation template.
@@ -2815,12 +2920,14 @@ model MarketingBrandBoard {
   name        String(storage: varchar, length: 120)
   tokens      Jsonb
   sourceUrl   String?             @map("source_url")
+  isDefault   Boolean             @default(false) @map("is_default")
   createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
   updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
 
   @@index([workspaceId, updatedAt], map: "mkt_i_07")
+  @@index([workspaceId], where: sql`(is_default)`, unique: true, name: "mkt_brand_boards_one_default")
   @@map("marketing_brand_boards")
 }
 
@@ -2832,12 +2939,16 @@ model MarketingEmailTemplate {
   subject     String
   html        String
   text        String?
+  folderId    Uuid?               @map("folder_id")
   createdAt   TimestamptzTemporal            @default(now()) @map("created_at")
   updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder    MarketingEmailFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  versions  MarketingEmailContentVersion[]
 
   @@index([workspaceId, updatedAt], map: "mkt_i_08")
+  @@index([folderId], map: "mkt_i_e02")
   @@map("marketing_email_templates")
 }
 
@@ -2865,14 +2976,193 @@ model MarketingEmailCampaign {
   sentAt             TimestamptzTemporal?             @map("sent_at")
   stats              Jsonb?
   lastError          String?               @map("last_error")
+  folderId           Uuid?                 @map("folder_id")
+  /// Validated send-mode settings (at | batch | rss | smart); see marketing-email-ops schemas.
+  sendSchedule       Jsonb?                @map("send_schedule")
+  /// A/B test settings (test percent, window, winner metric); variants live in their own table.
+  abTest             Jsonb?                @map("ab_test")
+  /// Resend-to-unopened settings (enabled, delay, subject).
+  resendUnopened     Jsonb?                @map("resend_unopened")
+  /// The campaign this one re-sends to non-openers, when it is a resend.
+  parentCampaignId   Uuid?                 @map("parent_campaign_id")
   createdAt          TimestamptzTemporal              @default(now()) @map("created_at")
   updatedAt          TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  folder    MarketingEmailFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
   mailboxSends MailboxSend[]
+  versions  MarketingEmailContentVersion[]
+  variants  MarketingEmailCampaignVariant[]
+  dispatch  MarketingEmailDispatch?
+  sends     MarketingEmailSend[]
+  rssItems  MarketingEmailRssItem[]
 
   @@index([workspaceId, status, updatedAt], map: "mkt_i_09")
+  @@index([folderId], map: "mkt_i_e01")
   @@map("marketing_email_campaigns")
+}
+
+/// A folder grouping email campaigns or email templates (scope says which).
+model MarketingEmailFolder {
+  id          Uuid                @id @onCreate(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  scope       String(storage: varchar, length: 20)
+  name        String(storage: varchar, length: 80)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaigns MarketingEmailCampaign[]
+  templates MarketingEmailTemplate[]
+
+  @@unique([workspaceId, scope, name], map: "mkt_u_e01")
+  @@map("marketing_email_folders")
+}
+
+/// A saved snapshot of an email campaign's or template's content (version history).
+model MarketingEmailContentVersion {
+  id          Uuid                @id @onCreate(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  campaignId  Uuid?               @map("campaign_id")
+  templateId  Uuid?               @map("template_id")
+  number      Int
+  source      String(storage: varchar, length: 20)
+  name        String(storage: varchar, length: 160)
+  subject     String
+  html        String
+  text        String?
+  previewText String?             @map("preview_text")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  MarketingEmailCampaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  template  MarketingEmailTemplate? @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, number], map: "mkt_u_e02")
+  @@unique([templateId, number], map: "mkt_u_e03")
+  @@index([workspaceId, createdAt], map: "mkt_i_e03")
+  @@map("marketing_email_content_versions")
+}
+
+/// An A/B test variant of a campaign: subject, preview text and optionally its
+/// own body (null html sends the campaign's body); weights in basis points.
+model MarketingEmailCampaignVariant {
+  id          Uuid                @id @onCreate(uuid(7))
+  workspaceId Uuid                @map("workspace_id")
+  campaignId  Uuid                @map("campaign_id")
+  label       String(storage: varchar, length: 1)
+  subject     String
+  previewText String?             @map("preview_text")
+  html        String?
+  text        String?
+  weightBp    Int                 @map("weight_bp")
+  winner      Boolean             @default(false)
+  /// Provider statistics of the test send ({ sent, opens, clicks }) when the winner was picked.
+  stats       Jsonb?
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  MarketingEmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, label], map: "mkt_u_e04")
+  @@index([workspaceId], map: "mkt_i_e04")
+  @@map("marketing_email_campaign_variants")
+}
+
+/// Runtime of a campaign the owner activated for batch, RSS, Smart Send or
+/// A/B sending, and of its automatic resend to non-openers. The send tick
+/// claims due rows with FOR UPDATE SKIP LOCKED and a fresh claim token; only
+/// the token holder can write the result back.
+model MarketingEmailDispatch {
+  id           Uuid                 @id @onCreate(uuid(7))
+  workspaceId  Uuid                 @map("workspace_id")
+  campaignId   Uuid                 @map("campaign_id")
+  /// batch | rss | smart | ab | now (an RSS item) | track (resend only)
+  mode         String(storage: varchar, length: 10)
+  /// mailbox | brevo | mailchimp | loops | customerio
+  channel      String(storage: varchar, length: 20)
+  mailboxId    Uuid?                @map("mailbox_id")
+  /// active | testing | waiting | winner | resending | paused | done | failed
+  phase        String(storage: varchar, length: 20)
+  /// Contact ids chosen at activation (an RSS campaign re-reads them per item).
+  audience     Jsonb
+  /// Mode progress: batch number and remainder, A/B test end, RSS seeding.
+  state        Jsonb                @default(sql`'{}'::jsonb`)
+  nextRunAt    TimestamptzTemporal? @map("next_run_at")
+  claimToken   Uuid?                @map("claim_token")
+  claimedUntil TimestamptzTemporal? @map("claimed_until")
+  /// none | pending | running | sending | done | unsupported | unknown | failed
+  resendState  String(storage: varchar, length: 20) @default("none") @map("resend_state")
+  resendDueAt  TimestamptzTemporal? @map("resend_due_at")
+  lastError    String?              @map("last_error")
+  createdAt    TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt    TimestamptzTemporal  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  MarketingEmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId], map: "mkt_u_edsp01")
+  @@index([phase, nextRunAt], map: "mkt_i_edsp01")
+  @@index([resendState, resendDueAt], map: "mkt_i_edsp02")
+  @@index([workspaceId], map: "mkt_i_edsp03")
+  @@map("marketing_email_dispatches")
+}
+
+/// The send ledger: one row per recipient of an activated campaign and round
+/// (0 = the campaign, 1 = its resend to non-openers). The unique key means a
+/// recipient is queued once; a row is claimed before sending and a claim that
+/// never finished is marked unknown, never sent again.
+model MarketingEmailSend {
+  id                Uuid                 @id @onCreate(uuid(7))
+  workspaceId       Uuid                 @map("workspace_id")
+  campaignId        Uuid                 @map("campaign_id")
+  round             Int                  @default(0)
+  /// Not a foreign key: the ledger outlives a deleted contact.
+  contactId         Uuid?                @map("contact_id")
+  /// Lower-cased address.
+  email             String
+  /// test | main | holdout (A/B remainder waiting for the winner)
+  cohort            String(storage: varchar, length: 10) @default("main")
+  variantLabel      String(storage: varchar, length: 1)? @map("variant_label")
+  /// pending | held | claimed | sent | failed | skipped | unknown
+  status            String(storage: varchar, length: 12) @default("pending")
+  dueAt             TimestamptzTemporal  @map("due_at")
+  claimToken        Uuid?                @map("claim_token")
+  claimedAt         TimestamptzTemporal? @map("claimed_at")
+  providerMessageId String?              @map("provider_message_id")
+  error             String?
+  sentAt            TimestamptzTemporal? @map("sent_at")
+  createdAt         TimestamptzTemporal  @default(now()) @map("created_at")
+  updatedAt         TimestamptzTemporal  @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  MarketingEmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, round, email], map: "mkt_u_edsp02")
+  @@index([campaignId, round, status, dueAt], map: "mkt_i_edsp04")
+  @@index([status, claimedAt], map: "mkt_i_edsp05")
+  @@index([workspaceId, sentAt], map: "mkt_i_edsp06")
+  @@map("marketing_email_sends")
+}
+
+/// A feed item an RSS campaign has seen. Inserting it is the atomic claim:
+/// a guid becomes at most one item campaign (or is skipped as already seen).
+model MarketingEmailRssItem {
+  id              Uuid                @id @onCreate(uuid(7))
+  workspaceId     Uuid                @map("workspace_id")
+  campaignId      Uuid                @map("campaign_id")
+  itemGuid        String(storage: varchar, length: 512) @map("item_guid")
+  /// The campaign created for this item; null for items that were already in the feed at activation.
+  childCampaignId Uuid?               @map("child_campaign_id")
+  createdAt       TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  MarketingEmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, itemGuid], map: "mkt_u_edsp03")
+  @@index([workspaceId], map: "mkt_i_edsp07")
+  @@map("marketing_email_rss_items")
 }
 
 /// A connected account on a social publishing platform.
@@ -2884,6 +3174,12 @@ model MarketingSocialAccount {
   name        String(storage: varchar, length: 160)
   status      MarketingConnectionStatus @default(Connected)
   capabilities Jsonb
+  /// Per-account encrypted OAuth token bundle (AES-GCM, see lib/crypto/secrets).
+  encryptedTokens String? @map("encrypted_tokens")
+  tokenIv         String? @map("token_iv")
+  tokenTag        String? @map("token_tag")
+  tokenExpiresAt  TimestamptzTemporal? @map("token_expires_at")
+  lastError       String? @map("last_error")
   createdAt   TimestamptzTemporal                 @default(now()) @map("created_at")
   updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
@@ -2907,15 +3203,163 @@ model MarketingSocialPost {
   publishedAt TimestamptzTemporal?               @map("published_at")
   providerPostId String?              @map("provider_post_id")
   lastError   String?                 @map("last_error")
+  /// Posts created together for several accounts share a group id.
+  groupId     Uuid?                   @map("group_id")
+  categoryId  Uuid?                   @map("category_id")
+  firstComment String?                @map("first_comment")
+  timezone    String?
+  /// RFC 5545 RRULE; the cron materialises the next occurrence as a new post.
+  recurrenceRule String?              @map("recurrence_rule")
+  approvalState MarketingSocialApprovalState @default(None) @map("approval_state")
+  attempts    Int                     @default(0)
+  nextAttemptAt TimestamptzTemporal?  @map("next_attempt_at")
+  claimedAt   TimestamptzTemporal?    @map("claimed_at")
+  /// Recurring occurrences point at the first post of their series.
+  seriesId    Uuid?                   @map("series_id")
+  /// Only an explicitly queued draft is auto-scheduled into a category slot.
+  queued      Boolean                 @default(false)
+  queueAttemptedAt TimestamptzTemporal? @map("queue_attempted_at")
   createdAt   TimestamptzTemporal                @default(now()) @map("created_at")
   updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
   workspace Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   account   MarketingSocialAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category  MarketingSocialCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  metrics   MarketingSocialMetric[]
 
+  @@index([status, nextAttemptAt, scheduledAt], map: "mkt_i_s01")
+  @@index([workspaceId, groupId], map: "mkt_i_s02")
   @@index([workspaceId, status, scheduledAt], map: "mkt_i_12")
   @@index([workspaceId, accountId], map: "mkt_i_13")
+  @@index([seriesId, scheduledAt], where: sql`(series_id IS NOT NULL)`, unique: true, name: "mkt_social_posts_one_per_series_slot")
+  @@index([queued, queueAttemptedAt], map: "mkt_i_s10")
   @@map("marketing_social_posts")
+}
+
+/// A named bucket of recurring evergreen content for the posting queue.
+model MarketingSocialCategory {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  name        String(storage: varchar, length: 80)
+  color       String?
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  slots     MarketingSocialQueueSlot[]
+  posts     MarketingSocialPost[]
+
+  @@unique([workspaceId, name], map: "mkt_u_s03")
+  @@map("marketing_social_categories")
+}
+
+/// A weekly time slot (in the workspace timezone) a category publishes into.
+model MarketingSocialQueueSlot {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  categoryId  Uuid     @map("category_id")
+  accountId   Uuid?    @map("account_id")
+  weekday     Int
+  minuteOfDay Int      @map("minute_of_day")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  category  MarketingSocialCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, categoryId], map: "mkt_i_s04")
+  @@map("marketing_social_queue_slots")
+}
+
+/// An RSS feed that turns new items into social posts.
+model MarketingSocialRssFeed {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  url         String
+  accountIds  Jsonb    @map("account_ids")
+  template    String   @default("{{title}} {{link}}")
+  active      Boolean  @default(true)
+  lastCheckedAt TimestamptzTemporal? @map("last_checked_at")
+  lastItemGuid  String?              @map("last_item_guid")
+  lastError   String?  @map("last_error")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  items     MarketingSocialRssItem[]
+
+  @@index([workspaceId, active], map: "mkt_i_s05")
+  @@map("marketing_social_rss_feeds")
+}
+
+/// One row per (feed item, account) already turned into a post, so a re-poll never duplicates.
+model MarketingSocialRssItem {
+  id        Uuid   @id @onCreate(uuid(7))
+  feedId    Uuid   @map("feed_id")
+  accountId Uuid   @map("account_id")
+  itemGuid  String(storage: varchar, length: 512) @map("item_guid")
+  createdAt TimestamptzTemporal @default(now()) @map("created_at")
+
+  feed MarketingSocialRssFeed @relation(fields: [feedId], references: [id], onDelete: Cascade)
+
+  @@unique([feedId, itemGuid, accountId], map: "mkt_u_s_rss_item")
+  @@map("marketing_social_rss_items")
+}
+
+/// A single-use link a client opens to authorise their own social accounts.
+model MarketingSocialInvite {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  email       String
+  tokenHash   String   @map("token_hash")
+  status      MarketingSocialInviteStatus @default(Pending)
+  expiresAt   TimestamptzTemporal @map("expires_at")
+  usedAt      TimestamptzTemporal? @map("used_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([tokenHash], map: "mkt_u_s06")
+  @@index([workspaceId, status], map: "mkt_i_s07")
+  @@map("marketing_social_invites")
+}
+
+/// Short-lived, single-use OAuth state for a connect attempt.
+model MarketingSocialOAuthState {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  platform    String(storage: varchar, length: 40)
+  stateHash   String   @map("state_hash")
+  encryptedVerifier String? @map("encrypted_verifier")
+  verifierIv  String?  @map("verifier_iv")
+  verifierTag String?  @map("verifier_tag")
+  inviteId    Uuid?    @map("invite_id")
+  expiresAt   TimestamptzTemporal @map("expires_at")
+  usedAt      TimestamptzTemporal? @map("used_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([stateHash], map: "mkt_u_s08")
+  @@map("marketing_social_oauth_states")
+}
+
+/// A point-in-time metrics snapshot for a published post.
+model MarketingSocialMetric {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  postId      Uuid     @map("post_id")
+  impressions Int      @default(0)
+  clicks      Int      @default(0)
+  likes       Int      @default(0)
+  comments    Int      @default(0)
+  shares      Int      @default(0)
+  fetchedAt   TimestamptzTemporal @default(now()) @map("fetched_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  post      MarketingSocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, postId, fetchedAt], map: "mkt_i_s09")
+  @@map("marketing_social_metrics")
 }
 
 /// A connected ad platform account.
@@ -2931,6 +3375,7 @@ model MarketingAdAccount {
 
   workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   campaigns MarketingAdCampaign[]
+  pixels    MarketingAdPixel[]
 
   @@unique([workspaceId, platform, externalId], map: "mkt_u_14")
   @@index([workspaceId, platform], map: "mkt_i_15")
@@ -2959,6 +3404,211 @@ model MarketingAdCampaign {
   @@index([workspaceId, status, updatedAt], map: "mkt_i_16")
   @@index([workspaceId, accountId], map: "mkt_i_17")
   @@map("marketing_ad_campaigns")
+}
+
+/// A pixel registered on an ad account, used for server-side conversions.
+model MarketingAdPixel {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  accountId   Uuid     @map("account_id")
+  platform    String(storage: varchar, length: 40)
+  pixelId     String(storage: varchar, length: 120) @map("pixel_id")
+  name        String(storage: varchar, length: 160)
+  status      MarketingConnectionStatus @default(Connected)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  account   MarketingAdAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, platform, pixelId], map: "mkt_u_a01")
+  @@index([workspaceId, accountId], map: "mkt_i_a02")
+  @@map("marketing_ad_pixels")
+}
+
+/// A server-side conversion event. Identifiers are SHA-256 hashed; with no
+/// consent nothing is sent and no identifier is stored.
+model MarketingAdConversion {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  platform    String(storage: varchar, length: 40)
+  pixelId     String?  @map("pixel_id")
+  campaignId  Uuid?    @map("campaign_id")
+  eventName   String(storage: varchar, length: 80) @map("event_name")
+  valueMinor  Int      @default(0) @map("value_minor")
+  currency    String(storage: varchar, length: 8)
+  emailHash   String?  @map("email_hash")
+  consent     Boolean  @default(false)
+  status      MarketingAdConversionStatus @default(Simulated)
+  occurredAt  TimestamptzTemporal @default(now()) @map("occurred_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, occurredAt], map: "mkt_i_a03")
+  @@index([workspaceId, campaignId], map: "mkt_i_a04")
+  @@map("marketing_ad_conversions")
+}
+
+/// An affiliate program: attribution window, hold period and commission rules.
+model MarketingAffiliateCampaign {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  name        String(storage: varchar, length: 160)
+  description String?
+  status      MarketingAffiliateCampaignStatus @default(Active)
+  attribution MarketingAffiliateAttribution @default(Last)
+  cookieDays  Int      @default(30) @map("cookie_days")
+  holdDays    Int      @default(30) @map("hold_days")
+  currency    String(storage: varchar, length: 8)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  rules       MarketingAffiliateCommissionRule[]
+  enrollments MarketingAffiliateEnrollment[]
+  conversions MarketingAffiliateConversion[]
+
+  @@index([workspaceId, status], map: "mkt_i_a05")
+  @@map("marketing_affiliate_campaigns")
+}
+
+/// Commission for a campaign. Percent values are basis points; fixed values are minor units.
+model MarketingAffiliateCommissionRule {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  campaignId  Uuid     @map("campaign_id")
+  type        MarketingCommissionType
+  value       Int
+  tier        Int      @default(1)
+  recurringMonths Int  @default(0) @map("recurring_months")
+
+  workspace Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  campaign  MarketingAffiliateCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId], map: "mkt_i_a06")
+  @@map("marketing_affiliate_commission_rules")
+}
+
+/// A person or business that refers customers and earns commission.
+model MarketingAffiliate {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  contactId   Uuid?    @map("contact_id")
+  name        String(storage: varchar, length: 160)
+  email       String
+  code        String(storage: varchar, length: 40)
+  status      MarketingAffiliateStatus @default(Active)
+  payoutMethod String? @map("payout_method")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  enrollments MarketingAffiliateEnrollment[]
+  referrals   MarketingAffiliateReferral[]
+  conversions MarketingAffiliateConversion[]
+  ledger      MarketingAffiliateLedgerEntry[]
+
+  @@unique([workspaceId, code], map: "mkt_u_a07")
+  @@index([workspaceId, status], map: "mkt_i_a08")
+  @@map("marketing_affiliates")
+}
+
+/// An affiliate's membership in a campaign.
+model MarketingAffiliateEnrollment {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  affiliateId Uuid     @map("affiliate_id")
+  campaignId  Uuid     @map("campaign_id")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  affiliate MarketingAffiliate         @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  campaign  MarketingAffiliateCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([affiliateId, campaignId], map: "mkt_u_a09")
+  @@map("marketing_affiliate_enrollments")
+}
+
+/// A tracked click, lead or coupon use that points at an affiliate.
+model MarketingAffiliateReferral {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  affiliateId Uuid     @map("affiliate_id")
+  campaignId  Uuid?    @map("campaign_id")
+  source      MarketingAffiliateReferralSource @default(Click)
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  affiliate MarketingAffiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, createdAt], map: "mkt_i_a10")
+  @@index([affiliateId], map: "mkt_i_a11")
+  @@map("marketing_affiliate_referrals")
+}
+
+/// A paid order credited to an affiliate. `commissionMinor` is fixed when it is recorded.
+model MarketingAffiliateConversion {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  affiliateId Uuid     @map("affiliate_id")
+  campaignId  Uuid     @map("campaign_id")
+  orderRef    String   @map("order_ref")
+  amountMinor Int      @map("amount_minor")
+  commissionMinor Int  @map("commission_minor")
+  currency    String(storage: varchar, length: 8)
+  state       MarketingAffiliateConversionState @default(Pending)
+  approveAt   TimestamptzTemporal @map("approve_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  affiliate MarketingAffiliate         @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+  campaign  MarketingAffiliateCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, orderRef], map: "mkt_u_a16")
+  @@index([workspaceId, state, approveAt], map: "mkt_i_a13")
+  @@map("marketing_affiliate_conversions")
+}
+
+/// A payout run over affiliate balances.
+model MarketingAffiliatePayoutBatch {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  state       MarketingAffiliatePayoutState @default(Draft)
+  currency    String(storage: varchar, length: 8)
+  /// JSON array of { affiliateId, amountMinor } frozen when the batch is created.
+  items       Jsonb
+  totalMinor  Int      @map("total_minor")
+  paidAt      TimestamptzTemporal? @map("paid_at")
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+  updatedAt   TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, state], map: "mkt_i_a14")
+  @@map("marketing_affiliate_payout_batches")
+}
+
+/// Append-only commission ledger. A balance is the sum of entries; rows are never updated.
+model MarketingAffiliateLedgerEntry {
+  id          Uuid     @id @onCreate(uuid(7))
+  workspaceId Uuid     @map("workspace_id")
+  affiliateId Uuid     @map("affiliate_id")
+  conversionId Uuid?   @map("conversion_id")
+  payoutBatchId Uuid?  @map("payout_batch_id")
+  kind        MarketingAffiliateLedgerKind
+  amountMinor Int      @map("amount_minor")
+  currency    String(storage: varchar, length: 8)
+  note        String?
+  createdAt   TimestamptzTemporal @default(now()) @map("created_at")
+
+  workspace Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  affiliate MarketingAffiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@unique([conversionId, kind], map: "mkt_u_a15")
+  @@index([workspaceId, affiliateId, createdAt], map: "mkt_i_a16")
+  @@map("marketing_affiliate_ledger")
 }
 
 /// Encrypted credentials for one provider. Secrets are never exposed by APIs.

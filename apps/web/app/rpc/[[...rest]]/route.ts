@@ -1,6 +1,7 @@
 import { ERROR_STATUS } from "@systemcraft/shared";
 import { COMMON_ERROR_STATUS_MAP, onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
+import { ResponseHeadersPlugin } from "@orpc/server/plugins";
 import { router } from "@/lib/orpc/router";
 import { bearerToken } from "@/lib/visitor/session";
 
@@ -8,6 +9,7 @@ import { bearerToken } from "@/lib/visitor/session";
 export const maxDuration = 300;
 
 const handler = new RPCHandler(router, {
+  plugins: [new ResponseHeadersPlugin()],
   errorStatusMap: { ...COMMON_ERROR_STATUS_MAP, ...ERROR_STATUS },
   interceptors: [
     onError((error) => {
@@ -22,6 +24,7 @@ async function handleRequest(request: Request) {
     prefix: "/rpc",
     context: {
       headers: request.headers,
+      resHeaders: new Headers(),
       ...(isIntegration ? { apiMethod: request.method } : {}),
     },
   });

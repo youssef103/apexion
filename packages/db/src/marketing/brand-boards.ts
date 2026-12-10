@@ -3,21 +3,19 @@ import { getDb } from "../client";
 import { asVarchar } from "../varchar";
 import { matchesSearch, pageOf, type PageResult } from "./shared";
 
-export type BrandBoardColor = { name: string; hex: string };
+import {
+  normalizeBrandTokens,
+  type BrandBoardTokensRecord,
+} from "./brand-board-tokens";
 
-export type BrandBoardStyle = {
-  label: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight: number;
-};
-
-export type BrandBoardTokensRecord = {
-  colors: BrandBoardColor[];
-  fontFamily: string;
-  styles: BrandBoardStyle[];
-  logoUrl: string | null;
-};
+export {
+  BRAND_LOGO_SLOTS,
+  normalizeBrandTokens,
+  type BrandBoardColor,
+  type BrandBoardStyle,
+  type BrandBoardTokensRecord,
+  type BrandLogoSlot,
+} from "./brand-board-tokens";
 
 export type MarketingBrandBoardRecord = {
   id: string;
@@ -25,6 +23,7 @@ export type MarketingBrandBoardRecord = {
   name: string;
   tokens: BrandBoardTokensRecord;
   sourceUrl: string | null;
+  isDefault: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -53,6 +52,7 @@ const boardFields = [
   "name",
   "tokens",
   "sourceUrl",
+  "isDefault",
   "createdAt",
   "updatedAt",
 ] as const;
@@ -63,6 +63,7 @@ type BoardRow = {
   name: string;
   tokens: unknown;
   sourceUrl: string | null;
+  isDefault: boolean;
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
 };
@@ -72,8 +73,9 @@ function toBoardRecord(row: BoardRow): MarketingBrandBoardRecord {
     id: row.id,
     workspaceId: row.workspaceId,
     name: row.name,
-    tokens: row.tokens as BrandBoardTokensRecord,
+    tokens: normalizeBrandTokens(row.tokens),
     sourceUrl: row.sourceUrl,
+    isDefault: row.isDefault,
     createdAt: row.createdAt.toString(),
     updatedAt: row.updatedAt.toString(),
   };
@@ -152,4 +154,33 @@ export async function deleteBrandBoard(
     .where({ id, workspaceId })
     .delete();
   return true;
+}
+
+/** Exactly one default board per workspace: clear the old one, set the new one. */
+export async function setDefaultBrandBoard(
+  workspaceId: string,
+  id: string,
+): Promise<MarketingBrandBoardRecord | null> {
+  return getDb().transaction(async (tx) => {
+    // Serialise default changes per workspace; the partial unique index is the
+    // backstop if anything bypasses this path.
+    const lock = getDb().raw
+      .sql`SELECT pg_advisory_xact_lock(hashtext(${"brand-board-default:" + workspaceId})) AS locked`
+      .returnsRow({ locked: "pg/text@1" })
+      .build();
+    await tx.query(lock);
+    const target = await tx.orm.public.MarketingBrandBoard.select("id")
+      .where({ id, workspaceId })
+      .first();
+    if (!target) return null;
+    const clear = getDb().raw
+      .sql`UPDATE marketing_brand_boards SET is_default = false WHERE workspace_id = ${workspaceId}::uuid AND is_default = true AND id <> ${id}::uuid RETURNING id`
+      .returnsRow({ id: "pg/uuid@1" })
+      .build();
+    await tx.query(clear);
+    const row = await tx.orm.public.MarketingBrandBoard.select(...boardFields)
+      .where({ id, workspaceId })
+      .update({ isDefault: true });
+    return row ? toBoardRecord(row as BoardRow) : null;
+  });
 }

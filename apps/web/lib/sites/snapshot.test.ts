@@ -34,6 +34,9 @@ function makeObject(kind: SiteObjectRecord["kind"]): SiteObjectRecord {
 const db: {
   board: unknown;
   timer: unknown;
+  /** Colours `findCountdownBrandColors` returns, with the board id it was asked for. */
+  brandColors: unknown;
+  brandColorCalls: (string | null)[];
   forms: Record<string, { record: unknown; document: unknown }>;
   customValues: {
     key: string;
@@ -46,6 +49,8 @@ const db: {
 } = {
   board: null,
   timer: null,
+  brandColors: null,
+  brandColorCalls: [],
   forms: {},
   customValues: [],
   customValueReads: 0,
@@ -55,6 +60,8 @@ const db: {
 function mockDb(t: Mock, state: Partial<typeof db> = {}) {
   db.board = state.board ?? null;
   db.timer = state.timer ?? null;
+  db.brandColors = state.brandColors ?? null;
+  db.brandColorCalls = [];
   db.forms = state.forms ?? {};
   db.customValues = state.customValues ?? [];
   db.customValueReads = 0;
@@ -65,6 +72,10 @@ function mockDb(t: Mock, state: Partial<typeof db> = {}) {
       getCalendarWidget: (_ws: string, id: string) =>
         db.widgets.includes(id) ? { id } : null,
       getCountdownTimer: () => db.timer,
+      findCountdownBrandColors: (_ws: string, boardId: string | null) => {
+        db.brandColorCalls.push(boardId);
+        return db.brandColors;
+      },
       getPublishedSiteDocument: (_ws: string, id: string) =>
         db.forms[id]?.document ?? null,
       getSiteObject: (_ws: string, id: string) => db.forms[id]?.record ?? null,
@@ -577,14 +588,14 @@ test("countdown blocks keep their markup and only gain a wrapper when styled", a
   assert.ok(page);
   assert.match(
     page.html,
-    /<\/h1><div class="countdown countdown-ring" data-deadline=/,
+    /<\/h1><div class="countdown countdown-ring" role="timer"[^>]* data-deadline="2030-01-01T00:00:00Z"/,
   );
   assert.match(
     page.html,
     /<div class="sc-b-[0-9a-z]+"><div class="countdown countdown-ring"/,
   );
-  const { formatCountdown } = await import("./countdown.ts");
-  assert.ok(page.html.includes(formatCountdown.toString()));
+  const { runCountdowns } = await import("./countdown.ts");
+  assert.ok(page.html.includes(`(${runCountdowns.toString()})(document);`));
 });
 
 test("a published form and a countdown inside a section column render with their token and deadline", async (t) => {
@@ -668,7 +679,7 @@ test("a published form and a countdown inside a section column render with their
   );
   assert.match(
     page.html,
-    /<div class="countdown countdown-ring" data-deadline="2031-02-03T04:05:06Z"/,
+    /<div class="countdown countdown-ring"[^>]* data-deadline="2031-02-03T04:05:06Z"/,
   );
   // Both blocks live inside the section's columns: form first, countdown second.
   const columns = page.html.indexOf('class="site-columns"');
@@ -1288,4 +1299,123 @@ test("a value holding a token is not resolved a second time, and faq text stays 
     /<summary>Who is &lt;i&gt;\{\{custom_values\.secret\}\}&lt;\/i&gt;\?<\/summary>/,
   );
   assert.doesNotMatch(page.html, /<i>/);
+});
+
+/** One `publish` per subtest: the db module can only be mocked once per test context. */
+async function publishStep(
+  t: Mock & { test: (name: string, fn: (st: Mock) => Promise<void>) => Promise<unknown> },
+  name: string,
+  input: unknown,
+  state: Partial<typeof db> = {},
+) {
+  let pages: Awaited<ReturnType<typeof publish>> = [];
+  await t.test(name, async (st) => {
+    pages = await publish(st, input, state);
+  });
+  return pages;
+}
+
+test("every countdown template publishes with its units; Arabic pages get Arabic labels", async (t) => {
+  const templates = [
+    "minimalist",
+    "simple",
+    "progress",
+    "ring",
+    "wheel",
+    "deadline_dial",
+    "round_grid",
+    "array_view",
+    "square_box",
+  ];
+  for (const template of templates) {
+    const [page] = await publishStep(t, "step 1", websiteWith(
+        [{ id: uuid(120), type: "countdown", settings: { timerId: uuid(121) } }],
+        { "global.lang": "ar" },
+      ),
+      {
+        timer: { id: uuid(121), endsAt: "2031-01-01T00:00:00Z", template, settings: {} },
+        board: null,
+      },
+    );
+    assert.ok(page);
+    assert.ok(page.html.includes(`class="countdown countdown-${template}"`), template);
+    assert.equal(page.html.match(/data-unit="/g)?.length, 4, template);
+    assert.ok(page.html.includes(">أيام</span>"), template);
+    assert.equal(page.html.includes('class="countdown-dial"'), template === "deadline_dial", template);
+    assert.equal(page.html.includes('class="countdown-bar"'), template === "progress", template);
+  }
+});
+
+test("countdown colours: timer first, else its board, else the site's board, else the default board", async (t) => {
+  const block = { id: uuid(130), type: "countdown", settings: { timerId: uuid(131) } };
+  const timer = (settings: object) => ({
+    id: uuid(131),
+    endsAt: "2031-01-01T00:00:00Z",
+    template: "square_box",
+    settings,
+  });
+  const siteBoard = { tokens: { colors: [{ name: "Primary", hex: "#112233" }], logoUrl: null, styles: [] } };
+
+  // Explicit colours are inlined and no board is looked up.
+  let [page] = await publishStep(t, "step 2", websiteWith([block]), {
+    timer: timer({ colors: { background: "#FFFFFF", text: "#000000", accent: "#AA0000" } }),
+  });
+  assert.match(page!.html, /style="--cd-bg:#FFFFFF;--cd-text:#000000;--cd-accent:#AA0000;/);
+  assert.deepEqual(db.brandColorCalls, []);
+
+  // No explicit colours and no site board: the workspace default board.
+  [page] = await publishStep(t, "step 3", websiteWith([block]), {
+    timer: timer({}),
+    brandColors: [{ name: "Brand", hex: "#0E7490" }],
+  });
+  assert.match(page!.html, /--cd-accent:#0E7490;/);
+  assert.deepEqual(db.brandColorCalls, [null]);
+
+  // The site has a board and the timer links none: the page's CSS variables win.
+  [page] = await publishStep(t, "step 4", websiteWith([block], { brandBoardId: uuid(132) }),
+    { timer: timer({}), board: siteBoard, brandColors: [{ name: "Brand", hex: "#0E7490" }] },
+  );
+  assert.doesNotMatch(page!.html, /--cd-accent:/);
+  assert.deepEqual(db.brandColorCalls, []);
+
+  // A timer that links its own board uses it even on a branded site.
+  [page] = await publishStep(t, "step 5", websiteWith([block], { brandBoardId: uuid(132) }),
+    {
+      timer: timer({ brandBoardId: uuid(133) }),
+      board: siteBoard,
+      brandColors: [{ name: "Accent", hex: "#BE185D" }],
+    },
+  );
+  assert.match(page!.html, /--cd-accent:#BE185D;/);
+  assert.deepEqual(db.brandColorCalls, [uuid(133)]);
+});
+
+test("countdown expired actions publish their markup; unsafe images are dropped", async (t) => {
+  const block = { id: uuid(140), type: "countdown", settings: { timerId: uuid(141) } };
+  const timer = (settings: object) => ({
+    id: uuid(141),
+    endsAt: "2031-01-01T00:00:00Z",
+    template: "simple",
+    settings,
+  });
+  let [page] = await publishStep(t, "step 6", websiteWith([block]), {
+    timer: timer({ expiredAction: "image", expiredImageUrl: "https://cdn.example.com/over.png", expiredText: 'Sale "over"' }),
+  });
+  assert.match(page!.html, /data-expired="image"/);
+  assert.match(
+    page!.html,
+    /<div class="countdown-expired" hidden><img src="https:\/\/cdn\.example\.com\/over\.png" alt="Sale &quot;over&quot;"><\/div>/,
+  );
+
+  [page] = await publishStep(t, "step 7", websiteWith([block]), {
+    timer: timer({ expiredAction: "image", expiredImageUrl: "javascript:alert(1)" }),
+  });
+  assert.doesNotMatch(page!.html, /javascript:/);
+  assert.doesNotMatch(page!.html, /<img src=/);
+
+  [page] = await publishStep(t, "step 8", websiteWith([block]), {
+    timer: timer({ expiredAction: "text", expiredText: "<b>Gone</b>", mode: "evergreen", evergreenHours: 48 }),
+  });
+  assert.match(page!.html, /data-mode="evergreen" data-hours="48" data-expired="text"/);
+  assert.match(page!.html, /<p>&lt;b&gt;Gone&lt;\/b&gt;<\/p>/);
 });

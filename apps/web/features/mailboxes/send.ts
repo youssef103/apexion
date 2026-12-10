@@ -10,3 +10,4 @@ export {
 export { deliverConversationEmail } from "./server/deliver";
 export { htmlToPlainText, type OutgoingEmail } from "./server/mime";
 export { campaignBatchSize, planCampaign } from "./server/budget";
+export { getDefaultMailboxSignature } from "./server/signature-settings";

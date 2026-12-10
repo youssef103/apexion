@@ -9,9 +9,11 @@ import {
 import type { WorkspaceFeatures } from "./features.ts";
 
 const ALL_IDS = [...featureFlagSchema.options];
-const ALL_ON = Object.fromEntries(
-  ALL_IDS.map((flag) => [flag, true]),
-) as WorkspaceFeatures;
+const ALL_ON = workspaceFeaturesSchema.parse({
+  ...Object.fromEntries(ALL_IDS.map((flag) => [flag, true])),
+  disabledSocialPlatforms: [],
+  disabledLocationFeatures: [],
+});
 
 test("every union flag is a boolean field of the workspace record", () => {
   assert.ok(ALL_IDS.length >= 22, "the area flags and workflows are present");
@@ -63,6 +65,8 @@ test("the save input takes any subset of the flags", () => {
   for (const bad of [
     { pipeline: "off" },
     { agentHandoff: 0 },
+    { disabledSocialPlatforms: ["facebook"] },
+    { disabledLocationFeatures: ["bookingWidgets"] },
     { nope: true },
   ]) {
     assert.equal(

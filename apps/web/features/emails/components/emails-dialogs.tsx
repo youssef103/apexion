@@ -10,11 +10,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
   Field,
   FieldLabel,
   Input,
@@ -40,7 +35,6 @@ import {
   resolveMergeTokensInHtml,
 } from "@systemcraft/shared";
 import {
-  ChartColumnIncreasingIcon,
   CodeIcon,
   PenLineIcon,
   RefreshCwIcon,
@@ -49,6 +43,13 @@ import {
 } from "lucide-react";
 import { MergeInput } from "@/components/ui/merge-fields";
 import { EmailPreviewLink } from "./email-preview-link";
+import {
+  AutosaveConflictBanner,
+  AutosaveStatus,
+  EmailVersionHistoryDialog,
+  VersionHistoryButton,
+} from "./email-autosave-ui";
+import { EmailActivationNote, EmailModeSettings } from "./email-send-settings";
 import {
   AudienceKind,
   SendTab,
@@ -73,6 +74,10 @@ export function EmailsDialogsA({
     updateCampaign,
     openEditor,
     saveEditor,
+    campaignAutosave,
+    loadCampaignRecord,
+    historyOpen,
+    setHistoryOpen,
   } = ctx;
   return (
     <>
@@ -141,7 +146,16 @@ export function EmailsDialogsA({
       >
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{t("emails.editCampaign")}</DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2 pe-8">
+              <DialogTitle>{t("emails.editCampaign")}</DialogTitle>
+              <div className="flex items-center gap-3">
+                <AutosaveStatus
+                  state={campaignAutosave.state}
+                  savedAt={campaignAutosave.savedAt}
+                />
+                <VersionHistoryButton onClick={() => setHistoryOpen("campaign")} />
+              </div>
+            </div>
             <DialogDescription>
               {editing?.editor === "design"
                 ? t("emails.editDesignDescription")
@@ -151,6 +165,16 @@ export function EmailsDialogsA({
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4">
+            {campaignAutosave.conflict ? (
+              <AutosaveConflictBanner
+                busy={campaignAutosave.state === "saving"}
+                onReload={() =>
+                  campaignAutosave.conflict &&
+                  loadCampaignRecord(campaignAutosave.conflict, "adopt")
+                }
+                onKeepMine={() => void campaignAutosave.keepMine().catch(() => undefined)}
+              />
+            ) : null}
             <Field>
               <FieldLabel>{t("common.title")}</FieldLabel>
               <Input
@@ -212,7 +236,8 @@ export function EmailsDialogsA({
               disabled={
                 !editingFields.name.trim() ||
                 !editingFields.subject.trim() ||
-                updateCampaign.isPending
+                updateCampaign.isPending ||
+                campaignAutosave.state === "saving"
               }
               onClick={() => void saveEditor()}
             >
@@ -221,6 +246,18 @@ export function EmailsDialogsA({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EmailVersionHistoryDialog
+        target={
+          historyOpen === "campaign" && editing
+            ? { kind: "campaign" as const, id: editing.campaign.id }
+            : null
+        }
+        open={historyOpen === "campaign" && editing !== null}
+        onOpenChange={(open) => !open && setHistoryOpen(null)}
+        beforeRestore={() => campaignAutosave.flush(false).catch(() => undefined)}
+        onRestored={(record) => loadCampaignRecord(record, "rebase")}
+      />
     </>
   );
 }
@@ -263,9 +300,19 @@ export function EmailsEditorDialog({
     sendCampaign,
     providers,
     sendSupported,
+    activates,
+    hasAbTest,
+    activateCampaign,
     canSend,
     confirmSend,
   } = ctx;
+  const sendChannel = mailboxId ? "mailbox" : provider || null;
+  const modeTab =
+    sendTab === "batch" || sendTab === "rss" || sendTab === "smart";
+  const pending =
+    sendCampaign.isPending ||
+    updateCampaign.isPending ||
+    activateCampaign.isPending;
   const sendingMailboxes = (mailboxesQuery.data?.items ?? []).filter(
     (mailbox) => mailbox.status === "connected",
   );
@@ -409,6 +456,22 @@ export function EmailsEditorDialog({
                     />
                   ) : null}
                 </Field>
+
+                {sendFor && modeTab ? (
+                  <EmailModeSettings
+                    campaign={sendFor}
+                    mode={sendTab}
+                    channel={sendChannel}
+                  />
+                ) : null}
+                {activates ? (
+                  <EmailActivationNote
+                    abTest={hasAbTest}
+                    mode={modeTab ? sendTab : null}
+                    channel={sendChannel}
+                    contactsOnly={audienceKind !== "contacts"}
+                  />
+                ) : null}
 
                 {sendTab === "schedule" ? (
                   <Field>
@@ -574,28 +637,15 @@ export function EmailsEditorDialog({
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {sendTab === "schedule"
-                    ? t("emails.scheduleNote")
-                    : t("emails.sendNote")}
+                  {activates
+                    ? t("emails.dispatch.previewNote")
+                    : sendTab === "schedule"
+                      ? t("emails.scheduleNote")
+                      : t("emails.sendNote")}
                 </p>
               </div>
             </div>
-          ) : (
-            <Empty className="border">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ChartColumnIncreasingIcon />
-                </EmptyMedia>
-                <EmptyTitle>
-                  {sendTabs.find((item) => item.value === sendTab)?.label}{" "}
-                  isn&apos;t available
-                </EmptyTitle>
-                <EmptyDescription>
-                  {t("emails.notAvailableDescription")}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
-          )}
+          ) : null}
 
           {reviewing ? (
             <div className="rounded-xl border bg-muted/40 p-4 text-sm">
@@ -608,17 +658,25 @@ export function EmailsEditorDialog({
                 <li>
                   Provider:{" "}
                   <span className="text-foreground">
-                    {provider ? PROVIDER_LABELS[provider] : "—"}
+                    {mailboxId
+                      ? (sendingMailboxes.find((m) => m.id === mailboxId)
+                          ?.address ?? "—")
+                      : provider
+                        ? PROVIDER_LABELS[provider]
+                        : "—"}
                   </span>
                 </li>
                 <li>
                   Timing:{" "}
                   <span className="text-foreground">
-                    {sendTab === "schedule"
-                      ? scheduleAt
-                        ? new Date(scheduleAt).toLocaleString()
-                        : t("emails.notSet")
-                      : t("emails.sendNow")}
+                    {modeTab
+                      ? (sendTabs.find((item) => item.value === sendTab)?.label ?? "")
+                      : sendTab === "schedule"
+                        ? scheduleAt
+                          ? new Date(scheduleAt).toLocaleString()
+                          : t("emails.notSet")
+                        : t("emails.sendNow")}
+                    {hasAbTest ? ` · ${t("emails.abTest.title")}` : null}
                   </span>
                 </li>
                 <li>
@@ -643,17 +701,21 @@ export function EmailsEditorDialog({
                   {t("common.back")}
                 </Button>
                 <Button
-                  disabled={sendCampaign.isPending || updateCampaign.isPending}
+                  disabled={pending}
                   onClick={() => void confirmSend()}
                 >
-                  {sendCampaign.isPending || updateCampaign.isPending ? (
-                    <RefreshCwIcon className="size-4 animate-spin" />
+                  {pending ? (
+                    <RefreshCwIcon className="size-4 animate-spin motion-reduce:animate-none" />
                   ) : (
                     <SendIcon className="size-4" />
                   )}
-                  {sendTab === "schedule"
-                    ? t("emails.scheduleCampaign")
-                    : t("emails.sendNow")}
+                  {activates
+                    ? hasAbTest
+                      ? t("emails.dispatch.startAb")
+                      : t("emails.dispatch.start")
+                    : sendTab === "schedule"
+                      ? t("emails.scheduleCampaign")
+                      : t("emails.sendNow")}
                 </Button>
               </>
             ) : (

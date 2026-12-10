@@ -3,14 +3,22 @@ import { marketingSocialPlatformSchema } from "@systemcraft/shared";
 import { fakeSocialConnector } from "../fake";
 import { CREDENTIAL_KIND, resolveConnectorAuth } from "../registry";
 import type {
+  ConnectorAuth,
   ConnectorCapabilities,
   SocialConnector,
   SocialConnectorFactory,
 } from "../types";
+import { createBlueskySocialConnector } from "./bluesky";
+import { createCommunitySocialConnector } from "./community";
+import { createGbpSocialConnector } from "./gbp";
+import { createInstagramSocialConnector } from "./instagram";
 import { createLinkedInSocialConnector } from "./linkedin";
 import { createMetaSocialConnector } from "./meta";
+import { createPinterestSocialConnector } from "./pinterest";
+import { createThreadsSocialConnector } from "./threads";
 import { createTikTokSocialConnector } from "./tiktok";
 import { createYouTubeSocialConnector } from "./youtube";
+import { socialProvider } from "./providers";
 
 const NONE: ConnectorCapabilities = {
   supportsSchedule: false,
@@ -18,76 +26,60 @@ const NONE: ConnectorCapabilities = {
   supportsInsights: false,
 };
 
-type SocialProvider = {
-  create: SocialConnectorFactory;
-  capabilities: ConnectorCapabilities;
+type Platform = (typeof marketingSocialPlatformSchema.options)[number];
+
+const FACTORIES: Record<Platform, SocialConnectorFactory> = {
+  facebook: createMetaSocialConnector,
+  instagram: createInstagramSocialConnector,
+  linkedin: createLinkedInSocialConnector,
+  tiktok: createTikTokSocialConnector,
+  youtube: createYouTubeSocialConnector,
+  pinterest: createPinterestSocialConnector,
+  threads: createThreadsSocialConnector,
+  bluesky: createBlueskySocialConnector,
+  gbp: createGbpSocialConnector,
+  community: createCommunitySocialConnector,
 };
 
-const CONNECTORS: Partial<
-  Record<(typeof marketingSocialPlatformSchema.options)[number], SocialProvider>
-> = {
-  facebook: {
-    create: createMetaSocialConnector,
-    capabilities: {
-      supportsSchedule: true,
-      supportsMedia: true,
-      supportsInsights: true,
-    },
-  },
-  instagram: {
-    create: createMetaSocialConnector,
-    capabilities: {
-      supportsSchedule: false,
-      supportsMedia: true,
-      supportsInsights: true,
-    },
-  },
-  linkedin: {
-    create: createLinkedInSocialConnector,
-    capabilities: {
-      supportsSchedule: false,
-      supportsMedia: true,
-      supportsInsights: false,
-    },
-  },
-  tiktok: {
-    create: createTikTokSocialConnector,
-    capabilities: {
-      supportsSchedule: false,
-      supportsMedia: true,
-      supportsInsights: false,
-    },
-  },
-  youtube: {
-    create: createYouTubeSocialConnector,
-    capabilities: {
-      supportsSchedule: false,
-      supportsMedia: true,
-      supportsInsights: false,
-    },
-  },
-};
-
-function socialProviderFor(platform: string): SocialProvider | undefined {
+function factoryFor(platform: string): SocialConnectorFactory | undefined {
   const supported = marketingSocialPlatformSchema.safeParse(platform);
-  return supported.success ? CONNECTORS[supported.data] : undefined;
+  return supported.success ? FACTORIES[supported.data] : undefined;
 }
 
+/** What the queue plus connector deliver for this network (single source: providers.ts). */
 export function socialCapabilitiesFor(platform: string): ConnectorCapabilities {
-  return socialProviderFor(platform)?.capabilities ?? NONE;
+  const def = socialProvider(platform);
+  return def
+    ? {
+        supportsSchedule: def.supportsSchedule,
+        supportsMedia: def.supportsMedia,
+        supportsInsights: def.supportsInsights,
+      }
+    : NONE;
 }
 
+/** A connector built from already-resolved token material. */
+export function getSocialConnectorForAuth(
+  platform: string,
+  auth: ConnectorAuth,
+): SocialConnector {
+  const factory = factoryFor(platform);
+  return factory ? factory(auth) : fakeSocialConnector;
+}
+
+/** Legacy path: one workspace-wide credential per platform. */
 export async function getSocialConnector(
   workspaceId: string,
   platform: string,
 ): Promise<SocialConnector> {
-  const provider = socialProviderFor(platform);
-  if (!provider) return fakeSocialConnector;
+  const factory = factoryFor(platform);
+  if (!factory) return fakeSocialConnector;
+  if (platform === "community") return factory({ accessToken: "internal" });
   const auth = await resolveConnectorAuth(
     workspaceId,
     platform,
     CREDENTIAL_KIND.social,
   );
   if (!auth) return fakeSocialConnector;
-  return provider.create(auth);
+  return factory(auth);
 }

@@ -7,6 +7,7 @@ export type MarketingTriggerLinkRecord = {
   workspaceId: string;
   name: string;
   url: string;
+  linkKey: string | null;
   clicks: number;
   createdAt: string;
   updatedAt: string;
@@ -33,6 +34,7 @@ const linkFields = [
   "workspaceId",
   "name",
   "url",
+  "linkKey",
   "clicks",
   "createdAt",
   "updatedAt",
@@ -43,10 +45,19 @@ type LinkRow = {
   workspaceId: string;
   name: string;
   url: string;
+  linkKey: string | null;
   clicks: number;
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
 };
+
+const KEY_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
+
+/** Short, unambiguous public slug for /t/{linkKey}. */
+export function newLinkKey(length = 8): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
+  return Array.from(bytes, (b) => KEY_ALPHABET[b % KEY_ALPHABET.length]).join("");
+}
 
 function toLinkRecord(row: LinkRow): MarketingTriggerLinkRecord {
   return {
@@ -54,6 +65,7 @@ function toLinkRecord(row: LinkRow): MarketingTriggerLinkRecord {
     workspaceId: row.workspaceId,
     name: row.name,
     url: row.url,
+    linkKey: row.linkKey,
     clicks: row.clicks,
     createdAt: row.createdAt.toString(),
     updatedAt: row.updatedAt.toString(),
@@ -85,6 +97,7 @@ export async function createTriggerLink(
       workspaceId,
       name: asVarchar<120>(input.name),
       url: input.url,
+      linkKey: newLinkKey(),
     });
   return toLinkRecord(row as LinkRow);
 }
@@ -140,5 +153,87 @@ export async function incrementTriggerLinkClicks(
       .where({ id, workspaceId })
       .update({ clicks: current.clicks + 1 });
     return row ? toLinkRecord(row as LinkRow) : null;
+  });
+}
+
+export type TriggerLinkAnalytics = {
+  totalClicks: number;
+  byDay: { day: string; clicks: number }[];
+  links: { id: string; name: string; clicks: number; last30Days: number }[];
+};
+
+export async function getTriggerLinkAnalytics(
+  workspaceId: string,
+): Promise<TriggerLinkAnalytics> {
+  const db = getDb();
+  const links = await db.orm.public.MarketingTriggerLink.select(
+    "id",
+    "name",
+    "clicks",
+  )
+    .where({ workspaceId })
+    .all();
+  const dayPlan = db.raw.sql`
+    SELECT to_char(date_trunc('day', clicked_at), 'YYYY-MM-DD') AS day,
+           count(*)::int AS clicks
+    FROM marketing_trigger_link_clicks
+    WHERE workspace_id = ${workspaceId}::uuid
+      AND clicked_at > now() - interval '30 days'
+    GROUP BY 1 ORDER BY 1`
+    .returnsRow({ day: "pg/text@1", clicks: "pg/int4@1" })
+    .build();
+  const byDay = await db.runtime().query(dayPlan);
+  const perLinkPlan = db.raw.sql`
+    SELECT link_id AS link_id, count(*)::int AS clicks
+    FROM marketing_trigger_link_clicks
+    WHERE workspace_id = ${workspaceId}::uuid
+      AND clicked_at > now() - interval '30 days'
+    GROUP BY link_id`
+    .returnsRow({ link_id: "pg/uuid@1", clicks: "pg/int4@1" })
+    .build();
+  const recent = new Map(
+    (await db.runtime().query(perLinkPlan)).map((r) => [r.link_id, r.clicks]),
+  );
+  return {
+    totalClicks: links.reduce((sum, l) => sum + l.clicks, 0),
+    byDay: byDay.map((r) => ({ day: r.day, clicks: r.clicks })),
+    links: links
+      .map((l) => ({
+        id: l.id,
+        name: l.name,
+        clicks: l.clicks,
+        last30Days: recent.get(l.id) ?? 0,
+      }))
+      .sort((a, b) => b.clicks - a.clicks),
+  };
+}
+
+/** Public redirect lookup: resolves a slug across workspaces. */
+export async function findTriggerLinkByKey(
+  linkKey: string,
+): Promise<MarketingTriggerLinkRecord | null> {
+  const row = await getDb()
+    .orm.public.MarketingTriggerLink.select(...linkFields)
+    .where({ linkKey })
+    .first();
+  return row ? toLinkRecord(row as LinkRow) : null;
+}
+
+/** Records one click event and bumps the counter in a single transaction. */
+export async function recordTriggerLinkClick(
+  link: { id: string; workspaceId: string },
+  referrer: string | null,
+): Promise<void> {
+  await getDb().transaction(async (tx) => {
+    await tx.orm.public.MarketingTriggerLinkClick.select("id").create({
+      workspaceId: link.workspaceId,
+      linkId: link.id,
+      referrer: referrer ? referrer.slice(0, 500) : null,
+    });
+    const plan = getDb().raw
+      .sql`UPDATE marketing_trigger_links SET clicks = clicks + 1 WHERE id = ${link.id}::uuid AND workspace_id = ${link.workspaceId}::uuid RETURNING id`
+      .returnsRow({ id: "pg/uuid@1" })
+      .build();
+    await tx.query(plan);
   });
 }

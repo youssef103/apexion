@@ -1,5 +1,6 @@
 import "server-only";
 import * as ads from "./ads";
+import * as affiliatesHandlers from "./affiliates";
 import * as brandBoards from "./brand-boards";
 import * as countdownTimers from "./countdown-timers";
 import * as credentials from "./credentials";
@@ -16,6 +17,7 @@ export const marketing = {
   emails,
   socialPlanner: social,
   adManager: ads,
+  affiliates: affiliatesHandlers,
   credentials: {
     list: credentials.list,
     remove: credentials.remove,

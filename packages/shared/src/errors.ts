@@ -2,7 +2,7 @@ import { error } from "@orpc/contract";
 import * as z from "zod";
 import { conversationStateSchema } from "./schemas/conversation.ts";
 import { bookingAvailabilitySchema } from "./schemas/appointments.ts";
-import { featureFlagSchema } from "./schemas/features.ts";
+import { featureFlagSchema, locationFeatureSchema } from "./schemas/features.ts";
 import { MAILBOX_CONNECTION_FAILURES } from "./schemas/mailboxes.ts";
 
 export const UnauthorizedError = error("UNAUTHORIZED", {
@@ -131,7 +131,7 @@ export const SelfServiceTokenInvalidError = error("BOOKING_ACCESS_INVALID", {
 /** The workspace has this feature switched off in its Features page. */
 export const FeatureDisabledError = error("FEATURE_DISABLED", {
   message: "This feature is switched off for your workspace.",
-  data: z.object({ flag: featureFlagSchema }),
+  data: z.object({ flag: locationFeatureSchema }),
 });
 
 export const signedInErrors = {
@@ -236,11 +236,20 @@ export const MailboxUnavailableError = error("PRECONDITION_FAILED", {
   message: "Reconnect this mailbox first.",
 });
 
+export const MailboxSignaturesConflictError = error("CONFLICT", {
+  message: "Signatures changed in another session. Reload them before saving.",
+});
+
+export const LocationFeaturePolicyConflictError = error("CONFLICT", {
+  message: "The location or its feature settings changed. Refresh before trying again.",
+});
+
 export const mailboxErrors = {
   ...ownerErrors,
   [MailboxNotFoundError.code]: MailboxNotFoundError,
   [MailboxConnectionFailedError.code]: MailboxConnectionFailedError,
   [MailboxUnavailableError.code]: MailboxUnavailableError,
+  [MailboxSignaturesConflictError.code]: MailboxSignaturesConflictError,
 };
 
 export const channelErrors = {

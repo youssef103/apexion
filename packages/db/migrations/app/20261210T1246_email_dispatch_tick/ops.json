@@ -1,0 +1,1265 @@
+[
+  {
+    "id": "table.marketing_email_dispatches",
+    "label": "Create table \"marketing_email_dispatches\"",
+    "summary": "Creates table \"marketing_email_dispatches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_email_dispatches\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_dispatches\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_email_dispatches\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_email_dispatches\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_email_dispatches\" (\n  \"audience\" jsonb NOT NULL,\n  \"campaign_id\" uuid NOT NULL,\n  \"channel\" character varying(20) NOT NULL,\n  \"claim_token\" uuid,\n  \"claimed_until\" timestamptz,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"last_error\" text,\n  \"mailbox_id\" uuid,\n  \"mode\" character varying(10) NOT NULL,\n  \"next_run_at\" timestamptz,\n  \"phase\" character varying(20) NOT NULL,\n  \"resend_due_at\" timestamptz,\n  \"resend_state\" character varying(20) DEFAULT 'none' NOT NULL,\n  \"state\" jsonb DEFAULT ('{}'::jsonb) NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_email_dispatches\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_dispatches\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_email_dispatches\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_email_rss_items",
+    "label": "Create table \"marketing_email_rss_items\"",
+    "summary": "Creates table \"marketing_email_rss_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_email_rss_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_email_rss_items\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_rss_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_email_rss_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_email_rss_items\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_email_rss_items\" (\n  \"campaign_id\" uuid NOT NULL,\n  \"child_campaign_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"item_guid\" character varying(512) NOT NULL,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_email_rss_items\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_rss_items\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_email_rss_items\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.marketing_email_sends",
+    "label": "Create table \"marketing_email_sends\"",
+    "summary": "Creates table \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_email_sends\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_email_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_email_sends\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_email_sends\" (\n  \"campaign_id\" uuid NOT NULL,\n  \"claim_token\" uuid,\n  \"claimed_at\" timestamptz,\n  \"cohort\" character varying(10) DEFAULT 'main' NOT NULL,\n  \"contact_id\" uuid,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"due_at\" timestamptz NOT NULL,\n  \"email\" text NOT NULL,\n  \"error\" text,\n  \"id\" uuid NOT NULL,\n  \"provider_message_id\" text,\n  \"round\" int4 DEFAULT 0 NOT NULL,\n  \"sent_at\" timestamptz,\n  \"status\" character varying(12) DEFAULT 'pending' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"variant_label\" character varying(1),\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_email_sends\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_sends\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_email_sends\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaign_variants.html",
+    "label": "Add column \"html\" to \"marketing_email_campaign_variants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "html",
+        "table": "marketing_email_campaign_variants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"html\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "html"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"html\" on \"marketing_email_campaign_variants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"html\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaign_variants\" ADD COLUMN \"html\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"html\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "html"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"html\" on \"marketing_email_campaign_variants\""
+        }
+      },
+      {
+        "description": "verify column \"html\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "html",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaign_variants.stats",
+    "label": "Add column \"stats\" to \"marketing_email_campaign_variants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "stats",
+        "table": "marketing_email_campaign_variants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"stats\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "stats"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"stats\" on \"marketing_email_campaign_variants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"stats\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaign_variants\" ADD COLUMN \"stats\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"stats\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "stats"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"stats\" on \"marketing_email_campaign_variants\""
+        }
+      },
+      {
+        "description": "verify column \"stats\" has type \"jsonb\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "stats",
+          "jsonb"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_email_campaign_variants.text",
+    "label": "Add column \"text\" to \"marketing_email_campaign_variants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "text",
+        "table": "marketing_email_campaign_variants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"text\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "text"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"text\" on \"marketing_email_campaign_variants\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"text\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_campaign_variants\" ADD COLUMN \"text\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"text\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "text"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"text\" on \"marketing_email_campaign_variants\""
+        }
+      },
+      {
+        "description": "verify column \"text\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_email_campaign_variants",
+          "text",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_email_dispatches.mkt_u_edsp01",
+    "label": "Add unique constraint on \"marketing_email_dispatches\" (campaign_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_edsp01",
+        "table": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_edsp01\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_edsp01",
+          "public",
+          "\"public\".\"marketing_email_dispatches\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_edsp01\" on \"marketing_email_dispatches\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_edsp01\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_dispatches\" ADD CONSTRAINT \"mkt_u_edsp01\" UNIQUE (\"campaign_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_edsp01\" exists on (campaign_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_edsp01",
+          "public",
+          "\"public\".\"marketing_email_dispatches\"",
+          "u",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_email_rss_items.mkt_u_edsp03",
+    "label": "Add unique constraint on \"marketing_email_rss_items\" (campaign_id, item_guid)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_edsp03",
+        "table": "marketing_email_rss_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_edsp03\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_edsp03",
+          "public",
+          "\"public\".\"marketing_email_rss_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_edsp03\" on \"marketing_email_rss_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_edsp03\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_rss_items\" ADD CONSTRAINT \"mkt_u_edsp03\" UNIQUE (\"campaign_id\", \"item_guid\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_edsp03\" exists on (campaign_id, item_guid)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_edsp03",
+          "public",
+          "\"public\".\"marketing_email_rss_items\"",
+          "u",
+          "[\"campaign_id\",\"item_guid\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_email_sends.mkt_u_edsp02",
+    "label": "Add unique constraint on \"marketing_email_sends\" (campaign_id, round, email)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_edsp02",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_edsp02\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_edsp02",
+          "public",
+          "\"public\".\"marketing_email_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_edsp02\" on \"marketing_email_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_edsp02\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_sends\" ADD CONSTRAINT \"mkt_u_edsp02\" UNIQUE (\"campaign_id\", \"round\", \"email\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_edsp02\" exists on (campaign_id, round, email)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_edsp02",
+          "public",
+          "\"public\".\"marketing_email_sends\"",
+          "u",
+          "[\"campaign_id\",\"round\",\"email\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_dispatches.mkt_i_edsp01",
+    "label": "Create index \"mkt_i_edsp01\" on \"marketing_email_dispatches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp01",
+        "table": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp01\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp01\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp01\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp01\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp01\" ON \"public\".\"marketing_email_dispatches\" (\"phase\", \"next_run_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp01\" exists on \"marketing_email_dispatches\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp01\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_dispatches\"",
+          "btree",
+          "[\"phase\",\"next_run_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_dispatches.mkt_i_edsp02",
+    "label": "Create index \"mkt_i_edsp02\" on \"marketing_email_dispatches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp02",
+        "table": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp02\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp02\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp02\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp02\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp02\" ON \"public\".\"marketing_email_dispatches\" (\"resend_state\", \"resend_due_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp02\" exists on \"marketing_email_dispatches\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp02\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_dispatches\"",
+          "btree",
+          "[\"resend_state\",\"resend_due_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_dispatches.mkt_i_edsp03",
+    "label": "Create index \"mkt_i_edsp03\" on \"marketing_email_dispatches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp03",
+        "table": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp03\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp03\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp03\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp03\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp03\" ON \"public\".\"marketing_email_dispatches\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp03\" exists on \"marketing_email_dispatches\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp03\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_dispatches\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_rss_items.marketing_email_rss_items_campaign_id_idx_77cd6c37",
+    "label": "Create index \"marketing_email_rss_items_campaign_id_idx_77cd6c37\" on \"marketing_email_rss_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_email_rss_items_campaign_id_idx_77cd6c37",
+        "table": "marketing_email_rss_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_email_rss_items_campaign_id_idx_77cd6c37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_rss_items_campaign_id_idx_77cd6c37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_email_rss_items_campaign_id_idx_77cd6c37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_email_rss_items_campaign_id_idx_77cd6c37\"",
+        "sql": "CREATE INDEX \"marketing_email_rss_items_campaign_id_idx_77cd6c37\" ON \"public\".\"marketing_email_rss_items\" (\"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_email_rss_items_campaign_id_idx_77cd6c37\" exists on \"marketing_email_rss_items\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_rss_items_campaign_id_idx_77cd6c37\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_rss_items\"",
+          "btree",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_rss_items.mkt_i_edsp07",
+    "label": "Create index \"mkt_i_edsp07\" on \"marketing_email_rss_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp07",
+        "table": "marketing_email_rss_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp07\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp07\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp07\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp07\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp07\" ON \"public\".\"marketing_email_rss_items\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp07\" exists on \"marketing_email_rss_items\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp07\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_rss_items\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_sends.marketing_email_sends_campaign_id_idx_77cd6c37",
+    "label": "Create index \"marketing_email_sends_campaign_id_idx_77cd6c37\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_email_sends_campaign_id_idx_77cd6c37",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_email_sends_campaign_id_idx_77cd6c37\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_sends_campaign_id_idx_77cd6c37\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_email_sends_campaign_id_idx_77cd6c37\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_email_sends_campaign_id_idx_77cd6c37\"",
+        "sql": "CREATE INDEX \"marketing_email_sends_campaign_id_idx_77cd6c37\" ON \"public\".\"marketing_email_sends\" (\"campaign_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_email_sends_campaign_id_idx_77cd6c37\" exists on \"marketing_email_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_sends_campaign_id_idx_77cd6c37\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_sends\"",
+          "btree",
+          "[\"campaign_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_sends.marketing_email_sends_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_email_sends_workspace_id_idx_90a9f461\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_email_sends_workspace_id_idx_90a9f461",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_email_sends_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_sends_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_email_sends_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_email_sends_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_email_sends_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_email_sends\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_email_sends_workspace_id_idx_90a9f461\" exists on \"marketing_email_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_email_sends_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_sends\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_sends.mkt_i_edsp04",
+    "label": "Create index \"mkt_i_edsp04\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp04",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp04\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp04\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp04\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp04\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp04\" ON \"public\".\"marketing_email_sends\" (\"campaign_id\", \"round\", \"status\", \"due_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp04\" exists on \"marketing_email_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp04\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_sends\"",
+          "btree",
+          "[\"campaign_id\",\"round\",\"status\",\"due_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_sends.mkt_i_edsp05",
+    "label": "Create index \"mkt_i_edsp05\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp05",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp05\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp05\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp05\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp05\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp05\" ON \"public\".\"marketing_email_sends\" (\"status\", \"claimed_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp05\" exists on \"marketing_email_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp05\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_sends\"",
+          "btree",
+          "[\"status\",\"claimed_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_email_sends.mkt_i_edsp06",
+    "label": "Create index \"mkt_i_edsp06\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_edsp06",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_edsp06\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp06\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_edsp06\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_edsp06\"",
+        "sql": "CREATE INDEX \"mkt_i_edsp06\" ON \"public\".\"marketing_email_sends\" (\"workspace_id\", \"sent_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_edsp06\" exists on \"marketing_email_sends\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_edsp06\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_email_sends\"",
+          "btree",
+          "[\"workspace_id\",\"sent_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_dispatches.marketing_email_dispatches_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_email_dispatches_workspace_id_fkey\" on \"marketing_email_dispatches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_dispatches_workspace_id_fkey",
+        "table": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_dispatches_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_dispatches_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_dispatches\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_email_dispatches_workspace_id_fkey\" on \"marketing_email_dispatches\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_dispatches_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_dispatches\"\nADD CONSTRAINT \"marketing_email_dispatches_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_dispatches_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_email_dispatches_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_dispatches\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_dispatches.marketing_email_dispatches_campaign_id_fkey",
+    "label": "Add foreign key \"marketing_email_dispatches_campaign_id_fkey\" on \"marketing_email_dispatches\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_dispatches_campaign_id_fkey",
+        "table": "marketing_email_dispatches"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_dispatches_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_dispatches_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_dispatches\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_email_dispatches_campaign_id_fkey\" on \"marketing_email_dispatches\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_dispatches_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_dispatches\"\nADD CONSTRAINT \"marketing_email_dispatches_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_email_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_dispatches_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_email_dispatches_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_dispatches\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_email_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_rss_items.marketing_email_rss_items_campaign_id_fkey",
+    "label": "Add foreign key \"marketing_email_rss_items_campaign_id_fkey\" on \"marketing_email_rss_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_rss_items_campaign_id_fkey",
+        "table": "marketing_email_rss_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_rss_items_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_rss_items_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_rss_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_email_rss_items_campaign_id_fkey\" on \"marketing_email_rss_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_rss_items_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_rss_items\"\nADD CONSTRAINT \"marketing_email_rss_items_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_email_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_rss_items_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_email_rss_items_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_rss_items\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_email_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_rss_items.marketing_email_rss_items_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_email_rss_items_workspace_id_fkey\" on \"marketing_email_rss_items\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_rss_items_workspace_id_fkey",
+        "table": "marketing_email_rss_items"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_rss_items_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_rss_items_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_rss_items\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_email_rss_items_workspace_id_fkey\" on \"marketing_email_rss_items\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_rss_items_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_rss_items\"\nADD CONSTRAINT \"marketing_email_rss_items_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_rss_items_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_email_rss_items_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_rss_items\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_sends.marketing_email_sends_campaign_id_fkey",
+    "label": "Add foreign key \"marketing_email_sends_campaign_id_fkey\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_sends_campaign_id_fkey",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_sends_campaign_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_sends_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_email_sends_campaign_id_fkey\" on \"marketing_email_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_sends_campaign_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_sends\"\nADD CONSTRAINT \"marketing_email_sends_campaign_id_fkey\"\nFOREIGN KEY (\"campaign_id\")\nREFERENCES \"public\".\"marketing_email_campaigns\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_sends_campaign_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_email_sends_campaign_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_sends\"",
+          "f",
+          "[\"campaign_id\"]",
+          "\"public\".\"marketing_email_campaigns\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_email_sends.marketing_email_sends_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_email_sends_workspace_id_fkey\" on \"marketing_email_sends\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_email_sends_workspace_id_fkey",
+        "table": "marketing_email_sends"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_email_sends_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_email_sends_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_sends\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_email_sends_workspace_id_fkey\" on \"marketing_email_sends\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_email_sends_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_email_sends\"\nADD CONSTRAINT \"marketing_email_sends_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_email_sends_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_email_sends_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_email_sends\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

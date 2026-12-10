@@ -36,7 +36,6 @@ const crmBacked: Record<string, () => ReactNode> = {
   "custom-fields": () => <CustomFieldsScreen />,
   "import-data": () => <ImportDataScreen />,
   calendars: () => <CalendarsScreen />,
-  "email-services": () => <EmailServicesScreen />,
   "phone-system": () => <PhoneSystemScreen />,
   integrations: () => <IntegrationsScreen />,
   "private-integrations": () => <PrivateIntegrationsScreen />,
@@ -85,7 +84,13 @@ export default async function AgencySettingsSectionPage({
     screen = <CompanySettingsScreen />;
   } else if (section === "features") {
     await queryClient.prefetchQuery(orpcServer.features.get.queryOptions());
-    screen = <FeaturesScreen />;
+    screen = <FeaturesScreen showIntegrations />;
+  } else if (section === "email-services") {
+    await Promise.all([
+      queryClient.prefetchQuery(orpcServer.mailboxes.list.queryOptions()),
+      queryClient.prefetchQuery(orpcServer.mailboxes.getSignatures.queryOptions()),
+    ]);
+    screen = <EmailServicesScreen />;
   } else if (section === "custom-values") {
     await queryClient.prefetchQuery(
       orpcServer.customValues.list.queryOptions(),

@@ -17,6 +17,7 @@ import {
 import { MAILBOX_PER_MINUTE } from "@systemcraft/shared";
 import {
   campaignBatchSize,
+  getDefaultMailboxSignature,
   htmlToPlainText,
   planCampaign,
   sendClaimedMessage,
@@ -196,6 +197,14 @@ export async function processMailboxCampaigns(): Promise<{
     }
     if (ready.length === 0) continue;
 
+    // One signature read per batch, before claiming: if it fails, nothing is
+    // claimed and the next run tries again.
+    let signature: string | null;
+    try {
+      signature = await getDefaultMailboxSignature(workspaceId);
+    } catch {
+      continue;
+    }
     const usage = await mailboxUsage(workspaceId, mailbox.id);
     const batch = campaignBatchSize(
       mailbox,
@@ -211,12 +220,17 @@ export async function processMailboxCampaigns(): Promise<{
         await releaseCampaignSends(workspaceId, [item.id]);
         continue;
       }
-      const result = await sendClaimedMessage(mailbox, item.id, {
-        to: [item.recipient],
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-      });
+      const result = await sendClaimedMessage(
+        mailbox,
+        item.id,
+        {
+          to: [item.recipient],
+          subject: content.subject,
+          text: content.text,
+          html: content.html,
+        },
+        { signature },
+      );
       if (result.ok) {
         sent += 1;
       } else {

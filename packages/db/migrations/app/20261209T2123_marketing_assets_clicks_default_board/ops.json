@@ -1,0 +1,477 @@
+[
+  {
+    "id": "table.marketing_trigger_link_clicks",
+    "label": "Create table \"marketing_trigger_link_clicks\"",
+    "summary": "Creates table \"marketing_trigger_link_clicks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_trigger_link_clicks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"marketing_trigger_link_clicks\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_link_clicks\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"marketing_trigger_link_clicks\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"marketing_trigger_link_clicks\"",
+        "sql": "CREATE TABLE \"public\".\"marketing_trigger_link_clicks\" (\n  \"clicked_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"link_id\" uuid NOT NULL,\n  \"referrer\" text,\n  \"workspace_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"marketing_trigger_link_clicks\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_link_clicks\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"marketing_trigger_link_clicks\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_brand_boards.is_default",
+    "label": "Add column \"is_default\" to \"marketing_brand_boards\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "is_default",
+        "table": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"is_default\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_brand_boards",
+          "is_default"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"is_default\" on \"marketing_brand_boards\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"is_default\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_brand_boards\" ADD COLUMN \"is_default\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"is_default\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_brand_boards",
+          "is_default"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"is_default\" on \"marketing_brand_boards\""
+        }
+      },
+      {
+        "description": "verify column \"is_default\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_brand_boards",
+          "is_default",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"is_default\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_brand_boards",
+          "is_default",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.marketing_trigger_links.link_key",
+    "label": "Add column \"link_key\" to \"marketing_trigger_links\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "link_key",
+        "table": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"link_key\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_trigger_links",
+          "link_key"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"link_key\" on \"marketing_trigger_links\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"link_key\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_trigger_links\" ADD COLUMN \"link_key\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"link_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_trigger_links",
+          "link_key"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"link_key\" on \"marketing_trigger_links\""
+        }
+      },
+      {
+        "description": "verify column \"link_key\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "marketing_trigger_links",
+          "link_key",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_trigger_links.mkt_u_d01",
+    "label": "Add unique constraint on \"marketing_trigger_links\" (link_key)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_d01",
+        "table": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_d01\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_d01",
+          "public",
+          "\"public\".\"marketing_trigger_links\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_d01\" on \"marketing_trigger_links\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_d01\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_trigger_links\" ADD CONSTRAINT \"mkt_u_d01\" UNIQUE (\"link_key\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_d01\" exists on (link_key)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_d01",
+          "public",
+          "\"public\".\"marketing_trigger_links\"",
+          "u",
+          "[\"link_key\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_trigger_link_clicks.marketing_trigger_link_clicks_link_id_idx_fdb33a76",
+    "label": "Create index \"marketing_trigger_link_clicks_link_id_idx_fdb33a76\" on \"marketing_trigger_link_clicks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_trigger_link_clicks_link_id_idx_fdb33a76",
+        "table": "marketing_trigger_link_clicks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_trigger_link_clicks_link_id_idx_fdb33a76\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_link_clicks_link_id_idx_fdb33a76\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_trigger_link_clicks_link_id_idx_fdb33a76\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_trigger_link_clicks_link_id_idx_fdb33a76\"",
+        "sql": "CREATE INDEX \"marketing_trigger_link_clicks_link_id_idx_fdb33a76\" ON \"public\".\"marketing_trigger_link_clicks\" (\"link_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_trigger_link_clicks_link_id_idx_fdb33a76\" exists on \"marketing_trigger_link_clicks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_link_clicks_link_id_idx_fdb33a76\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_trigger_link_clicks\"",
+          "btree",
+          "[\"link_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_trigger_link_clicks.marketing_trigger_link_clicks_workspace_id_idx_90a9f461",
+    "label": "Create index \"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\" on \"marketing_trigger_link_clicks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "marketing_trigger_link_clicks_workspace_id_idx_90a9f461",
+        "table": "marketing_trigger_link_clicks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\"",
+        "sql": "CREATE INDEX \"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\" ON \"public\".\"marketing_trigger_link_clicks\" (\"workspace_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\" exists on \"marketing_trigger_link_clicks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"marketing_trigger_link_clicks_workspace_id_idx_90a9f461\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_trigger_link_clicks\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_trigger_link_clicks.mkt_i_d02",
+    "label": "Create index \"mkt_i_d02\" on \"marketing_trigger_link_clicks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_i_d02",
+        "table": "marketing_trigger_link_clicks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_i_d02\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_d02\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_i_d02\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_i_d02\"",
+        "sql": "CREATE INDEX \"mkt_i_d02\" ON \"public\".\"marketing_trigger_link_clicks\" (\"workspace_id\", \"link_id\", \"clicked_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_i_d02\" exists on \"marketing_trigger_link_clicks\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_i_d02\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_trigger_link_clicks\"",
+          "btree",
+          "[\"workspace_id\",\"link_id\",\"clicked_at\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_trigger_link_clicks.marketing_trigger_link_clicks_link_id_fkey",
+    "label": "Add foreign key \"marketing_trigger_link_clicks_link_id_fkey\" on \"marketing_trigger_link_clicks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_trigger_link_clicks_link_id_fkey",
+        "table": "marketing_trigger_link_clicks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_trigger_link_clicks_link_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_trigger_link_clicks_link_id_fkey",
+          "public",
+          "\"public\".\"marketing_trigger_link_clicks\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_trigger_link_clicks_link_id_fkey\" on \"marketing_trigger_link_clicks\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_trigger_link_clicks_link_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_trigger_link_clicks\"\nADD CONSTRAINT \"marketing_trigger_link_clicks_link_id_fkey\"\nFOREIGN KEY (\"link_id\")\nREFERENCES \"public\".\"marketing_trigger_links\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_trigger_link_clicks_link_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_trigger_link_clicks_link_id_fkey",
+          "public",
+          "\"public\".\"marketing_trigger_link_clicks\"",
+          "f",
+          "[\"link_id\"]",
+          "\"public\".\"marketing_trigger_links\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.marketing_trigger_link_clicks.marketing_trigger_link_clicks_workspace_id_fkey",
+    "label": "Add foreign key \"marketing_trigger_link_clicks_workspace_id_fkey\" on \"marketing_trigger_link_clicks\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "marketing_trigger_link_clicks_workspace_id_fkey",
+        "table": "marketing_trigger_link_clicks"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"marketing_trigger_link_clicks_workspace_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "marketing_trigger_link_clicks_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_trigger_link_clicks\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"marketing_trigger_link_clicks_workspace_id_fkey\" on \"marketing_trigger_link_clicks\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"marketing_trigger_link_clicks_workspace_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_trigger_link_clicks\"\nADD CONSTRAINT \"marketing_trigger_link_clicks_workspace_id_fkey\"\nFOREIGN KEY (\"workspace_id\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"marketing_trigger_link_clicks_workspace_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "marketing_trigger_link_clicks_workspace_id_fkey",
+          "public",
+          "\"public\".\"marketing_trigger_link_clicks\"",
+          "f",
+          "[\"workspace_id\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

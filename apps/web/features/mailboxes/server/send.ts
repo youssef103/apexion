@@ -9,6 +9,7 @@ import {
 } from "@systemcraft/db";
 import type { MailboxSendPurpose } from "@systemcraft/shared";
 import { remainingFor } from "./budget";
+import { withEmailSignature } from "./email-signature";
 import type { OutgoingEmail } from "./mime";
 import { MailboxProviderError } from "./providers/types";
 import {
@@ -17,6 +18,7 @@ import {
   noteProviderFailure,
   providerContext,
 } from "./runtime";
+import { getDefaultMailboxSignature } from "./signature-settings";
 
 export type MailboxSendOutcome =
   | { status: "sent"; mailboxId: string; messageId: string }
@@ -70,6 +72,7 @@ export async function sendFromMailbox(
   if (remainingFor(request.purpose, mailbox, usage) < recipients) {
     return { status: "over_budget", mailboxId: mailbox.id };
   }
+  const signature = await getDefaultMailboxSignature(request.workspaceId);
   const reserved = await reserveMailboxSend(request.workspaceId, {
     mailboxId: mailbox.id,
     purpose: request.purpose,
@@ -83,7 +86,7 @@ export async function sendFromMailbox(
     const messageId = await adapterFor(mailbox.provider).send(
       providerContext(mailbox),
       {
-        ...request.email,
+        ...withEmailSignature(request.email, signature),
         from: { address: mailbox.address, name: mailbox.displayName },
       },
     );
@@ -130,10 +133,27 @@ export async function sendClaimedMessage(
   mailbox: MailboxRecord,
   sendId: string,
   email: Omit<OutgoingEmail, "from">,
+  /** The workspace's default signature when the caller already read it (one read per batch). */
+  preloaded?: { signature: string | null },
 ): Promise<{ ok: true } | { ok: false; error: string; mailboxDown: boolean }> {
+  // Read before the provider call: a settings error is ours, not the
+  // mailbox's, so it must not count as a provider failure.
+  let signature: string | null;
+  try {
+    signature = preloaded
+      ? preloaded.signature
+      : await getDefaultMailboxSignature(mailbox.workspaceId);
+  } catch (error) {
+    const message = failureMessage(error);
+    await finishMailboxSend(mailbox.workspaceId, sendId, {
+      ok: false,
+      error: message,
+    });
+    return { ok: false, error: message, mailboxDown: false };
+  }
   try {
     await adapterFor(mailbox.provider).send(providerContext(mailbox), {
-      ...email,
+      ...withEmailSignature(email, signature),
       from: { address: mailbox.address, name: mailbox.displayName },
     });
     await finishMailboxSend(mailbox.workspaceId, sendId, { ok: true });

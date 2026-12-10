@@ -63,7 +63,6 @@ export function themeCss(tokens: BrandBoardTokens | null): string {
 .site-body{font-family:var(--brand-font,system-ui),system-ui,-apple-system,Segoe UI,sans-serif}
 .site-content .button{background:var(--brand-color-1,#18181b);color:#fff}
 .site-content a:not(.button){color:var(--brand-color-1,#2563eb)}
-.site-content .countdown{color:var(--brand-color-1,#18181b)}
 ${styleRules.join("\n")}
 `;
 }

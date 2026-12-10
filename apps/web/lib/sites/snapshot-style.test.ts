@@ -45,7 +45,21 @@ test("the last-column-child margin reset is a default that block rules outrank",
 
 test("shell CSS carries every countdown template so canvas and publisher match", () => {
   const css = publicSiteCss();
-  for (const template of ["simple", "progress", "ring"]) {
-    assert.match(css, new RegExp(`\\.site-content \\.countdown-${template}\\{`));
+  for (const template of [
+    "minimalist",
+    "simple",
+    "progress",
+    "ring",
+    "wheel",
+    "deadline_dial",
+    "round_grid",
+    "array_view",
+    "square_box",
+  ]) {
+    assert.match(css, new RegExp(`\\.site-content \\.countdown-${template}[ {]`), template);
   }
+  // Colours come from the timer, else the brand board's CSS variables.
+  assert.match(css, /--cd-a:var\(--cd-accent,var\(--brand-color-1,/);
+  // The expired state and the hide action rely on [hidden] winning over display rules.
+  assert.match(css, /\.site-content \.countdown\[hidden\]/);
 });

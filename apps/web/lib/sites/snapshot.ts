@@ -8,6 +8,7 @@ import type {
 import {
   getBrandBoard,
   getCalendarWidget,
+  findCountdownBrandColors,
   getCountdownTimer,
   getPublishedSiteDocument,
   getSiteObject,
@@ -35,7 +36,13 @@ import { safeLogoUrl, themeCss } from "./brand-theme";
 import { publicSiteCss } from "./snapshot-style";
 import { renderCapture } from "./capture-render";
 import { createSiteMerger, type SiteMerger } from "./merge-publish";
-import { formatCountdown } from "./countdown";
+import { countdownLanguageFor, countdownMarkup, runCountdowns } from "./countdown";
+import { expiredImageTarget } from "../marketing/countdown/expired-image";
+import {
+  brandBoardCountdownColors,
+  resolveCountdownColors,
+} from "../marketing/countdown/palette";
+import { readCountdownSettings } from "../marketing/countdown/settings";
 import {
   CALENDAR_EMBED_SCRIPT_URL,
   calendarSiteEmbedSnippet,
@@ -136,16 +143,7 @@ ${brandCss}
 ${pageCss}
 </style></head><body class="site-body"><main class="site-shell"><div class="site-content">${logo}${body}</div></main><script nonce="__SC_NONCE__">
 fetch('/api/v1/public/sites/view', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: ${JSON.stringify(token)}, path: location.pathname }) }).catch(function () {});
-var formatCountdown = ${formatCountdown.toString()};
-document.querySelectorAll('.countdown').forEach(function (node) {
-  var end = new Date(node.getAttribute('data-deadline')).getTime();
-  function tick() {
-    var left = Math.max(0, end - Date.now());
-    node.textContent = formatCountdown(left);
-  }
-  tick();
- if (end > Date.now()) setInterval(tick, 1000);
- });
+(${runCountdowns.toString()})(document);
  document.querySelectorAll('[data-popup-open]').forEach(function (trigger) {
    trigger.addEventListener('click', function () {
      var dialog = document.getElementById(trigger.getAttribute('data-popup-open'));
@@ -223,7 +221,7 @@ function logoAlt(url: string, alt: string, index: number): string {
 
 function renderPage(
   page: SitePage,
-  timers: Map<string, { endsAt: string; template: string }>,
+  timers: Map<string, { markup: string }>,
   forms: Map<string, { fields: SiteField[]; token: string }>,
   widgets: Set<string>,
   merger: SiteMerger,
@@ -291,12 +289,7 @@ function renderPage(
         const timer = timerId ? timers.get(timerId) : undefined;
         if (!timer)
           return `<p${style}>${esc(block.content || "Countdown timer")}</p>`;
-        const template = ["minimalist", "simple", "progress", "ring"].includes(
-          timer.template,
-        )
-          ? timer.template
-          : "minimalist";
-        const countdown = `<div class="countdown countdown-${template}" data-deadline="${esc(timer.endsAt)}" aria-label="Countdown timer"></div>`;
+        const countdown = timer.markup;
         return cls ? `<div${style}>${countdown}</div>` : countdown;
       }
       case "popup": {
@@ -473,7 +466,7 @@ export async function renderSnapshots(
   const brandCss = `${themeCss(board?.tokens ?? null)}${globalCss}`;
   const logoUrl = safeLogoUrl(board?.tokens.logoUrl ?? null);
 
-  const timers = new Map<string, { endsAt: string; template: string }>();
+  const timers = new Map<string, { markup: string }>();
   let pagesWithBlocks: readonly SitePage[] = [];
   if (document.kind === "funnels") pagesWithBlocks = document.steps;
   else if (document.kind === "websites") pagesWithBlocks = document.pages;
@@ -484,11 +477,46 @@ export async function renderSnapshots(
     .filter(
       (value): value is string => !!value && /^[0-9a-f-]{36}$/i.test(value),
     );
+  const countdownLanguage = countdownLanguageFor(documentLang(document));
+  // Same-origin expired images resolve against the app, not the site's domain.
+  const countdownOrigin = process.env["NEXT_PUBLIC_APP_URL"] ?? null;
   for (const timerId of new Set(usedTimerIds)) {
     const timer = await getCountdownTimer(workspaceId, timerId);
-    if (timer) {
-      timers.set(timer.id, { endsAt: timer.endsAt, template: timer.template });
-    }
+    if (!timer) continue;
+    const config = readCountdownSettings(timer.settings);
+    const explicit = config.colors;
+    const hasExplicit = !!(explicit.background || explicit.text || explicit.accent);
+    // Colours: the timer's own, else its linked board, else the site's board
+    // (already in the page's CSS variables), else the workspace default board.
+    const needsBrand = !(explicit.background && explicit.text && explicit.accent);
+    const brandColors =
+      needsBrand && (config.brandBoardId || !board)
+        ? await Promise.resolve(findCountdownBrandColors(workspaceId, config.brandBoardId)).catch(() => null)
+        : null;
+    const colors =
+      hasExplicit || brandColors
+        ? resolveCountdownColors({
+            explicit,
+            brand: brandColors ? brandBoardCountdownColors(brandColors) : null,
+          })
+        : null;
+    timers.set(timer.id, {
+      markup: countdownMarkup({
+        id: timer.id,
+        name: timer.name,
+        template: timer.template,
+        endsAt: timer.endsAt,
+        createdAt: timer.createdAt,
+        mode: config.mode,
+        evergreenHours: config.evergreenHours,
+        expiredAction: config.expiredAction,
+        expiredText: config.expiredText,
+        expiredImageUrl: expiredImageTarget(config.expiredImageUrl, countdownOrigin),
+        digits: config.digits,
+        language: countdownLanguage,
+        colors,
+      }),
+    });
   }
   const formIds = new Set(
     pagesWithBlocks

@@ -122,12 +122,34 @@ function now(): Temporal.Instant {
   return Temporal.Now.instant();
 }
 
+export async function readMailboxSignatures(workspaceId: string): Promise<unknown> {
+  const row = await getDb().orm.public.Workspace.select("emailSignatures")
+    .where({ id: workspaceId })
+    .first();
+  return row?.emailSignatures ?? null;
+}
+
+export async function saveMailboxSignatures(
+  workspaceId: string,
+  revision: number,
+  value: JsonValue,
+): Promise<boolean> {
+  const plan = getDb().raw.sql`
+    UPDATE workspaces SET email_signatures = ${JSON.stringify(value)}::jsonb, updated_at = NOW()
+    WHERE id = ${workspaceId}::uuid
+      AND COALESCE((email_signatures ->> 'revision')::int, 0) = ${revision}::int
+    RETURNING id`
+    .returnsRow({ id: "pg/uuid@1" })
+    .build();
+  return (await getDb().runtime().query(plan)).length === 1;
+}
+
 export async function listMailboxes(
   workspaceId: string,
 ): Promise<MailboxRecord[]> {
   const rows = await getDb()
     .orm.public.Mailbox.select(...fields)
-    .where({ workspaceId })
+    .where({ workspaceId, removedAt: null })
     .orderBy([(m) => m.createdAt.asc(), (m) => m.id.asc()])
     .all();
   return rows.map((row) => toRecord(row as Row));
@@ -244,6 +266,7 @@ export async function saveMailboxConnection(
     dailySendLimit: input.dailySendLimit,
     connectedAt: now(),
     disconnectedAt: null,
+    removedAt: null,
   };
   if (existing) {
     const providerChanged = existing.provider !== input.provider;
@@ -442,6 +465,23 @@ export async function disconnectMailbox(
     }
   });
   return getMailbox(workspaceId, mailboxId);
+}
+
+/** Keep the mailbox reference so its Inbox conversations stay read-only. */
+export async function removeDisconnectedMailbox(
+  workspaceId: string,
+  mailboxId: string,
+): Promise<boolean> {
+  const plan = getDb().raw.sql`
+    UPDATE mailboxes
+    SET removed_at = COALESCE(removed_at, NOW())
+    WHERE workspace_id = ${workspaceId}::uuid AND id = ${mailboxId}::uuid
+      AND status = 'disconnected'
+    RETURNING id`
+    .returnsRow({ id: "pg/uuid@1" })
+    .build();
+  const rows = await getDb().runtime().query(plan);
+  return rows.length > 0;
 }
 
 // ---------------------------------------------------------------------------

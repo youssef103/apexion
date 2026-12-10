@@ -30,6 +30,12 @@ import {
 import { FileTextIcon, LayoutTemplateIcon } from "lucide-react";
 import { MergeInput } from "@/components/ui/merge-fields";
 import { EmailBlockEditor } from "./email-block-editor";
+import {
+  AutosaveConflictBanner,
+  AutosaveStatus,
+  EmailVersionHistoryDialog,
+  VersionHistoryButton,
+} from "./email-autosave-ui";
 import { EmailPreview } from "./email-preview";
 import { cn } from "@/lib/utils";
 import { PROVIDER_LABELS, snapshotTemplate, ErrorNote } from "./emails-shared";
@@ -81,7 +87,13 @@ export function EmailsDialogsB({
     sendTestEmail,
     requestCloseTemplate,
     saveTemplate,
+    templateAutosave,
+    loadTemplateRecord,
+    historyOpen,
+    setHistoryOpen,
   } = ctx;
+  const existingTemplate =
+    templateEditor && templateEditor !== "new" ? templateEditor : null;
   return (
     <>
       <Dialog
@@ -90,17 +102,42 @@ export function EmailsDialogsB({
       >
         <DialogContent className="flex max-h-[92dvh] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
           <DialogHeader className="border-b px-4 py-3 pe-12">
-            <DialogTitle>
-              {templateEditor === "new"
-                ? t("emails.newTemplate")
-                : t("emails.editTemplate")}
-            </DialogTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <DialogTitle>
+                {templateEditor === "new"
+                  ? t("emails.newTemplate")
+                  : t("emails.editTemplate")}
+              </DialogTitle>
+              {existingTemplate ? (
+                <div className="flex items-center gap-3">
+                  <AutosaveStatus
+                    state={templateAutosave.state}
+                    savedAt={templateAutosave.savedAt}
+                  />
+                  <VersionHistoryButton
+                    onClick={() => setHistoryOpen("template")}
+                  />
+                </div>
+              ) : null}
+            </div>
             <DialogDescription>
               {t("emails.templateDescription")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
             {error ? <ErrorNote message={error} /> : null}
+            {templateAutosave.conflict ? (
+              <AutosaveConflictBanner
+                busy={templateAutosave.state === "saving"}
+                onReload={() =>
+                  templateAutosave.conflict &&
+                  loadTemplateRecord(templateAutosave.conflict, "adopt")
+                }
+                onKeepMine={() =>
+                  void templateAutosave.keepMine().catch(() => undefined)
+                }
+              />
+            ) : null}
             <Field>
               <FieldLabel>{t("common.name")}</FieldLabel>
               <Input
@@ -210,6 +247,18 @@ export function EmailsDialogsB({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <EmailVersionHistoryDialog
+        target={
+          historyOpen === "template" && existingTemplate
+            ? { kind: "template" as const, id: existingTemplate.id }
+            : null
+        }
+        open={historyOpen === "template" && existingTemplate !== null}
+        onOpenChange={(open) => !open && setHistoryOpen(null)}
+        beforeRestore={() => templateAutosave.flush(false).catch(() => undefined)}
+        onRestored={(record) => loadTemplateRecord(record, "rebase")}
+      />
 
       <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
         <DialogContent>

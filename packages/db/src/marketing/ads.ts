@@ -252,6 +252,17 @@ export async function listAdCampaigns(
   return pageOf(items, input.page, input.pageSize);
 }
 
+export async function getAdCampaignById(
+  workspaceId: string,
+  id: string,
+): Promise<MarketingAdCampaignRecord | null> {
+  const row = await getDb()
+    .orm.public.MarketingAdCampaign.select(...campaignFields)
+    .where({ id, workspaceId })
+    .first();
+  return row ? toCampaignRecord(row as CampaignRow) : null;
+}
+
 export async function createAdCampaign(
   workspaceId: string,
   input: MarketingAdCampaignCreate,

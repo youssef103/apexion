@@ -7,12 +7,14 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import {
+  marketingSocialPlatformSchema,
   type FeatureFlagId,
   type SaveWorkspaceFeaturesInput,
   type WorkspaceFeatures,
 } from "@systemcraft/shared";
 import { Card, Switch } from "@systemcraft/design-system/components";
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { client, orpc } from "@/lib/orpc/client";
 
@@ -24,6 +26,8 @@ type FeatureRow = {
   description: string;
   /** Rendered indented under its parent feature (handoff under the agent). */
   nested?: boolean;
+  /** When set, name/description come from `settings.featureLabels.<i18nKey>`. */
+  i18nKey?: string;
 };
 
 const FEATURE_ROWS: readonly FeatureRow[] = [
@@ -182,6 +186,12 @@ const FEATURE_ROWS: readonly FeatureRow[] = [
     description: "Campaigns and performance across ad platforms.",
   },
   {
+    flag: "affiliates",
+    i18nKey: "affiliates",
+    name: "Affiliate Manager",
+    description: "Referral programs, commissions and payouts.",
+  },
+  {
     flag: "siteAi",
     name: "Site AI",
     description:
@@ -189,7 +199,13 @@ const FEATURE_ROWS: readonly FeatureRow[] = [
   },
 ];
 
-export function FeaturesScreen() {
+export function FeaturesScreen({ showIntegrations = false }: { showIntegrations?: boolean }) {
+  const t = useTranslations("settings.socialIntegrationFlags");
+  const labels = useTranslations("settings.featureLabels");
+  const rowName = (row: FeatureRow) =>
+    row.i18nKey ? labels(`${row.i18nKey}.name`) : row.name;
+  const rowDescription = (row: FeatureRow) =>
+    row.i18nKey ? labels(`${row.i18nKey}.description`) : row.description;
   const queryClient = useQueryClient();
   const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -197,6 +213,20 @@ export function FeaturesScreen() {
   // All flags live in one row, so updates of any flags serialize: a fast
   // double-toggle can't race its server round-trips.
   const pendingUpdate = useRef<Promise<unknown>>(Promise.resolve());
+
+  const toggleIntegration = useMutation({
+    mutationFn: async (input: Parameters<typeof client.features.updateSocialIntegration>[0]) => {
+      const [error, saved] = await safe(client.features.updateSocialIntegration(input));
+      if (error) throw error;
+      return saved;
+    },
+    onMutate: () => setSaveError(null),
+    onSuccess: async (saved) => {
+      queryClient.setQueryData(orpc.features.get.queryKey(), saved);
+      await queryClient.invalidateQueries({ queryKey: orpc.marketing.socialPlanner.key() });
+    },
+    onError: () => setSaveError(t("saveFailed")),
+  });
 
   const toggle = useMutation({
     mutationFn: async ({
@@ -271,9 +301,9 @@ export function FeaturesScreen() {
               )}
             >
               <div className="max-w-xl">
-                <p className="text-sm font-medium">{row.name}</p>
+                <p className="text-sm font-medium">{rowName(row)}</p>
                 <p className="text-sm text-muted-foreground">
-                  {row.description}
+                  {rowDescription(row)}
                 </p>
                 {row.flag === "agentHandoff" && !features.agent ? (
                   <p className="text-xs text-muted-foreground">
@@ -286,13 +316,34 @@ export function FeaturesScreen() {
                 onCheckedChange={(checked) =>
                   toggle.mutate({ flag: row.flag, next: checked })
                 }
-                disabled={row.flag === "agentHandoff" && !features.agent}
-                aria-label={row.name}
+                disabled={toggleIntegration.isPending || (row.flag === "agentHandoff" && !features.agent)}
+                aria-label={rowName(row)}
               />
             </li>
           ))}
         </ul>
       </Card>
+      {showIntegrations ? (
+        <Card className="gap-0 py-0">
+          <div className="space-y-1 px-4 py-4">
+            <h2 className="text-base font-semibold">{t("title")}</h2>
+            <p className="text-sm text-muted-foreground">{t("description")}</p>
+          </div>
+          <ul className="divide-y border-t">
+            {marketingSocialPlatformSchema.options.map((platform) => (
+              <li key={platform} className="flex items-center justify-between gap-6 px-4 py-3">
+                <span className="text-sm font-medium">{t(`platforms.${platform}`)}</span>
+                <Switch
+                  aria-label={t(`platforms.${platform}`)}
+                  checked={!features.disabledSocialPlatforms.includes(platform)}
+                  disabled={!features.socialPlanner || toggle.isPending || toggleIntegration.isPending}
+                  onCheckedChange={(enabled) => toggleIntegration.mutate({ platform, enabled })}
+                />
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
     </div>
   );
 }

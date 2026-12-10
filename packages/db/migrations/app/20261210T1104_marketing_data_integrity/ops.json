@@ -1,0 +1,241 @@
+[
+  {
+    "id": "data.trigger_links_backfill_key",
+    "label": "Give every trigger link a public key",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_trigger_links"
+      }
+    },
+    "precheck": [
+      {
+        "description": "cleanup can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "derive a unique 12-character key from each keyless link id",
+        "sql": "UPDATE \"public\".\"marketing_trigger_links\" SET \"link_key\" = substr(replace(\"id\"::text, '-', ''), 17, 12) WHERE \"link_key\" IS NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "constraint will hold",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"marketing_trigger_links\" WHERE \"link_key\" IS NULL) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "data.affiliate_conversions_one_per_order",
+    "label": "Keep one affiliate conversion per order",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "cleanup can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "later duplicates of an order keep their rows and ledger entries but get a distinct order_ref",
+        "sql": "UPDATE \"public\".\"marketing_affiliate_conversions\" c\nSET \"order_ref\" = c.\"order_ref\" || ' [duplicate ' || left(c.\"id\"::text, 8) || ']'\nFROM (\n  SELECT \"id\", row_number() OVER (PARTITION BY \"workspace_id\", \"order_ref\" ORDER BY \"created_at\", \"id\") AS rn\n  FROM \"public\".\"marketing_affiliate_conversions\"\n) d\nWHERE c.\"id\" = d.\"id\" AND d.rn > 1"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "constraint will hold",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"marketing_affiliate_conversions\" GROUP BY \"workspace_id\", \"order_ref\" HAVING count(*) > 1) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "data.brand_boards_one_default",
+    "label": "Keep one default brand board per workspace",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "cleanup can run",
+        "sql": "SELECT TRUE AS \"result\""
+      }
+    ],
+    "execute": [
+      {
+        "description": "keep the most recently updated default board in each workspace",
+        "sql": "UPDATE \"public\".\"marketing_brand_boards\" b SET \"is_default\" = false\nWHERE b.\"is_default\" AND b.\"id\" <> (\n  SELECT x.\"id\" FROM \"public\".\"marketing_brand_boards\" x\n  WHERE x.\"workspace_id\" = b.\"workspace_id\" AND x.\"is_default\"\n  ORDER BY x.\"updated_at\" DESC, x.\"id\" DESC LIMIT 1)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "constraint will hold",
+        "sql": "SELECT NOT EXISTS (SELECT 1 FROM \"public\".\"marketing_brand_boards\" WHERE \"is_default\" GROUP BY \"workspace_id\" HAVING count(*) > 1) AS \"result\""
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.marketing_affiliate_conversions.mkt_u_a12",
+    "label": "Drop constraint \"mkt_u_a12\" on \"marketing_affiliate_conversions\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a12",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a12\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a12",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"mkt_u_a12\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"mkt_u_a12\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_conversions\" DROP CONSTRAINT \"mkt_u_a12\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"mkt_u_a12\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a12",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a12\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.marketing_affiliate_conversions.mkt_u_a16",
+    "label": "Add unique constraint on \"marketing_affiliate_conversions\" (workspace_id, order_ref)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "mkt_u_a16",
+        "table": "marketing_affiliate_conversions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"mkt_u_a16\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "mkt_u_a16",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"mkt_u_a16\" on \"marketing_affiliate_conversions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"mkt_u_a16\"",
+        "sql": "ALTER TABLE \"public\".\"marketing_affiliate_conversions\" ADD CONSTRAINT \"mkt_u_a16\" UNIQUE (\"workspace_id\", \"order_ref\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"mkt_u_a16\" exists on (workspace_id, order_ref)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "mkt_u_a16",
+          "public",
+          "\"public\".\"marketing_affiliate_conversions\"",
+          "u",
+          "[\"workspace_id\",\"order_ref\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.marketing_brand_boards.mkt_brand_boards_one_default_e7a02d0f",
+    "label": "Create index \"mkt_brand_boards_one_default_e7a02d0f\" on \"marketing_brand_boards\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "mkt_brand_boards_one_default_e7a02d0f",
+        "table": "marketing_brand_boards"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"mkt_brand_boards_one_default_e7a02d0f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_brand_boards_one_default_e7a02d0f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"mkt_brand_boards_one_default_e7a02d0f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"mkt_brand_boards_one_default_e7a02d0f\"",
+        "sql": "CREATE UNIQUE INDEX \"mkt_brand_boards_one_default_e7a02d0f\" ON \"public\".\"marketing_brand_boards\" (\"workspace_id\") WHERE ((is_default))",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"mkt_brand_boards_one_default_e7a02d0f\" exists on \"marketing_brand_boards\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"mkt_brand_boards_one_default_e7a02d0f\"",
+          "i",
+          "I",
+          "\"public\".\"marketing_brand_boards\"",
+          "btree",
+          "[\"workspace_id\"]"
+        ]
+      }
+    ]
+  }
+]

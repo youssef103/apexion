@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { cn } from "@/lib/utils";
 
 import {
   keepPreviousData,
@@ -60,20 +61,26 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
+import { useReadableError, formatDate } from "./marketing-shared";
 
 type Preset = (typeof BRAND_BOARD_PRESETS)[number];
 type BoardColor = BrandBoardTokens["colors"][number];
 type BoardStyle = BrandBoardTokens["styles"][number];
 
+/** Rows saved before the preset keys were fixed hold a raw "marketing." prefix. */
+function boardDisplayName(name: string): string {
+  return name.replace(/^marketing\./, "");
+}
+
 const PRESET_KEYS: Record<Preset, string> = {
   blank: "brand.startBlank",
-  earth: "Earth",
-  lagoon: "Lagoon",
-  elements: "Elements",
-  tender: "Tender",
-  desert: "Desert",
-  dusk: "Dusk",
-  coffee: "Coffee",
+  earth: "brand.presets.earth",
+  lagoon: "brand.presets.lagoon",
+  elements: "brand.presets.elements",
+  tender: "brand.presets.tender",
+  desert: "brand.presets.desert",
+  dusk: "brand.presets.dusk",
+  coffee: "brand.presets.coffee",
 };
 
 const PRESET_SWATCHES: Record<Preset, string[]> = {
@@ -101,19 +108,14 @@ const DEFAULT_STYLES: BoardStyle[] = [
   { label: "Caption", fontFamily: "Arial", fontSize: 12, fontWeight: 400 },
 ];
 
-function useReadableError() {
-  const t = useTranslations("marketing");
-  return (error: unknown): string =>
-    error instanceof Error && error.message
-      ? error.message
-      : t("common.somethingWrong");
-}
+const STYLE_LABEL_SLUGS = new Set(
+  DEFAULT_STYLES.map((style) => style.label.toLowerCase().replace(/\s+/g, "")),
+);
 
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+/** Stored labels are DTCG token names; only the display text is translated. */
+function styleLabel(t: (key: string) => string, label: string): string {
+  const slug = label.toLowerCase().replace(/\s+/g, "");
+  return STYLE_LABEL_SLUGS.has(slug) ? t(`brand.styleLabels.${slug}`) : label;
 }
 
 function isHttpUrl(value: string): boolean {
@@ -132,6 +134,50 @@ function nameFromUrl(value: string, t: (key: string) => string): string {
   } catch {
     return t("brand.importedBoard");
   }
+}
+
+function hexToRgb(hex: string): [number, number, number] | null {
+  const raw = hex.replace("#", "");
+  const full = raw.length === 3 ? raw.split("").map((c) => c + c).join("") : raw;
+  if (!/^[0-9a-f]{6}$/i.test(full)) return null;
+  return [0, 2, 4].map((i) => Number.parseInt(full.slice(i, i + 2), 16)) as [number, number, number];
+}
+
+function luminance(hex: string): number | null {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return null;
+  const [r, g, b] = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two hex colours, or null when either is invalid. */
+function contrastRatio(a: string, b: string): number | null {
+  const la = luminance(a);
+  const lb = luminance(b);
+  if (la === null || lb === null) return null;
+  const [hi, lo] = la >= lb ? [la, lb] : [lb, la];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+const LOGO_SLOTS = ["logo1", "logo2", "onDark", "onPrimary", "transparent"] as const;
+
+/** Design Tokens Community Group (DTCG) JSON for a board. */
+function toDtcg(name: string, tokens: BrandBoardTokens): unknown {
+  const color: Record<string, unknown> = {};
+  for (const c of tokens.colors) {
+    color[c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "color"] = { $type: "color", $value: c.hex };
+  }
+  const typography: Record<string, unknown> = {};
+  for (const st of tokens.styles) {
+    typography[st.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")] = {
+      $type: "typography",
+      $value: { fontFamily: st.fontFamily, fontSize: `${st.fontSize}px`, fontWeight: st.fontWeight },
+    };
+  }
+  return { $description: name, color: { brand: color }, font: { family: { $type: "fontFamily", $value: tokens.fontFamily } }, typography };
 }
 
 function withDefaults(styles: BoardStyle[], fontFamily: string): BoardStyle[] {
@@ -208,7 +254,9 @@ function CreateBoardDialog({
       const parsed = createMarketingBrandBoardSchema.safeParse({
         name: sourceUrl
           ? nameFromUrl(sourceUrl, t)
-          : t("emails.campaignFromTemplate", { name: t(PRESET_KEYS[preset]) }),
+          : preset === "blank"
+            ? t("brand.blankBoardName")
+            : t("brand.presetBoardName", { name: t(PRESET_KEYS[preset]) }),
         preset,
         sourceUrl,
       });
@@ -320,9 +368,41 @@ function BoardEditor({
     withDefaults(board.tokens.styles, board.tokens.fontFamily || "Arial"),
   );
   const [error, setError] = useState<string | null>(null);
+  const [logos, setLogos] = useState<BrandBoardTokens["logos"]>(
+    board.tokens.logos ?? {},
+  );
 
   const valid =
     Boolean(name.trim()) && colors.length >= 2 && colors.length <= 10;
+  const logoProblems = LOGO_SLOTS.filter((slot) => {
+    const value = logos[slot];
+    return value !== undefined && value !== "" && !/^https:\/\//i.test(value);
+  });
+  const background = colors
+    .map((c) => ({ c, l: luminance(c.hex) ?? -1 }))
+    .sort((x, y) => y.l - x.l)[0]?.c.hex;
+
+  const makeDefault = useMutation({
+    mutationFn: () => client.marketing.brandBoards.setDefault({ id: board.id }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: orpc.marketing.brandBoards.key(),
+      });
+      toast.success(t("brand.defaultSet"));
+    },
+    onError: (cause) => setError(readableError(cause)),
+  });
+
+  function exportTokens(): void {
+    const tokens: BrandBoardTokens = { colors, fontFamily, styles, logoUrl: board.tokens.logoUrl, logos };
+    const blob = new Blob([JSON.stringify(toDtcg(name, tokens), null, 2)], { type: "application/json" });
+    const href = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = `${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-") || "brand"}.tokens.json`;
+    link.click();
+    URL.revokeObjectURL(href);
+  }
 
   const save = useMutation({
     mutationFn: async () => {
@@ -331,6 +411,9 @@ function BoardEditor({
         fontFamily,
         styles,
         logoUrl: board.tokens.logoUrl,
+        logos: Object.fromEntries(
+          Object.entries(logos).filter(([, value]) => value),
+        ),
       };
       return client.marketing.brandBoards.update({
         id: board.id,
@@ -384,7 +467,17 @@ function BoardEditor({
         />
         <Button
           className="ms-auto"
-          disabled={!valid || save.isPending}
+          variant="outline"
+          disabled={board.isDefault || makeDefault.isPending}
+          onClick={() => makeDefault.mutate()}
+        >
+          {board.isDefault ? t("brand.isDefault") : t("brand.makeDefault")}
+        </Button>
+        <Button variant="outline" onClick={exportTokens}>
+          {t("brand.exportTokens")}
+        </Button>
+        <Button
+          disabled={!valid || logoProblems.length > 0 || save.isPending}
           onClick={() => save.mutate()}
         >
           {save.isPending ? t("common.saving") : t("common.save")}
@@ -486,8 +579,54 @@ function BoardEditor({
                       {color.hex}
                     </span>
                   </div>
+                  {background && color.hex !== background ? (
+                    (() => {
+                      const ratio = contrastRatio(color.hex, background);
+                      if (ratio === null) return null;
+                      const ok = ratio >= 4.5;
+                      return (
+                        <p
+                          className={cn(
+                            "border-t px-3 py-1.5 text-xs",
+                            ok ? "text-muted-foreground" : "text-destructive",
+                          )}
+                        >
+                          {ok
+                            ? t("brand.contrastOk", { ratio: ratio.toFixed(1) })
+                            : t("brand.contrastLow", { ratio: ratio.toFixed(1) })}
+                        </p>
+                      );
+                    })()
+                  ) : null}
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-3">
+            <h2 className="text-sm font-semibold">{t("brand.logos")}</h2>
+            <p className="text-xs text-muted-foreground">{t("brand.logosHint")}</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {LOGO_SLOTS.map((slot) => {
+                const value = logos[slot] ?? "";
+                const bad = value !== "" && !/^https:\/\//i.test(value);
+                return (
+                  <Field key={slot}>
+                    <FieldLabel>{t(`brand.logoSlot.${slot}`)}</FieldLabel>
+                    <Input
+                      value={value}
+                      placeholder="https://"
+                      aria-invalid={bad ? true : undefined}
+                      onChange={(event) =>
+                        setLogos((current) => ({ ...current, [slot]: event.target.value }))
+                      }
+                    />
+                    {bad ? (
+                      <p className="text-xs text-destructive">{t("brand.logoInvalid")}</p>
+                    ) : null}
+                  </Field>
+                );
+              })}
             </div>
           </section>
 
@@ -519,7 +658,7 @@ function BoardEditor({
                   className="flex flex-wrap items-center gap-3 border-b px-4 py-3 last:border-b-0"
                 >
                   <div className="w-24 shrink-0">
-                    <p className="text-xs font-medium">{style.label}</p>
+                    <p className="text-xs font-medium">{styleLabel(t, style.label)}</p>
                     <p className="text-[10px] text-muted-foreground tabular-nums">
                       {style.fontSize}/{Math.round(style.fontSize * 1.32)}
                     </p>
@@ -532,7 +671,7 @@ function BoardEditor({
                       fontWeight: style.fontWeight,
                     }}
                   >
-                    {t("brand.styleSample", { label: style.label })}
+                    {t("brand.styleSample", { label: styleLabel(t, style.label) })}
                   </p>
                   <div className="flex items-center gap-1.5">
                     <Input
@@ -541,7 +680,7 @@ function BoardEditor({
                       min={8}
                       max={200}
                       aria-label={t("brand.styleSizeLabel", {
-                        label: style.label,
+                        label: styleLabel(t, style.label),
                       })}
                       value={style.fontSize}
                       onChange={(event) =>
@@ -567,7 +706,7 @@ function BoardEditor({
                         size="sm"
                         className="w-28"
                         aria-label={t("brand.styleWeightLabel", {
-                          label: style.label,
+                          label: styleLabel(t, style.label),
                         })}
                       >
                         <SelectValue />
@@ -600,6 +739,7 @@ function BoardEditor({
 
 export function BrandBoardsScreen() {
   const t = useTranslations("marketing");
+  const locale = useLocale();
   const readableError = useReadableError();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
@@ -708,7 +848,7 @@ export function BrandBoardsScreen() {
                       type="button"
                       className="h-28 w-full overflow-hidden rounded-md border text-left transition-colors duration-150 ease-out-expo outline-none hover:border-muted-foreground/60 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
                       onClick={() => setEditing(board)}
-                      aria-label={t("common.editItem", { name: board.name })}
+                      aria-label={t("common.editItem", { name: boardDisplayName(board.name) })}
                     >
                       <Swatches
                         colors={board.tokens.colors.map((color) => color.hex)}
@@ -717,12 +857,17 @@ export function BrandBoardsScreen() {
                     <div className="flex min-w-0 items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">
-                          {board.name}
+                          {boardDisplayName(board.name)}
+                          {board.isDefault ? (
+                            <span className="ms-2 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                              {t("brand.defaultBadge")}
+                            </span>
+                          ) : null}
                         </p>
                         <p className="truncate text-xs text-muted-foreground">
                           {board.sourceUrl ?? t("brand.noSourceUrl")} ·{" "}
                           {t("brand.updatedDate", {
-                            date: formatDate(board.updatedAt),
+                            date: formatDate(board.updatedAt, locale),
                           })}
                         </p>
                       </div>
@@ -733,7 +878,7 @@ export function BrandBoardsScreen() {
                               variant="ghost"
                               size="icon-sm"
                               aria-label={t("common.optionsFor", {
-                                name: board.name,
+                                name: boardDisplayName(board.name),
                               })}
                             />
                           }
@@ -790,7 +935,7 @@ export function BrandBoardsScreen() {
                   </SelectContent>
                 </Select>
                 <span className="tabular-nums">
-                  {items.length} of {total}
+                  {t("common.countOfTotal", { count: items.length, total })}
                 </span>
               </div>
               <div className="flex items-center gap-2">

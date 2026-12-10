@@ -34,7 +34,7 @@ const LOCALE_COOKIE = "systemcraft:locale";
 const WIDGET_PATH = /^\/widget\/([^/]+)/;
 const LOCALE_PREFIX = /^\/(en|ar)(?:\/|$)/;
 const NON_LOCALIZED_PATH =
-  /^\/(?:_next|api|rpc|mcp|webhooks|attachments|s|widget|calendar-widget|media\/shared|embed\.js|favicon|auth\/(?:google-calendar|microsoft-calendar|google-drive|openai|mailboxes)|portal\/(?:claim|signout)|[^/]*\.)/;
+  /^\/(?:_next|api|rpc|mcp|webhooks|attachments|s|t\/|widget|calendar-widget|media\/shared|embed\.js|favicon|auth\/(?:google-calendar|microsoft-calendar|google-drive|openai|mailboxes|social)|portal\/(?:claim|signout)|[^/]*\.)/;
 
 const neonAuthProxy = auth.middleware({ loginUrl: routes.signIn });
 
@@ -86,7 +86,7 @@ const PUBLIC_PAGE =
   /^\/(?:booking|book|portal|portal-expired|auth\/verify-email)(?:\/|$)/;
 
 const APP_PREFIX =
-  /^\/(?:_next|api|rpc|mcp|portal|portal-expired|attachments|widget|calendar-widget|calendar-embed\.js|s|media|dashboard|agency|superadmin|auth|favicon|csp-report|embed\.js)(?:\/|$)/;
+  /^\/(?:_next|api|rpc|mcp|portal|portal-expired|attachments|widget|calendar-widget|calendar-embed\.js|s|t|media|dashboard|agency|superadmin|auth|favicon|csp-report|embed\.js)(?:\/|$)/;
 
 /** Rewrites a verified custom host to that object's published snapshot. */
 async function customDomainProxy(

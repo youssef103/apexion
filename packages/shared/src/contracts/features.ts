@@ -1,10 +1,14 @@
 import { oc } from "@orpc/contract";
 import { openapi } from "@orpc/openapi";
-import { ownerErrors } from "../errors";
+import * as z from "zod";
+import { LocationFeaturePolicyConflictError, ownerErrors } from "../errors";
 import {
   saveWorkspaceFeaturesSchema,
+  locationFeaturePolicySchema,
+  updateLocationFeatureSchema,
   workspaceFeaturesSchema,
 } from "../schemas/features";
+import { marketingSocialPlatformSchema } from "../schemas/marketing";
 
 /**
  * Owner (dashboard) operations for the workspace's feature flags. Workspace
@@ -15,6 +19,15 @@ import {
  * when their feature is switched off.
  */
 export const featuresContract = {
+  getPolicy: oc
+    .errors(ownerErrors)
+    .meta(openapi({ method: "GET", path: "/features/policy", summary: "Get the selected location's feature controls", tags: ["Features"] }))
+    .output(locationFeaturePolicySchema),
+  updatePolicy: oc
+    .errors({ ...ownerErrors, [LocationFeaturePolicyConflictError.code]: LocationFeaturePolicyConflictError })
+    .meta(openapi({ method: "PUT", path: "/features/policy", summary: "Set one selected location feature preference", tags: ["Features"] }))
+    .input(updateLocationFeatureSchema)
+    .output(locationFeaturePolicySchema),
   get: oc
     .errors(ownerErrors)
     .meta(
@@ -39,5 +52,17 @@ export const featuresContract = {
       }),
     )
     .input(saveWorkspaceFeaturesSchema)
+    .output(workspaceFeaturesSchema),
+  updateSocialIntegration: oc
+    .errors(ownerErrors)
+    .meta(
+      openapi({
+        method: "PUT",
+        path: "/features/social-integrations/{platform}",
+        summary: "Enable or disable a workspace Social Planner integration",
+        tags: ["Features"],
+      }),
+    )
+    .input(z.object({ platform: marketingSocialPlatformSchema, enabled: z.boolean() }))
     .output(workspaceFeaturesSchema),
 };

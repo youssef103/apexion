@@ -20,6 +20,9 @@ import {
   workflowRequestSchema,
   workflowStepTestRequestSchema,
   MAILBOX_TICK_PATH,
+  SOCIAL_TICK_PATH,
+  AFFILIATES_TICK_PATH,
+  EMAIL_DISPATCH_TICK_PATH,
 } from "@systemcraft/shared";
 import { waitUntil } from "@neon/functions";
 import { closeIdleConversations } from "./auto-close";
@@ -346,6 +349,38 @@ async function handleMailboxSchedule(): Promise<Response> {
   return status(202, { accepted: true });
 }
 
+/**
+ * Forwards a schedule trigger to one of the web app's /api/internal/* tick
+ * routes, signed with FUNCTIONS_SECRET, and answers 202 straight away.
+ */
+function forwardTick(name: string, path: string, logKey: string): Response {
+  const origin = process.env["NEXT_PUBLIC_APP_URL"];
+  const secret = process.env["FUNCTIONS_SECRET"];
+  if (!origin || !secret) return status(503, { error: "not_configured" });
+  inBackground(name, {}, async () => {
+    const response = await fetch(new URL(path, origin), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${secret}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(55_000),
+    });
+    logInfo(logKey, { status: response.status });
+  });
+  return status(202, { accepted: true });
+}
+
+async function handleSocialSchedule(): Promise<Response> {
+  return forwardTick("social_schedule", SOCIAL_TICK_PATH, "social.tick");
+}
+
+async function handleAffiliatesSchedule(): Promise<Response> {
+  return forwardTick("affiliates_schedule", AFFILIATES_TICK_PATH, "affiliates.tick");
+}
+
+async function handleEmailDispatchSchedule(): Promise<Response> {
+  return forwardTick("email_dispatch_schedule", EMAIL_DISPATCH_TICK_PATH, "email_dispatch.tick");
+}
+
 async function handleBulkJobSchedule(): Promise<Response> {
   inBackground("bulk_jobs_schedule", {}, async () => {
     const bulk = await sweepBulkJobs();
@@ -406,6 +441,15 @@ async function route(request: Request): Promise<Response> {
     case FUNCTION_ROUTES.mailboxTrigger:
       if (!isTrigger(request)) return status(401, { error: "unauthorized" });
       return handleMailboxSchedule();
+    case FUNCTION_ROUTES.socialTrigger:
+      if (!isTrigger(request)) return status(401, { error: "unauthorized" });
+      return handleSocialSchedule();
+    case FUNCTION_ROUTES.affiliatesTrigger:
+      if (!isTrigger(request)) return status(401, { error: "unauthorized" });
+      return handleAffiliatesSchedule();
+    case FUNCTION_ROUTES.emailDispatchTrigger:
+      if (!isTrigger(request)) return status(401, { error: "unauthorized" });
+      return handleEmailDispatchSchedule();
     default: {
       const unreachable: never = pathname;
       return status(404, { error: "not_found", path: String(unreachable) });

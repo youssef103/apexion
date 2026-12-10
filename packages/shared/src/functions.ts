@@ -24,7 +24,19 @@ export const FUNCTION_ROUTES = {
   workflowStepTest: "/workflows/test-step",
   workflowTrigger: "/triggers/workflows",
   mailboxTrigger: "/triggers/mailboxes",
+  socialTrigger: "/triggers/social",
+  affiliatesTrigger: "/triggers/affiliates",
+  emailDispatchTrigger: "/triggers/email-dispatch",
 } as const;
+
+/** Web-app endpoint the affiliates schedule wakes (approves held commissions). */
+export const AFFILIATES_TICK_PATH = "/api/internal/affiliates/tick";
+
+/**
+ * Web-app endpoint the email-dispatch schedule wakes: batch, RSS, Smart Send,
+ * A/B and automatic resend-to-unopened sends of campaigns the owner activated.
+ */
+export const EMAIL_DISPATCH_TICK_PATH = "/api/internal/emails/dispatch/tick";
 
 export const bulkJobRequestSchema = z.object({
   workspaceId: z.string().uuid(),

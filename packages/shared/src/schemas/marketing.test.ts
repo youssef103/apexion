@@ -68,7 +68,8 @@ test("provider field sources and stored mappings are strict", () => {
 });
 
 test("every Marketing tab has a valid, unique flag and slug", () => {
-  assert.equal(MARKETING_AREAS.length, 7);
+  assert.equal(MARKETING_AREAS.length, 8);
+  assert.equal(marketingFlagForArea("affiliates"), "affiliates");
   const flags = new Set<string>();
   const slugs = new Set<string>();
   for (const area of MARKETING_AREAS) {

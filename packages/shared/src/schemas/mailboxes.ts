@@ -1,5 +1,27 @@
 import * as z from "zod";
 
+export const MAX_MAILBOX_SIGNATURES = 30;
+
+export const mailboxSignaturesSchema = z.object({
+  revision: z.int().nonnegative().max(2_147_483_646),
+  defaultId: z.uuid().nullable(),
+  signatures: z.array(z.object({
+    id: z.uuid(),
+    name: z.string().trim().min(1).max(80),
+    text: z.string().trim().min(1).max(4_000),
+  })).max(MAX_MAILBOX_SIGNATURES),
+}).superRefine(({ signatures, defaultId }, context) => {
+  const ids = new Set(signatures.map(({ id }) => id));
+  if (ids.size !== signatures.length) {
+    context.addIssue({ code: "custom", path: ["signatures"], message: "Signature IDs must be unique." });
+  }
+  if (defaultId && !ids.has(defaultId)) {
+    context.addIssue({ code: "custom", path: ["defaultId"], message: "Choose a saved signature." });
+  }
+});
+
+export type MailboxSignatures = z.infer<typeof mailboxSignaturesSchema>;
+
 /**
  * Where a mailbox lives. Outlook, Google and Yahoo connect with OAuth (Yahoo
  * then reads and sends over IMAP/SMTP with the token); IMAP is any

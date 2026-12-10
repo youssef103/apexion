@@ -13,6 +13,7 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
+  Input,
   Select,
   SelectContent,
   SelectItem,
@@ -26,9 +27,11 @@ import {
   TableRow,
 } from "@systemcraft/design-system/components";
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
+  ChartColumnIcon,
   EllipsisIcon,
+  FlaskConicalIcon,
+  FolderInputIcon,
+  RepeatIcon,
   FileTextIcon,
   LayoutTemplateIcon,
   MailIcon,
@@ -41,6 +44,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmailPreviewLink } from "./email-preview-link";
+import { EmailFolderBar } from "./email-folders";
 import { cn } from "@/lib/utils";
 import {
   EmailRange,
@@ -49,6 +53,7 @@ import {
   statusVariant,
   SideNav,
   EngagementBar,
+  PagerFooter,
 } from "./emails-shared";
 import type { useEmailsScreen } from "./use-emails-screen";
 
@@ -268,10 +273,19 @@ export function EmailsCampaignsTab({
     tab,
     pageSize,
     setPageSize,
+    page,
+    setPage,
+    searchInput,
+    setSearchInput,
+    kindFilter,
+    setKindFilter,
+    statusFilter,
+    setStatusFilter,
+    campaignsPage,
+    setReportFor,
     setError,
     setFromCampaignOpen,
     setLibraryOpen,
-    campaignsQuery,
     refresh,
     removeCampaign,
     refreshStats,
@@ -279,23 +293,71 @@ export function EmailsCampaignsTab({
     startCampaign,
     openEditor,
     openSend,
+    campaignFolder,
+    setCampaignFolder,
+    setMoveTarget,
+    setAbTestFor,
+    setResendFor,
   } = ctx;
   return (
     <>
       {tab === "campaigns" ? (
         <Card className="flex min-h-[520px] gap-5 overflow-hidden p-0">
           <div className="border-e bg-muted/25 p-4">
-            <SideNav />
+            <SideNav value={kindFilter} onChange={setKindFilter} />
           </div>
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
               <div className="flex items-center gap-2">
                 <Badge variant={tab === "campaigns" ? "default" : "outline"}>
-                  Campaigns ({campaignsQuery.data.total})
+                  {t("emails.campaignsBadge", { count: campaignsPage.total })}
                 </Badge>
-                <Badge variant="outline" title={t("emails.foldersUnavailable")}>
-                  {t("emails.foldersZero")}
-                </Badge>
+                <EmailFolderBar
+                  scope="campaign"
+                  value={campaignFolder}
+                  onChange={setCampaignFolder}
+                />
+                <Input
+                  value={searchInput}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                  placeholder={t("emails.searchCampaigns")}
+                  aria-label={t("emails.searchCampaigns")}
+                  className="h-8 w-48"
+                />
+                <Select
+                  value={statusFilter === "" ? "all" : statusFilter}
+                  items={[
+                    { value: "all", label: t("emails.allStatuses") },
+                    { value: "draft", label: t("emails.status.draft") },
+                    { value: "scheduled", label: t("emails.status.scheduled") },
+                    { value: "sending", label: t("emails.status.sending") },
+                    { value: "sent", label: t("emails.status.sent") },
+                    { value: "failed", label: t("emails.status.failed") },
+                  ]}
+                  onValueChange={(value) =>
+                    value &&
+                    setStatusFilter(
+                      value === "all"
+                        ? ""
+                        : (value as typeof statusFilter),
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    className="h-8 w-36"
+                    aria-label={t("common.status")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t("emails.allStatuses")}</SelectItem>
+                    <SelectItem value="draft">{t("emails.status.draft")}</SelectItem>
+                    <SelectItem value="scheduled">{t("emails.status.scheduled")}</SelectItem>
+                    <SelectItem value="sending">{t("emails.status.sending")}</SelectItem>
+                    <SelectItem value="sent">{t("emails.status.sent")}</SelectItem>
+                    <SelectItem value="failed">{t("emails.status.failed")}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button size="sm" />}>
@@ -331,9 +393,15 @@ export function EmailsCampaignsTab({
                   <EmptyMedia variant="icon">
                     <MailIcon />
                   </EmptyMedia>
-                  <EmptyTitle>{t("emails.noCampaignsTitle")}</EmptyTitle>
+                  <EmptyTitle>
+                    {searchInput || kindFilter || statusFilter || campaignFolder
+                      ? t("emails.noMatchingCampaigns")
+                      : t("emails.noCampaignsTitle")}
+                  </EmptyTitle>
                   <EmptyDescription>
-                    {t("emails.noCampaignsDescription")}
+                    {searchInput || kindFilter || statusFilter || campaignFolder
+                      ? t("emails.noMatchingCampaignsDescription")
+                      : t("emails.noCampaignsDescription")}
                   </EmptyDescription>
                 </EmptyHeader>
               </Empty>
@@ -367,7 +435,7 @@ export function EmailsCampaignsTab({
                             </p>
                           </TableCell>
                           <TableCell className="capitalize">
-                            {campaign.kind}
+                            {t(`emails.kind.${campaign.kind}`)}
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {formatDate(campaign.updatedAt)}
@@ -382,7 +450,7 @@ export function EmailsCampaignsTab({
                               variant={statusVariant(campaign.status)}
                               className="capitalize"
                             >
-                              {campaign.status}
+                              {t(`emails.status.${campaign.status}`)}
                             </Badge>
                             {campaign.lastError ? (
                               <p
@@ -418,6 +486,12 @@ export function EmailsCampaignsTab({
                                   {t("common.edit")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
+                                  onSelect={() => setReportFor(campaign.id)}
+                                >
+                                  <ChartColumnIcon className="size-4" />{" "}
+                                  {t("emails.viewReport")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
                                   onSelect={() => openSend(campaign)}
                                 >
                                   <SendIcon className="size-4" />{" "}
@@ -439,6 +513,30 @@ export function EmailsCampaignsTab({
                                 >
                                   <RefreshCwIcon className="size-4" />{" "}
                                   {t("emails.refreshStats")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onSelect={() =>
+                                    setMoveTarget({
+                                      scope: "campaign",
+                                      ids: [campaign.id],
+                                      folderId: campaign.folderId,
+                                    })
+                                  }
+                                >
+                                  <FolderInputIcon className="size-4" />{" "}
+                                  {t("emails.folders.moveAction")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onSelect={() => setAbTestFor(campaign)}
+                                >
+                                  <FlaskConicalIcon className="size-4" />{" "}
+                                  {t("emails.abTest.action")}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onSelect={() => setResendFor(campaign)}
+                                >
+                                  <RepeatIcon className="size-4" />{" "}
+                                  {t("emails.resend.action")}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   className="text-destructive"
@@ -468,47 +566,13 @@ export function EmailsCampaignsTab({
                     </TableBody>
                   </Table>
                 </div>
-                <div className="mt-auto flex flex-wrap items-center justify-end gap-2 border-t px-4 py-3 text-sm">
-                  <span className="text-muted-foreground">
-                    {t("common.rowsPerPage")}
-                  </span>
-                  <Select
-                    value={String(pageSize)}
-                    items={[
-                      { value: "10", label: "10" },
-                      { value: "20", label: "20" },
-                      { value: "50", label: "50" },
-                    ]}
-                    onValueChange={(value) =>
-                      value && setPageSize(Number(value))
-                    }
-                  >
-                    <SelectTrigger
-                      className="w-16"
-                      aria-label={t("common.rowsPerPageNoColon")}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="10">10</SelectItem>
-                      <SelectItem value="20">20</SelectItem>
-                      <SelectItem value="50">50</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <span className="text-muted-foreground">
-                    0 of {campaignsQuery.data.total}
-                  </span>
-                  <Button variant="outline" size="sm" disabled>
-                    <ChevronLeftIcon className="size-4" />{" "}
-                    {t("common.previous")}
-                  </Button>
-                  <Button variant="outline" size="sm" disabled>
-                    1
-                  </Button>
-                  <Button variant="outline" size="sm" disabled>
-                    {t("common.next")} <ChevronRightIcon className="size-4" />
-                  </Button>
-                </div>
+                <PagerFooter
+                  page={page}
+                  pageSize={pageSize}
+                  total={campaignsPage.total}
+                  onPage={setPage}
+                  onPageSize={setPageSize}
+                />
               </>
             )}
           </div>
@@ -532,12 +596,19 @@ export function EmailsTemplatesTab({
     setImportOpen,
     setImportHtml,
     setLibraryOpen,
-    templatesQuery,
+    templatesPage,
+    templatePage,
+    setTemplatePage,
+    pageSize,
+    setPageSize,
     refresh,
     removeTemplate,
     templates,
     startCampaign,
     openTemplateEditor,
+    templateFolder,
+    setTemplateFolder,
+    setMoveTarget,
   } = ctx;
   return (
     <>
@@ -550,11 +621,13 @@ export function EmailsTemplatesTab({
             <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
               <div className="flex items-center gap-2">
                 <Badge variant="default">
-                  Templates ({templatesQuery.data.total})
+                  {t("emails.templatesBadge", { count: templatesPage.total })}
                 </Badge>
-                <Badge variant="outline" title={t("emails.foldersUnavailable")}>
-                  {t("emails.foldersZero")}
-                </Badge>
+                <EmailFolderBar
+                  scope="template"
+                  value={templateFolder}
+                  onChange={setTemplateFolder}
+                />
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -660,6 +733,22 @@ export function EmailsTemplatesTab({
                             <Button
                               variant="ghost"
                               size="icon-sm"
+                              aria-label={t("emails.folders.moveNamed", {
+                                name: template.name,
+                              })}
+                              onClick={() =>
+                                setMoveTarget({
+                                  scope: "template",
+                                  ids: [template.id],
+                                  folderId: template.folderId,
+                                })
+                              }
+                            >
+                              <FolderInputIcon className="size-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
                               aria-label={t("common.deleteItem", {
                                 name: template.name,
                               })}
@@ -709,6 +798,13 @@ export function EmailsTemplatesTab({
                 </Table>
               </div>
             )}
+            <PagerFooter
+              page={templatePage}
+              pageSize={pageSize}
+              total={templatesPage.total}
+              onPage={setTemplatePage}
+              onPageSize={setPageSize}
+            />
           </div>
         </Card>
       ) : null}

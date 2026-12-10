@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import {
   keepPreviousData,
@@ -69,6 +69,25 @@ import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { SnippetPhonePreview } from "./snippet-preview";
+import { useReadableError, formatDate } from "./marketing-shared";
+
+const SNIPPET_MERGE_TAGS = [
+  "{{contact.first_name}}",
+  "{{contact.last_name}}",
+  "{{contact.email}}",
+  "{{contact.phone}}",
+  "{{location.name}}",
+] as const;
+
+/** Appends a tag to the end of the body; inside the last paragraph for HTML. */
+function appendMergeTag(body: string, tag: string, html: boolean): string {
+  if (html) {
+    const closing = body.lastIndexOf("</p>");
+    if (closing !== -1) return `${body.slice(0, closing)}${tag}${body.slice(closing)}`;
+    return `${body}<p>${tag}</p>`;
+  }
+  return `${body}${tag}`;
+}
 
 type SnippetFolder = { id: string; name: string; createdAt: string };
 type Tab = "all" | "folders";
@@ -79,21 +98,6 @@ type Editor = {
   type: SnippetType;
 } | null;
 
-function useReadableError() {
-  const t = useTranslations("marketing");
-  return (error: unknown): string =>
-    error instanceof Error && error.message
-      ? error.message
-      : t("common.somethingWrong");
-}
-
-function formatDate(value: string): string {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "—"
-    : date.toLocaleDateString(undefined, { dateStyle: "medium" });
-}
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -103,11 +107,15 @@ function escapeHtml(value: string): string {
 }
 
 function plainText(html: string): string {
-  const element = document.createElement("div");
-  element.innerHTML = html
-    .replace(/<br\s*\/?\s*>/gi, "\n")
-    .replace(/<\/(p|div|li|h[1-6])>/gi, "\n");
-  return (element.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
+  // DOMParser builds an inert document: no scripts run and no images or
+  // handlers load, unlike assigning untrusted HTML to a live element.
+  const doc = new DOMParser().parseFromString(
+    html
+      .replace(/<br\s*\/?\s*>/gi, "\n")
+      .replace(/<\/(p|div|li|h[1-6])>/gi, "\n"),
+    "text/html",
+  );
+  return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 function asHtml(text: string): string {
@@ -266,6 +274,25 @@ function SnippetDialog({
                 />
               )}
             </Field>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs text-muted-foreground">
+                {t("snippets.insertMergeTag")}
+              </span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("snippets.insertMergeTag")}>
+                {SNIPPET_MERGE_TAGS.map((tag) => (
+                  <Button
+                    key={tag}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-7 px-2 font-mono text-xs"
+                    onClick={() => setBody((value) => appendMergeTag(value, tag, type === "email"))}
+                  >
+                    {tag}
+                  </Button>
+                ))}
+              </div>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
                 <FieldLabel>{t("common.type")}</FieldLabel>
@@ -454,6 +481,7 @@ function FolderDialog({ onClose }: { onClose: () => void }) {
 
 export function SnippetsScreen() {
   const t = useTranslations("marketing");
+  const locale = useLocale();
   const readableError = useReadableError();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>("all");
@@ -719,10 +747,10 @@ export function SnippetsScreen() {
                         : "—"}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground capitalize">
-                      {snippet.type}
+                      {t(snippet.type === "email" ? "common.email" : "common.text")}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {formatDate(snippet.updatedAt)}
+                      {formatDate(snippet.updatedAt, locale)}
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
@@ -798,7 +826,7 @@ export function SnippetsScreen() {
                 </SelectContent>
               </Select>
               <span className="tabular-nums">
-                {items.length} of {total}
+                {t("common.countOfTotal", { count: items.length, total })}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -875,7 +903,7 @@ export function SnippetsScreen() {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {t("countdown.createdDate", {
-                          date: formatDate(folder.createdAt),
+                          date: formatDate(folder.createdAt, locale),
                         })}
                       </p>
                     </div>

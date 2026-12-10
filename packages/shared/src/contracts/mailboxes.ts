@@ -12,6 +12,7 @@ import {
   mailboxIdSchema,
   mailboxListSchema,
   mailboxSchema,
+  mailboxSignaturesSchema,
   updateMailboxSchema,
 } from "../schemas/mailboxes";
 
@@ -19,6 +20,15 @@ const tags = ["Mailboxes"];
 
 /** Owner procedures for connected mailboxes (Settings → Email). */
 export const mailboxesContract = {
+  getSignatures: oc
+    .errors(mailboxErrors)
+    .meta(openapi({ method: "GET", path: "/mailbox-signatures", summary: "Get email signatures", tags }))
+    .output(mailboxSignaturesSchema),
+  saveSignatures: oc
+    .errors(mailboxErrors)
+    .meta(openapi({ method: "PUT", path: "/mailbox-signatures", summary: "Save email signatures and their default", tags }))
+    .input(mailboxSignaturesSchema)
+    .output(mailboxSignaturesSchema),
   list: oc
     .errors(ownerErrors)
     .meta(
@@ -118,6 +128,18 @@ export const mailboxesContract = {
     )
     .input(mailboxIdSchema)
     .output(mailboxSchema),
+  remove: oc
+    .errors(mailboxErrors)
+    .meta(
+      openapi({
+        method: "DELETE",
+        path: "/mailboxes/{mailboxId}/configuration",
+        summary: "Remove a disconnected mailbox from settings",
+        tags,
+      }),
+    )
+    .input(mailboxIdSchema)
+    .output(z.object({ success: z.literal(true) })),
   campaignPlan: oc
     .errors(mailboxErrors)
     .meta(

@@ -11,6 +11,7 @@ export type MarketingEmailTemplateRecord = {
   subject: string;
   html: string;
   text: string | null;
+  folderId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -47,6 +48,8 @@ export type MarketingEmailCampaignRecord = {
   sentAt: string | null;
   stats: MarketingEmailStatsRecord | null;
   lastError: string | null;
+  folderId: string | null;
+  parentCampaignId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -69,6 +72,7 @@ export type MarketingEmailTemplateCreate = {
   subject: string;
   html: string;
   text?: string | null;
+  folderId?: string | null;
 };
 
 export type MarketingEmailTemplateUpdate = {
@@ -76,6 +80,7 @@ export type MarketingEmailTemplateUpdate = {
   subject?: string;
   html?: string;
   text?: string | null;
+  folderId?: string | null;
 };
 
 export type MarketingEmailCampaignCreate = {
@@ -87,6 +92,7 @@ export type MarketingEmailCampaignCreate = {
   senderName?: string | null;
   senderEmail?: string | null;
   kind?: MarketingEmailKind;
+  folderId?: string | null;
 };
 
 export type MarketingEmailCampaignUpdate = {
@@ -98,6 +104,7 @@ export type MarketingEmailCampaignUpdate = {
   senderName?: string | null;
   senderEmail?: string | null;
   kind?: MarketingEmailKind;
+  folderId?: string | null;
 };
 
 export type MarketingEmailCampaignStatePatch = {
@@ -117,6 +124,7 @@ const templateFields = [
   "subject",
   "html",
   "text",
+  "folderId",
   "createdAt",
   "updatedAt",
 ] as const;
@@ -139,6 +147,8 @@ const campaignFields = [
   "sentAt",
   "stats",
   "lastError",
+  "folderId",
+  "parentCampaignId",
   "createdAt",
   "updatedAt",
 ] as const;
@@ -150,6 +160,7 @@ type TemplateRow = {
   subject: string;
   html: string;
   text: string | null;
+  folderId: string | null;
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
 };
@@ -172,6 +183,8 @@ type CampaignRow = {
   sentAt: { toString(): string } | null;
   stats: unknown;
   lastError: string | null;
+  folderId: string | null;
+  parentCampaignId: string | null;
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
 };
@@ -184,6 +197,7 @@ function toTemplateRecord(row: TemplateRow): MarketingEmailTemplateRecord {
     subject: row.subject,
     html: row.html,
     text: row.text,
+    folderId: row.folderId,
     createdAt: row.createdAt.toString(),
     updatedAt: row.updatedAt.toString(),
   };
@@ -208,9 +222,18 @@ function toCampaignRecord(row: CampaignRow): MarketingEmailCampaignRecord {
     sentAt: row.sentAt ? row.sentAt.toString() : null,
     stats: row.stats as MarketingEmailStatsRecord | null,
     lastError: row.lastError,
+    folderId: row.folderId,
+    parentCampaignId: row.parentCampaignId,
     createdAt: row.createdAt.toString(),
     updatedAt: row.updatedAt.toString(),
   };
+}
+
+/** `undefined` = any folder, `"none"` = outside every folder, else that folder. */
+function matchesFolder(filter: string | undefined, folderId: string | null) {
+  if (filter === undefined) return true;
+  if (filter === "none") return folderId === null;
+  return folderId === filter;
 }
 
 // ---------------------------------------------------------------------------
@@ -218,7 +241,7 @@ function toCampaignRecord(row: CampaignRow): MarketingEmailCampaignRecord {
 
 export async function listEmailTemplates(
   workspaceId: string,
-  input: { page: number; pageSize: number; search?: string },
+  input: { page: number; pageSize: number; search?: string; folderId?: string },
 ): Promise<PageResult<MarketingEmailTemplateRecord>> {
   const rows = await getDb()
     .orm.public.MarketingEmailTemplate.select(...templateFields)
@@ -227,7 +250,11 @@ export async function listEmailTemplates(
     .all();
   const items = rows
     .map((row) => toTemplateRecord(row as TemplateRow))
-    .filter((row) => matchesSearch(input.search, row.name, row.subject));
+    .filter(
+      (row) =>
+        matchesFolder(input.folderId, row.folderId) &&
+        matchesSearch(input.search, row.name, row.subject),
+    );
   return pageOf(items, input.page, input.pageSize);
 }
 
@@ -254,6 +281,7 @@ export async function createEmailTemplate(
       subject: input.subject,
       html: input.html,
       text: input.text ?? null,
+      folderId: input.folderId ?? null,
     });
   return toTemplateRecord(row as TemplateRow);
 }
@@ -271,6 +299,7 @@ export async function updateEmailTemplate(
       ...(patch.subject !== undefined ? { subject: patch.subject } : {}),
       ...(patch.html !== undefined ? { html: patch.html } : {}),
       ...(patch.text !== undefined ? { text: patch.text } : {}),
+      ...(patch.folderId !== undefined ? { folderId: patch.folderId } : {}),
     });
   return row ? toTemplateRecord(row as TemplateRow) : null;
 }
@@ -296,7 +325,14 @@ export async function deleteEmailTemplate(
 
 export async function listEmailCampaigns(
   workspaceId: string,
-  input: { page: number; pageSize: number; search?: string },
+  input: {
+    page: number;
+    pageSize: number;
+    search?: string;
+    kind?: MarketingEmailCampaignRecord["kind"];
+    status?: MarketingEmailCampaignRecord["status"];
+    folderId?: string;
+  },
 ): Promise<PageResult<MarketingEmailCampaignRecord>> {
   const rows = await getDb()
     .orm.public.MarketingEmailCampaign.select(...campaignFields)
@@ -305,8 +341,12 @@ export async function listEmailCampaigns(
     .all();
   const items = rows
     .map((row) => toCampaignRecord(row as CampaignRow))
-    .filter((row) =>
-      matchesSearch(input.search, row.name, row.subject, row.previewText),
+    .filter(
+      (row) =>
+        (!input.kind || row.kind === input.kind) &&
+        (!input.status || row.status === input.status) &&
+        matchesFolder(input.folderId, row.folderId) &&
+        matchesSearch(input.search, row.name, row.subject, row.previewText),
     );
   return pageOf(items, input.page, input.pageSize);
 }
@@ -338,6 +378,7 @@ export async function createEmailCampaign(
       senderName: input.senderName ?? null,
       senderEmail: input.senderEmail ?? null,
       kind: input.kind ?? "campaign",
+      folderId: input.folderId ?? null,
     });
   return toCampaignRecord(row as CampaignRow);
 }
@@ -365,6 +406,7 @@ export async function updateEmailCampaign(
         ? { senderEmail: patch.senderEmail }
         : {}),
       ...(patch.kind !== undefined ? { kind: patch.kind } : {}),
+      ...(patch.folderId !== undefined ? { folderId: patch.folderId } : {}),
     });
   return row ? toCampaignRecord(row as CampaignRow) : null;
 }

@@ -32,7 +32,14 @@ export type BuilderData = {
     brandBoards: boolean;
     contacts: boolean;
   };
-  timers: { id: string; name: string; template: string; endsAt: string }[];
+  timers: {
+    id: string;
+    name: string;
+    template: string;
+    endsAt: string;
+    createdAt?: string;
+    settings?: Record<string, unknown>;
+  }[];
   /** True while the countdown timers query is loading, so the canvas can hold the block's space. */
   timersLoading: boolean;
   boards: { id: string; name: string }[];

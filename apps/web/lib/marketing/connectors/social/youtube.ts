@@ -1,4 +1,5 @@
 import "server-only";
+import { safeFetchBytes } from "@/lib/marketing/social/safe-fetch";
 import {
   asRecord,
   asString,
@@ -16,7 +17,20 @@ function headers(auth: ConnectorAuth): Record<string, string> {
   return { Authorization: `Bearer ${auth.accessToken}` };
 }
 
-async function readVideo(url: string): Promise<Blob> {
+export type YouTubePrivacy = "private" | "unlisted" | "public";
+
+/** Uploads default to private; operators opt in via YOUTUBE_DEFAULT_PRIVACY. */
+export function youtubePrivacy(value = process.env["YOUTUBE_DEFAULT_PRIVACY"]): YouTubePrivacy {
+  return value === "public" || value === "unlisted" ? value : "private";
+}
+
+export function youtubeTitle(content: string): string {
+  const firstLine = content.split("\n").find((line) => line.trim()) ?? "Untitled";
+  // Titles reject angle brackets and are capped at 100 characters.
+  return firstLine.replace(/[<>]/g, "").trim().slice(0, 100) || "Untitled";
+}
+
+async function readVideo(url: string) {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -26,19 +40,13 @@ async function readVideo(url: string): Promise<Blob> {
   if (parsed.protocol !== "https:") {
     throw new Error("YouTube uploads need an https video URL.");
   }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`The video URL responded with ${response.status}.`);
-  }
-  const declared = Number(response.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declared) && declared > MAX_VIDEO_BYTES) {
-    throw new Error("That video is too large for a YouTube upload.");
-  }
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength > MAX_VIDEO_BYTES) {
-    throw new Error("That video is too large for a YouTube upload.");
-  }
-  return new Blob([bytes], { type: "video/mp4" });
+  // SSRF-safe: validated, address-pinned and size-capped.
+  const { bytes, contentType } = await safeFetchBytes(url, {
+    maxBytes: MAX_VIDEO_BYTES,
+    timeoutMs: 60_000,
+  });
+  if (bytes.byteLength === 0) throw new Error("That video is empty.");
+  return { bytes, contentType: contentType.startsWith("video/") ? contentType.split(";")[0]! : "video/mp4" };
 }
 
 export const createYouTubeSocialConnector: SocialConnectorFactory = (
@@ -46,7 +54,7 @@ export const createYouTubeSocialConnector: SocialConnectorFactory = (
 ): SocialConnector => ({
   simulated: false,
   capabilities: {
-    supportsSchedule: false,
+    supportsSchedule: true,
     supportsMedia: true,
     supportsInsights: false,
   },
@@ -65,7 +73,7 @@ export const createYouTubeSocialConnector: SocialConnectorFactory = (
         externalId: asString(record["id"]) ?? "",
         name: asString(snippet["title"]) ?? "YouTube channel",
         capabilities: {
-          supportsSchedule: false,
+          supportsSchedule: true,
           supportsMedia: true,
           supportsInsights: false,
         },
@@ -83,36 +91,56 @@ export const createYouTubeSocialConnector: SocialConnectorFactory = (
       throw new Error("YouTube uploads need a hosted video URL.");
     }
     const video = await readVideo(videoUrl);
-    const form = new FormData();
-    form.append(
-      "snippet",
-      new Blob(
-        [
-          JSON.stringify({
-            title: content.slice(0, 100),
-            description: content,
-          }),
-        ],
-        { type: "application/json" },
-      ),
+    // Resumable upload: metadata first, then the bytes to the session URI.
+    const session = await fetch(
+      `${UPLOAD_BASE}/videos?uploadType=resumable&part=snippet,status`,
+      {
+        method: "POST",
+        headers: {
+          ...headers(auth),
+          "Content-Type": "application/json; charset=UTF-8",
+          "X-Upload-Content-Length": String(video.bytes.byteLength),
+          "X-Upload-Content-Type": video.contentType,
+        },
+        body: JSON.stringify({
+          snippet: { title: youtubeTitle(content), description: content.slice(0, 5000) },
+          status: { privacyStatus: youtubePrivacy(), selfDeclaredMadeForKids: false },
+        }),
+        signal: AbortSignal.timeout(30_000),
+      },
     );
-    form.append(
-      "status",
-      new Blob([JSON.stringify({ privacyStatus: "private" })], {
-        type: "application/json",
-      }),
-    );
-    form.append("file", video, "video.mp4");
-    const raw = await jsonRequest(
-      "YouTube",
-      `${UPLOAD_BASE}/videos?part=snippet,status&uploadType=multipart`,
-      { method: "POST", headers: headers(auth), body: form },
-    );
+    if (!session.ok) {
+      throw new Error(`YouTube request failed (${session.status}).`);
+    }
+    const location = session.headers.get("location");
+    if (!location) throw new Error("YouTube didn't return an upload session.");
+    const uploadUrl = new URL(location);
+    if (uploadUrl.hostname !== "www.googleapis.com" && !uploadUrl.hostname.endsWith(".googleapis.com")) {
+      throw new Error("YouTube returned an unexpected upload address.");
+    }
+    const uploaded = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: {
+        ...headers(auth),
+        "Content-Type": video.contentType,
+        "Content-Length": String(video.bytes.byteLength),
+      },
+      body: video.bytes as unknown as BodyInit,
+      signal: AbortSignal.timeout(300_000),
+    });
+    const text = await uploaded.text();
+    if (!uploaded.ok) throw new Error(`YouTube upload failed (${uploaded.status}).`);
+    let raw: Record<string, unknown> = {};
+    try {
+      raw = asRecord(JSON.parse(text) as unknown);
+    } catch {
+      throw new Error("YouTube returned an unreadable response.");
+    }
     return {
       simulated: false,
-      providerPostId: asString(raw?.["id"]),
+      providerPostId: asString(raw["id"]),
       scheduled: false,
-      raw: asRecord(raw),
+      raw,
     };
   },
 

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { safe } from "@orpc/client";
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -19,10 +20,14 @@ import {
   renderEmailTemplateBlocks,
   type EmailTemplateDocument,
 } from "@systemcraft/shared";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
 import { describeTestSend } from "./email-test-send-result";
+import {
+  useEmailAutosave,
+  type EmailAutosaveContent,
+} from "./use-email-autosave";
 import {
   EmailTab,
   EditorKind,
@@ -53,8 +58,65 @@ export function useEmailsScreen() {
   ];
   const [tab, setTab] = useState<EmailTab>("statistics");
   const [range, setRange] = useState<EmailRange>("7d");
-  const [pageSize, setPageSize] = useState(20);
+  const [pageSize, setPageSizeState] = useState(20);
+  const [page, setPage] = useState(1);
+  const [templatePage, setTemplatePage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [kindFilter, setKindFilterState] = useState<"" | "campaign" | "sequence">(
+    "",
+  );
+  const [statusFilter, setStatusFilterState] = useState<
+    "" | MarketingEmailCampaign["status"]
+  >("");
   const [error, setError] = useState<string | null>(null);
+  const [reportFor, setReportFor] = useState<string | null>(null);
+  /** "" = all folders, "none" = outside any folder, else a folder id. */
+  const [campaignFolder, setCampaignFolderState] = useState("");
+  const [templateFolder, setTemplateFolderState] = useState("");
+  const [historyOpen, setHistoryOpen] = useState<"campaign" | "template" | null>(
+    null,
+  );
+  const [abTestFor, setAbTestFor] = useState<MarketingEmailCampaign | null>(
+    null,
+  );
+  const [resendFor, setResendFor] = useState<MarketingEmailCampaign | null>(
+    null,
+  );
+  const [moveTarget, setMoveTarget] = useState<
+    | { scope: "campaign" | "template"; ids: string[]; folderId: string | null }
+    | null
+  >(null);
+
+  // Typing in the search box waits a beat before it hits the server.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+  const setPageSize = (size: number) => {
+    setPageSizeState(size);
+    setPage(1);
+    setTemplatePage(1);
+  };
+  const setKindFilter = (kind: "" | "campaign" | "sequence") => {
+    setKindFilterState(kind);
+    setPage(1);
+  };
+  const setStatusFilter = (status: "" | MarketingEmailCampaign["status"]) => {
+    setStatusFilterState(status);
+    setPage(1);
+  };
+  const setCampaignFolder = (folder: string) => {
+    setCampaignFolderState(folder);
+    setPage(1);
+  };
+  const setTemplateFolder = (folder: string) => {
+    setTemplateFolderState(folder);
+    setTemplatePage(1);
+  };
 
   const [editorChoice, setEditorChoice] =
     useState<MarketingEmailCampaign | null>(null);
@@ -112,16 +174,29 @@ export function useEmailsScreen() {
   const statisticsQuery = useSuspenseQuery(
     orpc.marketing.emails.statistics.queryOptions({ input: { range } }),
   );
-  const campaignsQuery = useSuspenseQuery(
-    orpc.marketing.emails.campaigns.list.queryOptions({
-      input: { page: 1, pageSize },
+  const campaignsQuery = useQuery({
+    ...orpc.marketing.emails.campaigns.list.queryOptions({
+      input: {
+        page,
+        pageSize,
+        ...(search ? { search } : {}),
+        ...(kindFilter ? { kind: kindFilter } : {}),
+        ...(statusFilter ? { status: statusFilter } : {}),
+        ...(campaignFolder ? { folderId: campaignFolder } : {}),
+      },
     }),
-  );
-  const templatesQuery = useSuspenseQuery(
-    orpc.marketing.emails.templates.list.queryOptions({
-      input: { page: 1, pageSize },
+    placeholderData: keepPreviousData,
+  });
+  const templatesQuery = useQuery({
+    ...orpc.marketing.emails.templates.list.queryOptions({
+      input: {
+        page: templatePage,
+        pageSize,
+        ...(templateFolder ? { folderId: templateFolder } : {}),
+      },
     }),
-  );
+    placeholderData: keepPreviousData,
+  });
   const providersQuery = useQuery(
     orpc.marketing.emailProviders.queryOptions({ input: {} }),
   );
@@ -274,10 +349,155 @@ export function useEmailsScreen() {
     onError: (err) => setError(readableError(err)),
   });
 
-  const campaigns = campaignsQuery.data.items;
-  const templates = templatesQuery.data.items;
+  const emptyPage = { items: [], total: 0, page: 1, pageSize };
+  const campaignsPage = campaignsQuery.data ?? {
+    ...emptyPage,
+    items: [] as MarketingEmailCampaign[],
+  };
+  const templatesPage = templatesQuery.data ?? {
+    ...emptyPage,
+    items: [] as MarketingEmailTemplate[],
+  };
+  const campaigns = campaignsPage.items;
+  const templates = templatesPage.items;
   const stats = statisticsQuery.data;
   const providers = providersQuery.data ?? [];
+
+  const campaignContent = useMemo<EmailAutosaveContent | null>(
+    () =>
+      editing
+        ? {
+            name: editingFields.name,
+            subject: editingFields.subject,
+            html: editingFields.html,
+            text: editingFields.text.trim() ? editingFields.text : null,
+          }
+        : null,
+    [editing, editingFields],
+  );
+  const campaignAutosave = useEmailAutosave<MarketingEmailCampaign>({
+    baseUpdatedAt: editing?.campaign.updatedAt ?? null,
+    content: campaignContent,
+    save: async ({ content, expectedUpdatedAt, checkpoint, force }) => {
+      if (!editing) throw new Error("No campaign is open.");
+      const [err, data] = await safe(
+        client.marketing.emails.campaigns.autosave({
+          id: editing.campaign.id,
+          name: content.name,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+          expectedUpdatedAt,
+          checkpoint,
+          force,
+        }),
+      );
+      if (err) throw err;
+      return data;
+    },
+  });
+
+  const templateContent = useMemo<EmailAutosaveContent | null>(() => {
+    if (!templateEditor || templateEditor === "new") return null;
+    return {
+      name: templateFields.name,
+      subject: templateFields.subject,
+      html:
+        templateDoc !== null
+          ? encodeEmailTemplateDocument(
+              renderEmailTemplateBlocks(templateDoc),
+              templateDoc,
+            )
+          : templateFields.html,
+      text: templateFields.text.trim() ? templateFields.text : null,
+    };
+  }, [templateEditor, templateFields, templateDoc]);
+  const templateAutosave = useEmailAutosave<MarketingEmailTemplate>({
+    baseUpdatedAt:
+      templateEditor && templateEditor !== "new"
+        ? templateEditor.updatedAt
+        : null,
+    content: templateContent,
+    save: async ({ content, expectedUpdatedAt, checkpoint, force }) => {
+      if (!templateEditor || templateEditor === "new") {
+        throw new Error("No template is open.");
+      }
+      const [err, data] = await safe(
+        client.marketing.emails.templates.autosave({
+          id: templateEditor.id,
+          name: content.name,
+          subject: content.subject,
+          html: content.html,
+          text: content.text,
+          expectedUpdatedAt,
+          checkpoint,
+          force,
+        }),
+      );
+      if (err) throw err;
+      return data;
+    },
+    onSaved: (_record, saved) => {
+      // Saved content is no longer "unsaved" for the discard prompt.
+      if (JSON.stringify(saved) === JSON.stringify(templateContent)) {
+        setTemplateSnapshot(snapshotTemplate(templateFields, templateDoc));
+      }
+    },
+  });
+
+  function campaignFieldsFrom(record: MarketingEmailCampaign) {
+    return {
+      name: record.name,
+      subject: record.subject,
+      html: record.html,
+      text: record.text ?? "",
+    };
+  }
+
+  /** Loads a server copy (after a conflict or restore) into the campaign editor. */
+  function loadCampaignRecord(
+    record: MarketingEmailCampaign,
+    mode: "adopt" | "rebase",
+  ) {
+    const fields = campaignFieldsFrom(record);
+    setEditingFields(fields);
+    const content = {
+      name: fields.name,
+      subject: fields.subject,
+      html: fields.html,
+      text: fields.text.trim() ? fields.text : null,
+    };
+    if (mode === "adopt") campaignAutosave.adopt(record, content);
+    else campaignAutosave.rebase(record, content);
+  }
+
+  /** Loads a server copy into the template builder. */
+  function loadTemplateRecord(
+    record: MarketingEmailTemplate,
+    mode: "adopt" | "rebase",
+  ) {
+    const doc = decodeEmailTemplateDocument(record.html);
+    const fields = {
+      name: record.name,
+      subject: record.subject,
+      html: record.html,
+      text: record.text ?? "",
+    };
+    setTemplateDoc(doc);
+    setTemplateFields(fields);
+    setTemplateSnapshot(snapshotTemplate(fields, doc));
+    const content = {
+      name: fields.name,
+      subject: fields.subject,
+      html:
+        doc !== null
+          ? encodeEmailTemplateDocument(renderEmailTemplateBlocks(doc), doc)
+          : fields.html,
+      text: fields.text.trim() ? fields.text : null,
+    };
+    if (mode === "adopt") templateAutosave.adopt(record, content);
+    else templateAutosave.rebase(record, content);
+  }
 
   async function startCampaign(
     kind: MarketingEmailCampaign["kind"],
@@ -298,6 +518,8 @@ export function useEmailsScreen() {
         senderName: null,
         senderEmail: null,
         kind,
+        folderId:
+          campaignFolder && campaignFolder !== "none" ? campaignFolder : null,
       });
       await refresh();
       setEditorChoice(campaign);
@@ -321,13 +543,9 @@ export function useEmailsScreen() {
     if (!editing) return;
     setError(null);
     try {
-      await updateCampaign.mutateAsync({
-        id: editing.campaign.id,
-        name: editingFields.name,
-        subject: editingFields.subject,
-        html: editingFields.html,
-        text: editingFields.text.trim() ? editingFields.text : null,
-      });
+      // An explicit save is a checkpoint: it records a version when content changed.
+      const result = await campaignAutosave.flush(true);
+      if (!result || result.status === "conflict") return;
       await refresh();
       setEditing(null);
       toast.success(t("emails.campaignSaved"));
@@ -353,15 +571,42 @@ export function useEmailsScreen() {
     audienceKind === "contacts"
       ? contactIds.length > 0
       : listOrSegmentId.trim().length > 0;
-  const sendSupported = sendTab === "now" || sendTab === "schedule";
+  // Every tab sends: now / schedule directly, batch / RSS / Smart Send (and
+  // any A/B test) by activating the campaign for the scheduled send tick.
+  const sendSupported = true;
+  const sendSettingsQuery = useQuery({
+    ...orpc.marketing.emails.campaigns.getSettings.queryOptions({
+      input: { id: sendFor?.id ?? "" },
+    }),
+    enabled: sendFor !== null,
+  });
+  const modeTab = sendTab === "batch" || sendTab === "rss" || sendTab === "smart";
+  const hasAbTest = Boolean(sendSettingsQuery.data?.abTest);
+  /** Activation goes through the tick; it needs saved settings and chosen contacts. */
+  const activates = modeTab || hasAbTest;
+  const modeSaved =
+    !modeTab || sendSettingsQuery.data?.schedule?.mode === sendTab;
   // A mailbox sends to chosen contacts only; provider lists stay with providers.
   const canSend = Boolean(
     sendFor &&
     (provider || mailboxId) &&
-    sendSupported &&
     audienceReady &&
-    (!mailboxId || audienceKind === "contacts"),
+    (!mailboxId || audienceKind === "contacts") &&
+    (!activates || (audienceKind === "contacts" && modeSaved)),
   );
+
+  const activateCampaign = useMutation({
+    mutationFn: async (
+      input: Parameters<typeof client.marketing.emails.campaigns.activate>[0],
+    ) => {
+      const [err, data] = await safe(
+        client.marketing.emails.campaigns.activate(input),
+      );
+      if (err) throw err;
+      return data;
+    },
+    onError: (err) => setError(readableError(err)),
+  });
 
   /** Throws on any non-delivery so the test box shows its failed state. */
   async function sendTestEmail(
@@ -410,6 +655,27 @@ export function useEmailsScreen() {
       });
       if (sendTab === "schedule" && !scheduleAt) {
         setError(t("emails.chooseScheduleTime"));
+        return;
+      }
+      if (activates) {
+        await activateCampaign.mutateAsync({
+          id: sendFor.id,
+          ...(mailboxId
+            ? { mailboxId }
+            : { provider: provider || undefined }),
+          audience: { contactIds },
+          ...(hasAbTest && sendTab === "schedule" && scheduleAt
+            ? { startAt: new Date(scheduleAt).toISOString() }
+            : {}),
+        });
+        await refresh();
+        await queryClient.invalidateQueries({
+          queryKey: orpc.marketing.emails.campaigns.key(),
+        });
+        setSendFor(null);
+        toast.success(
+          hasAbTest ? t("emails.dispatch.abStarted") : t("emails.dispatch.started"),
+        );
         return;
       }
       const result = await sendCampaign.mutateAsync({
@@ -494,15 +760,12 @@ export function useEmailsScreen() {
           subject: templateFields.subject,
           html,
           text: templateFields.text.trim() ? templateFields.text : null,
+          folderId:
+            templateFolder && templateFolder !== "none" ? templateFolder : null,
         });
       } else {
-        await updateTemplate.mutateAsync({
-          id: templateEditor.id,
-          name: templateFields.name,
-          subject: templateFields.subject,
-          html,
-          text: templateFields.text.trim() ? templateFields.text : null,
-        });
+        const result = await templateAutosave.flush(true);
+        if (!result || result.status === "conflict") return;
       }
       await refresh();
       setTemplateEditor(null);
@@ -515,6 +778,22 @@ export function useEmailsScreen() {
   return {
     t,
     readableError,
+    campaignFolder,
+    setCampaignFolder,
+    templateFolder,
+    setTemplateFolder,
+    historyOpen,
+    setHistoryOpen,
+    abTestFor,
+    setAbTestFor,
+    resendFor,
+    setResendFor,
+    moveTarget,
+    setMoveTarget,
+    campaignAutosave,
+    templateAutosave,
+    loadCampaignRecord,
+    loadTemplateRecord,
     audienceItems,
     sendTabs,
     tab,
@@ -523,6 +802,20 @@ export function useEmailsScreen() {
     setRange,
     pageSize,
     setPageSize,
+    page,
+    setPage,
+    templatePage,
+    setTemplatePage,
+    searchInput,
+    setSearchInput,
+    kindFilter,
+    setKindFilter,
+    statusFilter,
+    setStatusFilter,
+    campaignsPage,
+    templatesPage,
+    reportFor,
+    setReportFor,
     error,
     setError,
     editorChoice,
@@ -603,6 +896,10 @@ export function useEmailsScreen() {
     saveEditor,
     openSend,
     sendSupported,
+    activates,
+    hasAbTest,
+    modeSaved,
+    activateCampaign,
     canSend,
     sendTestEmail,
     confirmSend,

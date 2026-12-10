@@ -24,6 +24,7 @@ function cachedName(
 function trailFor(
   pathname: string,
   queryClient: ReturnType<typeof useQueryClient>,
+  tNav: (key: string) => string = (key) => key,
 ): Crumb[] {
   const home: Crumb = { label: "Home", href: routes.dashboard };
 
@@ -59,7 +60,7 @@ function trailFor(
 
   // Marketing area
   if (pathname === routes.marketing) {
-    return [home, { label: "Marketing" }];
+    return [home, { label: tNav("marketing") }];
   }
   if (pathname.startsWith(`${routes.marketing}/`)) {
     const slug = pathname.slice(routes.marketing.length + 1).split("/")[0];
@@ -70,10 +71,10 @@ function trailFor(
     return [
       home,
       {
-        label: "Marketing",
+        label: tNav("marketing"),
         href: features ? marketingLandingRoute(features) : routes.marketing,
       },
-      { label: area?.label ?? slug ?? "Marketing" },
+      { label: area ? tNav(`marketingArea.${area.slug}`) : (slug ?? tNav("marketing")) },
     ];
   }
 
@@ -144,11 +145,12 @@ function trailFor(
 
 export function PageTitle() {
   const tA11y = useTranslations("a11y");
+  const tNav = useTranslations("nav");
   const pathname = usePathname();
   const locale = useLocale();
   const queryClient = useQueryClient();
   // Only a real trail earns a breadcrumb; a page that repeats its own title adds noise.
-  const crumbs = trailFor(pathname, queryClient).filter(
+  const crumbs = trailFor(pathname, queryClient, tNav).filter(
     (crumb) => crumb.href !== routes.dashboard,
   );
   if (crumbs.length < 2) return null;

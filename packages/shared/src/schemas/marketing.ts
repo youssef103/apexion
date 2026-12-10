@@ -24,6 +24,7 @@ export const MARKETING_AREAS = [
   { slug: "trigger-links", label: "Trigger Links", flag: "triggerLinks" },
   { slug: "brand-boards", label: "Brand Boards", flag: "brandBoards" },
   { slug: "ad-manager", label: "Ad Manager", flag: "adManager" },
+  { slug: "affiliates", label: "Affiliate Manager", flag: "affiliates" },
 ] as const satisfies readonly {
   slug: string;
   label: string;
@@ -41,6 +42,7 @@ export const marketingAreaSchema = z.enum([
   "trigger-links",
   "brand-boards",
   "ad-manager",
+  "affiliates",
 ]);
 
 export function marketingFlagForArea(slug: MarketingAreaSlug) {
@@ -186,6 +188,7 @@ export const marketingTriggerLinkSchema = z.object({
   workspaceId: idSchema,
   name: z.string(),
   url: z.string(),
+  linkKey: z.string().nullable(),
   clicks: z.number().int().nonnegative(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -196,6 +199,22 @@ const triggerLinkFields = {
   name: nameSchema,
   url: urlSchema,
 };
+
+export const marketingTriggerLinkAnalyticsSchema = z.object({
+  totalClicks: z.number().int().nonnegative(),
+  byDay: z.array(z.object({ day: z.string(), clicks: z.number().int() })),
+  links: z.array(
+    z.object({
+      id: idSchema,
+      name: z.string(),
+      clicks: z.number().int().nonnegative(),
+      last30Days: z.number().int().nonnegative(),
+    }),
+  ),
+});
+export type MarketingTriggerLinkAnalytics = z.infer<
+  typeof marketingTriggerLinkAnalyticsSchema
+>;
 
 export const createMarketingTriggerLinkSchema = z.object(triggerLinkFields);
 export const updateMarketingTriggerLinkSchema = z
@@ -210,7 +229,67 @@ export const COUNTDOWN_TEMPLATES = [
   { id: "simple", label: "Simple Timer" },
   { id: "progress", label: "Progress Timer" },
   { id: "ring", label: "Timer Ring" },
+  { id: "wheel", label: "Countdown Wheel" },
+  { id: "deadline_dial", label: "Deadline Dial" },
+  { id: "round_grid", label: "Round Grid Timer" },
+  { id: "array_view", label: "Array View Timer" },
+  { id: "square_box", label: "Square Box Timer" },
 ] as const;
+
+export const COUNTDOWN_MODES = ["fixed", "evergreen"] as const;
+/** What a timer shows once it ends (docs 02 §4: hide | image | text). */
+export const COUNTDOWN_EXPIRED_ACTIONS = ["hide", "text", "image"] as const;
+/** Languages the countdown image and published labels are drawn in. */
+export const COUNTDOWN_LANGUAGES = ["en", "ar"] as const;
+export const COUNTDOWN_DIGITS = ["latin", "arabic"] as const;
+
+const countdownHexSchema = z
+  .string()
+  .regex(/^#[0-9a-f]{6}$/i, "Use a #RRGGBB colour.");
+
+/**
+ * An expired-state image: an https URL or a path on this app's origin
+ * (`/…`, not `//…`). Empty means "no image".
+ */
+export const countdownImageUrlSchema = z
+  .string()
+  .trim()
+  .max(2048)
+  .refine(
+    (value) =>
+      value === "" ||
+      /^https:\/\/[^\s"'<>]+$/i.test(value) ||
+      /^\/(?![/\\])[^\s"'<>]*$/.test(value),
+    "Use an https:// image URL.",
+  );
+
+/** Explicit timer colours; any colour left out comes from the brand board. */
+export const countdownColorsSchema = z.object({
+  background: countdownHexSchema.optional(),
+  text: countdownHexSchema.optional(),
+  accent: countdownHexSchema.optional(),
+});
+export type CountdownColors = z.infer<typeof countdownColorsSchema>;
+
+/** Typed view over the free-form `settings` JSON stored with a timer. */
+export const countdownSettingsSchema = z.object({
+  mode: z.enum(COUNTDOWN_MODES).default("fixed"),
+  /** Evergreen timers restart for each visitor and run this many hours. */
+  evergreenHours: z.number().int().min(1).max(24 * 90).default(24),
+  expiredAction: z.enum(COUNTDOWN_EXPIRED_ACTIONS).default("hide"),
+  expiredText: z.string().max(200).default(""),
+  /** For `expiredAction: "image"`; empty shows the timer's final (zeroed) frame instead. */
+  expiredImageUrl: countdownImageUrlSchema.default(""),
+  timezone: z.string().max(80).optional(),
+  /** Label language of the email image (`?lang=` overrides it per request). */
+  language: z.enum(COUNTDOWN_LANGUAGES).default("en"),
+  /** `arabic` draws Arabic-Indic digits (٠–٩). */
+  digits: z.enum(COUNTDOWN_DIGITS).default("latin"),
+  colors: countdownColorsSchema.default({}),
+  /** Brand board the colours come from; null uses the workspace's default board. */
+  brandBoardId: idSchema.nullable().default(null),
+});
+export type CountdownSettings = z.infer<typeof countdownSettingsSchema>;
 
 export const marketingCountdownTimerSchema = z.object({
   id: idSchema,
@@ -228,7 +307,17 @@ export type MarketingCountdownTimer = z.infer<
 
 export const createMarketingCountdownTimerSchema = z.object({
   name: nameSchema,
-  template: z.enum(["minimalist", "simple", "progress", "ring"]),
+  template: z.enum([
+    "minimalist",
+    "simple",
+    "progress",
+    "ring",
+    "wheel",
+    "deadline_dial",
+    "round_grid",
+    "array_view",
+    "square_box",
+  ]),
   endsAt: z.iso.datetime({ offset: true }),
   settings: z.record(z.string(), z.unknown()).default({}),
 });
@@ -261,8 +350,18 @@ export const brandBoardTokensSchema = z.object({
         fontWeight: z.number().int().positive(),
       }),
     )
+    .max(12)
     .default([]),
   logoUrl: z.string().nullable().default(null),
+  logos: z
+    .object({
+      logo1: z.string().optional(),
+      logo2: z.string().optional(),
+      onDark: z.string().optional(),
+      onPrimary: z.string().optional(),
+      transparent: z.string().optional(),
+    })
+    .default({}),
 });
 export type BrandBoardTokens = z.infer<typeof brandBoardTokensSchema>;
 
@@ -272,6 +371,7 @@ export const marketingBrandBoardSchema = z.object({
   name: z.string(),
   tokens: brandBoardTokensSchema,
   sourceUrl: z.string().nullable(),
+  isDefault: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -299,6 +399,7 @@ export const marketingEmailTemplateSchema = z.object({
   subject: z.string(),
   html: z.string(),
   text: z.string().nullable(),
+  folderId: idSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -311,12 +412,19 @@ const emailTemplateFields = {
   subject: z.string().trim().min(1).max(300),
   html: htmlSchema,
   text: z.string().max(100_000).nullable().default(null),
+  folderId: idSchema.nullable().optional(),
 };
 
 export const createMarketingEmailTemplateSchema = z.object(emailTemplateFields);
 export const updateMarketingEmailTemplateSchema = z
   .object(emailTemplateFields)
   .partial();
+
+/** Template list filters; `folderId: "none"` lists templates outside any folder. */
+export const marketingEmailTemplateListInputSchema =
+  marketingListInputSchema.extend({
+    folderId: z.union([idSchema, z.literal("none")]).optional(),
+  });
 
 export const marketingEmailKindSchema = z.enum(["campaign", "sequence"]);
 export const marketingEmailStatusSchema = z.enum([
@@ -355,6 +463,9 @@ export const marketingEmailCampaignSchema = z.object({
   sentAt: z.string().nullable(),
   stats: emailStatsSchema.nullable(),
   lastError: z.string().nullable(),
+  folderId: idSchema.nullable(),
+  /** Set when this campaign is a resend of another to its non-openers. */
+  parentCampaignId: idSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -371,12 +482,22 @@ const emailCampaignFields = {
   senderName: z.string().trim().max(120).nullable().default(null),
   senderEmail: z.email().nullable().default(null),
   kind: marketingEmailKindSchema.default("campaign"),
+  folderId: idSchema.nullable().optional(),
 };
 
 export const createMarketingEmailCampaignSchema = z.object(emailCampaignFields);
 export const updateMarketingEmailCampaignSchema = z
   .object(emailCampaignFields)
   .partial();
+
+/** Campaign list filters: the type nav, status filter and search box. */
+export const marketingEmailCampaignListInputSchema =
+  marketingListInputSchema.extend({
+    kind: marketingEmailKindSchema.optional(),
+    status: marketingEmailStatusSchema.optional(),
+    /** A folder id, or "none" for campaigns outside any folder. */
+    folderId: z.union([idSchema, z.literal("none")]).optional(),
+  });
 
 export const sendMarketingEmailSchema = z
   .object({
@@ -413,6 +534,9 @@ export const marketingSocialAccountSchema = z.object({
     supportsMedia: z.boolean(),
     supportsInsights: z.boolean(),
   }),
+  /** Why the account needs reconnecting, when status is `error`. */
+  lastError: z.string().nullable().default(null),
+  tokenExpiresAt: z.string().nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -434,11 +558,21 @@ export const marketingSocialPostSchema = z.object({
   accountId: idSchema,
   content: z.string(),
   mediaUrls: z.array(urlSchema),
-  status: z.enum(["draft", "scheduled", "published", "failed"]),
+  status: z.enum(["draft", "scheduled", "publishing", "published", "failed"]),
   scheduledAt: z.string().nullable(),
   publishedAt: z.string().nullable(),
   providerPostId: z.string().nullable(),
   lastError: z.string().nullable(),
+  groupId: z.string().nullable().default(null),
+  categoryId: z.string().nullable().default(null),
+  firstComment: z.string().nullable().default(null),
+  timezone: z.string().nullable().default(null),
+  recurrenceRule: z.string().nullable().default(null),
+  approvalState: z
+    .enum(["none", "pending", "approved", "rejected"])
+    .default("none"),
+  attempts: z.number().int().default(0),
+  nextAttemptAt: z.string().nullable().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -451,8 +585,7 @@ export const createMarketingSocialPostSchema = z.object({
   status: z.enum(["draft", "scheduled"]).default("draft"),
   scheduledAt: z.iso.datetime({ offset: true }).nullable().default(null),
 });
-export const updateMarketingSocialPostSchema =
-  createMarketingSocialPostSchema.partial();
+// The partial update schema lives in marketing-social.ts (it needs rruleSchema).
 
 // ---------------------------------------------------------------------------
 // Ad manager

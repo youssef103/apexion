@@ -19,6 +19,7 @@ import {
 import { MailboxesSection } from "@/features/mailboxes";
 import { Link } from "@/i18n/navigation";
 import { routes } from "@/lib/routes";
+import { EmailSignaturesScreen } from "./email-signatures-screen";
 
 function SectionLoading() {
   return (
@@ -87,6 +88,7 @@ export function EmailServicesScreen() {
       <Tabs defaultValue="inbox" className="gap-5">
         <TabsList>
           <TabsTrigger value="inbox">{t("emailServices.tabInbox")}</TabsTrigger>
+          <TabsTrigger value="signatures">{t("emailSignatures.title")}</TabsTrigger>
           <TabsTrigger value="domain">
             {t("emailServices.tabDomain")}
           </TabsTrigger>
@@ -94,6 +96,11 @@ export function EmailServicesScreen() {
         <TabsContent value="inbox" className="flex flex-col gap-5">
           <Suspense fallback={<SectionLoading />}>
             <MailboxesSection />
+          </Suspense>
+        </TabsContent>
+        <TabsContent value="signatures">
+          <Suspense fallback={<SectionLoading />}>
+            <EmailSignaturesScreen />
           </Suspense>
         </TabsContent>
         <TabsContent value="domain" className="flex flex-col gap-5">

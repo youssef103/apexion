@@ -61,6 +61,8 @@ import { env } from "@/platform/config/env";
  */
 export type BaseContext = {
   headers: Headers;
+  /** Response headers a handler may append to (e.g. a Set-Cookie); RPC route only. */
+  resHeaders?: Headers;
   apiMethod?: string;
   authOverride?: { user: SessionUser; workspaceId?: string };
 };

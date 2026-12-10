@@ -26,13 +26,18 @@ import { safeHref } from "@/lib/sites/html-sanitize";
 import type { BuilderBlock } from "../page-builder-blocks";
 import { parseButtonContent } from "../page-builder-content";
 import {
-  countdownRemaining,
+  countdownLanguageFor,
+  countdownMarkup,
   formatCountdown,
-  normalizeCountdownTemplate,
 } from "@/lib/sites/countdown";
+import { expiredImageTarget } from "@/lib/marketing/countdown/expired-image";
+import { resolveCountdownColors } from "@/lib/marketing/countdown/palette";
+import { readCountdownSettings } from "@/lib/marketing/countdown/settings";
+import { canvasLanguage } from "../page-builder-canvas-css";
 import {
   BuilderDataContext,
   CanvasLookupsContext,
+  BuilderViewContext,
   MergePreviewContext,
 } from "./contexts";
 
@@ -105,7 +110,7 @@ function useClock(): number | null {
 }
 
 /** Same footprint as the live countdown, so loading and empty states never shift the layout. */
-const SAMPLE_COUNTDOWN = "3d 12h 45m 10s";
+const SAMPLE_COUNTDOWN = formatCountdown(((3 * 24 + 12) * 3600 + 45 * 60 + 10) * 1000);
 
 /**
  * The countdown as published: the timer's own template, ticking toward its real
@@ -121,6 +126,9 @@ function CountdownPreview({
 }) {
   const t = useTranslations("sites");
   const { timers, timersLoading } = useContext(BuilderDataContext);
+  // AI section previews render blocks outside the builder: no document there.
+  const view = useContext(BuilderViewContext);
+  const { lang } = canvasLanguage(view?.document.settings as Record<string, string> | undefined);
   const now = useClock();
   const timerId = block.settings["timerId"] ?? "";
   const timer = timerId
@@ -128,18 +136,36 @@ function CountdownPreview({
     : undefined;
 
   if (timer) {
-    const template = normalizeCountdownTemplate(timer.template);
+    const config = readCountdownSettings(timer.settings);
+    const explicit = config.colors;
+    const markup = countdownMarkup({
+      id: timer.id,
+      name: timer.name || t("builder.countdownFallback"),
+      template: timer.template,
+      endsAt: timer.endsAt,
+      createdAt: timer.createdAt,
+      mode: config.mode,
+      evergreenHours: config.evergreenHours,
+      expiredAction: config.expiredAction,
+      expiredText: config.expiredText,
+      expiredImageUrl: expiredImageTarget(
+        config.expiredImageUrl,
+        typeof window === "undefined" ? null : window.location.origin,
+      ),
+      digits: config.digits,
+      language: countdownLanguageFor(lang),
+      // Explicit timer colours only; otherwise the canvas's brand-board CSS
+      // variables apply, as on the published page.
+      colors:
+        explicit.background || explicit.text || explicit.accent
+          ? resolveCountdownColors({ explicit })
+          : null,
+      now: now ?? Date.parse(timer.endsAt) - 99_925_000,
+    });
     return (
       <div style={style}>
-        <div
-          className={`countdown countdown-${template}`}
-          role="timer"
-          aria-label={timer.name || t("builder.countdownFallback")}
-        >
-          {now === null
-            ? SAMPLE_COUNTDOWN
-            : formatCountdown(countdownRemaining(timer.endsAt, now))}
-        </div>
+        {/* Our own escaped markup (lib/sites/countdown), identical to the publisher's. */}
+        <div dangerouslySetInnerHTML={{ __html: markup }} />
       </div>
     );
   }

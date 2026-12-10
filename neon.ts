@@ -81,6 +81,30 @@ export default defineConfig({
       cron: "* * * * *",
       functionPath: "/triggers/mailboxes",
     },
+    // Social planner publish queue, RSS and metrics. The single scheduler for
+    // it: there is deliberately no Vercel cron, or posts would be claimed twice.
+    social: {
+      type: "schedule",
+      function: "jobs",
+      cron: "* * * * *",
+      functionPath: "/triggers/social",
+    },
+    // Approves affiliate commissions whose hold period has elapsed.
+    affiliates: {
+      type: "schedule",
+      function: "jobs",
+      cron: "*/5 * * * *",
+      functionPath: "/triggers/affiliates",
+    },
+    // Batch, RSS, Smart Send, A/B and automatic resend-to-unopened sends of
+    // email campaigns the owner activated. The only scheduler for them, so a
+    // campaign is never claimed by two schedulers.
+    "email-dispatch": {
+      type: "schedule",
+      function: "jobs",
+      cron: "*/5 * * * *",
+      functionPath: "/triggers/email-dispatch",
+    },
   },
   preview: {
     realtime: true,

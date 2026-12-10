@@ -1,0 +1,159 @@
+{
+  "growth": {
+    "meta": {
+      "affiliates": "مدير الشركاء · systemcraft"
+    },
+    "affiliates": {
+      "title": "مدير الشركاء",
+      "subtitle": "برامج الإحالة وقواعد العمولة والتحويلات والمدفوعات.",
+      "tabs": {
+        "campaigns": "الحملات",
+        "affiliates": "الشركاء",
+        "conversions": "التحويلات",
+        "payouts": "المدفوعات والسجل"
+      },
+      "overview": {
+        "campaigns": "الحملات النشطة",
+        "affiliates": "الشركاء",
+        "clicks": "النقرات",
+        "conversions": "التحويلات",
+        "money": "العمولة ({currency})",
+        "pending": "قيد الانتظار",
+        "balance": "الرصيد المستحق",
+        "paid": "المدفوع"
+      },
+      "campaigns": {
+        "new": "حملة جديدة",
+        "name": "الحملة",
+        "commission": "العمولة",
+        "hold": "فترة الانتظار (أيام)",
+        "cookie": "مدة ملف الارتباط (أيام)",
+        "affiliates": "الشركاء",
+        "type": "نوع العمولة",
+        "percent": "نسبة من البيع",
+        "fixed": "مبلغ ثابت",
+        "percentValue": "النسبة (%)",
+        "fixedValue": "المبلغ لكل عملية بيع",
+        "currency": "العملة",
+        "valueInvalid": "أدخل عمولة أكبر من صفر.",
+        "created": "تم إنشاء الحملة",
+        "emptyTitle": "لا توجد حملات بعد",
+        "emptyHint": "أنشئ حملة بقاعدة عمولة لبدء استقطاب الشركاء."
+      },
+      "affiliates": {
+        "new": "إضافة شريك",
+        "name": "الشريك",
+        "email": "البريد الإلكتروني",
+        "code": "رمز الإحالة",
+        "campaign": "الحملة",
+        "noCampaign": "بدون حملة",
+        "clicks": "النقرات",
+        "conversions": "التحويلات",
+        "pending": "قيد الانتظار",
+        "balance": "الرصيد",
+        "copyLink": "نسخ رابط الإحالة",
+        "linkCopied": "تم نسخ رابط الإحالة",
+        "suspend": "تعليق",
+        "activate": "تفعيل",
+        "created": "تمت إضافة الشريك",
+        "emptyTitle": "لا يوجد شركاء بعد",
+        "emptyHint": "أضف شريكًا وسجّله في حملة للحصول على رابط إحالة.",
+        "copyLinkFor": "نسخ رابط حملة {campaign}"
+      },
+      "conversions": {
+        "record": "تسجيل تحويل",
+        "order": "مرجع الطلب",
+        "affiliate": "الشريك",
+        "amount": "المبلغ",
+        "commission": "العمولة",
+        "state": "الحالة",
+        "approve": "اعتماد",
+        "reverse": "عكس",
+        "amountInvalid": "أدخل مبلغ بيع أكبر من صفر.",
+        "recorded": "تم تسجيل التحويل",
+        "emptyTitle": "لا توجد تحويلات بعد",
+        "emptyHint": "تظهر التحويلات عند تسجيل طلب منسوب إلى شريك."
+      },
+      "payouts": {
+        "manualNote": "دفعات المدفوعات للمحاسبة فقط. ادفع لشركائك خارج التطبيق ثم علّم الدفعة كمدفوعة.",
+        "new": "إنشاء دفعة مدفوعات",
+        "created": "تاريخ الإنشاء",
+        "items": "الشركاء",
+        "total": "الإجمالي",
+        "approve": "اعتماد",
+        "markPaid": "تعليم كمدفوعة",
+        "cancel": "إلغاء",
+        "kind": "القيد",
+        "ledger": "سجل العمولات",
+        "ledgerEmpty": "لا توجد قيود",
+        "ledgerHint": "تُعرض هنا العمولات المعتمدة والعكوس والمدفوعات.",
+        "emptyTitle": "لا توجد دفعات",
+        "emptyHint": "أنشئ دفعة عندما يصبح لدى الشركاء رصيد معتمد."
+      },
+      "common": {
+        "error": "حدث خطأ ما. حاول مرة أخرى.",
+        "days": "{n} يومًا",
+        "delete": "حذف",
+        "create": "إنشاء"
+      },
+      "states": {
+        "active": "نشط",
+        "paused": "متوقف مؤقتًا",
+        "archived": "مؤرشف",
+        "pending": "قيد الانتظار",
+        "suspended": "موقوف",
+        "approved": "معتمد",
+        "reversed": "معكوس",
+        "draft": "مسودة",
+        "paid": "مدفوع",
+        "cancelled": "ملغى"
+      },
+      "ledgerKind": {
+        "accrual": "استحقاق",
+        "reversal": "عكس",
+        "payout": "دفعة",
+        "adjustment": "تعديل"
+      }
+    },
+    "ads": {
+      "roiTitle": "العائد حسب الحملة",
+      "roiEmpty": "لا يوجد إنفاق بعد. زامن حملة لعرض ROAS وCPA.",
+      "campaign": "الحملة",
+      "spend": "الإنفاق",
+      "revenue": "الإيرادات",
+      "conversions": "التحويلات",
+      "pixelsTitle": "البكسلات",
+      "pixelsNoAccount": "اربط حسابًا إعلانيًا لتسجيل بكسل.",
+      "account": "الحساب الإعلاني",
+      "pixelName": "الاسم",
+      "pixelId": "معرّف البكسل",
+      "addPixel": "إضافة بكسل",
+      "pixelsEmpty": "لا توجد بكسلات مسجلة.",
+      "remove": "إزالة",
+      "pixelAdded": "تمت إضافة البكسل",
+      "conversionsTitle": "تحويلات من جهة الخادم",
+      "conversionsNote": "تُسجَّل الأحداث محليًا. دون موافقة لا يُخزَّن ولا يُرسَل شيء. الإرسال إلى المنصات محاكى.",
+      "conversionsEmpty": "لا توجد أحداث تحويل بعد.",
+      "error": "حدث خطأ ما. حاول مرة أخرى.",
+      "roas": "العائد على الإنفاق الإعلاني (ROAS)",
+      "cpa": "تكلفة الاكتساب (CPA)",
+      "conversionStatus": {
+        "simulated": "محاكاة",
+        "sent": "تم الإرسال",
+        "blocked_no_consent": "محظور (دون موافقة)",
+        "failed": "فشل"
+      },
+      "platform": {
+        "meta": "Meta",
+        "google": "Google",
+        "linkedin": "LinkedIn"
+      }
+    },
+    "errors": {
+      "currencyMismatch": "تدفع هذه الحملة بعملة {expected} وليس {received}.",
+      "adCampaignNotFound": "هذه الحملة الإعلانية غير موجودة في مساحة العمل هذه.",
+      "adAccountNotFound": "حساب الإعلانات هذا غير موجود في مساحة العمل هذه.",
+      "adPixelNotFound": "هذا البكسل غير مسجّل في مساحة العمل هذه لهذه المنصة."
+    }
+  }
+}

@@ -11,6 +11,8 @@ import {
   listMailboxes,
   mailboxUsage,
   mailboxUsageByWorkspace,
+  removeDisconnectedMailbox,
+  saveMailboxSignatures,
   saveMailboxConnection,
   setDefaultMailbox,
   updateMailbox,
@@ -23,6 +25,7 @@ import {
   mailboxCanReceive,
   MailboxConnectionFailedError,
   MailboxNotFoundError,
+  MailboxSignaturesConflictError,
   MailboxUnavailableError,
   type Mailbox,
   type MailboxCredentials,
@@ -36,6 +39,21 @@ import { MailboxConnectError } from "./mail-host";
 import { mailboxOAuthConfigured, revokeMailboxGrant } from "./oauth";
 import { verifyImap, verifySmtp } from "./providers/imap";
 import { adapterFor, providerContext, syncStateOf } from "./runtime";
+import { getMailboxSignatures } from "./signature-settings";
+
+export const getSignatures = ownerProcedure.mailboxes.getSignatures.handler(
+  ({ context }) => getMailboxSignatures(context.workspaceId),
+);
+
+export const saveSignatures = ownerProcedure.mailboxes.saveSignatures.handler(
+  async ({ context, input }) => {
+    const saved = { ...input, revision: input.revision + 1 };
+    if (!(await saveMailboxSignatures(context.workspaceId, input.revision, saved))) {
+      throw new MailboxSignaturesConflictError();
+    }
+    return saved;
+  },
+);
 
 /** Resend has no folders: everything its webhook delivers goes to the Inbox. */
 export const RESEND_INBOUND_FOLDER = {
@@ -343,6 +361,16 @@ export const disconnect = ownerProcedure.mailboxes.disconnect.handler(
     const updated = await disconnectMailbox(context.workspaceId, mailbox.id);
     if (!updated) throw new MailboxNotFoundError();
     return toMailbox(updated);
+  },
+);
+
+export const remove = ownerProcedure.mailboxes.remove.handler(
+  async ({ context, input }) => {
+    const mailbox = await requireMailbox(context.workspaceId, input.mailboxId);
+    if (!(await removeDisconnectedMailbox(context.workspaceId, mailbox.id))) {
+      throw new MailboxUnavailableError();
+    }
+    return { success: true };
   },
 );
 

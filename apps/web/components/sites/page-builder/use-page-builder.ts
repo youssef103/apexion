@@ -122,6 +122,8 @@ export function useBuilderData(enableForms: boolean): BuilderData {
           name: item.name,
           template: item.template,
           endsAt: item.endsAt,
+          createdAt: item.createdAt,
+          settings: item.settings,
         })) ?? [],
       timersLoading: timers.isLoading,
       boards: boards.data?.items.map((item) => ({ id: item.id, name: item.name })) ?? [],

@@ -6,9 +6,9 @@ import {
   deleteEmailCampaign,
   deleteEmailTemplate,
   getEmailCampaign,
+  getEmailCampaignSettings,
   getEmailStatistics,
   listEmailCampaigns,
-  listEmailTemplates,
   patchEmailCampaignState,
   updateEmailCampaign,
   updateEmailTemplate,
@@ -34,6 +34,8 @@ import {
 import { checkSharedLimit } from "@/platform/security/shared-rate-limit";
 import { assertFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
+import { checkFolder } from "./emails-ops-handler";
+import { syncCampaignResendTracking } from "./marketing/dispatch/activate";
 
 const FLAG = "marketingEmails";
 
@@ -67,16 +69,12 @@ async function patchState(
   return updated;
 }
 
+/** `list` (with folder filter), autosave and versions live in emails-ops-handler. */
 const templates = {
-  list: ownerProcedure.marketing.emails.templates.list.handler(
-    ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
-      return listEmailTemplates(context.workspaceId, input);
-    },
-  ),
   create: ownerProcedure.marketing.emails.templates.create.handler(
-    ({ context, input }) => {
+    async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
+      await checkFolder(context.workspaceId, "template", input.folderId);
       return createEmailTemplate(context.workspaceId, input);
     },
   ),
@@ -84,15 +82,16 @@ const templates = {
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
       const { id, ...patch } = input;
+      await checkFolder(context.workspaceId, "template", patch.folderId);
       const updated = await updateEmailTemplate(context.workspaceId, id, patch);
       if (!updated) throw new Error("This email template doesn't exist.");
       return updated;
     },
   ),
   remove: ownerProcedure.marketing.emails.templates.remove.handler(
-    ({ context, input }) => {
+    async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
-      if (!deleteEmailTemplate(context.workspaceId, input.id)) {
+      if (!(await deleteEmailTemplate(context.workspaceId, input.id))) {
         throw new Error("This email template doesn't exist.");
       }
       return { success: true };
@@ -108,8 +107,9 @@ const campaigns = {
     },
   ),
   create: ownerProcedure.marketing.emails.campaigns.create.handler(
-    ({ context, input }) => {
+    async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
+      await checkFolder(context.workspaceId, "campaign", input.folderId);
       return createEmailCampaign(context.workspaceId, input);
     },
   ),
@@ -117,15 +117,16 @@ const campaigns = {
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
       const { id, ...patch } = input;
+      await checkFolder(context.workspaceId, "campaign", patch.folderId);
       const updated = await updateEmailCampaign(context.workspaceId, id, patch);
       if (!updated) throw new Error("This email campaign doesn't exist.");
       return updated;
     },
   ),
   remove: ownerProcedure.marketing.emails.campaigns.remove.handler(
-    ({ context, input }) => {
+    async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
-      if (!deleteEmailCampaign(context.workspaceId, input.id)) {
+      if (!(await deleteEmailCampaign(context.workspaceId, input.id))) {
         throw new Error("This email campaign doesn't exist.");
       }
       return { success: true };
@@ -136,14 +137,24 @@ const campaigns = {
       assertFeature(context.workspaceFeatures, FLAG);
       const campaign = await getEmailCampaign(context.workspaceId, input.id);
       if (!campaign) throw new Error("This email campaign doesn't exist.");
+      // A plain send would ignore the test and mail everyone the main subject.
+      const settings = await getEmailCampaignSettings(context.workspaceId, input.id);
+      if (settings?.abTest) {
+        return patchState(context.workspaceId, input.id, {
+          lastError:
+            "This campaign has an A/B test. Start the test instead, or turn it off to send one version to everyone.",
+        });
+      }
 
       if (input.mailboxId) {
-        return startMailboxCampaign(context.workspaceId, campaign, {
+        const started = await startMailboxCampaign(context.workspaceId, campaign, {
           mailboxId: input.mailboxId,
           contactIds: input.audience.contactIds,
           mode: input.mode,
           scheduledAt: input.scheduledAt,
         });
+        await syncCampaignResendTracking(context.workspaceId, input.id);
+        return started;
       }
 
       const connector = await getEmailConnector(
@@ -234,7 +245,7 @@ const campaigns = {
           listId,
           contactIds: recipients.map((recipient) => recipient.id),
         });
-        return patchState(context.workspaceId, input.id, {
+        const sent = await patchState(context.workspaceId, input.id, {
           provider: input.provider,
           providerCampaignId,
           status: input.mode === "schedule" ? "scheduled" : "sent",
@@ -243,6 +254,8 @@ const campaigns = {
           sentAt: input.mode === "now" ? new Date().toISOString() : null,
           lastError: null,
         });
+        await syncCampaignResendTracking(context.workspaceId, input.id);
+        return sent;
       } catch (error) {
         return patchState(context.workspaceId, input.id, {
           provider: input.provider,

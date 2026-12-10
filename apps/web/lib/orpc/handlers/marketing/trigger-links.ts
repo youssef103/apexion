@@ -2,6 +2,7 @@ import "server-only";
 import {
   createTriggerLink,
   deleteTriggerLink,
+  getTriggerLinkAnalytics,
   incrementTriggerLinkClicks,
   listTriggerLinks,
   updateTriggerLink,
@@ -37,9 +38,9 @@ export const update = ownerProcedure.marketing.triggerLinks.update.handler(
 );
 
 export const remove = ownerProcedure.marketing.triggerLinks.remove.handler(
-  ({ context, input }) => {
+  async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, FLAG);
-    if (!deleteTriggerLink(context.workspaceId, input.id)) {
+    if (!(await deleteTriggerLink(context.workspaceId, input.id))) {
       throw new Error("This trigger link doesn't exist.");
     }
     return { success: true };
@@ -63,5 +64,12 @@ export const track = ownerProcedure.marketing.triggerLinks.track.handler(
       data: { linkId: link.id, name: link.name, url: link.url },
     });
     return link;
+  },
+);
+
+export const analytics = ownerProcedure.marketing.triggerLinks.analytics.handler(
+  ({ context }) => {
+    assertFeature(context.workspaceFeatures, FLAG);
+    return getTriggerLinkAnalytics(context.workspaceId);
   },
 );

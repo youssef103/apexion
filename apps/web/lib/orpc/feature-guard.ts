@@ -1,5 +1,5 @@
 import "server-only";
-import { FeatureDisabledError, type FeatureFlagId } from "@systemcraft/shared";
+import { FeatureDisabledError, isLocationFeatureEnabled, locationFeatureSchema, type FeatureFlagId, type LocationFeatureId } from "@systemcraft/shared";
 import type { WorkspaceFeaturesRecord } from "@systemcraft/db";
 
 /**
@@ -14,8 +14,29 @@ export function assertFeature(
   features: WorkspaceFeaturesRecord,
   flag: FeatureFlagId,
 ): void {
-  if (!features[flag]) {
+  assertLocationFeature(features, flag);
+}
+
+export function assertLocationFeature(features: WorkspaceFeaturesRecord, flag: LocationFeatureId): void {
+  if (!isLocationFeatureEnabled(features, flag)) {
     throw new FeatureDisabledError({ data: { flag } });
+  }
+}
+
+export function socialIntegrationEnabled(
+  features: WorkspaceFeaturesRecord,
+  platform: string,
+): boolean {
+  const parsed = locationFeatureSchema.safeParse(`social:${platform}`);
+  return parsed.success && isLocationFeatureEnabled(features, parsed.data);
+}
+
+export function assertSocialIntegration(
+  features: WorkspaceFeaturesRecord,
+  platform: string,
+): void {
+  if (!socialIntegrationEnabled(features, platform)) {
+    throw new FeatureDisabledError({ data: { flag: "socialPlanner" } });
   }
 }
 
@@ -27,7 +48,7 @@ export function assertAnyFeature(
   features: WorkspaceFeaturesRecord,
   flags: readonly FeatureFlagId[],
 ): void {
-  if (flags.every((flag) => !features[flag])) {
+  if (flags.every((flag) => !isLocationFeatureEnabled(features, flag))) {
     throw new FeatureDisabledError({ data: { flag: flags[0]! } });
   }
 }
