@@ -31,6 +31,7 @@ import {
   type MailboxCredentials,
 } from "@systemcraft/shared";
 import { after } from "next/server";
+import { assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 import { planCampaign } from "./budget";
 import { sealMailboxCredentials } from "./credentials";
@@ -165,6 +166,7 @@ export const list = ownerProcedure.mailboxes.list.handler(
 
 export const connectImap = ownerProcedure.mailboxes.connectImap.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "mailboxImap");
     const login = { username: input.username, password: input.password };
     try {
       await verifyImap(input.imap, login);
@@ -189,6 +191,7 @@ export const connectImap = ownerProcedure.mailboxes.connectImap.handler(
 
 export const connectSmtp = ownerProcedure.mailboxes.connectSmtp.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "mailboxSmtp");
     try {
       await verifySmtp(input.smtp, {
         username: input.username,
@@ -211,8 +214,9 @@ export const connectSmtp = ownerProcedure.mailboxes.connectSmtp.handler(
 );
 
 export const connectResend = ownerProcedure.mailboxes.connectResend.handler(
-  async ({ context, input }) =>
-    save(
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "mailboxResend");
+    return save(
       context.workspaceId,
       {
         provider: "resend",
@@ -226,7 +230,8 @@ export const connectResend = ownerProcedure.mailboxes.connectResend.handler(
         // A Resend inbox answered by the agent, as the email channel did.
         agentAutoReply: true,
       },
-    ),
+    );
+  },
 );
 
 export const folders = ownerProcedure.mailboxes.folders.handler(

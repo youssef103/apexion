@@ -20,6 +20,7 @@ import {
   SITE_AREAS,
   isPublishableSiteKind,
   type SiteKind,
+  isLocationFeatureEnabled,
 } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
@@ -51,7 +52,9 @@ export function AnalyticsPanel({ kind }: { kind?: SiteKind }) {
   const locale = useLocale();
   const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
   const enabled = SITE_AREAS.filter(
-    (area) => features[area.flag] && isPublishableSiteKind(area.kind),
+    (area) =>
+      isLocationFeatureEnabled(features, area.flag) &&
+      isPublishableSiteKind(area.kind),
   );
   const [selection, setSelection] = useState<SiteKind | null>(null);
   const [itemId, setItemId] = useState<string | null>(null);

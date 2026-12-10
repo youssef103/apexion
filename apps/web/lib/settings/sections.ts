@@ -1,4 +1,4 @@
-import type { Capability } from "@systemcraft/shared";
+import type { Capability, LocationFeatureId } from "@systemcraft/shared";
 
 export type SettingsSectionDef = {
   slug: string;
@@ -144,6 +144,21 @@ const agencySectionCapabilities: Readonly<Record<string, Capability>> = {
 /** The capability required to view an agency settings section. */
 export function agencySectionCapability(section: string): Capability | null {
   return agencySectionCapabilities[section] ?? null;
+}
+
+const agencySectionFeatures: Record<string, LocationFeatureId> = {
+  calendars: "calendars",
+  "email-services": "mailboxes",
+  "phone-system": "phoneSystem",
+  "import-data": "crmImports",
+  "audit-logs": "auditLogs",
+};
+
+/** The feature a settings section belongs to; the section hides while it's off. */
+export function agencySectionFeature(
+  section: string,
+): LocationFeatureId | null {
+  return agencySectionFeatures[section] ?? null;
 }
 
 export const workspaceSettingsSlugs = workspaceSettingsGroups.flatMap((group) =>

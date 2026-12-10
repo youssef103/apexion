@@ -1,7 +1,8 @@
 import { getDb, type Tx } from "./client";
 import { asVarchar, asVarcharOrNull } from "./varchar";
 
-export type AuditLogModuleValue = "custom_values" | "settings";
+/** One of `AUDIT_LOG_MODULES` in @systemcraft/shared; the app validates it. */
+export type AuditLogModuleValue = string;
 export type AuditLogActionValue = "created" | "updated" | "deleted";
 
 /** Actor identity comes from the owner session, never from client input. */
@@ -53,7 +54,7 @@ export async function recordSettingsAudit(
   );
 }
 
-/** Append-only: the app exposes no route that updates or deletes an event. */
+/** Append-only: no route updates or deletes an event; only the retention purge removes old ones. */
 export async function recordAuditLogEvent(
   tx: Tx,
   workspaceId: string,
@@ -87,4 +88,74 @@ export async function listAuditLogEvents(
     .orderBy((event) => event.createdAt.desc())
     .limit(limit)
     .all();
+}
+
+// ---------------------------------------------------------------------------
+// Retention
+
+/** How many days the workspace keeps audit events (feature and CRM alike). */
+export async function getAuditLogRetentionDays(workspaceId: string): Promise<number> {
+  const row = await getDb()
+    .orm.public.Workspace.select("auditLogRetentionDays")
+    .where({ id: workspaceId })
+    .first();
+  return row?.auditLogRetentionDays ?? 30;
+}
+
+export async function setAuditLogRetentionDays(
+  workspaceId: string,
+  days: number,
+): Promise<number> {
+  await getDb()
+    .orm.public.Workspace.select("id")
+    .where({ id: workspaceId })
+    .update({ auditLogRetentionDays: days });
+  return getAuditLogRetentionDays(workspaceId);
+}
+
+const PURGE_BATCH = 5000;
+const PURGE_MAX_BATCHES = 20;
+
+/**
+ * Deletes audit events older than each workspace's retention, in bounded
+ * batches so one run never holds a long lock. The only path that removes
+ * events; what's left is still append-only.
+ */
+export async function purgeExpiredAuditEvents(): Promise<{
+  featureEvents: number;
+  crmEvents: number;
+}> {
+  const db = getDb();
+  const feature = db.raw.sql`
+    WITH doomed AS (
+      SELECT e.id FROM audit_log_events e
+      JOIN workspaces w ON w.id = e.workspace_id
+      WHERE e.created_at < now() - make_interval(days => w.audit_log_retention_days)
+      LIMIT ${PURGE_BATCH}
+    )
+    DELETE FROM audit_log_events WHERE id IN (SELECT id FROM doomed)
+    RETURNING id`
+    .returnsRow({ id: "pg/uuid@1" })
+    .build();
+  const crm = db.raw.sql`
+    WITH doomed AS (
+      SELECT e.id FROM crm_audit_events e
+      JOIN workspaces w ON w.id = e.workspace_id
+      WHERE e.created_at < now() - make_interval(days => w.audit_log_retention_days)
+      LIMIT ${PURGE_BATCH}
+    )
+    DELETE FROM crm_audit_events WHERE id IN (SELECT id FROM doomed)
+    RETURNING id`
+    .returnsRow({ id: "pg/uuid@1" })
+    .build();
+  const drain = async (plan: typeof feature): Promise<number> => {
+    let total = 0;
+    for (let batch = 0; batch < PURGE_MAX_BATCHES; batch += 1) {
+      const deleted = (await db.runtime().query(plan)).length;
+      total += deleted;
+      if (deleted < PURGE_BATCH) break;
+    }
+    return total;
+  };
+  return { featureEvents: await drain(feature), crmEvents: await drain(crm) };
 }

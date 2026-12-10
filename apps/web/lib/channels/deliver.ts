@@ -6,9 +6,14 @@ import {
   failMessageDelivery,
   getChannelAccount,
   getMessageDelivery,
+  getWorkspaceFeatures,
   outboundMessageContext,
 } from "@systemcraft/db";
-import { attachmentSchema } from "@systemcraft/shared";
+import {
+  attachmentSchema,
+  isLocationFeatureEnabled,
+  messagingProviderFeatures,
+} from "@systemcraft/shared";
 import { deliverConversationEmail } from "@/features/mailboxes/send";
 import { publishWorkspaceEvent } from "@/lib/realtime/publish";
 import { presignAttachmentDownload } from "@/platform/storage/attachments";
@@ -113,6 +118,14 @@ async function deliverSavedMessage(
   const context = await outboundMessageContext(workspaceId, messageId);
   if (!context) return;
   if (context.channel === "widget") return;
+  const features = await getWorkspaceFeatures(workspaceId);
+  if (
+    !isLocationFeatureEnabled(
+      features,
+      messagingProviderFeatures[context.channel],
+    )
+  )
+    return;
   if (context.author !== "agent" && context.author !== "member") return;
   if (!context.externalId) return;
   if (context.channel === "email" && context.mailboxId) {

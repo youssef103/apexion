@@ -1,4 +1,5 @@
-import { findMembershipByUserId } from "@systemcraft/db";
+import { findMembershipByUserId, getWorkspaceFeatures } from "@systemcraft/db";
+import { isLocationFeatureEnabled } from "@systemcraft/shared";
 import { auth } from "@/platform/auth/server";
 import {
   createMicrosoftTransaction,
@@ -35,6 +36,13 @@ export async function GET() {
   }
   const membership = await findMembershipByUserId(data.user.id);
   if (!membership) return NextResponse.redirect(appUrl(routes.signIn));
+  const features = await getWorkspaceFeatures(membership.workspace.id);
+  if (!isLocationFeatureEnabled(features, "calendarMicrosoft")) {
+    return Response.json(
+      { error: "This calendar provider is turned off for this location." },
+      { status: 403 },
+    );
+  }
 
   const transaction = createMicrosoftTransaction({
     ownerId: data.user.id,

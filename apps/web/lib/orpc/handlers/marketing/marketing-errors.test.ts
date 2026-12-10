@@ -113,7 +113,7 @@ const chain: object = new Proxy(
   { get: (_t, key) => (key === "handler" ? (fn: unknown) => fn : chain) },
 );
 mock.module("../../procedures", { namedExports: { ownerProcedure: chain } });
-mock.module("../../feature-guard", { namedExports: { assertFeature: () => {} } });
+mock.module("../../feature-guard", { namedExports: { assertFeature: () => {}, assertLocationFeature: () => {} } });
 mock.module("../../../crypto/secrets", { namedExports: { encryptSecret: () => ({}) } });
 mock.module("../../../marketing/connectors/registry", { namedExports: { CREDENTIAL_KIND: {} } });
 mock.module("../../../marketing/connectors/ads/registry", { namedExports: { getAdConnector: noop } });

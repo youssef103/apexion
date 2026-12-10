@@ -124,6 +124,7 @@
     "lastMessage": "Last message {time}",
     "stepOf": "Step {step} of {count}:",
     "afterConnect": "Once connected, this step shows the webhook URL to paste.",
-    "verifyTokenNote": "Use the same verify token you entered when connecting. It is stored write-only, so it isn't shown here."
+    "verifyTokenNote": "Use the same verify token you entered when connecting. It is stored write-only, so it isn't shown here.",
+    "allOff": "Every channel is turned off. Turn one on in Features to connect it."
   }
 }

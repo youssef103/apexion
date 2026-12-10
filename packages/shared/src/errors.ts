@@ -244,6 +244,12 @@ export const LocationFeaturePolicyConflictError = error("CONFLICT", {
   message: "The location or its feature settings changed. Refresh before trying again.",
 });
 
+/** Turning on an integration this server has no keys for. */
+export const LocationFeatureNotConfiguredError = error("BAD_REQUEST", {
+  message: "This integration isn't set up on the server yet, so it can't be turned on.",
+  data: z.object({ features: z.array(locationFeatureSchema) }),
+});
+
 export const mailboxErrors = {
   ...ownerErrors,
   [MailboxNotFoundError.code]: MailboxNotFoundError,

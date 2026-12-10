@@ -86,7 +86,10 @@ export function CalendarsSection() {
   const { data: status } = useSuspenseQuery(
     orpc.calendarConnection.getStatus.queryOptions(),
   );
-  const [adding, setAdding] = useState(false);
+  // Back from Microsoft sign-in: open the add-calendar step straight away.
+  const [adding, setAdding] = useState(
+    () => searchParams.get("microsoft") === "connected",
+  );
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -99,7 +102,6 @@ export function CalendarsSection() {
       void queryClient.invalidateQueries({
         queryKey: orpc.workspaceCalendars.key(),
       });
-      setAdding(true);
     } else {
       toast.error(t("calendars.microsoftFailed"));
     }

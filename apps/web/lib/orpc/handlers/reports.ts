@@ -10,6 +10,7 @@ import {
   type ReportRecord,
 } from "@systemcraft/shared";
 import { z } from "zod";
+import { assertLocationFeature } from "../feature-guard";
 import { managerProcedure, ownerProcedure } from "../procedures";
 
 // Stable metrics for reports.data. Values come only from workspace-scoped local
@@ -131,6 +132,7 @@ function patchOf(input: {
 
 export const list = ownerProcedure.reports.list.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
     const { reports, total } = await db.listReports(context.workspaceId, input);
     return {
       reports: reports.map((row) => ({
@@ -150,20 +152,27 @@ export const list = ownerProcedure.reports.list.handler(
 );
 
 export const get = ownerProcedure.reports.get.handler(
-  async ({ context, input }) =>
-    toReport(found(await db.getReport(context.workspaceId, input.reportId))),
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
+    return toReport(
+      found(await db.getReport(context.workspaceId, input.reportId)),
+    );
+  },
 );
 
 export const create = managerProcedure.reports.create.handler(
-  async ({ context, input }) =>
-    toReport(
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
+    return toReport(
       await db.createReport(context.workspaceId, context.member.id, input),
-    ),
+    );
+  },
 );
 
 export const update = managerProcedure.reports.update.handler(
-  async ({ context, input }) =>
-    toReport(
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
+    return toReport(
       found(
         await db.updateReport(
           context.workspaceId,
@@ -171,11 +180,13 @@ export const update = managerProcedure.reports.update.handler(
           patchOf(input),
         ),
       ),
-    ),
+    );
+  },
 );
 
 export const remove = managerProcedure.reports.delete.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
     const deleted = await db.deleteReport(context.workspaceId, input.reportId);
     if (!deleted) throw new ReportNotFoundError();
     return { success: true as const };
@@ -183,8 +194,9 @@ export const remove = managerProcedure.reports.delete.handler(
 );
 
 export const duplicate = managerProcedure.reports.duplicate.handler(
-  async ({ context, input }) =>
-    toReport(
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
+    return toReport(
       found(
         await db.duplicateReport(
           context.workspaceId,
@@ -192,7 +204,8 @@ export const duplicate = managerProcedure.reports.duplicate.handler(
           context.member.id,
         ),
       ),
-    ),
+    );
+  },
 );
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -215,6 +228,7 @@ function last30Days(): { from: string; to: string } {
 
 export const data = ownerProcedure.reports.data.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "reportCustom");
     const fallback = last30Days();
     return db.getReportData(context.workspaceId, {
       ...input,

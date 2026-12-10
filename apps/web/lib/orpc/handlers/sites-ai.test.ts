@@ -73,7 +73,11 @@ const run = (
   args: unknown = input,
 ) =>
   (fn as (a: { context: object; input: unknown }) => Promise<unknown>)({
-    context: { workspaceId: "ws-1", workspaceFeatures: features },
+    // Site AI needs a site builder to work in, so one is always on here.
+    context: {
+      workspaceId: "ws-1",
+      workspaceFeatures: { funnels: true, ...features },
+    },
     input: args,
   });
 const names = () => calls.map((call) => call.name);

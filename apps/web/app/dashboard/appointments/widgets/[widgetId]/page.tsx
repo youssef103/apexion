@@ -24,7 +24,7 @@ export default async function CalendarWidgetSettingsPage({
 }: {
   params: Promise<{ widgetId: string }>;
 }) {
-  await requireFeature("appointments");
+  await requireFeature("bookingWidgets");
   const parsed = calendarWidgetIdSchema.safeParse(await params);
   if (!parsed.success) notFound();
   const { widgetId } = parsed.data;

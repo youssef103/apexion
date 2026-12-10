@@ -364,14 +364,15 @@ export async function getWorkspaceFeaturePolicy(workspaceId: string): Promise<{
   return { features: toWorkspaceFeaturesRecord(row), revision: row.updatedAt.toString() };
 }
 
-type LocationPreferenceChange =
-  | { kind: "core"; patch: WorkspaceFeaturesUpdate }
-  | { kind: "social" | "location"; id: string; enabled: boolean };
-
-export async function updateWorkspaceFeaturePolicy(
+/**
+ * Replaces the workspace's feature preferences with `apply(current)` in one
+ * transaction, only while `revision` is still the saved one. Returns false
+ * when someone else saved first, so a stale screen never overwrites them.
+ */
+export async function replaceWorkspaceFeaturePolicy(
   workspaceId: string,
   revision: string,
-  change: LocationPreferenceChange,
+  apply: (current: WorkspaceFeaturesRecord) => WorkspaceFeaturesRecord,
 ): Promise<boolean> {
   const db = getDb();
   const lock = db.raw.sql`
@@ -384,18 +385,14 @@ export async function updateWorkspaceFeaturePolicy(
   return db.transaction(async (tx) => {
     if ((await tx.query(lock)).length === 0) return false;
     const query = tx.orm.public.WorkspaceFeatures.where({ workspaceId });
-    if (change.kind === "core") {
-      await query.select("id").update(change.patch);
-    } else {
-      const field = change.kind === "social" ? "disabledSocialPlatforms" : "disabledLocationFeatures";
-      const row = await query.select(field).first();
-      if (!row) return false;
-      const ids = row[field].filter((id) => id !== change.id);
-      if (!change.enabled) ids.push(change.id);
-      await query.select("id").update(change.kind === "social"
-        ? { disabledSocialPlatforms: ids }
-        : { disabledLocationFeatures: ids });
-    }
+    const row = await query.select(...workspaceFeaturesFields).first();
+    if (!row) return false;
+    const next = apply(toWorkspaceFeaturesRecord(row));
+    await query.select("id").update({
+      ...next,
+      disabledSocialPlatforms: [...new Set(next.disabledSocialPlatforms)],
+      disabledLocationFeatures: [...new Set(next.disabledLocationFeatures)],
+    });
     return true;
   });
 }

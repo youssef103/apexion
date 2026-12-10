@@ -34,6 +34,7 @@ import { orpc } from "@/lib/orpc/client";
 import { navGroups } from "./nav-main";
 
 import type { LucideIcon } from "lucide-react";
+import { isLocationFeatureEnabled } from "@systemcraft/shared";
 
 type Result = { label: string; href: string; group: string; icon: LucideIcon };
 
@@ -69,8 +70,12 @@ export function CommandPalette({
 
   const results = useMemo<Result[]>(() => {
     const visible = (item: (typeof navGroups)[number]["items"][number]) => {
-      if (item.flag && !features[item.flag]) return false;
-      if (item.flags && !item.flags.some((flag) => features[flag]))
+      if (item.flag && !isLocationFeatureEnabled(features, item.flag))
+        return false;
+      if (
+        item.flags &&
+        !item.flags.some((flag) => isLocationFeatureEnabled(features, flag))
+      )
         return false;
       if (
         item.capability &&

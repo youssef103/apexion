@@ -40,6 +40,7 @@ export const routes = {
   settingsTags: "/dashboard/settings/tags",
   agency: "/agency",
   agencySettings: "/agency/settings",
+  agencyAuditLogs: "/agency/settings/audit-logs",
   agencyPermissions: "/agency/permissions",
   superadmin: "/superadmin",
   sites: "/dashboard/sites",

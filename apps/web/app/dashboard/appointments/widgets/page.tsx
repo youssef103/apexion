@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CalendarWidgetsPage() {
-  await requireFeature("appointments");
+  await requireFeature("bookingWidgets");
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery(
     orpcServer.calendarWidgets.list.queryOptions(),

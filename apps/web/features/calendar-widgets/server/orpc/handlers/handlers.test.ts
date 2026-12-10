@@ -126,6 +126,8 @@ mock.module("@/platform/security/public-write-limit", {
 });
 mock.module("@/features/appointments/server", {
   namedExports: {
+    assertBookableCalendar: async (...args: unknown[]) =>
+      record("assertBookableCalendar", ...args),
     listBookableTypes: async (workspaceId: string) => {
       record("listBookableTypes", workspaceId);
       return { types: [] };
@@ -151,12 +153,6 @@ mock.module("@/features/appointments/server", {
   },
 });
 
-mock.module("@/features/appointments/server/booking/workspace-calendar", {
-  namedExports: {
-    assertBookableCalendar: async (...args: unknown[]) =>
-      record("assertBookableCalendar", ...args),
-  },
-});
 
 const owner = await import("./calendar-widgets.ts");
 const pub = await import("./calendar-widget.ts");
@@ -165,7 +161,13 @@ const { CalendarWidgetNotFoundError, FeatureDisabledError } =
 
 type Handler = (args: { context: object; input: unknown }) => Promise<unknown>;
 const ownerCall = (fn: unknown, input: unknown, workspaceId = WORKSPACE_A) =>
-  (fn as Handler)({ context: { workspaceId }, input });
+  (fn as Handler)({
+    context: {
+      workspaceId,
+      workspaceFeatures: { appointments: true, disabledLocationFeatures: [] },
+    },
+    input,
+  });
 const publicCall = (fn: unknown, input: unknown) =>
   (fn as Handler)({ context: { headers: new Headers() }, input });
 const notFound = (error: unknown) =>

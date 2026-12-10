@@ -216,8 +216,32 @@
       "detailsFor": "Details for {name}",
       "noDetails": "No additional details.",
       "modules": {
+        "settings": "Settings",
         "custom_values": "Custom values",
-        "settings": "Settings"
+        "features": "Features",
+        "crm": "CRM",
+        "inbox": "Inbox",
+        "channels": "Channels",
+        "chat_widget": "Chat widget",
+        "knowledge": "Knowledge base",
+        "agent": "AI agent",
+        "phone": "Phone",
+        "appointments": "Appointments",
+        "calendars": "Calendars",
+        "calendar_widgets": "Calendar widgets",
+        "mailboxes": "Mailboxes",
+        "email_marketing": "Email marketing",
+        "social_planner": "Social Planner",
+        "ads": "Ad Manager",
+        "affiliates": "Affiliate Manager",
+        "marketing": "Marketing",
+        "sites": "Sites",
+        "workflows": "Workflows",
+        "media": "Media storage",
+        "reports": "Reports",
+        "billing": "Billing",
+        "integrations": "Integrations",
+        "other": "Other"
       },
       "actions": {
         "created": "Created",
@@ -679,6 +703,464 @@
         "name": "Affiliate Manager",
         "description": "Referral programs, commissions and payouts."
       }
+    },
+    "featureFlags": {
+      "title": "Features",
+      "description": "Pick a feature to manage it, its sub-features and its integrations. Turning something off hides it everywhere. Nothing is deleted.",
+      "search": "Search features",
+      "noResults": "No features match “{query}”.",
+      "statusOn": "On",
+      "statusOff": "Off",
+      "statusBlocked": "Blocked",
+      "turnAllOn": "Turn all on",
+      "turnAllOff": "Turn all off",
+      "notConfigured": "Not configured",
+      "notConfiguredHint": "Add this provider's keys to the server to use it.",
+      "blockedBy": "Off because {features} is off.",
+      "blockedByAny": "Off until one of {features} is on.",
+      "alertConfirm": "Turn off anyway",
+      "saving": "Saving…",
+      "saveFailed": "Couldn't save your changes. Try again.",
+      "conflict": "These settings changed somewhere else. We've loaded the latest. Try again.",
+      "retry": "Try again",
+      "categories": {
+        "conversations": "Conversations",
+        "ai": "AI",
+        "crm": "CRM",
+        "scheduling": "Scheduling",
+        "email": "Email",
+        "phone": "Phone",
+        "marketing": "Marketing",
+        "social": "Social",
+        "ads": "Ads",
+        "sites": "Sites",
+        "automation": "Automation",
+        "reports": "Reports",
+        "workspace": "Workspace"
+      },
+      "groups": {
+        "subFeatures": "Sub-features",
+        "channels": "Messaging channels",
+        "aiProviders": "AI providers",
+        "calendarProviders": "Calendar providers",
+        "mailboxProviders": "Email providers",
+        "emailProviders": "Sending services",
+        "voiceProviders": "Voice providers",
+        "socialPlatforms": "Social networks",
+        "adPlatforms": "Ad platforms",
+        "reports": "Reports"
+      },
+      "items": {
+        "inbox": {
+          "name": "Inbox",
+          "description": "Chat with visitors in real time, across every channel you connect."
+        },
+        "inboxEmail": {
+          "name": "Email in the inbox",
+          "description": "Show replies from connected mailboxes as conversations."
+        },
+        "snippets": {
+          "name": "Snippets",
+          "description": "Reusable text you can insert into messages."
+        },
+        "channelSms": {
+          "name": "SMS",
+          "description": "Text messages from your phone numbers."
+        },
+        "channelWhatsapp": {
+          "name": "WhatsApp",
+          "description": "Messages from your WhatsApp Business number."
+        },
+        "channelTelegram": {
+          "name": "Telegram",
+          "description": "Messages sent to your Telegram bot."
+        },
+        "channelMessenger": {
+          "name": "Messenger",
+          "description": "Messages sent to your Facebook Page."
+        },
+        "agent": {
+          "name": "AI agent",
+          "description": "The agent that answers visitors."
+        },
+        "agentHandoff": {
+          "name": "Agent handoff",
+          "description": "Let the agent hand a conversation to you when it can't answer."
+        },
+        "knowledge": {
+          "name": "Knowledge base",
+          "description": "The sources your agent answers from."
+        },
+        "agentOpenai": {
+          "name": "OpenAI",
+          "description": "Use OpenAI models for the agent."
+        },
+        "agentGemini": {
+          "name": "Gemini",
+          "description": "Use Google Gemini models for the agent."
+        },
+        "agentCustom": {
+          "name": "Custom model",
+          "description": "Connect your own OpenAI-compatible model."
+        },
+        "contacts": {
+          "name": "Contacts",
+          "description": "The people behind the companies you sell to."
+        },
+        "companies": {
+          "name": "Companies",
+          "description": "The businesses your opportunities are with."
+        },
+        "pipeline": {
+          "name": "Pipeline",
+          "description": "Track your opportunities from first stage to won or lost."
+        },
+        "crmImports": {
+          "name": "Imports",
+          "description": "Bring in records from a CSV file or another tool."
+        },
+        "appointments": {
+          "name": "Appointments",
+          "description": "Let visitors book time with you."
+        },
+        "bookingWidgets": {
+          "name": "Calendar widgets",
+          "description": "Booking widgets you can embed on your sites."
+        },
+        "bookingEmails": {
+          "name": "Booking emails",
+          "description": "Confirmations and reminders sent from your mailbox."
+        },
+        "calendars": {
+          "name": "Calendars",
+          "description": "Booking calendars, preferences and availability."
+        },
+        "calendarGoogle": {
+          "name": "Google Calendar",
+          "description": "Sync bookings with Google Calendar."
+        },
+        "calendarMicrosoft": {
+          "name": "Microsoft Calendar",
+          "description": "Sync bookings with Outlook and Microsoft 365."
+        },
+        "calendarIcloud": {
+          "name": "iCloud Calendar",
+          "description": "Sync bookings with Apple iCloud."
+        },
+        "calendarIcs": {
+          "name": "ICS feeds",
+          "description": "Read busy times from any calendar link."
+        },
+        "mailboxes": {
+          "name": "Mailboxes",
+          "description": "Send and receive from your own email addresses."
+        },
+        "emailSignatures": {
+          "name": "Email signatures",
+          "description": "Add a signature to every email you send."
+        },
+        "mailboxOutlook": {
+          "name": "Outlook",
+          "description": "Connect Outlook and Microsoft 365 mailboxes."
+        },
+        "mailboxGoogle": {
+          "name": "Google",
+          "description": "Connect Gmail and Google Workspace mailboxes."
+        },
+        "mailboxYahoo": {
+          "name": "Yahoo",
+          "description": "Connect Yahoo mailboxes."
+        },
+        "mailboxImap": {
+          "name": "IMAP",
+          "description": "Connect any mailbox with IMAP and SMTP."
+        },
+        "mailboxSmtp": {
+          "name": "SMTP service",
+          "description": "Send through an SMTP sending service."
+        },
+        "mailboxResend": {
+          "name": "Resend",
+          "description": "Send and receive with a Resend domain."
+        },
+        "marketingEmails": {
+          "name": "Email marketing",
+          "description": "Campaigns, templates and email performance."
+        },
+        "marketingEmailLoops": {
+          "name": "Loops",
+          "description": "Send campaigns through Loops."
+        },
+        "marketingEmailBrevo": {
+          "name": "Brevo",
+          "description": "Send campaigns through Brevo."
+        },
+        "marketingEmailCustomerio": {
+          "name": "Customer.io",
+          "description": "Send campaigns through Customer.io."
+        },
+        "marketingEmailMailchimp": {
+          "name": "Mailchimp",
+          "description": "Send campaigns through Mailchimp."
+        },
+        "phoneSystem": {
+          "name": "Phone system",
+          "description": "Numbers, calls and voice settings."
+        },
+        "voiceCalls": {
+          "name": "Voice calls",
+          "description": "Make and take calls from your numbers."
+        },
+        "voiceAi": {
+          "name": "Voice AI",
+          "description": "An agent that answers your phone."
+        },
+        "voiceElevenlabs": {
+          "name": "ElevenLabs",
+          "description": "Voices from ElevenLabs."
+        },
+        "voiceChatterbox": {
+          "name": "Chatterbox",
+          "description": "Voices from Chatterbox."
+        },
+        "socialPlanner": {
+          "name": "Social Planner",
+          "description": "Write once and publish to your connected social accounts."
+        },
+        "socialCalendar": {
+          "name": "Calendar",
+          "description": "See every scheduled post on a calendar."
+        },
+        "socialQueue": {
+          "name": "Queue",
+          "description": "Fill posting slots from a queue."
+        },
+        "socialRecurring": {
+          "name": "Recurring posts",
+          "description": "Repeat posts on a schedule."
+        },
+        "socialRss": {
+          "name": "RSS feeds",
+          "description": "Turn new feed items into posts."
+        },
+        "socialBulk": {
+          "name": "Bulk upload",
+          "description": "Schedule many posts from one file."
+        },
+        "socialInvites": {
+          "name": "Account invites",
+          "description": "Ask clients to connect their own accounts."
+        },
+        "socialAnalytics": {
+          "name": "Analytics",
+          "description": "Reach and engagement for your posts."
+        },
+        "social_facebook": {
+          "name": "Facebook",
+          "description": "Publish to Facebook Pages."
+        },
+        "social_instagram": {
+          "name": "Instagram",
+          "description": "Publish to Instagram accounts."
+        },
+        "social_linkedin": {
+          "name": "LinkedIn",
+          "description": "Publish to LinkedIn pages and profiles."
+        },
+        "social_tiktok": {
+          "name": "TikTok",
+          "description": "Publish to TikTok accounts."
+        },
+        "social_youtube": {
+          "name": "YouTube",
+          "description": "Publish to YouTube channels."
+        },
+        "social_pinterest": {
+          "name": "Pinterest",
+          "description": "Publish to Pinterest boards."
+        },
+        "social_threads": {
+          "name": "Threads",
+          "description": "Publish to Threads accounts."
+        },
+        "social_bluesky": {
+          "name": "Bluesky",
+          "description": "Publish to Bluesky accounts."
+        },
+        "social_gbp": {
+          "name": "Google Business Profile",
+          "description": "Publish to your business profile."
+        },
+        "social_community": {
+          "name": "Workspace community",
+          "description": "Publish to your own community."
+        },
+        "adManager": {
+          "name": "Ad Manager",
+          "description": "Campaigns and performance across ad platforms."
+        },
+        "adsMeta": {
+          "name": "Meta Ads",
+          "description": "Facebook and Instagram ad campaigns."
+        },
+        "adsGoogle": {
+          "name": "Google Ads",
+          "description": "Search, display and video campaigns."
+        },
+        "adsLinkedin": {
+          "name": "LinkedIn Ads",
+          "description": "Sponsored content on LinkedIn."
+        },
+        "adPixels": {
+          "name": "Pixels",
+          "description": "Tracking pixels for your sites."
+        },
+        "adConversions": {
+          "name": "Conversions",
+          "description": "Send conversions back to ad platforms."
+        },
+        "countdownTimers": {
+          "name": "Countdown timers",
+          "description": "Timers you can embed in your pages and emails."
+        },
+        "triggerLinks": {
+          "name": "Trigger links",
+          "description": "Tracked links for conversations and workflows."
+        },
+        "brandBoards": {
+          "name": "Brand boards",
+          "description": "Your colors, fonts and logo in one place."
+        },
+        "affiliates": {
+          "name": "Affiliate Manager",
+          "description": "Referral programs, commissions and payouts."
+        },
+        "funnels": {
+          "name": "Funnels",
+          "description": "Multi-step pages that turn visitors into leads and sales."
+        },
+        "websites": {
+          "name": "Websites",
+          "description": "Simple pages you can publish at a generated address."
+        },
+        "stores": {
+          "name": "Stores",
+          "description": "Product listings and store setup."
+        },
+        "webinars": {
+          "name": "Webinars",
+          "description": "Live and on-demand registration pages."
+        },
+        "blogs": {
+          "name": "Blogs",
+          "description": "Blog sites and their posts."
+        },
+        "wordpress": {
+          "name": "WordPress",
+          "description": "The WordPress expansion area. Hosting isn't included."
+        },
+        "clientPortal": {
+          "name": "Client portal",
+          "description": "A branded home for your clients and their settings."
+        },
+        "forms": {
+          "name": "Forms",
+          "description": "Forms with slides, fields and submissions."
+        },
+        "surveys": {
+          "name": "Surveys",
+          "description": "Surveys with branching and a custom on-submit message."
+        },
+        "quizzes": {
+          "name": "Quizzes",
+          "description": "Scored quizzes with result pages and submissions."
+        },
+        "chatWidget": {
+          "name": "Chat widget",
+          "description": "The chat widget library and its insights."
+        },
+        "qrCodes": {
+          "name": "QR codes",
+          "description": "QR codes with analytics and design settings."
+        },
+        "analytics": {
+          "name": "Analytics",
+          "description": "Page views and submissions from your published pages."
+        },
+        "siteAi": {
+          "name": "Site AI",
+          "description": "AI writing, rewriting, SEO and translation in the Sites builders."
+        },
+        "workflows": {
+          "name": "Workflows",
+          "description": "Automations that run when a trigger happens in your workspace."
+        },
+        "workflowEmail": {
+          "name": "Workflow emails",
+          "description": "Emails your workflows send from your mailbox."
+        },
+        "reports": {
+          "name": "Reports",
+          "description": "Dashboards for every part of the business."
+        },
+        "reportAgent": {
+          "name": "Agent report",
+          "description": "How the agent handled conversations."
+        },
+        "reportAppointment": {
+          "name": "Appointment report",
+          "description": "Bookings, no-shows and sources."
+        },
+        "reportAttribution": {
+          "name": "Attribution report",
+          "description": "Which sources bring leads and sales."
+        },
+        "reportCall": {
+          "name": "Call report",
+          "description": "Calls, durations and outcomes."
+        },
+        "reportCustom": {
+          "name": "Custom reports",
+          "description": "Reports you build yourself."
+        },
+        "reportGoogleAds": {
+          "name": "Google Ads report",
+          "description": "Spend and results from Google Ads."
+        },
+        "reportMetaAds": {
+          "name": "Meta Ads report",
+          "description": "Spend and results from Meta Ads."
+        },
+        "mediaStorage": {
+          "name": "Media storage",
+          "description": "Upload, organize and share images, videos, audio and documents."
+        },
+        "auditLogs": {
+          "name": "Audit log",
+          "description": "Every change made in your workspace, across all features, in one place."
+        }
+      },
+      "summary": "{on} of {total} on",
+      "summaryBlocked": "{count} blocked",
+      "summaryNotConfigured": "{count} not configured",
+      "filterLabel": "Show",
+      "filterAll": "All {count}",
+      "filterOn": "On {count}",
+      "filterOff": "Off {count}",
+      "filterBlocked": "Blocked {count}",
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all",
+      "showChildren": "Show what’s inside {feature}",
+      "countOn": "On {on} of {total}",
+      "pausedNote": "{count, plural, one {# sub-feature is} other {# sub-features are}} paused. Turn this back on and they return as they were.",
+      "needsFeatures": "Needs {features}",
+      "needsAnyFeatures": "Needs one of {features}",
+      "dialogTitle": "Turn off {feature}?",
+      "dialogGroupTitle": "Turn these off?",
+      "dialogBody": "{count, plural, one {# feature needs it} other {# features need it}}, so {count, plural, one {it’ll} other {they’ll}} stop working too. Nothing is deleted. Turn it back on and everything comes back as it was.",
+      "dialogListTitle": "These will stop working",
+      "cancel": "Cancel",
+      "goTo": "Turn on {feature}"
     }
   }
 }

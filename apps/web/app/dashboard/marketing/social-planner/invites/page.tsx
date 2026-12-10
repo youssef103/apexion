@@ -9,6 +9,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  await requireFeature("socialPlanner");
+  await requireFeature("socialInvites");
   return <SocialInvitesScreen />;
 }

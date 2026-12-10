@@ -1,7 +1,8 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { findMailboxByAddress } from "@systemcraft/db";
+import { findMailboxByAddress, getWorkspaceFeatures } from "@systemcraft/db";
 import {
+  isLocationFeatureEnabled,
   workflowSendEmailRequestSchema,
   type WorkflowSendEmailResult,
 } from "@systemcraft/shared";
@@ -45,6 +46,17 @@ export async function handleWorkflowSendEmail(
   const request = parsed.data;
   const remaining = request.expiresAt - Date.now();
   if (remaining <= 0 || remaining > MAX_LIFETIME_MS) return "unauthorized";
+  if (
+    !isLocationFeatureEnabled(
+      await getWorkspaceFeatures(request.workspaceId),
+      "workflowEmail",
+    )
+  ) {
+    return {
+      status: "skipped",
+      detail: "Send email skipped: workflow emails are turned off",
+    };
+  }
 
   let mailboxId: string | null = null;
   if (request.mailbox.trim()) {

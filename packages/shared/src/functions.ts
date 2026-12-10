@@ -27,7 +27,11 @@ export const FUNCTION_ROUTES = {
   socialTrigger: "/triggers/social",
   affiliatesTrigger: "/triggers/affiliates",
   emailDispatchTrigger: "/triggers/email-dispatch",
+  auditLogCleanupTrigger: "/triggers/audit-log-cleanup",
 } as const;
+
+/** Web-app endpoint the audit-log cleanup schedule wakes (drops events past retention). */
+export const AUDIT_LOG_CLEANUP_TICK_PATH = "/api/internal/audit-logs/cleanup/tick";
 
 /** Web-app endpoint the affiliates schedule wakes (approves held commissions). */
 export const AFFILIATES_TICK_PATH = "/api/internal/affiliates/tick";

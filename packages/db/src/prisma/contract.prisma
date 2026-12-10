@@ -104,6 +104,7 @@ model Workspace {
   // Knowledge base intake settings; the largest accepted document (bytes) and
   // the document types the workspace accepts.
   knowledgeMaxFileBytes Int             @default(10485760) @map("knowledge_max_file_bytes")
+  auditLogRetentionDays Int             @default(30) @map("audit_log_retention_days")
   knowledgeEnabledTypes String[]        @default([".pdf", ".docx", ".md", ".txt"]) @map("knowledge_enabled_types")
   createdAt      TimestamptzTemporal              @default(now()) @map("created_at")
   updatedAt      TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
@@ -3706,12 +3707,6 @@ model Report {
   @@map("reports")
 }
 
-enum AuditLogModule {
-  @@type("pg/text@1")
-  CustomValues = "custom_values"
-  Settings     = "settings"
-}
-
 enum AuditLogAction {
   @@type("pg/text@1")
   Created = "created"
@@ -3725,7 +3720,7 @@ model AuditLogEvent {
   id          Uuid           @id @onCreate(uuid(7))
   workspaceId Uuid           @map("workspace_id")
   name        String(storage: varchar, length: 200)
-  module      AuditLogModule
+  module      String
   action      AuditLogAction
   actorId     Uuid?          @map("actor_id")
   actorName   String(storage: varchar, length: 200)?  @map("actor_name")

@@ -1,5 +1,6 @@
 export * as mailboxes from "./mailboxes-handler";
 export { completeMailboxOAuth } from "./connect-oauth";
+export { mailboxOAuthConfigured } from "./oauth";
 export { runMailboxTick } from "./tick";
 export {
   handleGmailPush,

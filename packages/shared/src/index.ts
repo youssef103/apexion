@@ -23,6 +23,7 @@ export * from "./schemas/crm-opportunities";
 export * from "./schemas/crm-imports";
 export * from "./schemas/features";
 export * from "./location-features";
+export * from "./feature-catalog";
 export * from "./schemas/capabilities";
 export * from "./schemas/notification";
 export * from "./schemas/agencies";

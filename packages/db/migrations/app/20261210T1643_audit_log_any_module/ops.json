@@ -1,0 +1,52 @@
+[
+  {
+    "id": "dropCheckConstraint.audit_log_events.audit_log_events_module_check_278ff8aa",
+    "label": "Drop check constraint \"audit_log_events_module_check_278ff8aa\" on \"audit_log_events\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "audit_log_events_module_check_278ff8aa",
+        "table": "audit_log_events"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"audit_log_events_module_check_278ff8aa\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_log_events_module_check_278ff8aa",
+          "public",
+          "\"public\".\"audit_log_events\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"audit_log_events_module_check_278ff8aa\" on \"audit_log_events\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"audit_log_events_module_check_278ff8aa\"",
+        "sql": "ALTER TABLE \"public\".\"audit_log_events\" DROP CONSTRAINT \"audit_log_events_module_check_278ff8aa\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"audit_log_events_module_check_278ff8aa\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "audit_log_events_module_check_278ff8aa",
+          "public",
+          "\"public\".\"audit_log_events\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"audit_log_events_module_check_278ff8aa\" on \"audit_log_events\""
+        }
+      }
+    ]
+  }
+]

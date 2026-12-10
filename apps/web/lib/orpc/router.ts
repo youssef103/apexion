@@ -454,6 +454,9 @@ export const router = base.router({
       updateSocialIntegration: features.updateSocialIntegration,
       getPolicy: features.getPolicy,
       updatePolicy: features.updatePolicy,
+      updatePolicyBatch: features.updatePolicyBatch,
+      previewPolicyChanges: features.previewPolicyChanges,
+      changePolicy: features.changePolicy,
     },
     "features.manage",
   ),
@@ -482,9 +485,14 @@ export const router = base.router({
     "settings.manage",
     ["data"],
   ),
-  auditLogs: {
-    list: auditLogs.list,
-  },
+  auditLogs: gateWrites(
+    {
+      list: auditLogs.list,
+      getSettings: auditLogs.getSettings,
+      updateSettings: auditLogs.updateSettings,
+    },
+    "settings.manage",
+  ),
   billing: gateWrites(
     {
       getStatus: billing.getStatus,

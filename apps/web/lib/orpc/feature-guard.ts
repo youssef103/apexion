@@ -1,5 +1,13 @@
 import "server-only";
-import { FeatureDisabledError, isLocationFeatureEnabled, locationFeatureSchema, type FeatureFlagId, type LocationFeatureId } from "@systemcraft/shared";
+import {
+  FeatureDisabledError,
+  isLocationFeatureEnabled,
+  locationFeatureSchema,
+  messagingProviderFeatures,
+  type Channel,
+  type FeatureFlagId,
+  type LocationFeatureId,
+} from "@systemcraft/shared";
 import type { WorkspaceFeaturesRecord } from "@systemcraft/db";
 
 /**
@@ -51,4 +59,9 @@ export function assertAnyFeature(
   if (flags.every((flag) => !isLocationFeatureEnabled(features, flag))) {
     throw new FeatureDisabledError({ data: { flag: flags[0]! } });
   }
+}
+
+/** Rejects the call when this messaging channel is switched off (or blocked). */
+export function assertChannelFeature(features: WorkspaceFeaturesRecord, channel: Channel): void {
+  assertLocationFeature(features, messagingProviderFeatures[channel]);
 }

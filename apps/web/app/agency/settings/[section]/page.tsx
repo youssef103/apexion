@@ -20,10 +20,12 @@ import { PlaceholderScreen } from "@/components/settings/placeholder-screen";
 import { PrivateIntegrationsScreen } from "@/components/settings/private-integrations-screen";
 import { UsersScreen } from "@/components/settings/users-screen";
 import { requireViewer } from "@/platform/auth/viewer";
+import { requireFeature } from "@/lib/features/require-feature";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
 import {
   agencySectionCapability,
+  agencySectionFeature,
   agencySettingsGroups,
   agencySettingsSlugs,
 } from "@/lib/settings/sections";
@@ -76,6 +78,9 @@ export default async function AgencySettingsSectionPage({
     );
   }
 
+  const feature = agencySectionFeature(section);
+  if (feature) await requireFeature(feature);
+
   const queryClient = getQueryClient();
   let screen: ReactNode;
 
@@ -83,8 +88,8 @@ export default async function AgencySettingsSectionPage({
     await queryClient.prefetchQuery(orpcServer.workspace.get.queryOptions());
     screen = <CompanySettingsScreen />;
   } else if (section === "features") {
-    await queryClient.prefetchQuery(orpcServer.features.get.queryOptions());
-    screen = <FeaturesScreen showIntegrations />;
+    await queryClient.prefetchQuery(orpcServer.features.getPolicy.queryOptions());
+    screen = <FeaturesScreen />;
   } else if (section === "email-services") {
     await Promise.all([
       queryClient.prefetchQuery(orpcServer.mailboxes.list.queryOptions()),

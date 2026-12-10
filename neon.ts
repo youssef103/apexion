@@ -99,6 +99,13 @@ export default defineConfig({
     // Batch, RSS, Smart Send, A/B and automatic resend-to-unopened sends of
     // email campaigns the owner activated. The only scheduler for them, so a
     // campaign is never claimed by two schedulers.
+    // Deletes audit events past each workspace's retention (default 30 days).
+    "audit-log-cleanup": {
+      type: "schedule",
+      function: "jobs",
+      cron: "17 * * * *",
+      functionPath: "/triggers/audit-log-cleanup",
+    },
     "email-dispatch": {
       type: "schedule",
       function: "jobs",

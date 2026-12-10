@@ -56,6 +56,8 @@ export type DiscoveredTool = {
   schema: unknown;
   isWrite: boolean;
   isDestructive: boolean;
+  /** The contract's OpenAPI summary, so a client knows what the tool does. */
+  summary: string | null;
 };
 
 export function isWriteProcedure(name: string): boolean {
@@ -84,7 +86,12 @@ function walk(
     const procedure = path[path.length - 1] ?? "";
     if (SKIPPED_PROCEDURES.has(procedure)) return;
     const internal = node["~orpc"] as
-      { inputSchemas?: readonly unknown[] } | undefined;
+      | {
+          inputSchemas?: readonly unknown[];
+          meta?: { "~openapi"?: { summary?: unknown } };
+        }
+      | undefined;
+    const summary = internal?.meta?.["~openapi"]?.summary;
     const schema = internal?.inputSchemas?.[0] ?? null;
     if (takesWorkspaceId(schema)) return;
     found.push({
@@ -95,6 +102,7 @@ function walk(
       schema,
       isWrite: isWriteProcedure(procedure),
       isDestructive: DESTRUCTIVE_VERB.test(procedure),
+      summary: typeof summary === "string" && summary.trim() ? summary.trim() : null,
     });
     return;
   }

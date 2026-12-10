@@ -13,7 +13,8 @@ import {
   CalendarWidgetNotFoundError,
   type SavedCalendarWidget,
 } from "@systemcraft/shared";
-import { assertBookableCalendar } from "@/features/appointments/server/booking/workspace-calendar";
+import { assertBookableCalendar } from "@/features/appointments/server";
+import { assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 import {
   toCalendarWidgetSummary,
@@ -33,29 +34,36 @@ async function toSaved(
 }
 
 export const list = ownerProcedure.calendarWidgets.list.handler(
-  async ({ context }) =>
-    (await listCalendarWidgets(context.workspaceId)).map(
+  async ({ context }) => {
+    assertLocationFeature(context.workspaceFeatures, "bookingWidgets");
+    return (await listCalendarWidgets(context.workspaceId)).map(
       toCalendarWidgetSummary,
-    ),
+    );
+  },
 );
 
 export const create = ownerProcedure.calendarWidgets.create.handler(
-  async ({ context, input }) =>
-    toCalendarWidgetSummary(
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "bookingWidgets");
+    return toCalendarWidgetSummary(
       await createCalendarWidget(context.workspaceId, input.name),
-    ),
+    );
+  },
 );
 
 export const get = ownerProcedure.calendarWidgets.get.handler(
-  async ({ context, input }) =>
-    toSaved(
+  async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "bookingWidgets");
+    return toSaved(
       context.workspaceId,
       await getCalendarWidget(context.workspaceId, input.widgetId),
-    ),
+    );
+  },
 );
 
 export const update = ownerProcedure.calendarWidgets.update.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "bookingWidgets");
     const { widgetId, ...settings } = input;
     // Only a calendar of this workspace that can hold bookings is accepted.
     await assertBookableCalendar(context.workspaceId, settings.calendarId);
@@ -72,6 +80,7 @@ export const update = ownerProcedure.calendarWidgets.update.handler(
 
 export const rename = ownerProcedure.calendarWidgets.rename.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "bookingWidgets");
     const widget = await renameCalendarWidget(
       context.workspaceId,
       input.widgetId,
@@ -84,6 +93,7 @@ export const rename = ownerProcedure.calendarWidgets.rename.handler(
 
 export const remove = ownerProcedure.calendarWidgets.delete.handler(
   async ({ context, input }) => {
+    assertLocationFeature(context.workspaceFeatures, "bookingWidgets");
     const deleted = await deleteCalendarWidget(
       context.workspaceId,
       input.widgetId,

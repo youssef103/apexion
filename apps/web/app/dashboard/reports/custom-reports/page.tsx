@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { ReportsScreen } from "@/components/reports/reports-screen";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
+import { requireFeature } from "@/lib/features/require-feature";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reports");
@@ -16,6 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CustomReportsPage() {
+  await requireFeature("reportCustom");
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery(
     orpcServer.reports.list.queryOptions({

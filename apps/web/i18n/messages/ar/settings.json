@@ -216,8 +216,32 @@
       "detailsFor": "تفاصيل {name}",
       "noDetails": "لا توجد تفاصيل إضافية.",
       "modules": {
+        "settings": "الإعدادات",
         "custom_values": "القيم المخصّصة",
-        "settings": "الإعدادات"
+        "features": "الميزات",
+        "crm": "إدارة العملاء",
+        "inbox": "صندوق الوارد",
+        "channels": "القنوات",
+        "chat_widget": "أداة الدردشة",
+        "knowledge": "قاعدة المعرفة",
+        "agent": "الوكيل الذكي",
+        "phone": "الهاتف",
+        "appointments": "المواعيد",
+        "calendars": "التقويمات",
+        "calendar_widgets": "أدوات التقويم",
+        "mailboxes": "صناديق البريد",
+        "email_marketing": "التسويق بالبريد",
+        "social_planner": "مخطط التواصل الاجتماعي",
+        "ads": "مدير الإعلانات",
+        "affiliates": "مدير الشركاء",
+        "marketing": "التسويق",
+        "sites": "المواقع",
+        "workflows": "سير العمل",
+        "media": "تخزين الوسائط",
+        "reports": "التقارير",
+        "billing": "الفوترة",
+        "integrations": "التكاملات",
+        "other": "أخرى"
       },
       "actions": {
         "created": "تم الإنشاء",
@@ -679,6 +703,464 @@
         "name": "مدير برنامج الشركاء",
         "description": "برامج الإحالة والعمولات والمدفوعات."
       }
+    },
+    "featureFlags": {
+      "title": "الميزات",
+      "description": "اختر ميزة لإدارتها وإدارة ميزاتها الفرعية وتكاملاتها. إيقاف أي ميزة يخفيها في كل مكان، ولا يُحذف شيء.",
+      "search": "ابحث في الميزات",
+      "noResults": "لا توجد ميزات تطابق «{query}».",
+      "statusOn": "مفعّلة",
+      "statusOff": "متوقفة",
+      "statusBlocked": "محظورة",
+      "turnAllOn": "تفعيل الكل",
+      "turnAllOff": "إيقاف الكل",
+      "notConfigured": "غير مُعدّة",
+      "notConfiguredHint": "أضف مفاتيح هذا المزود إلى الخادم لاستخدامه.",
+      "blockedBy": "متوقفة لأن {features} متوقفة.",
+      "blockedByAny": "متوقفة حتى تُفعَّل إحدى: {features}.",
+      "alertConfirm": "إيقاف على أي حال",
+      "saving": "جارٍ الحفظ…",
+      "saveFailed": "تعذّر حفظ التغييرات. حاول مرة أخرى.",
+      "conflict": "تغيّرت هذه الإعدادات في مكان آخر. حمّلنا أحدث نسخة، حاول مرة أخرى.",
+      "retry": "حاول مرة أخرى",
+      "categories": {
+        "conversations": "المحادثات",
+        "ai": "الذكاء الاصطناعي",
+        "crm": "إدارة العملاء",
+        "scheduling": "الجدولة",
+        "email": "البريد",
+        "phone": "الهاتف",
+        "marketing": "التسويق",
+        "social": "التواصل الاجتماعي",
+        "ads": "الإعلانات",
+        "sites": "المواقع",
+        "automation": "الأتمتة",
+        "reports": "التقارير",
+        "workspace": "مساحة العمل"
+      },
+      "groups": {
+        "subFeatures": "الميزات الفرعية",
+        "channels": "قنوات المراسلة",
+        "aiProviders": "مزودو الذكاء الاصطناعي",
+        "calendarProviders": "مزودو التقويم",
+        "mailboxProviders": "مزودو البريد",
+        "emailProviders": "خدمات الإرسال",
+        "voiceProviders": "مزودو الصوت",
+        "socialPlatforms": "الشبكات الاجتماعية",
+        "adPlatforms": "منصات الإعلانات",
+        "reports": "التقارير"
+      },
+      "items": {
+        "inbox": {
+          "name": "صندوق الوارد",
+          "description": "تحدّث مع الزوار مباشرةً عبر كل قناة تربطها."
+        },
+        "inboxEmail": {
+          "name": "البريد في صندوق الوارد",
+          "description": "اعرض الردود من صناديق البريد المرتبطة كمحادثات."
+        },
+        "snippets": {
+          "name": "المقتطفات",
+          "description": "نصوص قابلة لإعادة الاستخدام تدرجها في الرسائل."
+        },
+        "channelSms": {
+          "name": "الرسائل النصية",
+          "description": "رسائل نصية من أرقام هاتفك."
+        },
+        "channelWhatsapp": {
+          "name": "واتساب",
+          "description": "رسائل من رقم واتساب للأعمال."
+        },
+        "channelTelegram": {
+          "name": "تيليجرام",
+          "description": "الرسائل المرسلة إلى بوت تيليجرام الخاص بك."
+        },
+        "channelMessenger": {
+          "name": "ماسنجر",
+          "description": "الرسائل المرسلة إلى صفحتك على فيسبوك."
+        },
+        "agent": {
+          "name": "الوكيل الذكي",
+          "description": "الوكيل الذي يجيب على الزوار."
+        },
+        "agentHandoff": {
+          "name": "تحويل المحادثة",
+          "description": "يتيح للوكيل تحويل المحادثة إليك عندما لا يستطيع الإجابة."
+        },
+        "knowledge": {
+          "name": "قاعدة المعرفة",
+          "description": "المصادر التي يجيب منها وكيلك."
+        },
+        "agentOpenai": {
+          "name": "OpenAI",
+          "description": "استخدم نماذج OpenAI للوكيل."
+        },
+        "agentGemini": {
+          "name": "Gemini",
+          "description": "استخدم نماذج Google Gemini للوكيل."
+        },
+        "agentCustom": {
+          "name": "نموذج مخصص",
+          "description": "اربط نموذجك الخاص المتوافق مع OpenAI."
+        },
+        "contacts": {
+          "name": "جهات الاتصال",
+          "description": "الأشخاص وراء الشركات التي تبيع لها."
+        },
+        "companies": {
+          "name": "الشركات",
+          "description": "الشركات التي ترتبط بها فرصك."
+        },
+        "pipeline": {
+          "name": "مسار المبيعات",
+          "description": "تابع فرصك من المرحلة الأولى حتى الربح أو الخسارة."
+        },
+        "crmImports": {
+          "name": "الاستيراد",
+          "description": "استورد السجلات من ملف CSV أو أداة أخرى."
+        },
+        "appointments": {
+          "name": "المواعيد",
+          "description": "يتيح للزوار حجز وقت معك."
+        },
+        "bookingWidgets": {
+          "name": "أدوات التقويم",
+          "description": "أدوات حجز يمكنك تضمينها في مواقعك."
+        },
+        "bookingEmails": {
+          "name": "رسائل الحجز",
+          "description": "رسائل التأكيد والتذكير المرسلة من صندوق بريدك."
+        },
+        "calendars": {
+          "name": "التقويمات",
+          "description": "تقويمات الحجز والتفضيلات والتوفر."
+        },
+        "calendarGoogle": {
+          "name": "تقويم Google",
+          "description": "زامن الحجوزات مع تقويم Google."
+        },
+        "calendarMicrosoft": {
+          "name": "تقويم Microsoft",
+          "description": "زامن الحجوزات مع Outlook وMicrosoft 365."
+        },
+        "calendarIcloud": {
+          "name": "تقويم iCloud",
+          "description": "زامن الحجوزات مع Apple iCloud."
+        },
+        "calendarIcs": {
+          "name": "روابط ICS",
+          "description": "اقرأ أوقات الانشغال من أي رابط تقويم."
+        },
+        "mailboxes": {
+          "name": "صناديق البريد",
+          "description": "أرسل واستقبل من عناوين بريدك الخاصة."
+        },
+        "emailSignatures": {
+          "name": "تواقيع البريد",
+          "description": "أضف توقيعًا إلى كل رسالة ترسلها."
+        },
+        "mailboxOutlook": {
+          "name": "Outlook",
+          "description": "اربط صناديق بريد Outlook وMicrosoft 365."
+        },
+        "mailboxGoogle": {
+          "name": "Google",
+          "description": "اربط صناديق بريد Gmail وGoogle Workspace."
+        },
+        "mailboxYahoo": {
+          "name": "Yahoo",
+          "description": "اربط صناديق بريد Yahoo."
+        },
+        "mailboxImap": {
+          "name": "IMAP",
+          "description": "اربط أي صندوق بريد عبر IMAP وSMTP."
+        },
+        "mailboxSmtp": {
+          "name": "خدمة SMTP",
+          "description": "أرسل عبر خدمة إرسال SMTP."
+        },
+        "mailboxResend": {
+          "name": "Resend",
+          "description": "أرسل واستقبل عبر نطاق Resend."
+        },
+        "marketingEmails": {
+          "name": "التسويق بالبريد",
+          "description": "الحملات والقوالب وأداء البريد."
+        },
+        "marketingEmailLoops": {
+          "name": "Loops",
+          "description": "أرسل الحملات عبر Loops."
+        },
+        "marketingEmailBrevo": {
+          "name": "Brevo",
+          "description": "أرسل الحملات عبر Brevo."
+        },
+        "marketingEmailCustomerio": {
+          "name": "Customer.io",
+          "description": "أرسل الحملات عبر Customer.io."
+        },
+        "marketingEmailMailchimp": {
+          "name": "Mailchimp",
+          "description": "أرسل الحملات عبر Mailchimp."
+        },
+        "phoneSystem": {
+          "name": "نظام الهاتف",
+          "description": "الأرقام والمكالمات وإعدادات الصوت."
+        },
+        "voiceCalls": {
+          "name": "المكالمات الصوتية",
+          "description": "أجرِ المكالمات واستقبلها من أرقامك."
+        },
+        "voiceAi": {
+          "name": "الذكاء الصوتي",
+          "description": "وكيل يرد على هاتفك."
+        },
+        "voiceElevenlabs": {
+          "name": "ElevenLabs",
+          "description": "أصوات من ElevenLabs."
+        },
+        "voiceChatterbox": {
+          "name": "Chatterbox",
+          "description": "أصوات من Chatterbox."
+        },
+        "socialPlanner": {
+          "name": "مخطط التواصل الاجتماعي",
+          "description": "اكتب مرة واحدة وانشر في حساباتك المرتبطة."
+        },
+        "socialCalendar": {
+          "name": "التقويم",
+          "description": "شاهد كل المنشورات المجدولة في تقويم."
+        },
+        "socialQueue": {
+          "name": "قائمة الانتظار",
+          "description": "املأ مواعيد النشر من قائمة انتظار."
+        },
+        "socialRecurring": {
+          "name": "المنشورات المتكررة",
+          "description": "كرّر المنشورات وفق جدول."
+        },
+        "socialRss": {
+          "name": "خلاصات RSS",
+          "description": "حوّل عناصر الخلاصات الجديدة إلى منشورات."
+        },
+        "socialBulk": {
+          "name": "الرفع الجماعي",
+          "description": "جدول منشورات كثيرة من ملف واحد."
+        },
+        "socialInvites": {
+          "name": "دعوات الحسابات",
+          "description": "اطلب من العملاء ربط حساباتهم."
+        },
+        "socialAnalytics": {
+          "name": "التحليلات",
+          "description": "الوصول والتفاعل لمنشوراتك."
+        },
+        "social_facebook": {
+          "name": "فيسبوك",
+          "description": "انشر في صفحات فيسبوك."
+        },
+        "social_instagram": {
+          "name": "إنستغرام",
+          "description": "انشر في حسابات إنستغرام."
+        },
+        "social_linkedin": {
+          "name": "لينكدإن",
+          "description": "انشر في صفحات وملفات لينكدإن."
+        },
+        "social_tiktok": {
+          "name": "تيك توك",
+          "description": "انشر في حسابات تيك توك."
+        },
+        "social_youtube": {
+          "name": "يوتيوب",
+          "description": "انشر في قنوات يوتيوب."
+        },
+        "social_pinterest": {
+          "name": "بنترست",
+          "description": "انشر في لوحات بنترست."
+        },
+        "social_threads": {
+          "name": "ثريدز",
+          "description": "انشر في حسابات ثريدز."
+        },
+        "social_bluesky": {
+          "name": "بلوسكاي",
+          "description": "انشر في حسابات بلوسكاي."
+        },
+        "social_gbp": {
+          "name": "ملف Google التجاري",
+          "description": "انشر في ملفك التجاري."
+        },
+        "social_community": {
+          "name": "مجتمع مساحة العمل",
+          "description": "انشر في مجتمعك الخاص."
+        },
+        "adManager": {
+          "name": "مدير الإعلانات",
+          "description": "الحملات والأداء عبر منصات الإعلانات."
+        },
+        "adsMeta": {
+          "name": "إعلانات Meta",
+          "description": "حملات إعلانات فيسبوك وإنستغرام."
+        },
+        "adsGoogle": {
+          "name": "إعلانات Google",
+          "description": "حملات البحث والعرض والفيديو."
+        },
+        "adsLinkedin": {
+          "name": "إعلانات لينكدإن",
+          "description": "محتوى ممول على لينكدإن."
+        },
+        "adPixels": {
+          "name": "البكسلات",
+          "description": "بكسلات تتبع لمواقعك."
+        },
+        "adConversions": {
+          "name": "التحويلات",
+          "description": "أرسل التحويلات إلى منصات الإعلانات."
+        },
+        "countdownTimers": {
+          "name": "مؤقتات العد التنازلي",
+          "description": "مؤقتات تضمّنها في صفحاتك ورسائلك."
+        },
+        "triggerLinks": {
+          "name": "روابط التفعيل",
+          "description": "روابط متتبعة للمحادثات وسير العمل."
+        },
+        "brandBoards": {
+          "name": "لوحات العلامة",
+          "description": "ألوانك وخطوطك وشعارك في مكان واحد."
+        },
+        "affiliates": {
+          "name": "مدير الشركاء",
+          "description": "برامج الإحالة والعمولات والمدفوعات."
+        },
+        "funnels": {
+          "name": "مسارات التحويل",
+          "description": "صفحات متعددة الخطوات تحوّل الزوار إلى عملاء ومبيعات."
+        },
+        "websites": {
+          "name": "المواقع",
+          "description": "صفحات بسيطة تنشرها على عنوان مُنشأ."
+        },
+        "stores": {
+          "name": "المتاجر",
+          "description": "قوائم المنتجات وإعداد المتجر."
+        },
+        "webinars": {
+          "name": "الندوات",
+          "description": "صفحات تسجيل مباشرة وعند الطلب."
+        },
+        "blogs": {
+          "name": "المدونات",
+          "description": "مواقع المدونات ومنشوراتها."
+        },
+        "wordpress": {
+          "name": "ووردبريس",
+          "description": "مساحة توسعة ووردبريس. الاستضافة غير مشمولة."
+        },
+        "clientPortal": {
+          "name": "بوابة العملاء",
+          "description": "مساحة تحمل علامتك لعملائك وإعداداتهم."
+        },
+        "forms": {
+          "name": "النماذج",
+          "description": "نماذج بشرائح وحقول وإرسالات."
+        },
+        "surveys": {
+          "name": "الاستبيانات",
+          "description": "استبيانات بتفرعات ورسالة مخصصة بعد الإرسال."
+        },
+        "quizzes": {
+          "name": "الاختبارات",
+          "description": "اختبارات بدرجات وصفحات نتائج وإرسالات."
+        },
+        "chatWidget": {
+          "name": "أداة الدردشة",
+          "description": "مكتبة أداة الدردشة ورؤاها."
+        },
+        "qrCodes": {
+          "name": "رموز QR",
+          "description": "رموز QR مع تحليلات وإعدادات تصميم."
+        },
+        "analytics": {
+          "name": "التحليلات",
+          "description": "مشاهدات الصفحات والإرسالات من صفحاتك المنشورة."
+        },
+        "siteAi": {
+          "name": "ذكاء المواقع",
+          "description": "كتابة وإعادة صياغة وتحسين محركات البحث وترجمة بالذكاء الاصطناعي في منشئ المواقع."
+        },
+        "workflows": {
+          "name": "سير العمل",
+          "description": "أتمتة تعمل عند حدوث مُشغّل في مساحة عملك."
+        },
+        "workflowEmail": {
+          "name": "رسائل سير العمل",
+          "description": "رسائل يرسلها سير العمل من صندوق بريدك."
+        },
+        "reports": {
+          "name": "التقارير",
+          "description": "لوحات لكل جزء من عملك."
+        },
+        "reportAgent": {
+          "name": "تقرير الوكيل",
+          "description": "كيف تعامل الوكيل مع المحادثات."
+        },
+        "reportAppointment": {
+          "name": "تقرير المواعيد",
+          "description": "الحجوزات والغيابات والمصادر."
+        },
+        "reportAttribution": {
+          "name": "تقرير الإسناد",
+          "description": "المصادر التي تجلب العملاء والمبيعات."
+        },
+        "reportCall": {
+          "name": "تقرير المكالمات",
+          "description": "المكالمات ومددها ونتائجها."
+        },
+        "reportCustom": {
+          "name": "تقارير مخصصة",
+          "description": "تقارير تبنيها بنفسك."
+        },
+        "reportGoogleAds": {
+          "name": "تقرير إعلانات Google",
+          "description": "الإنفاق والنتائج من إعلانات Google."
+        },
+        "reportMetaAds": {
+          "name": "تقرير إعلانات Meta",
+          "description": "الإنفاق والنتائج من إعلانات Meta."
+        },
+        "mediaStorage": {
+          "name": "تخزين الوسائط",
+          "description": "ارفع ونظّم وشارك الصور والفيديو والصوت والمستندات."
+        },
+        "auditLogs": {
+          "name": "سجل التدقيق",
+          "description": "كل تغيير في مساحة عملك، عبر جميع الميزات، في مكان واحد."
+        }
+      },
+      "summary": "{on} من {total} مفعّلة",
+      "summaryBlocked": "{count} محظورة",
+      "summaryNotConfigured": "{count} غير مُعدّة",
+      "filterLabel": "عرض",
+      "filterAll": "الكل {count}",
+      "filterOn": "مفعّلة {count}",
+      "filterOff": "متوقفة {count}",
+      "filterBlocked": "محظورة {count}",
+      "expandAll": "توسيع الكل",
+      "collapseAll": "طي الكل",
+      "showChildren": "اعرض محتويات {feature}",
+      "countOn": "مفعّلة {on} من {total}",
+      "pausedNote": "{count, plural, zero {لا ميزات فرعية موقوفة} one {ميزة فرعية واحدة موقوفة} two {ميزتان فرعيتان موقوفتان} few {# ميزات فرعية موقوفة} many {# ميزة فرعية موقوفة} other {# ميزة فرعية موقوفة}}. أعد التفعيل وستعود كما كانت.",
+      "needsFeatures": "تحتاج إلى {features}",
+      "needsAnyFeatures": "تحتاج إلى إحدى: {features}",
+      "dialogTitle": "إيقاف {feature}؟",
+      "dialogGroupTitle": "إيقاف هذه؟",
+      "dialogBody": "{count, plural, zero {لا ميزات تحتاج إليها} one {ميزة واحدة تحتاج إليها وستتوقف أيضًا} two {ميزتان تحتاجان إليها وستتوقفان أيضًا} few {# ميزات تحتاج إليها وستتوقف أيضًا} many {# ميزة تحتاج إليها وستتوقف أيضًا} other {# ميزة تحتاج إليها وستتوقف أيضًا}}. لا يُحذف شيء، وعند إعادة التفعيل يعود كل شيء كما كان.",
+      "dialogListTitle": "ستتوقف هذه الميزات",
+      "cancel": "إلغاء",
+      "goTo": "فعّل {feature}"
     }
   }
 }

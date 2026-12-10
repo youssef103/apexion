@@ -34,7 +34,8 @@ import {
   MARKETING_AREAS,
   SITE_AREAS,
   type Capability,
-  type FeatureFlagId,
+  type LocationFeatureId,
+  isLocationFeatureEnabled,
 } from "@systemcraft/shared";
 import {
   Badge,
@@ -76,9 +77,9 @@ export type NavItem = {
   icon: LucideIcon;
   isActive: (pathname: string) => boolean;
   /** Hidden when the workspace has this feature switched off. */
-  flag?: FeatureFlagId;
+  flag?: LocationFeatureId;
   /** Hidden only when every listed feature is off. */
-  flags?: readonly FeatureFlagId[];
+  flags?: readonly LocationFeatureId[];
   /** Hidden unless the viewer has this kind of account. */
   visibility?: "agency" | "superadmin";
   /** Hidden unless the session has this capability. */
@@ -99,6 +100,9 @@ type SubLink = {
   group?: string;
   matches?: (pathname: string) => boolean;
 };
+
+/** Every feature's changes, CRM included, live on one settings page. */
+const AUDIT_LOG_ROUTE = routes.agencyAuditLogs;
 
 export const navGroups: readonly NavGroup[] = [
   {
@@ -171,7 +175,7 @@ export const navGroups: readonly NavGroup[] = [
         titleKey: "calendarWidgets",
         href: CALENDAR_WIDGETS_ROUTE,
         icon: CalendarPlusIcon,
-        flag: "appointments",
+        flag: "bookingWidgets",
         isActive: (pathname) => pathname.startsWith(CALENDAR_WIDGETS_ROUTE),
       },
     ],
@@ -263,6 +267,7 @@ export const navGroups: readonly NavGroup[] = [
         titleKey: "reports",
         href: routes.reports,
         icon: BarChart3Icon,
+        flag: "reports",
         isActive: (pathname) =>
           pathname === routes.reports ||
           pathname.startsWith(`${routes.reports}/`),
@@ -284,13 +289,13 @@ export const navGroups: readonly NavGroup[] = [
       },
       {
         titleKey: "auditLogs",
-        href: routes.crmAuditLogs,
+        href: AUDIT_LOG_ROUTE,
         icon: ClockIcon,
-        flag: "contacts",
+        flag: "auditLogs",
         // Mirrors the page's server-side gate (requireCapability), so the
         // link never points somewhere the session can't open.
         capability: "settings.manage",
-        isActive: (pathname) => pathname === routes.crmAuditLogs,
+        isActive: (pathname) => pathname === AUDIT_LOG_ROUTE,
       },
       {
         titleKey: "superadmin",
@@ -362,8 +367,11 @@ export function NavMain() {
       ...group,
       items: group.items.filter(
         (item) =>
-          (!item.flag || features[item.flag]) &&
-          (!item.flags || item.flags.some((flag) => features[flag])) &&
+          (!item.flag || isLocationFeatureEnabled(features, item.flag)) &&
+          (!item.flags ||
+            item.flags.some((flag) =>
+              isLocationFeatureEnabled(features, flag),
+            )) &&
           visibleToViewer(item),
       ),
     }))
@@ -371,20 +379,22 @@ export function NavMain() {
 
   function subLinks(item: NavItem): SubLink[] {
     if (item.href === routes.sites) {
-      return SITE_AREAS.filter((area) => features[area.flag]).map((area) => ({
+      return SITE_AREAS.filter((area) =>
+        isLocationFeatureEnabled(features, area.flag),
+      ).map((area) => ({
         key: area.kind,
         label: t(`siteArea.${area.kind}`),
         href: sitesAreaRoute(area.slug),
       }));
     }
     if (item.href === routes.marketing) {
-      return MARKETING_AREAS.filter((area) => features[area.flag]).map(
-        (area) => ({
-          key: area.slug,
-          label: t(`marketingArea.${area.slug}`),
-          href: marketingAreaRoute(area.slug),
-        }),
-      );
+      return MARKETING_AREAS.filter((area) =>
+        isLocationFeatureEnabled(features, area.flag),
+      ).map((area) => ({
+        key: area.slug,
+        label: t(`marketingArea.${area.slug}`),
+        href: marketingAreaRoute(area.slug),
+      }));
     }
     if (item.href === routes.settings || item.href === routes.settingsTags) {
       return [
@@ -396,15 +406,19 @@ export function NavMain() {
             group: t("otherSettings"),
           })),
         ),
-        {
-          key: "reports",
-          label: t("reports"),
-          href: routes.reports,
-          group: t("otherSettings"),
-          matches: (pathname: string) =>
-            pathname === routes.reports ||
-            pathname.startsWith(`${routes.reports}/`),
-        },
+        ...(isLocationFeatureEnabled(features, "reports")
+          ? [
+              {
+                key: "reports",
+                label: t("reports"),
+                href: routes.reports,
+                group: t("otherSettings"),
+                matches: (pathname: string) =>
+                  pathname === routes.reports ||
+                  pathname.startsWith(`${routes.reports}/`),
+              },
+            ]
+          : []),
       ];
     }
     return [];

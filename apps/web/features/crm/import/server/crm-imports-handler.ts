@@ -4,7 +4,7 @@ import {
   CrmImportActiveError,
   CrmImportRunNotFoundError,
 } from "@systemcraft/shared";
-import { assertAnyFeature } from "@/lib/orpc/feature-guard";
+import { assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 
 /** The db layer's one-active-run guard surfaces as a friendly 409. */
@@ -15,19 +15,16 @@ function translateImport(error: unknown): unknown {
   return error;
 }
 
-/** Imports touch every CRM object, so any one of the areas keeps them usable. */
-const ANY_CRM = ["pipeline", "contacts", "companies"] as const;
-
 export const listImportRuns = ownerProcedure.crm.listImportRuns.handler(
   async ({ context }) => {
-    assertAnyFeature(context.workspaceFeatures, ANY_CRM);
+    assertLocationFeature(context.workspaceFeatures, "crmImports");
     return { importRuns: await crmDb.listImportRuns(context.workspaceId) };
   },
 );
 
 export const getImportRun = ownerProcedure.crm.getImportRun.handler(
   async ({ context, input }) => {
-    assertAnyFeature(context.workspaceFeatures, ANY_CRM);
+    assertLocationFeature(context.workspaceFeatures, "crmImports");
     const run = await crmDb.getImportRun(context.workspaceId, input.id);
     if (!run) throw new CrmImportRunNotFoundError();
     return run;
@@ -36,7 +33,7 @@ export const getImportRun = ownerProcedure.crm.getImportRun.handler(
 
 export const startImportRun = ownerProcedure.crm.startImportRun.handler(
   async ({ context, input }) => {
-    assertAnyFeature(context.workspaceFeatures, ANY_CRM);
+    assertLocationFeature(context.workspaceFeatures, "crmImports");
     try {
       return await crmDb.createImportRun(context.workspaceId, {
         ...input,
@@ -50,7 +47,7 @@ export const startImportRun = ownerProcedure.crm.startImportRun.handler(
 
 export const completeImportRun = ownerProcedure.crm.completeImportRun.handler(
   async ({ context, input }) => {
-    assertAnyFeature(context.workspaceFeatures, ANY_CRM);
+    assertLocationFeature(context.workspaceFeatures, "crmImports");
     const status =
       input.status !== undefined && input.status !== "running"
         ? input.status

@@ -1,349 +1,294 @@
 "use client";
 
-import { safe } from "@orpc/client";
 import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
-import {
-  marketingSocialPlatformSchema,
-  type FeatureFlagId,
-  type SaveWorkspaceFeaturesInput,
-  type WorkspaceFeatures,
+  featureCatalog,
+  featureCategories,
+  featureMessageKey,
+  locationFeatureSchema,
+  previewLocationFeatureChanges,
+  type LocationFeatureChange,
+  type LocationFeatureId,
 } from "@systemcraft/shared";
-import { Card, Switch } from "@systemcraft/design-system/components";
-import { useRef, useState } from "react";
+import { Button } from "@systemcraft/design-system/components";
+import { SearchIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { client, orpc } from "@/lib/orpc/client";
+import { DisableDialog, type PendingDisable } from "./disable-dialog";
+import { FeatureCard } from "./feature-card";
+import {
+  featureStatus,
+  searchEntries,
+  type FeatureStatus,
+  type PolicyView,
+} from "./feature-policy-model";
+import { useFeaturePolicy } from "./use-feature-policy";
 
-const SAVE_FAILED = "Couldn't save your changes. Try again.";
+type Filter = "all" | "on" | "off" | "blocked";
+const FILTERS: readonly Filter[] = ["all", "on", "off", "blocked"];
 
-type FeatureRow = {
-  flag: FeatureFlagId;
-  name: string;
-  description: string;
-  /** Rendered indented under its parent feature (handoff under the agent). */
-  nested?: boolean;
-  /** When set, name/description come from `settings.featureLabels.<i18nKey>`. */
-  i18nKey?: string;
-};
+function inFilter(filter: Filter, status: FeatureStatus): boolean {
+  switch (filter) {
+    case "all":
+      return true;
+    case "on":
+      return status === "on";
+    case "off":
+      return status === "off" || status === "notConfigured";
+    case "blocked":
+      return status === "blocked";
+    default: {
+      const unknown: never = filter;
+      throw new Error(`Unknown filter ${String(unknown)}`);
+    }
+  }
+}
 
-const FEATURE_ROWS: readonly FeatureRow[] = [
-  {
-    flag: "inbox",
-    name: "Inbox",
-    description: "Chat with visitors in real time.",
-  },
-  {
-    flag: "knowledge",
-    name: "Knowledge base",
-    description: "The sources your agent answers from.",
-  },
-  {
-    flag: "pipeline",
-    name: "Pipeline",
-    description: "Track your opportunities from first stage to won or lost.",
-  },
-  {
-    flag: "contacts",
-    name: "Contacts",
-    description: "The people behind the companies you sell to.",
-  },
-  {
-    flag: "companies",
-    name: "Companies",
-    description: "The businesses your opportunities are with.",
-  },
-  {
-    flag: "appointments",
-    name: "Appointments",
-    description: "Booking from your Google Calendar.",
-  },
-  {
-    flag: "agent",
-    name: "AI agent",
-    description: "The agent that answers visitors.",
-  },
-  {
-    flag: "agentHandoff",
-    name: "Agent handoff",
-    description:
-      "Let the agent hand a conversation to you when it can't answer.",
-    nested: true,
-  },
-  {
-    flag: "funnels",
-    name: "Funnels",
-    description: "Multi-step pages that turn visitors into leads and sales.",
-  },
-  {
-    flag: "websites",
-    name: "Websites",
-    description: "Simple pages you can publish at a generated address.",
-  },
-  {
-    flag: "stores",
-    name: "Stores",
-    description: "Product listings and store setup.",
-  },
-  {
-    flag: "webinars",
-    name: "Webinars",
-    description: "Live and on-demand registration pages.",
-  },
-  {
-    flag: "analytics",
-    name: "Analytics",
-    description: "Page views and submissions from your published pages.",
-  },
-  {
-    flag: "blogs",
-    name: "Blogs",
-    description: "Blog sites and their posts.",
-  },
-  {
-    flag: "wordpress",
-    name: "WordPress",
-    description: "The WordPress expansion area. Hosting isn't included.",
-  },
-  {
-    flag: "clientPortal",
-    name: "Client Portal",
-    description: "A branded home for your clients and their settings.",
-  },
-  {
-    flag: "forms",
-    name: "Forms",
-    description: "Forms with slides, fields and submissions.",
-  },
-  {
-    flag: "surveys",
-    name: "Surveys",
-    description: "Surveys with branching and a custom on-submit message.",
-  },
-  {
-    flag: "quizzes",
-    name: "Quizzes",
-    description: "Scored quizzes with result pages and submissions.",
-  },
-  {
-    flag: "chatWidget",
-    name: "Chat Widget",
-    description: "The chat widget library and its insights.",
-  },
-  {
-    flag: "qrCodes",
-    name: "QR Codes",
-    description: "QR codes with analytics and design settings.",
-  },
-  {
-    flag: "workflows",
-    name: "Workflows",
-    description:
-      "Automations that run when a trigger happens in your workspace.",
-  },
-  {
-    flag: "mediaStorage",
-    name: "Media storage",
-    description:
-      "Upload, organize and share images, videos, audio and documents.",
-  },
-  {
-    flag: "socialPlanner",
-    name: "Social Planner",
-    description: "Write once and publish to your connected social accounts.",
-  },
-  {
-    flag: "marketingEmails",
-    name: "Email marketing",
-    description: "Campaigns, templates and email performance.",
-  },
-  {
-    flag: "snippets",
-    name: "Snippets",
-    description: "Reusable text you can insert into messages.",
-  },
-  {
-    flag: "countdownTimers",
-    name: "Countdown Timers",
-    description: "Timers you can embed in your published pages.",
-  },
-  {
-    flag: "triggerLinks",
-    name: "Trigger Links",
-    description: "Tracked links for conversations and workflows.",
-  },
-  {
-    flag: "brandBoards",
-    name: "Brand Boards",
-    description: "Your colors, fonts and logo in one place.",
-  },
-  {
-    flag: "adManager",
-    name: "Ad Manager",
-    description: "Campaigns and performance across ad platforms.",
-  },
-  {
-    flag: "affiliates",
-    i18nKey: "affiliates",
-    name: "Affiliate Manager",
-    description: "Referral programs, commissions and payouts.",
-  },
-  {
-    flag: "siteAi",
-    name: "Site AI",
-    description:
-      "AI writing, rewriting, SEO and translation in the Sites builders.",
-  },
-];
+export function FeaturesScreen() {
+  const t = useTranslations("settings.featureFlags");
+  const { policy, saving, problem, save, dismissProblem } = useFeaturePolicy();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [open, setOpen] = useState<ReadonlySet<LocationFeatureId>>(
+    () => new Set(),
+  );
+  const [pending, setPending] = useState<PendingDisable | null>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
 
-export function FeaturesScreen({ showIntegrations = false }: { showIntegrations?: boolean }) {
-  const t = useTranslations("settings.socialIntegrationFlags");
-  const labels = useTranslations("settings.featureLabels");
-  const rowName = (row: FeatureRow) =>
-    row.i18nKey ? labels(`${row.i18nKey}.name`) : row.name;
-  const rowDescription = (row: FeatureRow) =>
-    row.i18nKey ? labels(`${row.i18nKey}.description`) : row.description;
-  const queryClient = useQueryClient();
-  const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const view: PolicyView = useMemo(
+    () => ({
+      features: policy.features,
+      unconfigured: new Set(policy.unconfiguredIntegrations),
+    }),
+    [policy],
+  );
+  const name = (id: LocationFeatureId) =>
+    t(`items.${featureMessageKey(id)}.name`);
+  const description = (id: LocationFeatureId) =>
+    t(`items.${featureMessageKey(id)}.description`);
 
-  // All flags live in one row, so updates of any flags serialize: a fast
-  // double-toggle can't race its server round-trips.
-  const pendingUpdate = useRef<Promise<unknown>>(Promise.resolve());
+  const statuses = locationFeatureSchema.options.map((id) =>
+    featureStatus(view, id),
+  );
+  const count = (wanted: Filter) =>
+    statuses.filter((status) => inFilter(wanted, status)).length;
+  const textOf = (id: LocationFeatureId) =>
+    `${name(id)} ${description(id)}`.toLocaleLowerCase();
+  const needle = query.trim().toLocaleLowerCase();
+  const narrowing = needle !== "" || filter !== "all";
 
-  const toggleIntegration = useMutation({
-    mutationFn: async (input: Parameters<typeof client.features.updateSocialIntegration>[0]) => {
-      const [error, saved] = await safe(client.features.updateSocialIntegration(input));
-      if (error) throw error;
-      return saved;
-    },
-    onMutate: () => setSaveError(null),
-    onSuccess: async (saved) => {
-      queryClient.setQueryData(orpc.features.get.queryKey(), saved);
-      await queryClient.invalidateQueries({ queryKey: orpc.marketing.socialPlanner.key() });
-    },
-    onError: () => setSaveError(t("saveFailed")),
-  });
-
-  const toggle = useMutation({
-    mutationFn: async ({
-      flag,
-      next,
-    }: {
-      flag: FeatureFlagId;
-      next: boolean;
-    }) => {
-      const input: SaveWorkspaceFeaturesInput = {};
-      input[flag] = next;
-      const previous = pendingUpdate.current.catch(() => undefined);
-      const request = previous.then(async () => {
-        const [error, saved] = await safe<WorkspaceFeatures>(
-          client.features.update(input),
+  const shown = searchEntries(query, textOf)
+    .map((entry) => {
+      const selfMatches = !needle || textOf(entry.id).includes(needle);
+      const children = entry.children
+        .map((child) => child.id)
+        .filter(
+          (id) =>
+            (selfMatches || textOf(id).includes(needle)) &&
+            inFilter(filter, featureStatus(view, id)),
         );
-        if (error) throw error;
-        return saved;
-      });
-      pendingUpdate.current = request;
-      try {
-        return await request;
-      } finally {
-        if (pendingUpdate.current === request) {
-          pendingUpdate.current = Promise.resolve();
-        }
-      }
-    },
-    // Optimistic: flip the switch right away; a failure refetches the
-    // server's record instead of restoring a possibly-stale snapshot.
-    onMutate: async ({ flag, next }) => {
-      setSaveError(null);
-      await queryClient.cancelQueries(orpc.features.get.queryOptions());
-      queryClient.setQueryData<WorkspaceFeatures>(
-        orpc.features.get.queryKey(),
-        (current) => (current ? { ...current, [flag]: next } : current),
-      );
-    },
-    onSuccess: (saved) => {
-      queryClient.setQueryData(orpc.features.get.queryKey(), saved);
-    },
-    onError: (error) => {
-      void queryClient.invalidateQueries({
-        queryKey: orpc.features.get.queryKey(),
-      });
-      setSaveError(error.message || SAVE_FAILED);
-    },
-  });
+      const selfShown =
+        inFilter(filter, featureStatus(view, entry.id)) && selfMatches;
+      return { entry, children, visible: selfShown || children.length > 0 };
+    })
+    .filter((item) => item.visible);
+
+  const toggleOpen = (id: LocationFeatureId) =>
+    setOpen((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const allOpen = featureCatalog.every(
+    (entry) => entry.children.length === 0 || open.has(entry.id),
+  );
+
+  const request = (
+    changes: LocationFeatureChange[],
+    scope: PendingDisable["scope"],
+  ) => {
+    const affected = previewLocationFeatureChanges(policy.features, changes);
+    if (affected.length === 0) {
+      save(changes);
+      return;
+    }
+    returnFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+    setPending({ changes, affected, scope });
+  };
+
+  const closePending = (confirmed: boolean) => {
+    if (confirmed && pending) save(pending.changes);
+    setPending(null);
+    requestAnimationFrame(() => returnFocus.current?.focus());
+  };
+
+  const blocked = count("blocked");
+  const notConfigured = statuses.filter(
+    (status) => status === "notConfigured",
+  ).length;
 
   return (
-    <div className="@container mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
-      <div className="flex max-w-2xl flex-col gap-1.5">
-        <h1 className="font-display text-2xl tracking-[-0.03em]">Features</h1>
-        <p className="text-sm text-muted-foreground">
-          Choose which features your workspace uses. Turning a feature off hides
-          it everywhere — nothing is deleted.
+    <div className="@container mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex max-w-2xl flex-col gap-1.5">
+          <h1 className="text-2xl font-semibold tracking-[-0.03em]">
+            {t("title")}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t("description")}</p>
+        </div>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          <span className="font-semibold text-foreground">
+            {t("summary", { on: count("on"), total: statuses.length })}
+          </span>
+          {blocked > 0 ? (
+            <span className="text-destructive">
+              {" "}
+              · {t("summaryBlocked", { count: blocked })}
+            </span>
+          ) : null}
+          {notConfigured > 0 ? (
+            <span>
+              {" "}
+              · {t("summaryNotConfigured", { count: notConfigured })}
+            </span>
+          ) : null}
         </p>
       </div>
-      {saveError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {saveError}
-        </p>
+
+      {problem ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center gap-3 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          <span className="flex-1">
+            {problem.kind === "conflict" ? t("conflict") : t("saveFailed")}
+          </span>
+          {problem.kind === "failed" ? (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => save(problem.changes)}
+            >
+              {t("retry")}
+            </Button>
+          ) : (
+            <Button size="sm" variant="ghost" onClick={dismissProblem}>
+              {t("cancel")}
+            </Button>
+          )}
+        </div>
       ) : null}
-      <Card className="py-0">
-        <ul className="divide-y">
-          {FEATURE_ROWS.map((row) => (
-            <li
-              key={row.flag}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="flex h-9 min-w-0 flex-[1_1_16rem] items-center gap-2 rounded-lg bg-background px-3 ring-1 ring-foreground/10 focus-within:ring-3 focus-within:ring-ring/50">
+          <SearchIcon
+            className="size-4 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+          <span className="sr-only">{t("search")}</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t("search")}
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        <div
+          role="group"
+          aria-label={t("filterLabel")}
+          className="flex flex-wrap gap-0.5 rounded-lg bg-muted p-0.5"
+        >
+          {FILTERS.map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={filter === item}
+              onClick={() => setFilter(item)}
               className={cn(
-                "flex items-center justify-between gap-6 px-4 py-4",
-                row.nested && "pl-10",
+                "h-8 rounded-md px-3 text-[13px] font-medium text-muted-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                filter === item && "bg-background text-foreground shadow-sm",
+                item === "blocked" &&
+                  filter !== item &&
+                  count(item) > 0 &&
+                  "text-destructive",
               )}
             >
-              <div className="max-w-xl">
-                <p className="text-sm font-medium">{rowName(row)}</p>
-                <p className="text-sm text-muted-foreground">
-                  {rowDescription(row)}
-                </p>
-                {row.flag === "agentHandoff" && !features.agent ? (
-                  <p className="text-xs text-muted-foreground">
-                    Turn on the AI agent to use handoff.
-                  </p>
-                ) : null}
-              </div>
-              <Switch
-                checked={features[row.flag]}
-                onCheckedChange={(checked) =>
-                  toggle.mutate({ flag: row.flag, next: checked })
-                }
-                disabled={toggleIntegration.isPending || (row.flag === "agentHandoff" && !features.agent)}
-                aria-label={rowName(row)}
-              />
-            </li>
+              {t(
+                `filter${item.charAt(0).toUpperCase()}${item.slice(1)}` as "filterAll",
+                { count: count(item) },
+              )}
+            </button>
           ))}
-        </ul>
-      </Card>
-      {showIntegrations ? (
-        <Card className="gap-0 py-0">
-          <div className="space-y-1 px-4 py-4">
-            <h2 className="text-base font-semibold">{t("title")}</h2>
-            <p className="text-sm text-muted-foreground">{t("description")}</p>
-          </div>
-          <ul className="divide-y border-t">
-            {marketingSocialPlatformSchema.options.map((platform) => (
-              <li key={platform} className="flex items-center justify-between gap-6 px-4 py-3">
-                <span className="text-sm font-medium">{t(`platforms.${platform}`)}</span>
-                <Switch
-                  aria-label={t(`platforms.${platform}`)}
-                  checked={!features.disabledSocialPlatforms.includes(platform)}
-                  disabled={!features.socialPlanner || toggle.isPending || toggleIntegration.isPending}
-                  onCheckedChange={(enabled) => toggleIntegration.mutate({ platform, enabled })}
-                />
-              </li>
-            ))}
-          </ul>
-        </Card>
+        </div>
+        <Button
+          variant="outline"
+          onClick={() =>
+            setOpen(
+              allOpen
+                ? new Set()
+                : new Set(
+                    featureCatalog
+                      .filter((entry) => entry.children.length > 0)
+                      .map((entry) => entry.id),
+                  ),
+            )
+          }
+        >
+          {allOpen ? t("collapseAll") : t("expandAll")}
+        </Button>
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="rounded-xl bg-muted px-4 py-8 text-center text-sm text-muted-foreground">
+          {t("noResults", {
+            query:
+              query.trim() ||
+              t(
+                `filter${filter.charAt(0).toUpperCase()}${filter.slice(1)}` as "filterAll",
+                { count: 0 },
+              ),
+          })}
+        </p>
       ) : null}
+
+      {featureCategories.map((category) => {
+        const items = shown.filter((item) => item.entry.category === category);
+        if (items.length === 0) return null;
+        return (
+          <section
+            key={category}
+            aria-labelledby={`features-${category}`}
+            className="flex flex-col gap-3"
+          >
+            <h2 id={`features-${category}`} className="text-base font-semibold">
+              {t(`categories.${category}`)}
+            </h2>
+            {items.map(({ entry, children }) => (
+              <FeatureCard
+                key={entry.id}
+                entry={entry}
+                childIds={
+                  narrowing ? children : entry.children.map((child) => child.id)
+                }
+                open={open.has(entry.id) || (narrowing && children.length > 0)}
+                view={view}
+                saving={saving}
+                name={name}
+                description={description}
+                onToggleOpen={() => toggleOpen(entry.id)}
+                onRequest={request}
+              />
+            ))}
+          </section>
+        );
+      })}
+
+      <DisableDialog pending={pending} name={name} onClose={closePending} />
     </div>
   );
 }

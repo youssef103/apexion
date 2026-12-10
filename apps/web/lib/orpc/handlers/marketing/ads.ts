@@ -26,12 +26,12 @@ import {
   saveConnectorCredential,
   updateAdCampaign,
 } from "@systemcraft/db";
-import type { MarketingCredential } from "@systemcraft/shared";
+import { adsProviderFeatures, marketingAdPlatformSchema, type MarketingCredential } from "@systemcraft/shared";
 import { encryptSecret } from "@/lib/crypto/secrets";
 import { CREDENTIAL_KIND } from "@/lib/marketing/connectors/registry";
 import { getAdConnector } from "@/lib/marketing/connectors/ads/registry";
 import { NO_CREDENTIAL_MESSAGE } from "@/lib/marketing/connectors/types";
-import { assertFeature } from "@/lib/orpc/feature-guard";
+import { assertFeature, assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 import { localizedError } from "./localized-errors";
 
@@ -105,6 +105,7 @@ const accounts = {
   connect: ownerProcedure.marketing.adManager.accounts.connect.handler(
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, adsProviderFeatures[input.platform]);
       const tokens: Record<string, string> = { accessToken: input.accessToken };
       if (input.refreshToken) tokens["refreshToken"] = input.refreshToken;
       if (input.externalId) tokens["accountId"] = input.externalId;
@@ -187,6 +188,8 @@ const campaigns = {
         campaign.accountId,
       );
       if (!account) throw await toOrpc(new MarketingAdAccountNotFoundError());
+      const platform = marketingAdPlatformSchema.safeParse(account.platform);
+      if (platform.success) assertLocationFeature(context.workspaceFeatures, adsProviderFeatures[platform.data]);
 
       const connector = await getAdConnector(
         context.workspaceId,
@@ -222,18 +225,18 @@ const campaigns = {
 
 const pixels = {
   list: ownerProcedure.marketing.adManager.pixels.list.handler(({ context }) => {
-    assertFeature(context.workspaceFeatures, FLAG);
+    assertLocationFeature(context.workspaceFeatures, "adPixels");
     return listAdPixels(context.workspaceId);
   }),
   create: ownerProcedure.marketing.adManager.pixels.create.handler(
     ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "adPixels");
       return mapped(() => createAdPixel(context.workspaceId, input));
     },
   ),
   remove: ownerProcedure.marketing.adManager.pixels.remove.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "adPixels");
       if (!(await deleteAdPixel(context.workspaceId, input.id))) {
         throw await toOrpc(new MarketingAdPixelNotFoundError());
       }
@@ -250,7 +253,7 @@ function hashEmail(email: string): string {
 const conversions = {
   list: ownerProcedure.marketing.adManager.conversions.list.handler(
     ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "adConversions");
       return listAdConversions(context.workspaceId, input.limit);
     },
   ),
@@ -259,7 +262,7 @@ const conversions = {
   // no conversions API call yet, so nothing leaves the app.
   record: ownerProcedure.marketing.adManager.conversions.record.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "adConversions");
       // Foreign ids must belong to this workspace (and the pixel to the same
       // platform), so a conversion can't be attributed to, or probe, another
       // workspace's campaign or pixel. recordAdConversion enforces both and
@@ -280,7 +283,7 @@ const conversions = {
 };
 
 const roi = ownerProcedure.marketing.adManager.roi.handler(({ context }) => {
-  assertFeature(context.workspaceFeatures, FLAG);
+  assertLocationFeature(context.workspaceFeatures, "adConversions");
   return getAdRoi(context.workspaceId).then((rows) => ({ rows }));
 });
 

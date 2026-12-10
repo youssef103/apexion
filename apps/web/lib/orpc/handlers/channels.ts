@@ -16,7 +16,7 @@ import {
   ChannelRejectedError,
 } from "@systemcraft/shared";
 import { after } from "next/server";
-import { assertFeature } from "../feature-guard";
+import { assertChannelFeature, assertFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
 import {
   decryptChannelCredentials,
@@ -83,7 +83,7 @@ export const list = ownerProcedure.channels.list.handler(
 
 export const connect = ownerProcedure.channels.connect.handler(
   async ({ context, input }) => {
-    assertFeature(context.workspaceFeatures, "inbox");
+    assertChannelFeature(context.workspaceFeatures, input.channel);
     let credentials = input;
     let identifier: string;
 
@@ -176,6 +176,8 @@ export const connect = ownerProcedure.channels.connect.handler(
 export const setEnabled = ownerProcedure.channels.setEnabled.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "inbox");
+    if (input.enabled)
+      assertChannelFeature(context.workspaceFeatures, input.channel);
     const record = await setChannelAccountEnabled(
       context.workspaceId,
       input.channel,

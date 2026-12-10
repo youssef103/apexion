@@ -4,25 +4,23 @@ import { useTranslations } from "next-intl";
 
 import { Link, usePathname } from "@/i18n/navigation";
 import type { ReactNode } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { isLocationFeatureEnabled } from "@systemcraft/shared";
+import { orpc } from "@/lib/orpc/client";
+import { REPORT_TABS } from "@/lib/reports/tabs";
 import { routes, reportsTabRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 const getTabs = (t: (key: string) => string) =>
-  [
-    { slug: "custom-reports", label: t("layout.custom") },
-    { slug: "google-ads-report", label: t("ads.googleTitle") },
-    { slug: "meta-ads-report", label: t("ads.metaTitle") },
-    { slug: "attribution-report", label: t("attribution.heading") },
-    { slug: "call-report", label: t("call.heading") },
-    { slug: "agent-report", label: t("agent.heading") },
-    { slug: "appointment-report", label: t("appointment.heading") },
-    { slug: "local-marketing-audit", label: t("audit.heading") },
-  ] as const;
+  REPORT_TABS.map((tab) => ({ ...tab, label: t(tab.labelKey) }));
 
 export default function ReportsLayout({ children }: { children: ReactNode }) {
   const t = useTranslations("reports");
   const pathname = usePathname();
-  const TABS = getTabs(t);
+  const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
+  const TABS = getTabs(t).filter((tab) =>
+    isLocationFeatureEnabled(features, tab.flag),
+  );
   const inBuilder = pathname.startsWith(`${routes.reports}/custom-reports/`);
 
   if (inBuilder) {

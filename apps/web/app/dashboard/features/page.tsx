@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 
 export default async function FeaturesPage() {
   const queryClient = getQueryClient();
-  await queryClient.prefetchQuery(orpcServer.features.get.queryOptions());
-  const featuresKey = orpcServer.features.get.key();
+  await queryClient.prefetchQuery(orpcServer.features.getPolicy.queryOptions());
+  const featuresKey = orpcServer.features.getPolicy.key();
 
   return (
     // The layout already dehydrates the shared queries.

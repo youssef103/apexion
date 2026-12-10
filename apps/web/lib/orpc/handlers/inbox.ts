@@ -3,6 +3,7 @@ import {
   appendConversationMessage,
   getConversation,
   getConversationSummary,
+  getWorkspaceFeatures,
   listAgentTurns,
   listConversations,
   listReplySources,
@@ -46,7 +47,7 @@ function actorSnapshot(context: {
 
 import { deliverSavedMessages } from "@/lib/channels/deliver";
 import { isAttachmentKey } from "@/platform/storage/attachments";
-import { assertFeature } from "../feature-guard";
+import { assertChannelFeature, assertFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
 import {
   toConversationDetail,
@@ -198,21 +199,26 @@ export type ReplyActor = {
 };
 
 /**
- * Refuses a reply when the conversation's contact has Do Not Disturb on for
- * its channel. Inbound messages still arrive; only answering is blocked.
+ * Refuses a reply when the conversation's channel is switched off, or when its
+ * contact has Do Not Disturb on for that channel (inbound still arrives then).
  */
 export async function assertReplyAllowed(
   workspaceId: string,
   conversationId: string,
 ): Promise<void> {
   const summary = await getConversationSummary(workspaceId, conversationId);
-  if (!summary?.crmContactId) return;
+  if (!summary) return;
+  const channel = channelSchema.catch("widget").parse(summary.visitor.channel);
+  // A switched-off channel takes nothing in, so it sends nothing out either.
+  if (channel !== "widget") {
+    assertChannelFeature(await getWorkspaceFeatures(workspaceId), channel);
+  }
+  if (!summary.crmContactId) return;
   const contact = await readActiveContactFull(
     workspaceId,
     summary.crmContactId,
   );
   if (!contact) return;
-  const channel = channelSchema.catch("widget").parse(summary.visitor.channel);
   const field = dndBlockingField(contact, channel);
   if (field) throw new ContactDndBlockedError({ data: { field, channel } });
 }

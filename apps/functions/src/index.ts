@@ -23,6 +23,7 @@ import {
   SOCIAL_TICK_PATH,
   AFFILIATES_TICK_PATH,
   EMAIL_DISPATCH_TICK_PATH,
+  AUDIT_LOG_CLEANUP_TICK_PATH,
 } from "@systemcraft/shared";
 import { waitUntil } from "@neon/functions";
 import { closeIdleConversations } from "./auto-close";
@@ -377,6 +378,10 @@ async function handleAffiliatesSchedule(): Promise<Response> {
   return forwardTick("affiliates_schedule", AFFILIATES_TICK_PATH, "affiliates.tick");
 }
 
+async function handleAuditLogCleanupSchedule(): Promise<Response> {
+  return forwardTick("audit_log_cleanup_schedule", AUDIT_LOG_CLEANUP_TICK_PATH, "audit_log_cleanup.tick");
+}
+
 async function handleEmailDispatchSchedule(): Promise<Response> {
   return forwardTick("email_dispatch_schedule", EMAIL_DISPATCH_TICK_PATH, "email_dispatch.tick");
 }
@@ -450,6 +455,9 @@ async function route(request: Request): Promise<Response> {
     case FUNCTION_ROUTES.emailDispatchTrigger:
       if (!isTrigger(request)) return status(401, { error: "unauthorized" });
       return handleEmailDispatchSchedule();
+    case FUNCTION_ROUTES.auditLogCleanupTrigger:
+      if (!isTrigger(request)) return status(401, { error: "unauthorized" });
+      return handleAuditLogCleanupSchedule();
     default: {
       const unreachable: never = pathname;
       return status(404, { error: "not_found", path: String(unreachable) });

@@ -6,6 +6,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import type { FeatureFlagId } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { type AppRoute, routes } from "@/lib/routes";
+import { isLocationFeatureEnabled } from "@systemcraft/shared";
 
 type CrmTab = {
   title: string;
@@ -73,7 +74,7 @@ export default function CrmTabsLayout({
   const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
 
   const visibleTabs = crmTabs(t).filter(
-    (tab) => !tab.flag || features[tab.flag],
+    (tab) => !tab.flag || isLocationFeatureEnabled(features, tab.flag),
   );
 
   const activeTab = visibleTabs.find((tab) => tab.isActive(pathname));

@@ -82,7 +82,7 @@ mock.module("../connectors/types", { namedExports: stub(["asRecord"]) });
 mock.module("./safe-fetch", { namedExports: stub(["assertPublicUrl", "safeFetchText"]) });
 mock.module("./csv", { namedExports: stub(["readImportRows"]) });
 mock.module("../../orpc/feature-guard", {
-  namedExports: { assertFeature: () => {}, assertSocialIntegration: () => {}, socialIntegrationEnabled: () => true },
+  namedExports: { assertFeature: () => {}, assertLocationFeature: () => {}, assertSocialIntegration: () => {}, socialIntegrationEnabled: () => true },
 });
 mock.module("../connectors/social/providers", {
   namedExports: { socialProvider: () => null, socialProviderStatuses: () => [] },

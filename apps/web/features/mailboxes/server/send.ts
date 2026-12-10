@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  getWorkspaceFeatures,
   finishMailboxSend,
   getDefaultMailbox,
   getMailbox,
@@ -7,7 +8,11 @@ import {
   reserveMailboxSend,
   type MailboxRecord,
 } from "@systemcraft/db";
-import type { MailboxSendPurpose } from "@systemcraft/shared";
+import {
+  isLocationFeatureEnabled,
+  mailboxProviderFeatures,
+  type MailboxSendPurpose,
+} from "@systemcraft/shared";
 import { remainingFor } from "./budget";
 import { withEmailSignature } from "./email-signature";
 import type { OutgoingEmail } from "./mime";
@@ -57,6 +62,19 @@ export async function sendFromMailbox(
 ): Promise<MailboxSendOutcome> {
   const mailbox = await resolveMailbox(request.workspaceId, request.mailboxId);
   if (!mailbox) return { status: "no_mailbox" };
+  const features = await getWorkspaceFeatures(request.workspaceId);
+  if (
+    !isLocationFeatureEnabled(
+      features,
+      mailboxProviderFeatures[mailbox.provider],
+    )
+  ) {
+    return {
+      status: "unavailable",
+      mailboxId: mailbox.id,
+      reason: "This mailbox's email provider is turned off in Features.",
+    };
+  }
   if (mailbox.status !== "connected") {
     return {
       status: "unavailable",

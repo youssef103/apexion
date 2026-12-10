@@ -166,7 +166,13 @@ export function AuditLogsScreen() {
           }}
         >
           <SelectTrigger aria-label={t("auditLogs.module")} className="w-40">
-            <SelectValue />
+            <SelectValue>
+              {(value: unknown) =>
+                value === "all" || typeof value !== "string"
+                  ? t("auditLogs.allModules")
+                  : t(`auditLogs.modules.${value}`)
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("auditLogs.allModules")}</SelectItem>
@@ -185,7 +191,13 @@ export function AuditLogsScreen() {
           }}
         >
           <SelectTrigger aria-label={t("auditLogs.action")} className="w-36">
-            <SelectValue />
+            <SelectValue>
+              {(value: unknown) =>
+                value === "all" || typeof value !== "string"
+                  ? t("auditLogs.allActions")
+                  : t(`auditLogs.actions.${value}`)
+              }
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t("auditLogs.allActions")}</SelectItem>

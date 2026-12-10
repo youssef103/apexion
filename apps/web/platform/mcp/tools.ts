@@ -59,7 +59,9 @@ export async function createMcpServer(
     server.registerTool(
       tool.name,
       {
-        description: `${tool.name.replaceAll("_", " ")} in the ${tool.domain} domain.`,
+        description:
+          tool.summary ??
+          `${tool.name.replaceAll("_", " ")} in the ${tool.domain} domain.`,
         ...(tool.schema !== null
           ? { inputSchema: tool.schema as AnySchema }
           : {}),

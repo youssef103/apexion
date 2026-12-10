@@ -3,11 +3,13 @@ import {
   getAppointment,
   getOrCreateAppointmentConfig,
   getWorkspace,
+  getWorkspaceFeatures,
   listAppointmentsDueForReminder,
   listWorkspaceCalendars,
   type AppointmentRecord,
 } from "@systemcraft/db";
 import {
+  isLocationFeatureEnabled,
   parseCalendarBookingSettings,
   weeklyScheduleSchema,
 } from "@systemcraft/shared";
@@ -76,6 +78,13 @@ export async function sendBookingEmail(
 ): Promise<void> {
   const record = await getAppointment(workspaceId, appointmentId);
   if (!record || !record.visitorEmail) return;
+  if (
+    !isLocationFeatureEnabled(
+      await getWorkspaceFeatures(workspaceId),
+      "bookingEmails",
+    )
+  )
+    return;
   const wantedStatus = kind === "cancellation" ? "cancelled" : "confirmed";
   if (record.status !== wantedStatus) return;
   const [calendar, workspace] = await Promise.all([

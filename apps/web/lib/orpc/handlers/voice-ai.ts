@@ -8,6 +8,7 @@ import {
 } from "@/platform/voice/twilio-adapter";
 import { Temporal } from "temporal-polyfill";
 import type { WorkspaceFeaturesRecord } from "@systemcraft/db";
+import { voiceProviderFeatures } from "@systemcraft/shared";
 import {
   getAgentConfig,
   getVoiceAiConfig,
@@ -44,7 +45,7 @@ import {
   dispatchPostCallWorkflow,
 } from "@/platform/voice/post-call";
 import { decryptSecret } from "@/lib/crypto/secrets";
-import { assertFeature } from "../feature-guard";
+import { assertFeature, assertLocationFeature } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
 import { env } from "@/platform/config/env";
 
@@ -64,6 +65,7 @@ function requireConfig(context: {
   workspaceFeatures: WorkspaceFeaturesRecord;
 }): void {
   assertFeature(context.workspaceFeatures, "agent");
+  assertLocationFeature(context.workspaceFeatures, "voiceAi");
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -185,6 +187,15 @@ export const update = ownerProcedure.voiceAi.update.handler(
     requireConfig(context);
     const { hasKnowledge, ...values } = input;
     void hasKnowledge;
+    if (
+      values.voiceProvider === "elevenlabs" ||
+      values.voiceProvider === "chatterbox"
+    ) {
+      assertLocationFeature(
+        context.workspaceFeatures,
+        voiceProviderFeatures[values.voiceProvider],
+      );
+    }
     const voice = VOICES.find((entry) => entry.id === values.voiceId);
     if (!voice || !values.languages.every((l) => voice.languages.includes(l))) {
       throw unconfigured("That voice doesn't support every selected language.");

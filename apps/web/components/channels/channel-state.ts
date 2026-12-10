@@ -1,7 +1,12 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { ChannelAccount, Mailbox } from "@systemcraft/shared";
+import {
+  isLocationFeatureEnabled,
+  messagingProviderFeatures,
+  type ChannelAccount,
+  type Mailbox,
+} from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { CHANNELS, type Channel } from "./channel-meta";
 
@@ -61,11 +66,14 @@ export function useChannelStates(): ChannelState[] {
   const { data: mailboxData } = useSuspenseQuery(
     orpc.mailboxes.list.queryOptions(),
   );
+  const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
   const accounts = new Map(
     data.accounts.map((account) => [account.channel, account]),
   );
 
-  return CHANNELS.map((channel): ChannelState => {
+  return CHANNELS.filter((channel) =>
+    isLocationFeatureEnabled(features, messagingProviderFeatures[channel]),
+  ).map((channel): ChannelState => {
     if (channel === "email") return emailState(mailboxData.items);
     const account = accounts.get(channel);
     return {

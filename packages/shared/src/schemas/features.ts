@@ -48,6 +48,10 @@ export const locationControls = [
   "marketingEmailLoops", "marketingEmailBrevo", "marketingEmailCustomerio", "marketingEmailMailchimp",
   "adsMeta", "adsGoogle", "adsLinkedin", "adPixels", "adConversions",
   "socialCalendar", "socialQueue", "socialRecurring", "socialRss", "socialBulk", "socialInvites", "socialAnalytics",
+  "phoneSystem", "voiceCalls", "voiceAi", "voiceElevenlabs", "voiceChatterbox",
+  "agentOpenai", "agentGemini", "agentCustom",
+  "reports", "reportAgent", "reportAppointment", "reportAttribution", "reportCall", "reportCustom", "reportGoogleAds", "reportMetaAds",
+  "crmImports", "auditLogs",
 ] as const;
 export type LocationControlId = (typeof locationControls)[number];
 
@@ -127,3 +131,24 @@ export const locationFeaturePolicySchema = z.object({
 export const updateLocationFeatureSchema = locationFeaturePolicySchema
   .pick({ workspaceId: true, revision: true })
   .extend({ revision: z.iso.datetime(), feature: locationFeatureSchema, enabled: z.boolean() });
+
+export const locationFeatureChangeSchema = z.object({ feature: locationFeatureSchema, enabled: z.boolean() });
+
+/** Several preferences saved together, as one change under one revision. */
+export const updateLocationFeaturesSchema = updateLocationFeatureSchema
+  .pick({ workspaceId: true, revision: true })
+  .extend({ changes: z.array(locationFeatureChangeSchema).min(1).max(locationFeatureSchema.options.length) });
+
+/**
+ * The same change without a workspace id, for callers already bound to one
+ * workspace (MCP tokens, API keys): the revision still guards stale writes.
+ */
+export const changeLocationFeaturesSchema = updateLocationFeaturesSchema.omit({ workspaceId: true });
+
+export const previewLocationFeaturesSchema = z.object({
+  changes: z.array(locationFeatureChangeSchema).min(1).max(locationFeatureSchema.options.length),
+});
+export const locationFeaturePreviewSchema = z.object({
+  /** Features that work now and would stop working after the changes. */
+  affected: z.array(locationFeatureSchema),
+});

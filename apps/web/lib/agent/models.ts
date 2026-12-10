@@ -2,11 +2,14 @@ import "server-only";
 import {
   getAgentConfig,
   getAgentModelCatalog,
+  getWorkspaceFeatures,
   type AgentConfigRecord,
 } from "@systemcraft/db";
 import {
   AGENT_MODELS,
+  agentProviderFeatures,
   GEMINI_BASE_URL,
+  isLocationFeatureEnabled,
   OPENAI_BASE_URL,
 } from "@systemcraft/shared";
 import { decryptSecret } from "@/lib/crypto/secrets";
@@ -142,6 +145,17 @@ export async function resolveAnswerSpec(
   try {
     const config = await getAgentConfig(workspaceId);
     if (!config) return fallback;
+    // A provider switched off in Features hands the agent back to the
+    // built-in model rather than leaving it without one.
+    if (
+      config.provider !== "neon" &&
+      !isLocationFeatureEnabled(
+        await getWorkspaceFeatures(workspaceId),
+        agentProviderFeatures[config.provider],
+      )
+    ) {
+      return fallback;
+    }
     if (config.provider === "neon") {
       return {
         id: config.model.trim() || fallback.id,

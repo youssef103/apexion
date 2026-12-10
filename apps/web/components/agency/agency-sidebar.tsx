@@ -1,6 +1,7 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { isLocationFeatureEnabled } from "@systemcraft/shared";
 import {
   ChevronDownIcon,
   HouseIcon,
@@ -34,6 +35,7 @@ import { orpc } from "@/lib/orpc/client";
 import { agencySettingsSectionRoute, type Route, routes } from "@/lib/routes";
 import {
   agencySectionCapability,
+  agencySectionFeature,
   agencySettingsGroups,
   agencySettingsSlugs,
 } from "@/lib/settings/sections";
@@ -64,8 +66,12 @@ export function AgencySidebar(props: React.ComponentProps<typeof Sidebar>) {
     orpc.owner.getCurrent.queryOptions(),
   );
 
+  const { data: features } = useQuery(orpc.features.get.queryOptions());
+
   const canSee = (slug: string): boolean => {
     const capability = agencySectionCapability(slug);
+    const feature = agencySectionFeature(slug);
+    if (feature && features && !isLocationFeatureEnabled(features, feature)) return false;
     return (
       current.isSuperadmin ||
       (capability !== null && current.capabilities.includes(capability))

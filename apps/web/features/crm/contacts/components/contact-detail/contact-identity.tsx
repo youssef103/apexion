@@ -34,7 +34,7 @@ import {
 import type { CrmContact, CrmOpportunity } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
 import { Link } from "@/i18n/navigation";
-import { routes } from "@/lib/routes";
+import { agencySettingsSectionRoute, routes } from "@/lib/routes";
 import { useRouter } from "next/navigation";
 import { crmErrorMessage } from "@/features/crm/shared";
 import { formatDate } from "@/features/crm/shared";
@@ -561,7 +561,7 @@ export function ContactIdentity({ contact }: { contact: CrmContact }) {
             size="sm"
             className="w-fit"
             nativeButton={false}
-            render={<Link href={routes.crmAuditLogs} />}
+            render={<Link href={agencySettingsSectionRoute("audit-logs")} />}
           >
             {t("auditLogs75aip")}
           </Button>

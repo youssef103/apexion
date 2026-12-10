@@ -8,24 +8,19 @@ import {
   PrefetchBoundary,
   type PrefetchQuery,
 } from "@/platform/query/prefetch";
+import { isLocationFeatureEnabled } from "@systemcraft/shared";
 
 export async function generateMetadata() {
   const t = await getTranslations("crm");
   return { title: t("importDataSystemcraft") };
 }
 
-/**
- * Imports touch every CRM object, so any one of the areas keeps the page
- * usable — the same guard the import procedures use.
- */
-const ANY_CRM = ["pipeline", "contacts", "companies"] as const;
-
 export default async function CrmImportsPage() {
   const queryClient = getQueryClient();
   const features = await queryClient.fetchQuery(
     orpcServer.features.get.queryOptions(),
   );
-  if (ANY_CRM.every((flag) => !features[flag])) {
+  if (!isLocationFeatureEnabled(features, "crmImports")) {
     redirect(routes.dashboard);
   }
 

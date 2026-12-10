@@ -15,6 +15,7 @@ import {
   listAgenciesForUser,
   setPlatformAdmin,
   listAgencyMembers,
+  recordSettingsAudit,
   verifyPrivateIntegrationToken,
   type MemberRecord,
   type TenantSessionRecord,
@@ -35,6 +36,7 @@ import {
   type Capability,
 } from "@systemcraft/shared";
 import { implement } from "@orpc/server";
+import { describeWrite, isAuditedWrite } from "./audit-writes";
 import { auth } from "@/platform/auth/server";
 import {
   hashTenantSession,
@@ -510,7 +512,7 @@ type OwnerContext = {
 
 /** A verified owner with a workspace. `workspaceId` only ever comes from here. */
 export const ownerProcedure = verifiedProcedure.use(
-  async ({ context, next }) => {
+  async ({ context, next, path }, input) => {
     const isSuperadmin = await isPlatformAdmin(context.user.id);
     // An explicit, still-valid tenant session wins over the caller's own
     // membership, so an agency operator who also owns a workspace lands in the
@@ -561,9 +563,33 @@ export const ownerProcedure = verifiedProcedure.use(
     if (overrideWorkspaceId && overrideWorkspaceId !== injected.workspaceId) {
       throw new ForbiddenError();
     }
-    return next({ context: injected });
+    const result = await next({ context: injected });
+    if (isAuditedWrite(path)) {
+      await recordWriteAudit(injected, path, input, result.output);
+    }
+    return result;
   },
 );
+
+/**
+ * Every successful workspace write lands in the audit log, from the dashboard,
+ * the public API and MCP alike. A failure to log never fails the change itself.
+ */
+async function recordWriteAudit(
+  owner: OwnerContext,
+  path: readonly string[],
+  input: unknown,
+  output: unknown,
+): Promise<void> {
+  try {
+    await recordSettingsAudit(owner.workspaceId, {
+      ...describeWrite(path, input, output),
+      actor: { id: owner.member.id, name: owner.member.name },
+    });
+  } catch (error) {
+    console.error("Couldn't record the audit event", path.join("."), error);
+  }
+}
 
 /**
  * The workspace and capabilities `ownerProcedure` would give this user, for

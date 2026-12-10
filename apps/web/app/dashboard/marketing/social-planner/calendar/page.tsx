@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SocialCalendarPage() {
-  await requireFeature("socialPlanner");
+  await requireFeature("socialCalendar");
   const queryClient = getQueryClient();
   await queryClient.prefetchQuery(
     orpcServer.marketing.socialPlanner.accounts.list.queryOptions({ input: {} }),

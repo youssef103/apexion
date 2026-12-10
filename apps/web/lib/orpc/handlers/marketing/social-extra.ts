@@ -25,7 +25,7 @@ import {
   type MarketingSocialAccountRecord,
   type WorkspaceFeaturesRecord,
 } from "@systemcraft/db";
-import { assertFeature, assertSocialIntegration, socialIntegrationEnabled } from "@/lib/orpc/feature-guard";
+import { assertFeature, assertSocialIntegration, socialIntegrationEnabled, assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 import { createBlueskySession } from "@/lib/marketing/connectors/social/bluesky";
 import { hashOAuthState, saveAccountTokens, startSocialOAuth } from "@/lib/marketing/connectors/social/oauth";
@@ -148,6 +148,7 @@ export const postsExtra = {
         const text = input.overrides[account.id]?.content ?? input.content;
         assertPostFits(account.platform, text, input.mediaUrls);
       }
+      if (input.recurrenceRule) assertLocationFeature(context.workspaceFeatures, "socialRecurring");
       if ((input.status === "scheduled" || input.recurrenceRule) && !input.scheduledAt) {
         throw new Error("Pick a time to schedule this post.");
       }
@@ -186,7 +187,7 @@ export const postsExtra = {
   ),
   enqueue: ownerProcedure.marketing.socialPlanner.posts.enqueue.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialQueue");
       const accounts = await loadAccounts(context.workspaceId, input.accountIds, context.workspaceFeatures);
       for (const account of accounts) assertPostFits(account.platform, input.content, input.mediaUrls);
       const groupId = crypto.randomUUID();
@@ -217,7 +218,7 @@ export const postsExtra = {
   ),
   bulkImport: ownerProcedure.marketing.socialPlanner.posts.bulkImport.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialBulk");
       const timeZone = (await getWorkspace(context.workspaceId))?.timeZone ?? "UTC";
       const { candidates, headerError } = readImportRows(input.csv, { timeZone });
       if (headerError) throw new Error(headerError);
@@ -289,12 +290,12 @@ export const categories = {
     },
   ),
   slots: ownerProcedure.marketing.socialPlanner.categories.slots.handler(({ context }) => {
-    assertFeature(context.workspaceFeatures, FLAG);
+    assertLocationFeature(context.workspaceFeatures, "socialQueue");
     return listSocialQueueSlots(context.workspaceId);
   }),
   setSlots: ownerProcedure.marketing.socialPlanner.categories.setSlots.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialQueue");
       if (input.slots.some((s) => s.accountId)) {
         await loadAccounts(context.workspaceId, input.slots.flatMap((s) => (s.accountId ? [s.accountId] : [])), context.workspaceFeatures);
       }
@@ -305,12 +306,12 @@ export const categories = {
 
 export const rss = {
   list: ownerProcedure.marketing.socialPlanner.rss.list.handler(({ context }) => {
-    assertFeature(context.workspaceFeatures, FLAG);
+    assertLocationFeature(context.workspaceFeatures, "socialRss");
     return listSocialRssFeeds(context.workspaceId);
   }),
   create: ownerProcedure.marketing.socialPlanner.rss.create.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialRss");
       await assertPublicUrl(input.url);
       await loadAccounts(context.workspaceId, input.accountIds, context.workspaceFeatures);
       return createSocialRssFeed(context.workspaceId, input);
@@ -318,7 +319,7 @@ export const rss = {
   ),
   setActive: ownerProcedure.marketing.socialPlanner.rss.setActive.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialRss");
       await patchSocialRssFeed(context.workspaceId, input.id, { active: input.active });
       const feed = (await listSocialRssFeeds(context.workspaceId)).find((f) => f.id === input.id);
       if (!feed) throw new Error("This feed doesn't exist.");
@@ -327,7 +328,7 @@ export const rss = {
   ),
   remove: ownerProcedure.marketing.socialPlanner.rss.remove.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialRss");
       if (!(await deleteSocialRssFeed(context.workspaceId, input.id))) {
         throw new Error("This feed doesn't exist.");
       }
@@ -338,12 +339,12 @@ export const rss = {
 
 export const invites = {
   list: ownerProcedure.marketing.socialPlanner.invites.list.handler(({ context }) => {
-    assertFeature(context.workspaceFeatures, FLAG);
+    assertLocationFeature(context.workspaceFeatures, "socialInvites");
     return listSocialInvites(context.workspaceId);
   }),
   create: ownerProcedure.marketing.socialPlanner.invites.create.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialInvites");
       const token = crypto.randomBytes(24).toString("base64url");
       const invite = await createSocialInvite(context.workspaceId, {
         email: input.email,
@@ -357,7 +358,7 @@ export const invites = {
   ),
   revoke: ownerProcedure.marketing.socialPlanner.invites.revoke.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialInvites");
       if (!(await revokeSocialInvite(context.workspaceId, input.id))) {
         throw new Error("This invite can't be revoked.");
       }
@@ -369,7 +370,7 @@ export const invites = {
 export const analytics = {
   overview: ownerProcedure.marketing.socialPlanner.analytics.overview.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(context.workspaceFeatures, "socialAnalytics");
       const since = Date.now() - input.rangeDays * 86_400_000;
       // listSocialPosts reads the workspace's posts in one query and pages in
       // memory, so ask for the newest 2,000 at once instead of page by page.

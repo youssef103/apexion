@@ -6,11 +6,17 @@ import {
 } from "@systemcraft/db";
 import { encryptSecret } from "@/lib/crypto/secrets";
 import {
+  isLocationFeatureEnabled,
+  marketingEmailProviderFeatures,
   marketingEmailProviderSchema,
   type MarketingEmailProvider,
 } from "@systemcraft/shared";
 import { CREDENTIAL_KIND } from "@/lib/marketing/connectors/registry";
-import { assertAnyFeature, assertFeature } from "@/lib/orpc/feature-guard";
+import {
+  assertAnyFeature,
+  assertFeature,
+  assertLocationFeature,
+} from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "marketingEmails";
@@ -48,7 +54,15 @@ export const emailProviders = ownerProcedure.marketing.emailProviders.handler(
       const parsed = marketingEmailProviderSchema.safeParse(
         credential.provider,
       );
-      if (parsed.success) providers.add(parsed.data);
+      if (
+        parsed.success &&
+        isLocationFeatureEnabled(
+          context.workspaceFeatures,
+          marketingEmailProviderFeatures[parsed.data],
+        )
+      ) {
+        providers.add(parsed.data);
+      }
     }
     return [...providers];
   },
@@ -58,6 +72,10 @@ export const connectEmailProvider =
   ownerProcedure.marketing.connectEmailProvider.handler(
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
+      assertLocationFeature(
+        context.workspaceFeatures,
+        marketingEmailProviderFeatures[input.provider],
+      );
       const encrypted = encryptSecret(input.apiKey);
       await saveConnectorCredential(context.workspaceId, {
         provider: input.provider,

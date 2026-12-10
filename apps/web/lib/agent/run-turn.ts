@@ -26,6 +26,7 @@ import {
   AGENT_MODELS,
   defaultAgentName,
   notificationKeys,
+  isLocationFeatureEnabled,
 } from "@systemcraft/shared";
 import {
   stepCountIs,
@@ -304,7 +305,7 @@ class AgentTurn {
    * instead — the conversation never waits for a member.
    */
   async handoffOrDecline(reason: HandoffReasonValue): Promise<void> {
-    if (this.features.agentHandoff) {
+    if (isLocationFeatureEnabled(this.features, "agentHandoff")) {
       await this.handoff(reason);
       return;
     }
@@ -539,7 +540,7 @@ async function answerSupportQuestion(turn: AgentTurn): Promise<void> {
     null;
   // The knowledge flag off behaves exactly like an empty knowledge base: no
   // retrieval is attempted, so the turn takes the existing no-knowledge path.
-  const retrieval = turn.features.knowledge
+  const retrieval = isLocationFeatureEnabled(turn.features, "knowledge")
     ? await retrieveKnowledge(
         turn.request.workspaceId,
         turn.message,
@@ -664,7 +665,8 @@ async function loadTurn(
     sourceIds,
     // A flagged-off agent is the "agent off" condition, whatever the
     // activation settings say.
-    agentTakesOver(settings, knowledge) && features.agent,
+    agentTakesOver(settings, knowledge) &&
+      isLocationFeatureEnabled(features, "agent"),
     features,
     selectedBaseIds.length === 1 ? selectedBaseIds[0] : null,
   );

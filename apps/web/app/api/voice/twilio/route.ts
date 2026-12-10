@@ -7,7 +7,10 @@ import {
   getWorkspaceFeaturesIfExists,
   saveVoiceCall,
 } from "@systemcraft/db";
-import type { VoiceAiConfig } from "@systemcraft/shared";
+import {
+  isLocationFeatureEnabled,
+  type VoiceAiConfig,
+} from "@systemcraft/shared";
 import { runVoiceTurn } from "@/platform/voice/pipeline";
 import {
   isValidTwilioSignature,
@@ -76,7 +79,15 @@ export async function POST(request: Request): Promise<Response> {
   }
   const workspaceId = phoneNumber.workspaceId;
   const features = await getWorkspaceFeaturesIfExists(workspaceId);
-  if (!features?.agent) {
+  // Twilio's closing callback always goes through, so a call that was live when
+  // the voice agent was switched off still gets closed and summarized.
+  const closing =
+    params["CallStatus"] === "completed" && !params["SpeechResult"]?.trim();
+  // Voice AI needs the agent, so this one check covers both.
+  if (
+    !closing &&
+    (!features || !isLocationFeatureEnabled(features, "voiceAi"))
+  ) {
     return twimlError("The voice agent is switched off for this workspace.");
   }
   const config = await getVoiceAiConfig(workspaceId);

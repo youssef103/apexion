@@ -25,9 +25,12 @@ import {
   replaceAgentModelCatalog,
   upsertAgentConfig,
 } from "@systemcraft/db";
-import { WorkspaceRequiredError } from "@systemcraft/shared";
+import {
+  agentProviderFeatures,
+  WorkspaceRequiredError,
+} from "@systemcraft/shared";
 import { decryptSecret, encryptSecret } from "@/lib/crypto/secrets";
-import { assertFeature } from "@/lib/orpc/feature-guard";
+import { assertFeature, assertLocationFeature } from "@/lib/orpc/feature-guard";
 import {
   catalogReasoningEfforts,
   costString,
@@ -606,6 +609,12 @@ function activationFromSettings(
 export const update = ownerProcedure.agentConfig.update.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "agent");
+    if (input.provider !== "neon") {
+      assertLocationFeature(
+        context.workspaceFeatures,
+        agentProviderFeatures[input.provider],
+      );
+    }
     const existing = await getAgentConfig(context.workspaceId);
     const baseUrl = providerBaseUrl(input.provider, input.baseUrl);
     const credentials = credentialsForUpdate(

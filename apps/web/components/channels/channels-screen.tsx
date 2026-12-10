@@ -11,11 +11,13 @@ export function ChannelsScreen() {
   const t = useTranslations("channels");
   const states = useChannelStates();
   // Land on the channel that needs a look: a warning first, then a live one.
-  const initial = (states.find((state) => needsAction(state.status)) ??
+  const initial = (
+    states.find((state) => needsAction(state.status)) ??
     states.find((state) => state.status === "live") ??
-    states[0])!.channel;
-  const [selected, setSelected] = useState<Channel>(initial);
-  const state = states.find((item) => item.channel === selected)!;
+    states[0]
+  )?.channel;
+  const [selected, setSelected] = useState<Channel | undefined>(initial);
+  const state = states.find((item) => item.channel === selected) ?? states[0];
 
   return (
     <div className="flex flex-col gap-6 px-4 py-6 lg:px-6 lg:py-8">
@@ -27,14 +29,20 @@ export function ChannelsScreen() {
           {t("description")}
         </p>
       </header>
-      <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <ChannelList
-          states={states}
-          selected={selected}
-          onSelect={setSelected}
-        />
-        <ChannelPanel key={selected} state={state} />
-      </div>
+      {state ? (
+        <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <ChannelList
+            states={states}
+            selected={state.channel}
+            onSelect={setSelected}
+          />
+          <ChannelPanel key={state.channel} state={state} />
+        </div>
+      ) : (
+        <p className="rounded-xl bg-muted px-4 py-6 text-sm text-muted-foreground">
+          {t("allOff")}
+        </p>
+      )}
     </div>
   );
 }

@@ -12,6 +12,11 @@ mock.module("@systemcraft/db", {
   namedExports: {
     findMailboxByAddress: async (_workspaceId: string, address: string) =>
       address === "sales@acme.test" ? { id: "mailbox-sales" } : null,
+    getWorkspaceFeatures: async () => ({
+      workflows: true,
+      disabledLocationFeatures: [],
+      disabledSocialPlatforms: [],
+    }),
   },
 });
 mock.module(new URL("./send.ts", import.meta.url).href, {

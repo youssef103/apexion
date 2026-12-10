@@ -20,7 +20,7 @@ import {
   BOOKING_PUBLIC_LIMITS,
   enforcePublicWriteLimit,
 } from "@/platform/security/public-write-limit";
-import { assertFeature } from "@/lib/orpc/feature-guard";
+import { assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { notifyWorkspaceOnce } from "@/lib/orpc/handlers/notifications";
 import { base } from "@/lib/orpc/procedures";
 import {
@@ -33,7 +33,10 @@ import {
 async function publicWidget(widgetId: string): Promise<CalendarWidgetRecord> {
   const widget = await getPublicCalendarWidget(widgetId);
   if (!widget) throw new CalendarWidgetNotFoundError();
-  assertFeature(await getWorkspaceFeatures(widget.workspaceId), "appointments");
+  assertLocationFeature(
+    await getWorkspaceFeatures(widget.workspaceId),
+    "bookingWidgets",
+  );
   return widget;
 }
 

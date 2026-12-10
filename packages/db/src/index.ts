@@ -498,7 +498,7 @@ export {
   updateWorkspaceFeatures,
   setWorkspaceSocialIntegration,
   getWorkspaceFeaturePolicy,
-  updateWorkspaceFeaturePolicy,
+  replaceWorkspaceFeaturePolicy,
   type WorkspaceFeaturesRecord,
   type WorkspaceFeaturesUpdate,
 } from "./features";
@@ -520,6 +520,9 @@ export {
 } from "./custom-values";
 export {
   listAuditLogEvents,
+  getAuditLogRetentionDays,
+  setAuditLogRetentionDays,
+  purgeExpiredAuditEvents,
   recordAuditLogEvent,
   recordSettingsAudit,
   type AuditLogActionValue,

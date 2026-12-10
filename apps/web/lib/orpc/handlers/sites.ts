@@ -46,6 +46,7 @@ import {
   isSiteDocument,
   parseMergeTokens,
   type SiteDocument,
+  isLocationFeatureEnabled,
 } from "@systemcraft/shared";
 import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { base, ownerProcedure } from "../procedures";
@@ -444,9 +445,9 @@ export const listSubmissions = ownerProcedure.sites.listSubmissions.handler(
     if (input.kind) assertFeature(features, siteFlagForKind(input.kind));
     if (input.objectId)
       await loadOwned(context.workspaceId, features, input.objectId);
-    const allowedKinds = SITE_AREAS.filter((area) => features[area.flag]).map(
-      (area) => area.kind,
-    );
+    const allowedKinds = SITE_AREAS.filter((area) =>
+      isLocationFeatureEnabled(features, area.flag),
+    ).map((area) => area.kind);
     const result = await listSiteSubmissions(context.workspaceId, {
       ...input,
       allowedKinds,
@@ -496,7 +497,8 @@ async function resolvePublicObject(token: string) {
   verifySubmitToken(token, object);
   const features = await getWorkspaceFeatures(object.workspaceId);
   const flag = siteFlagForKind(object.kind);
-  if (!features[flag]) throw new SiteFeatureOffError({ data: { flag } });
+  if (!isLocationFeatureEnabled(features, flag))
+    throw new SiteFeatureOffError({ data: { flag } });
   if (object.status !== "published" || object.publishedVersion === null) {
     throw new SiteSubmitTokenInvalidError();
   }

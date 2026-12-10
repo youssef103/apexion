@@ -4,9 +4,11 @@ import {
   connectImapMailboxSchema,
   connectResendMailboxSchema,
   connectSmtpMailboxSchema,
+  isLocationFeatureEnabled,
+  type LocationFeatureId,
   type MailboxProvider,
 } from "@systemcraft/shared";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
@@ -184,6 +186,10 @@ export function AddMailboxDialog({
 }) {
   const t = useTranslations("settings");
   const queryClient = useQueryClient();
+  const { data: features } = useQuery(orpc.features.get.queryOptions());
+  // The server enforces these too; until the flags load, every option shows.
+  const providerOn = (id: LocationFeatureId) =>
+    !features || isLocationFeatureEnabled(features, id);
   const initialStep: Step =
     reconnect?.provider === "imap" ||
     reconnect?.provider === "smtp" ||
@@ -293,57 +299,69 @@ export function AddMailboxDialog({
 
         {step === "provider" ? (
           <div className="flex flex-col gap-2">
-            <ProviderRow
-              provider="outlook"
-              title={t("mailboxes.providerOutlook")}
-              description={
-                outlookConfigured
-                  ? t("mailboxes.providerOutlookDescription")
-                  : t("mailboxes.notConfigured")
-              }
-              href={OAUTH_START.outlook}
-              disabled={!outlookConfigured}
-            />
-            <ProviderRow
-              provider="google"
-              title={t("mailboxes.providerGoogle")}
-              description={
-                googleConfigured
-                  ? t("mailboxes.providerGoogleDescription")
-                  : t("mailboxes.notConfigured")
-              }
-              href={OAUTH_START.google}
-              disabled={!googleConfigured}
-            />
-            <ProviderRow
-              provider="yahoo"
-              title={t("mailboxes.providerYahoo")}
-              description={
-                yahooConfigured
-                  ? t("mailboxes.providerYahooDescription")
-                  : t("mailboxes.notConfigured")
-              }
-              href={OAUTH_START.yahoo}
-              disabled={!yahooConfigured}
-            />
-            <ProviderRow
-              provider="imap"
-              title={t("mailboxes.providerImap")}
-              description={t("mailboxes.providerImapDescription")}
-              onClick={() => setStep("imap")}
-            />
-            <ProviderRow
-              provider="smtp"
-              title={t("mailboxes.providerSmtp")}
-              description={t("mailboxes.providerSmtpDescription")}
-              onClick={() => setStep("smtp")}
-            />
-            <ProviderRow
-              provider="resend"
-              title={t("mailboxes.providerResend")}
-              description={t("mailboxes.providerResendDescription")}
-              onClick={() => setStep("resend")}
-            />
+            {providerOn("mailboxOutlook") ? (
+              <ProviderRow
+                provider="outlook"
+                title={t("mailboxes.providerOutlook")}
+                description={
+                  outlookConfigured
+                    ? t("mailboxes.providerOutlookDescription")
+                    : t("mailboxes.notConfigured")
+                }
+                href={OAUTH_START.outlook}
+                disabled={!outlookConfigured}
+              />
+            ) : null}
+            {providerOn("mailboxGoogle") ? (
+              <ProviderRow
+                provider="google"
+                title={t("mailboxes.providerGoogle")}
+                description={
+                  googleConfigured
+                    ? t("mailboxes.providerGoogleDescription")
+                    : t("mailboxes.notConfigured")
+                }
+                href={OAUTH_START.google}
+                disabled={!googleConfigured}
+              />
+            ) : null}
+            {providerOn("mailboxYahoo") ? (
+              <ProviderRow
+                provider="yahoo"
+                title={t("mailboxes.providerYahoo")}
+                description={
+                  yahooConfigured
+                    ? t("mailboxes.providerYahooDescription")
+                    : t("mailboxes.notConfigured")
+                }
+                href={OAUTH_START.yahoo}
+                disabled={!yahooConfigured}
+              />
+            ) : null}
+            {providerOn("mailboxImap") ? (
+              <ProviderRow
+                provider="imap"
+                title={t("mailboxes.providerImap")}
+                description={t("mailboxes.providerImapDescription")}
+                onClick={() => setStep("imap")}
+              />
+            ) : null}
+            {providerOn("mailboxSmtp") ? (
+              <ProviderRow
+                provider="smtp"
+                title={t("mailboxes.providerSmtp")}
+                description={t("mailboxes.providerSmtpDescription")}
+                onClick={() => setStep("smtp")}
+              />
+            ) : null}
+            {providerOn("mailboxResend") ? (
+              <ProviderRow
+                provider="resend"
+                title={t("mailboxes.providerResend")}
+                description={t("mailboxes.providerResendDescription")}
+                onClick={() => setStep("resend")}
+              />
+            ) : null}
           </div>
         ) : (
           <form

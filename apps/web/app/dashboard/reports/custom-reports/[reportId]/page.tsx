@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { ReportBuilder } from "@/components/reports/report-builder";
 import { orpcServer } from "@/lib/orpc/server";
 import { getQueryClient } from "@/lib/query/client";
+import { requireFeature } from "@/lib/features/require-feature";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("reports");
@@ -22,6 +23,7 @@ export default async function ReportBuilderPage({
   params: Promise<{ reportId: string }>;
   searchParams: Promise<{ created?: string | string[] }>;
 }) {
+  await requireFeature("reportCustom");
   const { reportId } = await params;
   const { created } = await searchParams;
   const queryClient = getQueryClient();

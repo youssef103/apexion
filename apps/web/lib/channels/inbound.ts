@@ -20,7 +20,9 @@ import {
   attachmentMimeSchema,
   dndBlockingField,
   initialConversationState,
+  isLocationFeatureEnabled,
   MESSAGE_MAX_LENGTH,
+  messagingProviderFeatures,
   notificationKeys,
   type AttachmentMime,
   type Channel,
@@ -208,7 +210,10 @@ export async function handleInboundMessage(input: {
   // storage or the agent's context window.
   const safeText = input.text.trim().slice(0, MESSAGE_MAX_LENGTH);
   const features = await getWorkspaceFeatures(workspaceId);
-  if (!features.inbox) return null;
+  // A switched-off channel still acknowledges its webhook (the caller answers
+  // 2xx), so the provider doesn't retry; the message just isn't taken in.
+  if (!isLocationFeatureEnabled(features, messagingProviderFeatures[channel]))
+    return null;
   const settings = await getAgentContext(workspaceId);
   if (!settings) return null;
 
@@ -230,7 +235,7 @@ export async function handleInboundMessage(input: {
   const agentAllowed = input.agentAllowed ?? true;
   const agentEnabled =
     agentAllowed &&
-    features.agent &&
+    isLocationFeatureEnabled(features, "agent") &&
     agentTakesOver(settings, await hasKnowledge(workspaceId));
   let write;
   try {

@@ -1,4 +1,9 @@
-import { oauthMailboxProviderSchema } from "@systemcraft/shared";
+import { getWorkspaceFeatures } from "@systemcraft/db";
+import {
+  isLocationFeatureEnabled,
+  mailboxProviderFeatures,
+  oauthMailboxProviderSchema,
+} from "@systemcraft/shared";
 import { NextResponse } from "next/server";
 import {
   createMailboxTransaction,
@@ -44,6 +49,16 @@ export async function GET(
   if (!access.capabilities.includes("integrations.manage")) {
     return Response.json(
       { error: "You don't have permission to connect mailboxes." },
+      { status: 403 },
+    );
+  }
+
+  const features = await getWorkspaceFeatures(access.workspaceId);
+  if (
+    !isLocationFeatureEnabled(features, mailboxProviderFeatures[provider.data])
+  ) {
+    return Response.json(
+      { error: "This email provider is turned off for this location." },
       { status: 403 },
     );
   }

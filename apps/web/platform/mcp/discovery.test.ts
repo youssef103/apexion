@@ -92,3 +92,23 @@ test("no discovered tool can take a workspace id from its input schema", () => {
     [],
   );
 });
+
+test("feature flags can be read, previewed and changed over MCP", () => {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  const policy = byName.get("sc_features_getPolicy");
+  const preview = byName.get("sc_features_previewPolicyChanges");
+  const change = byName.get("sc_features_changePolicy");
+  assert.ok(policy && !policy.isWrite, "getPolicy is a read");
+  assert.ok(preview && !preview.isWrite, "preview is a read");
+  assert.ok(change?.isWrite, "changePolicy is a write");
+  assert.equal(change?.capability, "features.manage");
+  // The dashboard's batch save takes the workspace id, so it stays off MCP.
+  assert.equal(byName.has("sc_features_updatePolicyBatch"), false);
+});
+
+test("tools describe themselves with the contract's summary", () => {
+  const change = tools.find((tool) => tool.name === "sc_features_changePolicy");
+  assert.match(change?.summary ?? "", /Turn features, sub-features and integrations on or off/);
+  const described = tools.filter((tool) => tool.summary !== null).length;
+  assert.ok(described / tools.length > 0.9, `only ${described} of ${tools.length} tools have a summary`);
+});

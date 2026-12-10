@@ -24,6 +24,7 @@ import {
   DEFAULT_GREETING,
   defaultAgentName,
   initialConversationState,
+  isLocationFeatureEnabled,
   notificationKeys,
   normalizeDomain,
   normalizeLeadCaptureSettings,
@@ -35,7 +36,7 @@ import {
 import { after } from "next/server";
 import { agentTakesOver } from "@/lib/agent/activation";
 import { runAgentTurn } from "@/lib/agent/run-turn";
-import { assertFeature } from "../feature-guard";
+import { assertFeature, assertLocationFeature } from "../feature-guard";
 import { publishConversationEvent } from "@/lib/realtime/publish";
 import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { looksLikeBookingRequest } from "@/lib/widget/booking-intent";
@@ -159,7 +160,7 @@ export const getConfig = base.widget.getConfig.handler(
     // A flagged-off agent is the existing "agent off" condition: the widget
     // works as plain live chat.
     const agentEnabled =
-      features.agent &&
+      isLocationFeatureEnabled(features, "agent") &&
       agentTakesOver(
         settings,
         await hasKnowledge(
@@ -170,7 +171,13 @@ export const getConfig = base.widget.getConfig.handler(
     return {
       workspaceId: widget.workspaceId,
       widgetId: widget.id,
-      features,
+      features: {
+        ...features,
+        // The widget closes itself when `inbox` is off, so a switched-off chat
+        // widget (or inbox) reads as off here and visitors see no launcher.
+        inbox: isLocationFeatureEnabled(features, "chatWidget"),
+        agentHandoff: isLocationFeatureEnabled(features, "agentHandoff"),
+      },
       agentEnabled,
       agentName: settings.agentName ?? defaultAgentName(settings.workspaceName),
       agentAvatarUrl: settings.agentAvatarKey
@@ -200,7 +207,7 @@ export const start = base.widget.start.handler(
     }
     const workspaceId = widget.workspaceId;
     // A workspace with the inbox off accepts no new conversations.
-    assertFeature(await getWorkspaceFeatures(workspaceId), "inbox");
+    assertLocationFeature(await getWorkspaceFeatures(workspaceId), "chatWidget");
     const host = normalizeDomain(input.host);
     if (!isHostAllowed(host, widget.allowedDomains)) {
       throw errors.DOMAIN_NOT_ALLOWED();
@@ -238,7 +245,7 @@ export const start = base.widget.start.handler(
 export const getThread = visitorProcedure.widget.getThread.handler(
   ({ context }) => {
     // Inbox off: chat is disabled; existing tokens can't read conversations.
-    assertFeature(context.workspaceFeatures, "inbox");
+    assertLocationFeature(context.workspaceFeatures, "chatWidget");
     return loadThread(context.workspaceId, context.visitor.id);
   },
 );
@@ -259,7 +266,7 @@ async function publishVisitorWrite(
 export const sendMessage = visitorProcedure.widget.sendMessage.handler(
   async ({ context, input, errors }) => {
     const { workspaceId } = context;
-    assertFeature(context.workspaceFeatures, "inbox");
+    assertLocationFeature(context.workspaceFeatures, "chatWidget");
     const foreignKey = (input.attachments ?? []).find(
       (attachment) =>
         !isVisitorAttachmentKey(
@@ -271,7 +278,7 @@ export const sendMessage = visitorProcedure.widget.sendMessage.handler(
     if (foreignKey) throw errors.VISITOR_UNAUTHORIZED();
     const settings = await loadSettings(workspaceId, context.widgetId);
     const agentEnabled =
-      context.workspaceFeatures.agent &&
+      isLocationFeatureEnabled(context.workspaceFeatures, "agent") &&
       agentTakesOver(
         settings,
         await hasKnowledge(
@@ -370,7 +377,7 @@ export const sendMessage = visitorProcedure.widget.sendMessage.handler(
 export const submitLead = visitorProcedure.widget.submitLead.handler(
   async ({ context, input, errors }) => {
     const { workspaceId, visitor } = context;
-    assertFeature(context.workspaceFeatures, "inbox");
+    assertLocationFeature(context.workspaceFeatures, "chatWidget");
     const settings = await loadSettings(workspaceId, context.widgetId);
     const leadCapture = normalizeLeadCaptureSettings(settings.leadCapture);
     if (!leadCapture.enabled) throw errors.VISITOR_UNAUTHORIZED();
@@ -442,7 +449,7 @@ async function followedConversationId(
 export const createAttachmentUpload =
   visitorProcedure.widget.createAttachmentUpload.handler(
     async ({ context, input }) => {
-      assertFeature(context.workspaceFeatures, "inbox");
+      assertLocationFeature(context.workspaceFeatures, "chatWidget");
       const key = visitorAttachmentKey(
         context.workspaceId,
         context.visitor.id,
@@ -461,7 +468,7 @@ export const createAttachmentUpload =
 export const getAttachmentUrl =
   visitorProcedure.widget.getAttachmentUrl.handler(
     async ({ context, input, errors }) => {
-      assertFeature(context.workspaceFeatures, "inbox");
+      assertLocationFeature(context.workspaceFeatures, "chatWidget");
       if (!isAttachmentKey(context.workspaceId, input.key)) {
         throw errors.VISITOR_UNAUTHORIZED();
       }
@@ -482,7 +489,7 @@ export const getRealtimeToken =
   visitorProcedure.widget.getRealtimeToken.handler(
     async ({ context, input, errors }) => {
       // Inbox off: chat is disabled; no realtime access for conversations.
-      assertFeature(context.workspaceFeatures, "inbox");
+      assertLocationFeature(context.workspaceFeatures, "chatWidget");
       const { workspaceId, visitor } = context;
       const conversationId = await followedConversationId(
         workspaceId,

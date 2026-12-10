@@ -24,6 +24,7 @@ import {
   WORKSPACE_CALENDAR_COLORS,
   WORKSPACE_CALENDAR_MAX,
   WorkspaceCalendarNotFoundError,
+  calendarProviderFeatures,
   type AvailableCalendar,
   type WorkspaceCalendar,
 } from "@systemcraft/shared";
@@ -63,7 +64,7 @@ import {
 import { microsoftAccessToken } from "@/lib/calendar-providers/access";
 import { microsoftCalendarOAuthConfigured } from "@/lib/microsoft-calendar/oauth";
 import { CalendarProviderError } from "@/platform/calendar/provider";
-import { assertFeature } from "@/lib/orpc/feature-guard";
+import { assertFeature, assertLocationFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 
 function toCalendar(record: WorkspaceCalendarRecord): WorkspaceCalendar {
@@ -210,6 +211,10 @@ export const discover = ownerProcedure.workspaceCalendars.discover.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "appointments");
     const provider = input.provider ?? "google";
+    assertLocationFeature(
+      context.workspaceFeatures,
+      calendarProviderFeatures[provider],
+    );
     const added = new Set(
       (await calendarsWithSeed(context.workspaceId)).map(
         (calendar) => calendar.externalId,
@@ -232,6 +237,10 @@ export const discover = ownerProcedure.workspaceCalendars.discover.handler(
 export const add = ownerProcedure.workspaceCalendars.add.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "appointments");
+    assertLocationFeature(
+      context.workspaceFeatures,
+      calendarProviderFeatures[input.provider],
+    );
     const { workspaceId } = context;
     const existing = await calendarsWithSeed(workspaceId);
     const offered = new Map(
@@ -296,6 +305,7 @@ export const connections =
 export const connectIcs = ownerProcedure.workspaceCalendars.connectIcs.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "appointments");
+    assertLocationFeature(context.workspaceFeatures, "calendarIcs");
     const { workspaceId } = context;
     let url: string;
     let feedName: string | null;
@@ -357,6 +367,7 @@ export const connectIcloud =
   ownerProcedure.workspaceCalendars.connectIcloud.handler(
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, "appointments");
+      assertLocationFeature(context.workspaceFeatures, "calendarIcloud");
       const account = {
         appleId: input.appleId.trim().toLowerCase(),
         appPassword: input.appPassword.replace(/\s/g, ""),

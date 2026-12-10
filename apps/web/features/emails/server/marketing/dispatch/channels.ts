@@ -1,5 +1,6 @@
 import "server-only";
-import { getMailbox, mailboxUsage } from "@systemcraft/db";
+import { getMailbox, getWorkspaceFeatures, mailboxUsage } from "@systemcraft/db";
+import { isLocationFeatureEnabled, mailboxProviderFeatures, marketingEmailProviderFeatures } from "@systemcraft/shared";
 import { planCampaign, sendFromMailbox } from "@/features/mailboxes/send";
 import { CREDENTIAL_KIND, resolveConnectorAuth } from "@/lib/marketing/connectors/registry";
 import { createBrevoRecipientChannel } from "../provider-capabilities";
@@ -16,6 +17,9 @@ async function mailboxChannel(
 ): Promise<RecipientChannel | { error: string }> {
   const mailbox = await getMailbox(workspaceId, mailboxId);
   if (!mailbox) return { error: "The mailbox this campaign sends from was removed." };
+  if (!isLocationFeatureEnabled(await getWorkspaceFeatures(workspaceId), mailboxProviderFeatures[mailbox.provider])) {
+    return { error: "This mailbox's email provider is turned off in Features." };
+  }
   if (mailbox.status !== "connected") {
     return { error: "Reconnect the mailbox this campaign sends from to keep sending." };
   }
@@ -65,6 +69,9 @@ export async function dispatchChannel(
     return mailboxChannel(dispatch.workspaceId, dispatch.mailboxId);
   }
   if (dispatch.channel === "brevo") {
+    if (!isLocationFeatureEnabled(await getWorkspaceFeatures(dispatch.workspaceId), marketingEmailProviderFeatures.brevo)) {
+      return { error: "Brevo is turned off in Features." };
+    }
     const auth = await resolveConnectorAuth(dispatch.workspaceId, "brevo", CREDENTIAL_KIND.email);
     if (!auth) return { error: "Reconnect Brevo in Settings to keep sending this campaign." };
     return createBrevoRecipientChannel(auth);
