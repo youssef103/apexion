@@ -32,7 +32,7 @@ const PAGE_SIZE: Record<DatedKind, number> = {
   taskReminder: 2000,
   customDateReminder: 2000,
   scheduler: 2000,
-  contactEngagementScore: 500,
+  contactEngagementScore: 2000,
 };
 /** Upper bound on pages per kind and day, so a runaway scan still ends. */
 const MAX_PAGES = 100;

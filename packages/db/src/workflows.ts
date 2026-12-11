@@ -1987,49 +1987,75 @@ export async function listSchedulerEnrollments(
  * Contacts whose engagement score has reached an engagement-score trigger's
  * threshold and who have not been enrolled in that workflow yet. The score is
  * computed, not stored: 5 points per message the contact sent, 10 per
- * appointment.
+ * appointment. It is worked out once per contact, set-based, and only in
+ * workspaces that have such a trigger, so the cost does not grow with the
+ * number of trigger steps.
  */
 export async function listEngagementScoreEnrollments(
   page: EnrollmentPage = {},
 ): Promise<DatedEnrollmentRow[]> {
   const db = getDb();
   const query = db.raw.sql`
-    SELECT w.workspace_id AS "workspaceId",
-           w.id AS "workflowId",
-           w.published_version AS "publishedVersion",
-           c.id AS "contactId",
-           c.name::text AS "contactName",
-           (n.node ->> 'id') AS "nodeId",
-           c.id AS "sourceId"
-    FROM workflows w
-    JOIN workflow_snapshots s
-      ON s.workflow_id = w.id AND s.version = w.published_version
-    CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'nodes') AS n(node)
-    JOIN crm_contacts c ON c.workspace_id = w.workspace_id
-    CROSS JOIN LATERAL (
-      SELECT (
-        5 * (
-          SELECT count(*) FROM messages m
-          JOIN conversations cv ON cv.id = m.conversation_id
-          WHERE cv.crm_contact_id = c.id AND m.author::text = 'visitor'
-        )
-        + 10 * (SELECT count(*) FROM appointments a WHERE a.contact_id = c.id)
-      ) AS score
-    ) sc
-    WHERE w.status::text = 'published'
-      AND w.deleted_at IS NULL
-      AND c.deleted_at IS NULL
-      AND n.node ->> 'type' = 'trigger'
-      AND n.node ->> 'kind' = 'contactEngagementScore'
-      AND sc.score >= (
-        CASE WHEN n.node -> 'config' ->> 'threshold' ~ '^[0-9]{1,6}$'
-          THEN (n.node -> 'config' ->> 'threshold')::int ELSE 20 END
-      )
-      AND NOT EXISTS (
-        SELECT 1 FROM workflow_enrollments e
-        WHERE e.workflow_id = w.id AND e.contact_key = c.id::text
-      )
-    ORDER BY w.workspace_id, w.id, c.id
+    WITH triggers AS (
+      SELECT w.workspace_id,
+             w.id AS workflow_id,
+             w.published_version,
+             (n.node ->> 'id') AS node_id,
+             -- At least 1: a contact with no activity is never "engaged".
+             GREATEST(1, CASE WHEN n.node -> 'config' ->> 'threshold' ~ '^[0-9]{1,6}$'
+               THEN (n.node -> 'config' ->> 'threshold')::int ELSE 20 END)
+               AS threshold
+      FROM workflows w
+      JOIN workflow_snapshots s
+        ON s.workflow_id = w.id AND s.version = w.published_version
+      CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'nodes') AS n(node)
+      WHERE w.status::text = 'published'
+        AND w.deleted_at IS NULL
+        AND n.node ->> 'type' = 'trigger'
+        AND n.node ->> 'kind' = 'contactEngagementScore'
+    ),
+    spaces AS (SELECT DISTINCT workspace_id FROM triggers),
+    sent AS (
+      SELECT cv.crm_contact_id AS contact_id, count(*) AS n
+      FROM conversations cv
+      JOIN messages m ON m.conversation_id = cv.id
+      WHERE cv.workspace_id IN (SELECT workspace_id FROM spaces)
+        AND cv.crm_contact_id IS NOT NULL
+        AND m.author::text = 'visitor'
+      GROUP BY cv.crm_contact_id
+    ),
+    booked AS (
+      SELECT a.contact_id, count(*) AS n
+      FROM appointments a
+      WHERE a.workspace_id IN (SELECT workspace_id FROM spaces)
+        AND a.contact_id IS NOT NULL
+      GROUP BY a.contact_id
+    ),
+    scores AS (
+      SELECT c.id, c.workspace_id, c.name,
+             5 * coalesce(sent.n, 0) + 10 * coalesce(booked.n, 0) AS score
+      FROM crm_contacts c
+      LEFT JOIN sent ON sent.contact_id = c.id
+      LEFT JOIN booked ON booked.contact_id = c.id
+      WHERE c.workspace_id IN (SELECT workspace_id FROM spaces)
+        AND c.deleted_at IS NULL
+        AND (sent.n IS NOT NULL OR booked.n IS NOT NULL)
+    )
+    SELECT t.workspace_id AS "workspaceId",
+           t.workflow_id AS "workflowId",
+           t.published_version AS "publishedVersion",
+           sc.id AS "contactId",
+           sc.name::text AS "contactName",
+           t.node_id AS "nodeId",
+           sc.id AS "sourceId"
+    FROM triggers t
+    JOIN scores sc
+      ON sc.workspace_id = t.workspace_id AND sc.score >= t.threshold
+    WHERE NOT EXISTS (
+      SELECT 1 FROM workflow_enrollments e
+      WHERE e.workflow_id = t.workflow_id AND e.contact_key = sc.id::text
+    )
+    ORDER BY t.workspace_id, t.workflow_id, sc.id, t.node_id
     LIMIT ${page.limit ?? 2000}::int OFFSET ${page.offset ?? 0}::int`
     .returnsRow(DATED_COLUMNS)
     .build();

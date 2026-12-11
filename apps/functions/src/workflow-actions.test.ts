@@ -1374,6 +1374,46 @@ test("rateLimit lets runs through, then marks the run limited", async () => {
   assert.match(third.detail, /Rate limit reached \(2 per 1 hour\)/);
 });
 
+test("rateLimit counts per workspace and workflow, and skips contactless runs", async () => {
+  reset();
+  const keys: string[] = [];
+  overrides.set("consumeRateLimit", async (input: unknown) => {
+    keys.push((input as { key: string }).key);
+    return { allowed: true, retryAfterMs: 0 };
+  });
+  const step = node("rateLimit", {
+    limit: 5,
+    perHours: 1,
+    scope: "Each contact",
+  });
+  const workflowId = randomUUID();
+  const counted = await applyWorkflowAction(
+    KEYS.workspace,
+    step,
+    context(),
+    KEYS.run,
+    `${KEYS.run}:rate:a`,
+    undefined,
+    workflowId,
+  );
+  assert.equal(counted.context.values["rateLimited"], false);
+  assert.deepEqual(keys, [
+    `workflow-rate:${KEYS.workspace}:${workflowId}:${step.id}:${CONTACT_ID}`,
+  ]);
+  const contactless = await applyWorkflowAction(
+    KEYS.workspace,
+    step,
+    { ...context(), contact: {}, values: {} },
+    KEYS.run,
+    `${KEYS.run}:rate:b`,
+    undefined,
+    workflowId,
+  );
+  assert.equal(contactless.context.values["rateLimited"], false);
+  assert.match(contactless.detail, /no contact to count/);
+  assert.equal(keys.length, 1);
+});
+
 test("internalNotification writes a workflow notification with the filled text", async () => {
   reset();
   const created: unknown[] = [];

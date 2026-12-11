@@ -484,16 +484,24 @@ async function applyRateLimit({
         ].find((value) => typeof value === "string" && value.length > 0),
       )
     : "";
+  const next = (limited: boolean): WorkflowExecutionContext => ({
+    ...context,
+    values: { ...context.values, rateLimited: limited },
+  });
+  // Counting a contactless run per contact would pool every such run into
+  // one shared counter; let it through and say why instead.
+  if (perContact && !who) {
+    return done(
+      "Rate limit not applied: this run has no contact to count",
+      next(false),
+    );
+  }
   const decision = await consumeRateLimit({
     // Scoped to the workflow: a duplicated or imported workflow keeps its
     // node ids, and must not share a counter with the original.
     key: `workflow-rate:${workspaceId}:${workflowId}:${nodeId}:${who}`,
     limit,
     windowMs: hours * 60 * 60 * 1000,
-  });
-  const next = (limited: boolean): WorkflowExecutionContext => ({
-    ...context,
-    values: { ...context.values, rateLimited: limited },
   });
   if (decision === "unavailable") {
     return done(

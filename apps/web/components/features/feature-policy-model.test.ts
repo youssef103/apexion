@@ -36,9 +36,9 @@ test("a child left on under a parent that's off reads as blocked, not off", () =
   assert.equal(featureStatus(view(features), "channelTelegram"), "off");
   assert.deepEqual(summarizeEntry(view(features), inbox), {
     status: "off",
-    total: 6,
+    total: 7,
     on: 0,
-    blocked: 5,
+    blocked: 6,
   });
 });
 

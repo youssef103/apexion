@@ -897,7 +897,9 @@ export function WorkflowsScreen() {
               <TemplateLibrary
                 area="workflow"
                 disabled={busy}
-                onPick={(result) => createFromLibrary.mutateAsync(result)}
+                onPick={async (result) => {
+                  await createFromLibrary.mutateAsync(result);
+                }}
               />
             </div>
           </DialogContent>

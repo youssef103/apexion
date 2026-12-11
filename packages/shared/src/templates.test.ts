@@ -35,7 +35,10 @@ const parsed = Object.fromEntries(
     area,
     files(area).map(({ file, raw }) => ({ file, value: parseTemplateFile(area, raw, randomUUID) })),
   ]),
-) as Record<TemplateArea, { file: string; value: any }[]>;
+  // The tests read fields of every template shape (email, text, site), so
+  // one loose type is clearer than a union that would need narrowing everywhere.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ) as Record<TemplateArea, { file: string; value: any }[]>;
 
 test("each area ships a focused set with both tiers, unique ids matching file names", () => {
   for (const area of TEMPLATE_AREAS) {
