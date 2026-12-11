@@ -188,6 +188,12 @@ export async function setChannelAccountWarning(
     .update({ warning });
 }
 
+function addresses(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
 /** Everything needed to send one saved message back through its channel. */
 export async function outboundMessageContext(
   workspaceId: string,
@@ -197,6 +203,13 @@ export async function outboundMessageContext(
   conversationId: string;
   author: string;
   body: string;
+  /** Email only: sanitized HTML, Cc, Bcc and sender name; null for plain text. */
+  email: {
+    bodyHtml: string | null;
+    cc: string[];
+    bcc: string[];
+    fromName: string | null;
+  } | null;
   attachments: { key: string; name: string; mime: string; size: number }[];
   channel: ChannelValue;
   externalId: string | null;
@@ -211,6 +224,10 @@ export async function outboundMessageContext(
       "conversationId",
       "author",
       "body",
+      "bodyHtml",
+      "emailCc",
+      "emailBcc",
+      "emailFromName",
       "attachments",
     )
     .include("conversation", (conversation) =>
@@ -238,6 +255,18 @@ export async function outboundMessageContext(
     conversationId: row.conversationId,
     author: row.author,
     body: row.body,
+    email:
+      row.bodyHtml ||
+      row.emailFromName ||
+      Array.isArray(row.emailCc) ||
+      Array.isArray(row.emailBcc)
+        ? {
+            bodyHtml: row.bodyHtml,
+            cc: addresses(row.emailCc),
+            bcc: addresses(row.emailBcc),
+            fromName: row.emailFromName,
+          }
+        : null,
     attachments: Array.isArray(row.attachments)
       ? (row.attachments as {
           key: string;

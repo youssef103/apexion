@@ -36,7 +36,7 @@ import {
 import { after } from "next/server";
 import { agentTakesOver } from "@/lib/agent/activation";
 import { runAgentTurn } from "@/lib/agent/run-turn";
-import { assertFeature, assertLocationFeature } from "../feature-guard";
+import { assertLocationFeature } from "../feature-guard";
 import { publishConversationEvent } from "@/lib/realtime/publish";
 import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { looksLikeBookingRequest } from "@/lib/widget/booking-intent";
@@ -207,7 +207,10 @@ export const start = base.widget.start.handler(
     }
     const workspaceId = widget.workspaceId;
     // A workspace with the inbox off accepts no new conversations.
-    assertLocationFeature(await getWorkspaceFeatures(workspaceId), "chatWidget");
+    assertLocationFeature(
+      await getWorkspaceFeatures(workspaceId),
+      "chatWidget",
+    );
     const host = normalizeDomain(input.host);
     if (!isHostAllowed(host, widget.allowedDomains)) {
       throw errors.DOMAIN_NOT_ALLOWED();
@@ -408,9 +411,10 @@ export const submitLead = visitorProcedure.widget.submitLead.handler(
 
 export const requestHuman = visitorProcedure.widget.requestHuman.handler(
   async ({ context }) => {
+    assertLocationFeature(context.workspaceFeatures, "chatWidget");
     // Handoff off: the agent declines instead of escalating, and the widget
     // never asks for a person.
-    assertFeature(context.workspaceFeatures, "agentHandoff");
+    assertLocationFeature(context.workspaceFeatures, "agentHandoff");
     const settings = await loadSettings(context.workspaceId, context.widgetId);
     const write = await requestHumanForVisitor(
       context.workspaceId,

@@ -35,6 +35,7 @@ import {
   type CrmImportStatus,
 } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 /** Fixed locale and zone so server and client render the same string. */
 const dateTimeFormat = new Intl.DateTimeFormat("en", {
@@ -94,6 +95,13 @@ export function BulkTab() {
   const { data } = useSuspenseQuery(orpc.crm.listImportRuns.queryOptions());
   const [status, setStatus] = useState<CrmImportStatus | "all">("all");
   const [range, setRange] = useState<DateRange>("all");
+  const cols = useTableColumns("crm-bulk-imports", [
+    { id: "source", label: t("source"), locked: true },
+    { id: "status", label: t("status") },
+    { id: "records", label: t("records") },
+    { id: "started", label: t("started") },
+    { id: "completed", label: t("completed") },
+  ]);
 
   const runs = useMemo(() => {
     let filtered = data.importRuns;
@@ -166,23 +174,34 @@ export function BulkTab() {
               ))}
             </SelectContent>
           </Select>
+          <ManageFieldsButton manager={cols.managerProps} />
         </span>
       </div>
       <div className="overflow-hidden rounded-xl border bg-background">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="w-72">{t("source")}</TableHead>
-              <TableHead className="w-40">{t("status")}</TableHead>
-              <TableHead>{t("records")}</TableHead>
-              <TableHead className="w-32">{t("started")}</TableHead>
-              <TableHead className="w-32">{t("completed")}</TableHead>
+              {cols.isVisible("source") && (
+                <TableHead className="w-72">{t("source")}</TableHead>
+              )}
+              {cols.isVisible("status") && (
+                <TableHead className="w-40">{t("status")}</TableHead>
+              )}
+              {cols.isVisible("records") && (
+                <TableHead>{t("records")}</TableHead>
+              )}
+              {cols.isVisible("started") && (
+                <TableHead className="w-32">{t("started")}</TableHead>
+              )}
+              {cols.isVisible("completed") && (
+                <TableHead className="w-32">{t("completed")}</TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {runs.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-0">
+                <td colSpan={cols.visibleIds.length} className="p-0">
                   <Empty className="py-16">
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
@@ -199,7 +218,13 @@ export function BulkTab() {
                 </td>
               </tr>
             ) : (
-              runs.map((run) => <ImportRunRow key={run.id} run={run} />)
+              runs.map((run) => (
+                <ImportRunRow
+                  key={run.id}
+                  run={run}
+                  isVisible={cols.isVisible}
+                />
+              ))
             )}
           </TableBody>
         </Table>
@@ -208,7 +233,13 @@ export function BulkTab() {
   );
 }
 
-function ImportRunRow({ run }: { run: CrmImportRun }) {
+function ImportRunRow({
+  run,
+  isVisible,
+}: {
+  run: CrmImportRun;
+  isVisible: (id: string) => boolean;
+}) {
   const t = useTranslations("crm");
   const summary = [
     t("createdTmpl", { count: run.createdCount }),
@@ -227,36 +258,44 @@ function ImportRunRow({ run }: { run: CrmImportRun }) {
           </span>
         </span>
       </TableCell>
-      <TableCell>
-        <Badge
-          variant={
-            run.status === "failed"
-              ? "destructive"
-              : run.status === "running"
-                ? "secondary"
-                : run.status === "completed_with_errors"
-                  ? "outline"
-                  : "default"
-          }
-        >
-          {STATUS_LABELS(t)[run.status]}
-        </Badge>
-      </TableCell>
-      <TableCell>
-        <span className="text-sm text-muted-foreground">
-          {run.totalRows} rows · {summary}
-        </span>
-      </TableCell>
-      <TableCell>
-        <span className="text-sm text-muted-foreground">
-          {formatDateTime(run.startedAt)}
-        </span>
-      </TableCell>
-      <TableCell>
-        <span className="text-sm text-muted-foreground">
-          {run.completedAt === null ? "—" : formatDateTime(run.completedAt)}
-        </span>
-      </TableCell>
+      {isVisible("status") && (
+        <TableCell>
+          <Badge
+            variant={
+              run.status === "failed"
+                ? "destructive"
+                : run.status === "running"
+                  ? "secondary"
+                  : run.status === "completed_with_errors"
+                    ? "outline"
+                    : "default"
+            }
+          >
+            {STATUS_LABELS(t)[run.status]}
+          </Badge>
+        </TableCell>
+      )}
+      {isVisible("records") && (
+        <TableCell>
+          <span className="text-sm text-muted-foreground">
+            {run.totalRows} rows · {summary}
+          </span>
+        </TableCell>
+      )}
+      {isVisible("started") && (
+        <TableCell>
+          <span className="text-sm text-muted-foreground">
+            {formatDateTime(run.startedAt)}
+          </span>
+        </TableCell>
+      )}
+      {isVisible("completed") && (
+        <TableCell>
+          <span className="text-sm text-muted-foreground">
+            {run.completedAt === null ? "—" : formatDateTime(run.completedAt)}
+          </span>
+        </TableCell>
+      )}
     </TableRow>
   );
 }

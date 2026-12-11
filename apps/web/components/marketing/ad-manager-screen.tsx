@@ -48,7 +48,6 @@ import {
 import type { MarketingAdCampaign } from "@systemcraft/shared";
 import {
   EllipsisIcon,
-  GlobeIcon,
   Link2Icon,
   MegaphoneIcon,
   PencilIcon,
@@ -56,18 +55,19 @@ import {
   RefreshCwIcon,
   RocketIcon,
   TrashIcon,
-  UsersRoundIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ProviderLogo } from "@/components/ui/provider-logo";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { client, orpc } from "@/lib/orpc/client";
 import { AdGrowthPanels } from "./ad-growth-panels";
 import { useReadableError, ErrorNote } from "./marketing-shared";
 
 const AD_PLATFORMS = [
-  { platform: "meta", label: "Meta", icon: UsersRoundIcon },
-  { platform: "google", label: "Google", icon: GlobeIcon },
-  { platform: "linkedin", label: "LinkedIn", icon: MegaphoneIcon },
+  { platform: "meta", label: "Meta", logo: "meta" },
+  { platform: "google", label: "Google", logo: "google" },
+  { platform: "linkedin", label: "LinkedIn", logo: "linkedin" },
 ] as const;
 
 type AdPlatform = (typeof AD_PLATFORMS)[number]["platform"];
@@ -114,6 +114,15 @@ function statusVariant(
 
 export function AdManagerScreen() {
   const t = useTranslations("marketing");
+  const cols = useTableColumns("marketing-ad-campaigns", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "objective", label: t("common.objective") },
+    { id: "status", label: t("common.status") },
+    { id: "budget", label: t("common.budget") },
+    { id: "impressions", label: t("common.impressions") },
+    { id: "clicks", label: t("common.clicks") },
+    { id: "spend", label: t("common.spend") },
+  ]);
   const readableError = useReadableError();
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -462,7 +471,7 @@ export function AdManagerScreen() {
           {t("ads.connectAccounts")}
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
-          {AD_PLATFORMS.map(({ platform, label, icon: Icon }) => {
+          {AD_PLATFORMS.map(({ platform, label, logo }) => {
             const account = accounts.find(
               (item) =>
                 item.platform === platform && item.status === "connected",
@@ -470,7 +479,7 @@ export function AdManagerScreen() {
             return (
               <Card key={platform} className="flex items-center gap-3 p-4">
                 <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
-                  <Icon className="size-5" />
+                  <ProviderLogo provider={logo} size={22} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{label}</p>
@@ -517,9 +526,12 @@ export function AdManagerScreen() {
           <h3 className="text-base font-semibold">
             {t("emails.tabCampaigns")}
           </h3>
-          <span className="text-sm text-muted-foreground">
-            {t("common.totalCount", { count: campaignsQuery.data.total })}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-muted-foreground">
+              {t("common.totalCount", { count: campaignsQuery.data.total })}
+            </span>
+            <ManageFieldsButton manager={cols.managerProps} />
+          </div>
         </div>
         {campaigns.length === 0 ? (
           <Empty className="border">
@@ -548,58 +560,86 @@ export function AdManagerScreen() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{t("common.name")}</TableHead>
-                    <TableHead>{t("common.objective")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
-                    <TableHead>{t("common.budget")}</TableHead>
-                    <TableHead>{t("common.impressions")}</TableHead>
-                    <TableHead>{t("common.clicks")}</TableHead>
-                    <TableHead>{t("common.spend")}</TableHead>
+                    {cols.isVisible("name") && (
+                      <TableHead>{t("common.name")}</TableHead>
+                    )}
+                    {cols.isVisible("objective") && (
+                      <TableHead>{t("common.objective")}</TableHead>
+                    )}
+                    {cols.isVisible("status") && (
+                      <TableHead>{t("common.status")}</TableHead>
+                    )}
+                    {cols.isVisible("budget") && (
+                      <TableHead>{t("common.budget")}</TableHead>
+                    )}
+                    {cols.isVisible("impressions") && (
+                      <TableHead>{t("common.impressions")}</TableHead>
+                    )}
+                    {cols.isVisible("clicks") && (
+                      <TableHead>{t("common.clicks")}</TableHead>
+                    )}
+                    {cols.isVisible("spend") && (
+                      <TableHead>{t("common.spend")}</TableHead>
+                    )}
                     <TableHead className="w-10" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {campaigns.map((campaign) => (
                     <TableRow key={campaign.id}>
-                      <TableCell className="font-medium">
-                        {campaign.name}
-                        {campaign.lastError ? (
-                          <p
-                            className="mt-1 max-w-56 truncate text-xs text-destructive"
-                            title={campaign.lastError}
+                      {cols.isVisible("name") && (
+                        <TableCell className="font-medium">
+                          {campaign.name}
+                          {campaign.lastError ? (
+                            <p
+                              className="mt-1 max-w-56 truncate text-xs text-destructive"
+                              title={campaign.lastError}
+                            >
+                              {campaign.lastError}
+                            </p>
+                          ) : null}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("objective") && (
+                        <TableCell className="text-sm text-muted-foreground">
+                          {campaign.objective}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("status") && (
+                        <TableCell>
+                          <Badge
+                            variant={statusVariant(campaign.status)}
+                            className="capitalize"
                           >
-                            {campaign.lastError}
-                          </p>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {campaign.objective}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={statusVariant(campaign.status)}
-                          className="capitalize"
-                        >
-                          {t(`ads.campaignStatus.${campaign.status}`)}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {campaign.budget === null
-                          ? "—"
-                          : formatMoney(campaign.budget, campaign.currency)}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatNumber(campaign.stats?.impressions ?? 0)}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatNumber(campaign.stats?.clicks ?? 0)}
-                      </TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatMoney(
-                          campaign.stats?.spend ?? 0,
-                          campaign.currency,
-                        )}
-                      </TableCell>
+                            {t(`ads.campaignStatus.${campaign.status}`)}
+                          </Badge>
+                        </TableCell>
+                      )}
+                      {cols.isVisible("budget") && (
+                        <TableCell className="tabular-nums">
+                          {campaign.budget === null
+                            ? "—"
+                            : formatMoney(campaign.budget, campaign.currency)}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("impressions") && (
+                        <TableCell className="tabular-nums">
+                          {formatNumber(campaign.stats?.impressions ?? 0)}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("clicks") && (
+                        <TableCell className="tabular-nums">
+                          {formatNumber(campaign.stats?.clicks ?? 0)}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("spend") && (
+                        <TableCell className="tabular-nums">
+                          {formatMoney(
+                            campaign.stats?.spend ?? 0,
+                            campaign.currency,
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell>
                         <DropdownMenu>
                           <DropdownMenuTrigger
@@ -846,7 +886,11 @@ export function AdManagerScreen() {
                   <SelectContent>
                     {connectedAccounts.map((account) => (
                       <SelectItem key={account.id} value={account.id}>
-                        {account.name} · {t(`ads.platform.${account.platform}`)}
+                        <span className="flex items-center gap-2">
+                          <ProviderLogo provider={account.platform} size={16} />
+                          {account.name} ·{" "}
+                          {t(`ads.platform.${account.platform}`)}
+                        </span>
                       </SelectItem>
                     ))}
                   </SelectContent>

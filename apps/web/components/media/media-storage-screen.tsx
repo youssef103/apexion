@@ -65,6 +65,7 @@ import {
 import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import {
@@ -110,6 +111,13 @@ const FOLDER_PICKER_ATTRIBUTES = { webkitdirectory: "" };
 
 export function MediaStorageScreen() {
   const t = useTranslations("media");
+  const cols = useTableColumns("media-files", [
+    { id: "media", label: t("screen.media") },
+    { id: "name", label: t("screen.name"), locked: true },
+    { id: "updatedOn", label: t("screen.updatedOn") },
+    { id: "fileSize", label: t("screen.fileSize") },
+    { id: "dimensions", label: t("screen.dimensions") },
+  ]);
   const sourceLabels: Record<MediaSource, string> = {
     all: t("common.all"),
     myMedia: t("screen.myMedia"),
@@ -851,6 +859,9 @@ export function MediaStorageScreen() {
                 <ListIcon />
               </Button>
             </div>
+            {view === "list" ? (
+              <ManageFieldsButton manager={cols.managerProps} />
+            ) : null}
           </div>
 
           {stockSource ? (
@@ -1152,11 +1163,19 @@ export function MediaStorageScreen() {
                               }
                             />
                           </TableHead>
-                          <TableHead>{t("screen.media")}</TableHead>
+                          {cols.isVisible("media") && (
+                            <TableHead>{t("screen.media")}</TableHead>
+                          )}
                           <TableHead>{t("screen.name")}</TableHead>
-                          <TableHead>{t("screen.updatedOn")}</TableHead>
-                          <TableHead>{t("screen.fileSize")}</TableHead>
-                          <TableHead>{t("screen.dimensions")}</TableHead>
+                          {cols.isVisible("updatedOn") && (
+                            <TableHead>{t("screen.updatedOn")}</TableHead>
+                          )}
+                          {cols.isVisible("fileSize") && (
+                            <TableHead>{t("screen.fileSize")}</TableHead>
+                          )}
+                          {cols.isVisible("dimensions") && (
+                            <TableHead>{t("screen.dimensions")}</TableHead>
+                          )}
                           <TableHead className="text-right">
                             {t("screen.actions")}
                           </TableHead>
@@ -1179,9 +1198,11 @@ export function MediaStorageScreen() {
                                 }}
                               />
                             </TableCell>
-                            <TableCell>
-                              <FileThumbnail file={file} variant="row" />
-                            </TableCell>
+                            {cols.isVisible("media") && (
+                              <TableCell>
+                                <FileThumbnail file={file} variant="row" />
+                              </TableCell>
+                            )}
                             <TableCell>
                               <button
                                 className="rounded-sm text-sm font-medium transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
@@ -1190,17 +1211,23 @@ export function MediaStorageScreen() {
                                 {file.name}
                               </button>
                             </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">
-                              {new Date(file.updatedAt).toLocaleDateString()}
-                            </TableCell>
-                            <TableCell className="text-sm">
-                              {formatBytes(file.size)}
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">
-                              {file.width && file.height
-                                ? `${file.width} × ${file.height} px`
-                                : "—"}
-                            </TableCell>
+                            {cols.isVisible("updatedOn") && (
+                              <TableCell className="text-sm text-muted-foreground">
+                                {new Date(file.updatedAt).toLocaleDateString()}
+                              </TableCell>
+                            )}
+                            {cols.isVisible("fileSize") && (
+                              <TableCell className="text-sm">
+                                {formatBytes(file.size)}
+                              </TableCell>
+                            )}
+                            {cols.isVisible("dimensions") && (
+                              <TableCell className="text-sm text-muted-foreground">
+                                {file.width && file.height
+                                  ? `${file.width} × ${file.height} px`
+                                  : "—"}
+                              </TableCell>
+                            )}
                             <TableCell className="text-right">
                               <RowMenu
                                 file={file}

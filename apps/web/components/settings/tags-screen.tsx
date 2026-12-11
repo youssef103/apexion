@@ -40,6 +40,7 @@ import {
   type CrmTag,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { crmErrorMessage, formatDate } from "@/features/crm/shared";
 
 /**
@@ -49,6 +50,12 @@ import { crmErrorMessage, formatDate } from "@/features/crm/shared";
  */
 export function TagsScreen() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-tags", [
+    { id: "name", label: t("tags.name"), locked: true },
+    { id: "color", label: t("tags.color") },
+    { id: "created", label: t("tags.created") },
+    { id: "actions", label: t("tags.actions"), locked: true },
+  ]);
   const queryClient = useQueryClient();
   const {
     data: { tags },
@@ -106,17 +113,20 @@ export function TagsScreen() {
         <span className="text-sm text-muted-foreground">
           {t("tags.count", { count: rows.length })}
         </span>
-        <InputGroup className="w-56 bg-background">
-          <InputGroupAddon align="inline-start">
-            <SearchIcon />
-          </InputGroupAddon>
-          <InputGroupInput
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("tags.searchPlaceholder")}
-            aria-label={t("tags.searchLabel")}
-          />
-        </InputGroup>
+        <span className="flex flex-wrap items-center gap-2">
+          <ManageFieldsButton manager={cols.managerProps} />
+          <InputGroup className="w-56 bg-background">
+            <InputGroupAddon align="inline-start">
+              <SearchIcon />
+            </InputGroupAddon>
+            <InputGroupInput
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t("tags.searchPlaceholder")}
+              aria-label={t("tags.searchLabel")}
+            />
+          </InputGroup>
+        </span>
       </div>
 
       {rows.length === 0 ? (
@@ -144,8 +154,14 @@ export function TagsScreen() {
               <thead className="border-b text-left text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">{t("tags.name")}</th>
-                  <th className="px-4 py-3 font-medium">{t("tags.color")}</th>
-                  <th className="px-4 py-3 font-medium">{t("tags.created")}</th>
+                  {cols.isVisible("color") && (
+                    <th className="px-4 py-3 font-medium">{t("tags.color")}</th>
+                  )}
+                  {cols.isVisible("created") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("tags.created")}
+                    </th>
+                  )}
                   <th className="px-4 py-3 text-right font-medium">
                     {t("tags.actions")}
                   </th>
@@ -166,12 +182,16 @@ export function TagsScreen() {
                         {tag.name}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {tag.color ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {formatDate(tag.createdAt)}
-                    </td>
+                    {cols.isVisible("color") && (
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {tag.color ?? "—"}
+                      </td>
+                    )}
+                    {cols.isVisible("created") && (
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {formatDate(tag.createdAt)}
+                      </td>
+                    )}
                     <td className="px-4 py-3">
                       <span className="flex justify-end gap-0.5">
                         <IconButton

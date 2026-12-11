@@ -1,12 +1,3 @@
-import {
-  MailIcon,
-  MessageCircleIcon,
-  MessagesSquareIcon,
-  SendIcon,
-  SmartphoneIcon,
-  type LucideIcon,
-} from "lucide-react";
-
 export type Channel = "telegram" | "whatsapp" | "messenger" | "sms" | "email";
 
 export const CHANNELS: readonly Channel[] = [
@@ -16,14 +7,6 @@ export const CHANNELS: readonly Channel[] = [
   "sms",
   "email",
 ];
-
-export const CHANNEL_ICONS: Record<Channel, LucideIcon> = {
-  telegram: SendIcon,
-  whatsapp: MessageCircleIcon,
-  messenger: MessagesSquareIcon,
-  sms: SmartphoneIcon,
-  email: MailIcon,
-};
 
 /** Field names per channel, in the order the connect form shows them. */
 export const CHANNEL_FIELDS: Record<Channel, readonly string[]> = {

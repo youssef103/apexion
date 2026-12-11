@@ -1,0 +1,242 @@
+[
+  {
+    "id": "column.public.messages.body_html",
+    "label": "Add column \"body_html\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "body_html",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"body_html\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "body_html"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"body_html\" on \"messages\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"body_html\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"body_html\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"body_html\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "body_html"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"body_html\" on \"messages\""
+        }
+      },
+      {
+        "description": "verify column \"body_html\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "body_html",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.email_bcc",
+    "label": "Add column \"email_bcc\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_bcc",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_bcc\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_bcc"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_bcc\" on \"messages\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_bcc\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"email_bcc\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_bcc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_bcc"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_bcc\" on \"messages\""
+        }
+      },
+      {
+        "description": "verify column \"email_bcc\" has type \"jsonb\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_bcc",
+          "jsonb"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.email_cc",
+    "label": "Add column \"email_cc\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_cc",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_cc\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_cc"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_cc\" on \"messages\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_cc\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"email_cc\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_cc\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_cc"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_cc\" on \"messages\""
+        }
+      },
+      {
+        "description": "verify column \"email_cc\" has type \"jsonb\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_cc",
+          "jsonb"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.messages.email_from_name",
+    "label": "Add column \"email_from_name\" to \"messages\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_from_name",
+        "table": "messages"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_from_name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_from_name"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email_from_name\" on \"messages\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_from_name\"",
+        "sql": "ALTER TABLE \"public\".\"messages\" ADD COLUMN \"email_from_name\" character varying(200)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_from_name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_from_name"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email_from_name\" on \"messages\""
+        }
+      },
+      {
+        "description": "verify column \"email_from_name\" has type \"character varying(200)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "messages",
+          "email_from_name",
+          "character varying(200)"
+        ]
+      }
+    ]
+  }
+]

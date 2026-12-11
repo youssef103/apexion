@@ -7,8 +7,14 @@ export type ConversationEmailInput = {
   messageId: string;
   mailboxId: string;
   to: string;
+  cc?: readonly string[];
+  bcc?: readonly string[];
+  /** Overrides the mailbox's display name for this email. */
+  fromName?: string | null;
   subject: string;
   text: string;
+  /** Sanitized HTML; with it the email goes out as text plus HTML. */
+  html?: string | null;
   inReplyTo: string | null;
   attachments: { filename: string; content: Buffer; contentType: string }[];
   /** The agent's replies are marked as auto-replies so other responders don't answer them. */
@@ -35,10 +41,14 @@ export async function deliverConversationEmail(
     mailboxId: mailbox.id,
     purpose: "reply",
     idempotencyKey: `reply:${input.messageId}`,
+    fromName: input.fromName ?? null,
     email: {
       to: [input.to],
+      ...(input.cc?.length ? { cc: input.cc } : {}),
+      ...(input.bcc?.length ? { bcc: input.bcc } : {}),
       subject: input.subject,
       text: input.text,
+      ...(input.html ? { html: `<div dir="auto">${input.html}</div>` } : {}),
       ...(input.inReplyTo ? { inReplyTo: input.inReplyTo } : {}),
       attachments: input.attachments,
       ...(input.automated

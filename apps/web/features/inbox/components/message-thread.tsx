@@ -29,6 +29,10 @@ import {
 } from "@/features/inbox/components/participant-avatar";
 import { ChunkPreviewDialog } from "@/components/dashboard/chunk-preview-dialog";
 import { RichTextContent } from "@/components/ui/rich-text/rich-text-editor";
+import {
+  EmailMessageBody,
+  EmailRecipientsNote,
+} from "@/features/inbox/components/email-message-body";
 import { MessageAttachments } from "@/features/inbox/components/message-attachments";
 import { RelativeTime } from "@/features/inbox/components/relative-time";
 import { TypingDots } from "@/features/inbox/components/typing-dots";
@@ -524,9 +528,14 @@ function MessageBubble({
               enter,
             )}
           >
-            <MessageMarkdown body={message.body} />
+            {message.email?.bodyHtml ? (
+              <EmailMessageBody html={message.email.bodyHtml} />
+            ) : (
+              <MessageMarkdown body={message.body} />
+            )}
             <MessageAttachments attachments={message.attachments} />
           </div>
+          {message.email ? <EmailRecipientsNote email={message.email} /> : null}
           {message.delivery?.status === "failed" ? (
             <p role="alert" className="px-1 text-xs text-destructive">
               Not delivered to this channel: {message.delivery.error}

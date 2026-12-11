@@ -196,6 +196,7 @@ export {
   type MessageRecord,
   type NewConversation,
   type StoredAttachment,
+  type StoredEmailDetails,
   type StoredDelivery,
   type SystemEventValue,
   type TransitionResult,

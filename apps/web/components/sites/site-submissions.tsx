@@ -29,6 +29,7 @@ import { DownloadIcon, SearchIcon, XIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMergeCatalog } from "@/components/ui/merge-fields";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { client, orpc } from "@/lib/orpc/client";
 import {
   CSV_EXPORT_LIMIT,
@@ -92,6 +93,15 @@ export function SiteSubmissions(scope: Scope) {
   const toIso = inverted ? undefined : dayBoundary(to, "end");
   const filtered = Boolean(search || fromIso || toIso);
   const objectScoped = "objectId" in scope;
+  const cols = useTableColumns(
+    objectScoped ? "site-submissions-object" : "site-submissions",
+    [
+      { id: "submitted", label: t("submissions.submitted"), locked: true },
+      ...(objectScoped ? [] : [{ id: "form", label: t("submissions.form") }]),
+      { id: "answers", label: t("submissions.answers") },
+      { id: "result", label: t("submissions.result") },
+    ],
+  );
   const filters = { ...scope, search, from: fromIso, to: toIso };
 
   const { data, isPending, isFetching, error, refetch } = useQuery({
@@ -307,10 +317,10 @@ export function SiteSubmissions(scope: Scope) {
             {t("submissions.clearFilters")}
           </Button>
         ) : null}
+        <ManageFieldsButton manager={cols.managerProps} className="ms-auto" />
         <Button
           variant="outline"
           size="sm"
-          className="ms-auto"
           disabled={total === 0 || exportState.phase === "running"}
           onClick={exportCsv}
         >
@@ -361,11 +371,15 @@ export function SiteSubmissions(scope: Scope) {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("submissions.submitted")}</TableHead>
-                {objectScoped ? null : (
+                {objectScoped || !cols.isVisible("form") ? null : (
                   <TableHead>{t("submissions.form")}</TableHead>
                 )}
-                <TableHead>{t("submissions.answers")}</TableHead>
-                <TableHead>{t("submissions.result")}</TableHead>
+                {cols.isVisible("answers") && (
+                  <TableHead>{t("submissions.answers")}</TableHead>
+                )}
+                {cols.isVisible("result") && (
+                  <TableHead>{t("submissions.result")}</TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -396,46 +410,50 @@ export function SiteSubmissions(scope: Scope) {
                         {date}
                       </button>
                     </TableCell>
-                    {objectScoped ? null : (
+                    {objectScoped || !cols.isVisible("form") ? null : (
                       <TableCell className="max-w-48 truncate">
                         {defs?.name ?? "—"}
                       </TableCell>
                     )}
-                    <TableCell className="max-w-lg break-words whitespace-normal">
-                      {summary.shown.length ? (
-                        <span>
-                          {summary.shown.map((row, index) => (
-                            <span key={row.id}>
-                              {index > 0 ? (
-                                <span className="text-muted-foreground">
-                                  {" "}
-                                  ·{" "}
-                                </span>
-                              ) : null}
-                              {row.known ? (
-                                <span className="text-muted-foreground">
-                                  {row.label}
-                                  {row.mapped ? ` (${row.mapped})` : ""}:{" "}
-                                </span>
-                              ) : null}
-                              {row.value}
-                            </span>
-                          ))}
-                          {summary.more > 0 ? (
-                            <span className="text-muted-foreground">
-                              {" "}
-                              {t("submissions.more", { count: summary.more })}
-                            </span>
-                          ) : null}
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {item.score ?? "—"}
-                      {item.resultLabel ? ` · ${item.resultLabel}` : ""}
-                    </TableCell>
+                    {cols.isVisible("answers") && (
+                      <TableCell className="max-w-lg break-words whitespace-normal">
+                        {summary.shown.length ? (
+                          <span>
+                            {summary.shown.map((row, index) => (
+                              <span key={row.id}>
+                                {index > 0 ? (
+                                  <span className="text-muted-foreground">
+                                    {" "}
+                                    ·{" "}
+                                  </span>
+                                ) : null}
+                                {row.known ? (
+                                  <span className="text-muted-foreground">
+                                    {row.label}
+                                    {row.mapped ? ` (${row.mapped})` : ""}:{" "}
+                                  </span>
+                                ) : null}
+                                {row.value}
+                              </span>
+                            ))}
+                            {summary.more > 0 ? (
+                              <span className="text-muted-foreground">
+                                {" "}
+                                {t("submissions.more", { count: summary.more })}
+                              </span>
+                            ) : null}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("result") && (
+                      <TableCell className="whitespace-nowrap">
+                        {item.score ?? "—"}
+                        {item.resultLabel ? ` · ${item.resultLabel}` : ""}
+                      </TableCell>
+                    )}
                   </TableRow>
                 );
               })}

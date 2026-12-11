@@ -15,7 +15,7 @@ import {
 } from "@systemcraft/shared";
 import { remainingFor } from "./budget";
 import { withEmailSignature } from "./email-signature";
-import type { OutgoingEmail } from "./mime";
+import { envelopeRecipients, type OutgoingEmail } from "./mime";
 import { MailboxProviderError } from "./providers/types";
 import {
   adapterFor,
@@ -40,6 +40,8 @@ export type MailboxSendRequest = {
   purpose: MailboxSendPurpose;
   /** Same key, same send: a retry never sends twice. */
   idempotencyKey: string | null;
+  /** Overrides the mailbox's display name on this email only. */
+  fromName?: string | null;
   email: Omit<OutgoingEmail, "from">;
 };
 
@@ -85,7 +87,11 @@ export async function sendFromMailbox(
           : (mailbox.statusDetail ?? "The mailbox needs reconnecting."),
     };
   }
-  const recipients = request.email.to.length;
+  // Cc and Bcc addresses count against the budget like To addresses.
+  const recipients = envelopeRecipients({
+    ...request.email,
+    from: { address: mailbox.address, name: null },
+  }).length;
   const usage = await mailboxUsage(request.workspaceId, mailbox.id);
   if (remainingFor(request.purpose, mailbox, usage) < recipients) {
     return { status: "over_budget", mailboxId: mailbox.id };
@@ -105,7 +111,10 @@ export async function sendFromMailbox(
       providerContext(mailbox),
       {
         ...withEmailSignature(request.email, signature),
-        from: { address: mailbox.address, name: mailbox.displayName },
+        from: {
+          address: mailbox.address,
+          name: request.fromName || mailbox.displayName,
+        },
       },
     );
     await finishMailboxSend(request.workspaceId, reserved.id, { ok: true });

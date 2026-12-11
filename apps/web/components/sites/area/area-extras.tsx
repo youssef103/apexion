@@ -3,6 +3,7 @@
 import { Badge } from "@systemcraft/design-system/components";
 import { useTranslations } from "next-intl";
 import type { SiteKind } from "@systemcraft/shared";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { EmptyState, SectionCard } from "../sites-ui";
 
 const STORE_STEPS = [
@@ -77,7 +78,10 @@ export function AreaExtras({ kind }: { kind: SiteKind }) {
         title={t("extras.wordpressTitle")}
         description={t("extras.wordpressDescription")}
       >
-        <EmptyState title={t("extras.wordpressEmpty")} />
+        <div className="flex flex-col items-center pt-10">
+          <ProviderLogo provider="wordpress" size={36} />
+          <EmptyState title={t("extras.wordpressEmpty")} />
+        </div>
       </SectionCard>
     );
   }

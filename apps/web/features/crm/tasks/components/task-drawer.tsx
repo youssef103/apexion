@@ -19,7 +19,10 @@ import {
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
+import {
+  RichTextContent,
+  RichTextEditor,
+} from "@/components/ui/rich-text/rich-text-editor";
 import {
   Button,
   Field,
@@ -573,11 +576,13 @@ function TaskDrawerForm({
               />
               <FieldLabel>{t("internalComment")}</FieldLabel>
             </div>
-            <textarea
+            <RichTextEditor
               value={commentBody}
-              onChange={(event) => setCommentBody(event.target.value)}
+              onChange={setCommentBody}
               placeholder={t("typeAMessage")}
-              className="min-h-20 w-full resize-y rounded-lg border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              ariaLabel={t("internalComment")}
+              minHeight="5rem"
+              maxHtmlLength={5000}
             />
             <div className="flex justify-end">
               <Button
@@ -611,7 +616,11 @@ function TaskDrawerForm({
                         ? t("message")
                         : t("internalComment")}
                     </div>
-                    <p className="whitespace-pre-wrap">{activity.body}</p>
+                    {activity.kind === "customer_message" ? (
+                      <p className="whitespace-pre-wrap">{activity.body}</p>
+                    ) : (
+                      <RichTextContent html={activity.body} />
+                    )}
                   </div>
                 ))}
               </div>

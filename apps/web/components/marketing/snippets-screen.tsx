@@ -65,6 +65,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
@@ -227,7 +228,7 @@ function SnippetDialog({
               : t("snippets.textDescription")}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_288px]">
           <div className="flex flex-col gap-4">
             <Field>
               <FieldLabel htmlFor="snippet-name">{t("common.name")}</FieldLabel>
@@ -392,7 +393,7 @@ function SnippetDialog({
               <FieldError>{t("snippets.bodyTooLong")}</FieldError>
             ) : null}
           </div>
-          <div className="rounded-xl border border-border bg-muted/30 p-4">
+          <div className="md:sticky md:top-0 md:self-start">
             <SnippetPhonePreview
               t={t}
               type={type}
@@ -481,6 +482,13 @@ function FolderDialog({ onClose }: { onClose: () => void }) {
 
 export function SnippetsScreen() {
   const t = useTranslations("marketing");
+  const cols = useTableColumns("marketing-snippets", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "body", label: t("common.body") },
+    { id: "folder", label: t("common.folder") },
+    { id: "type", label: t("common.type") },
+    { id: "updated", label: t("common.dateUpdated") },
+  ]);
   const locale = useLocale();
   const readableError = useReadableError();
   const queryClient = useQueryClient();
@@ -552,6 +560,9 @@ export function SnippetsScreen() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {tab === "all" ? (
+            <ManageFieldsButton manager={cols.managerProps} />
+          ) : null}
           <Button variant="outline" onClick={() => setFolderDialog(true)}>
             <FolderIcon className="size-4" /> {t("snippets.newFolder")}
           </Button>
@@ -699,10 +710,10 @@ export function SnippetsScreen() {
                     />
                   </TableHead>
                   <TableHead className="min-w-40">{t("common.name")}</TableHead>
-                  <TableHead className="min-w-56">{t("common.body")}</TableHead>
-                  <TableHead>{t("common.folder")}</TableHead>
-                  <TableHead>{t("common.type")}</TableHead>
-                  <TableHead>{t("common.dateUpdated")}</TableHead>
+                  {cols.isVisible("body") && (<TableHead className="min-w-56">{t("common.body")}</TableHead>)}
+                  {cols.isVisible("folder") && (<TableHead>{t("common.folder")}</TableHead>)}
+                  {cols.isVisible("type") && (<TableHead>{t("common.type")}</TableHead>)}
+                  {cols.isVisible("updated") && (<TableHead>{t("common.dateUpdated")}</TableHead>)}
                   <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
@@ -736,22 +747,22 @@ export function SnippetsScreen() {
                         {snippet.name}
                       </button>
                     </TableCell>
-                    <TableCell className="max-w-80">
+                    {cols.isVisible("body") && (<TableCell className="max-w-80">
                       <span className="block truncate text-sm text-muted-foreground">
                         {bodyPreview(snippet.body)}
                       </span>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    </TableCell>)}
+                    {cols.isVisible("folder") && (<TableCell className="text-sm text-muted-foreground">
                       {snippet.folderId
                         ? (folderNames.get(snippet.folderId) ?? "—")
                         : "—"}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground capitalize">
+                    </TableCell>)}
+                    {cols.isVisible("type") && (<TableCell className="text-sm text-muted-foreground capitalize">
                       {t(snippet.type === "email" ? "common.email" : "common.text")}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    </TableCell>)}
+                    {cols.isVisible("updated") && (<TableCell className="text-sm text-muted-foreground">
                       {formatDate(snippet.updatedAt, locale)}
-                    </TableCell>
+                    </TableCell>)}
                     <TableCell>
                       <DropdownMenu>
                         <DropdownMenuTrigger

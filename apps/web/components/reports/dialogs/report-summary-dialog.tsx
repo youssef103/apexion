@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { useState } from "react";
+import { RichTextField } from "@/components/ui/rich-text/rich-text-field";
 import {
   Button,
   Dialog,
@@ -11,9 +12,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  Field,
-  FieldLabel,
-  Textarea,
 } from "@systemcraft/design-system/components";
 
 export function ReportSummaryDialog({
@@ -52,18 +50,13 @@ export function ReportSummaryDialog({
             {t("dialog.summaryDescription")}
           </DialogDescription>
         </DialogHeader>
-        <Field>
-          <FieldLabel htmlFor="report-summary">
-            {t("dialog.summary")}
-          </FieldLabel>
-          <Textarea
-            id="report-summary"
-            rows={5}
-            value={summary}
-            placeholder={t("dialog.summaryPlaceholder")}
-            onChange={(event) => setSummary(event.target.value)}
-          />
-        </Field>
+        <RichTextField
+          label={t("dialog.summary")}
+          value={summary}
+          onChange={setSummary}
+          placeholder={t("dialog.summaryPlaceholder")}
+          minHeight="8rem"
+        />
         {error ? (
           <p className="text-sm text-destructive" role="alert">
             {error}

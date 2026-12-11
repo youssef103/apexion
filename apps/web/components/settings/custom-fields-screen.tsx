@@ -56,6 +56,7 @@ import {
   type CrmCustomFieldType,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { crmErrorMessage, formatDate } from "@/features/crm/shared";
 
 type Editor = { mode: "create" } | { mode: "edit"; field: CrmCustomField };
@@ -67,6 +68,14 @@ type Editor = { mode: "create" } | { mode: "edit"; field: CrmCustomField };
  */
 export function CustomFieldsScreen() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-custom-fields", [
+    { id: "name", label: t("customFields.fieldName"), locked: true },
+    { id: "object", label: t("customFields.object") },
+    { id: "type", label: t("customFields.fieldType") },
+    { id: "key", label: t("customFields.key") },
+    { id: "created", label: t("customFields.created") },
+    { id: "actions", label: t("customFields.actions"), locked: true },
+  ]);
   const queryClient = useQueryClient();
   const {
     data: { customFields },
@@ -172,6 +181,7 @@ export function CustomFieldsScreen() {
               aria-label={t("customFields.searchLabel")}
             />
           </InputGroup>
+          <ManageFieldsButton manager={cols.managerProps} />
           <Button
             type="button"
             variant={showArchived ? "secondary" : "outline"}
@@ -226,18 +236,26 @@ export function CustomFieldsScreen() {
                   <th className="px-4 py-3 font-medium">
                     {t("customFields.fieldName")}
                   </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customFields.object")}
-                  </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customFields.fieldType")}
-                  </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customFields.key")}
-                  </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customFields.created")}
-                  </th>
+                  {cols.isVisible("object") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customFields.object")}
+                    </th>
+                  )}
+                  {cols.isVisible("type") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customFields.fieldType")}
+                    </th>
+                  )}
+                  {cols.isVisible("key") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customFields.key")}
+                    </th>
+                  )}
+                  {cols.isVisible("created") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customFields.created")}
+                    </th>
+                  )}
                   <th className="px-4 py-3 text-right font-medium">
                     {t("customFields.actions")}
                   </th>
@@ -264,25 +282,33 @@ export function CustomFieldsScreen() {
                           </Badge>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3">
-                        <Badge variant="outline">
-                          {t("customFields.contactLabel")}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {t(`customFields.types.${field.type}`)}
-                        {field.type === "select" && field.options?.length
-                          ? ` (${field.options.length})`
-                          : ""}
-                      </td>
-                      <td className="px-4 py-3">
-                        <code className="text-xs text-muted-foreground">
-                          {field.slug}
-                        </code>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {formatDate(field.createdAt)}
-                      </td>
+                      {cols.isVisible("object") && (
+                        <td className="px-4 py-3">
+                          <Badge variant="outline">
+                            {t("customFields.contactLabel")}
+                          </Badge>
+                        </td>
+                      )}
+                      {cols.isVisible("type") && (
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {t(`customFields.types.${field.type}`)}
+                          {field.type === "select" && field.options?.length
+                            ? ` (${field.options.length})`
+                            : ""}
+                        </td>
+                      )}
+                      {cols.isVisible("key") && (
+                        <td className="px-4 py-3">
+                          <code className="text-xs text-muted-foreground">
+                            {field.slug}
+                          </code>
+                        </td>
+                      )}
+                      {cols.isVisible("created") && (
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {formatDate(field.createdAt)}
+                        </td>
+                      )}
                       <td className="px-4 py-3">
                         <span className="flex justify-end gap-0.5">
                           <IconButton

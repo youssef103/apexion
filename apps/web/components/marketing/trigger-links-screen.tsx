@@ -64,6 +64,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { useReadableError, formatDate } from "./marketing-shared";
@@ -252,6 +253,11 @@ function TriggerLinkDialog({
 
 function AnalyzePanel() {
   const t = useTranslations("marketing");
+  const analyzeCols = useTableColumns("marketing-trigger-link-analytics", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "clicks", label: t("trigger.clicksRecorded") },
+    { id: "last30", label: t("trigger.analyzeLast30") },
+  ]);
   const analytics = useQuery(
     orpc.marketing.triggerLinks.analytics.queryOptions({ input: {} }),
   );
@@ -336,21 +342,24 @@ function AnalyzePanel() {
         ) : null}
       </div>
       <div className="rounded-xl border bg-card">
-        <h2 className="border-b p-3 text-sm font-medium">{t("trigger.analyzeTopLinks")}</h2>
+        <div className="flex items-center justify-between gap-2 border-b p-3">
+          <h2 className="text-sm font-medium">{t("trigger.analyzeTopLinks")}</h2>
+          <ManageFieldsButton manager={analyzeCols.managerProps} />
+        </div>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("common.name")}</TableHead>
-              <TableHead>{t("trigger.clicksRecorded")}</TableHead>
-              <TableHead>{t("trigger.analyzeLast30")}</TableHead>
+              {analyzeCols.isVisible("name") && (<TableHead>{t("common.name")}</TableHead>)}
+              {analyzeCols.isVisible("clicks") && (<TableHead>{t("trigger.clicksRecorded")}</TableHead>)}
+              {analyzeCols.isVisible("last30") && (<TableHead>{t("trigger.analyzeLast30")}</TableHead>)}
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.links.map((l) => (
               <TableRow key={l.id}>
-                <TableCell>{l.name}</TableCell>
-                <TableCell className="tabular-nums">{l.clicks}</TableCell>
-                <TableCell className="tabular-nums">{l.last30Days}</TableCell>
+                {analyzeCols.isVisible("name") && (<TableCell>{l.name}</TableCell>)}
+                {analyzeCols.isVisible("clicks") && (<TableCell className="tabular-nums">{l.clicks}</TableCell>)}
+                {analyzeCols.isVisible("last30") && (<TableCell className="tabular-nums">{l.last30Days}</TableCell>)}
               </TableRow>
             ))}
           </TableBody>
@@ -362,6 +371,13 @@ function AnalyzePanel() {
 
 export function TriggerLinksScreen() {
   const t = useTranslations("marketing");
+  const cols = useTableColumns("marketing-trigger-links", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "url", label: t("trigger.urlLabel") },
+    { id: "linkKey", label: t("trigger.linkKey") },
+    { id: "clicks", label: t("trigger.clicksRecorded") },
+    { id: "updated", label: t("common.dateUpdated") },
+  ]);
   const locale = useLocale();
   const readableError = useReadableError();
   const copyText = useCopyText();
@@ -440,7 +456,8 @@ export function TriggerLinksScreen() {
         hidden={tab !== "link"}
         className="flex flex-col rounded-xl border border-border bg-card"
       >
-        <div className="flex justify-end border-b p-3">
+        <div className="flex items-center justify-end gap-2 border-b p-3">
+          <ManageFieldsButton manager={cols.managerProps} />
           <div className="relative w-64 max-w-full">
             <SearchIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -484,22 +501,22 @@ export function TriggerLinksScreen() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-40">{t("common.name")}</TableHead>
-                <TableHead className="min-w-64">
+                {cols.isVisible("name") && (<TableHead className="min-w-40">{t("common.name")}</TableHead>)}
+                {cols.isVisible("url") && (<TableHead className="min-w-64">
                   {t("trigger.urlLabel")}
-                </TableHead>
-                <TableHead>{t("trigger.linkKey")}</TableHead>
-                <TableHead title={t("trigger.clicksHint")}>
+                </TableHead>)}
+                {cols.isVisible("linkKey") && (<TableHead>{t("trigger.linkKey")}</TableHead>)}
+                {cols.isVisible("clicks") && (<TableHead title={t("trigger.clicksHint")}>
                   {t("trigger.clicksRecorded")}
-                </TableHead>
-                <TableHead>{t("common.dateUpdated")}</TableHead>
+                </TableHead>)}
+                {cols.isVisible("updated") && (<TableHead>{t("common.dateUpdated")}</TableHead>)}
                 <TableHead className="w-10" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((link) => (
                 <TableRow key={link.id}>
-                  <TableCell>
+                  {cols.isVisible("name") && (<TableCell>
                     <button
                       type="button"
                       className="rounded-sm text-sm font-medium transition-colors duration-150 ease-out-expo outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
@@ -507,8 +524,8 @@ export function TriggerLinksScreen() {
                     >
                       {link.name}
                     </button>
-                  </TableCell>
-                  <TableCell className="max-w-80">
+                  </TableCell>)}
+                  {cols.isVisible("url") && (<TableCell className="max-w-80">
                     <div className="flex items-center gap-2">
                       <span
                         className="truncate text-sm text-muted-foreground"
@@ -527,8 +544,8 @@ export function TriggerLinksScreen() {
                         <CopyIcon />
                       </Button>
                     </div>
-                  </TableCell>
-                  <TableCell className="text-sm">
+                  </TableCell>)}
+                  {cols.isVisible("linkKey") && (<TableCell className="text-sm">
                     {link.linkKey ? (
                       <div className="flex items-center gap-1">
                         <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
@@ -548,13 +565,13 @@ export function TriggerLinksScreen() {
                     ) : (
                       "—"
                     )}
-                  </TableCell>
-                  <TableCell className="text-sm tabular-nums">
+                  </TableCell>)}
+                  {cols.isVisible("clicks") && (<TableCell className="text-sm tabular-nums">
                     {link.clicks}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  </TableCell>)}
+                  {cols.isVisible("updated") && (<TableCell className="text-sm text-muted-foreground">
                     {formatDate(link.updatedAt, locale)}
-                  </TableCell>
+                  </TableCell>)}
                   <TableCell>
                     <DropdownMenu>
                       <DropdownMenuTrigger

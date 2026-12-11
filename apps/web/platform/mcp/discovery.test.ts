@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { hasMcpScope } from "@systemcraft/shared";
+import { z } from "zod";
 import {
   discoverMcpTools,
   EXPOSED_DOMAINS,
@@ -111,4 +112,55 @@ test("tools describe themselves with the contract's summary", () => {
   assert.match(change?.summary ?? "", /Turn features, sub-features and integrations on or off/);
   const described = tools.filter((tool) => tool.summary !== null).length;
   assert.ok(described / tools.length > 0.9, `only ${described} of ${tools.length} tools have a summary`);
+});
+
+test("contacts bulk actions are exposed with actionable summaries", () => {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  const writes = [
+    "sc_crm_sendBulkMessage",
+    "sc_crm_enrollContactsInWorkflow",
+    "sc_crm_setContactsCompany",
+    "sc_crm_createOpportunitiesForContacts",
+  ];
+  for (const name of writes) {
+    const tool = byName.get(name);
+    assert.ok(tool?.isWrite, `${name} is a write`);
+    assert.match(tool?.summary ?? "", /up to 50 contacts|for up to 50/);
+  }
+  const preview = byName.get("sc_crm_previewBulkMessage");
+  assert.ok(preview && !preview.isWrite, "previewBulkMessage is a read");
+  assert.match(preview.summary ?? "", /up to 50 contacts/);
+});
+
+test("email sending tools take rich email fields and stay writes", () => {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  const expected: Record<string, string[]> = {
+    sc_inbox_reply: ["bodyHtml", "cc", "bcc", "fromName"],
+    sc_crm_startEmailConversation: ["bodyHtml", "cc", "bcc", "fromName"],
+    // Each contact gets their own thread, so a bulk send has no Cc or Bcc.
+    sc_crm_sendBulkMessage: ["bodyHtml", "fromName"],
+  };
+  for (const [name, fields] of Object.entries(expected)) {
+    const tool = byName.get(name);
+    assert.ok(tool?.isWrite, `${name} is a write`);
+    const properties = Object.keys(
+      (z.toJSONSchema(tool.schema as z.ZodType, { io: "input" }) as {
+        properties?: Record<string, unknown>;
+      }).properties ?? {},
+    );
+    for (const field of fields) {
+      assert.ok(properties.includes(field), `${name} takes ${field}`);
+    }
+  }
+  const bulk = z.toJSONSchema(byName.get("sc_crm_sendBulkMessage")!.schema as z.ZodType, {
+    io: "input",
+  }) as { properties?: Record<string, unknown> };
+  assert.equal("cc" in (bulk.properties ?? {}), false);
+});
+
+test("audit log retention can be read and changed over MCP", () => {
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  assert.equal(byName.get("sc_auditLogs_getSettings")?.isWrite, false);
+  assert.equal(byName.get("sc_auditLogs_updateSettings")?.isWrite, true);
+  assert.match(byName.get("sc_auditLogs_updateSettings")?.summary ?? "", /how many days audit events are kept/i);
 });

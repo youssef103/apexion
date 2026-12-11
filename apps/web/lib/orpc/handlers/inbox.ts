@@ -13,6 +13,7 @@ import {
   type AgentTurnRecord,
   type MessageDraft,
   type MessageRecord,
+  type StoredEmailDetails,
   type TransitionResult,
   isConversationMailboxDisconnected,
 } from "@systemcraft/db";
@@ -55,6 +56,11 @@ import {
 } from "./conversation-mappers";
 import { publishWorkspaceEvent } from "@/lib/realtime/publish";
 import { notifyWorkspace } from "./notifications";
+import {
+  composeOutgoingEmail,
+  storedEmailDetails,
+} from "./outgoing-email-compose";
+import { loadReplyMergeContext } from "./outgoing-email-merge-context";
 import { publishSavedChange } from "./realtime";
 
 const MAX_REPLY_ATTEMPTS = 3;
@@ -229,7 +235,11 @@ export async function assertReplyAllowed(
 export async function replyAsMember(
   actor: ReplyActor,
   conversationId: string,
-  input: { body: string; attachments?: AttachmentInput[] | undefined },
+  input: {
+    body: string;
+    attachments?: AttachmentInput[] | undefined;
+    email?: StoredEmailDetails | undefined;
+  },
 ): Promise<ConversationDetail> {
   const { workspaceId } = actor;
   if (await isConversationMailboxDisconnected(workspaceId, conversationId)) {
@@ -247,6 +257,7 @@ export async function replyAsMember(
     memberId: actor.membershipId,
     ...actorSnapshot(actor),
     ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+    ...(input.email ? { email: input.email } : {}),
   };
   const takeOver = transitionFor("take_over");
 
@@ -293,9 +304,30 @@ export async function replyAsMember(
 export const reply = ownerProcedure.inbox.reply.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "inbox");
+    // Email replies get their merge tokens filled here, never in the browser,
+    // and their HTML sanitized here. Other channels send exactly what was typed.
+    const loaded = await loadReplyMergeContext(context.workspaceId, input.id);
+    if (!loaded) {
+      return replyAsMember(context, input.id, {
+        body: input.body,
+        attachments: input.attachments,
+      });
+    }
+    const composed = composeOutgoingEmail(
+      {
+        body: input.body,
+        bodyHtml: input.bodyHtml,
+        cc: input.cc,
+        bcc: input.bcc,
+        fromName: input.fromName,
+      },
+      loaded.merge,
+      loaded.to,
+    );
     return replyAsMember(context, input.id, {
-      body: input.body,
+      body: composed.body || input.body,
       attachments: input.attachments,
+      email: storedEmailDetails(composed),
     });
   },
 );

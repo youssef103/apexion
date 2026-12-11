@@ -38,6 +38,7 @@ import {
 } from "@/components/dashboard/settings-section";
 import { VoiceAiSection } from "./voice-ai-section";
 import { AgentTemplateSection } from "./agent-template-section";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { cn } from "@/lib/utils";
 import {
   Provider,
@@ -238,11 +239,19 @@ function ProviderSelectRow({ config }: ConfigViewProps) {
         }}
       >
         <SelectTrigger id="provider" className="w-full max-w-sm">
-          <span>{derived.providerLabel}</span>
+          <span className="flex items-center gap-2">
+            {form.provider === "openai" || form.provider === "gemini" ? (
+              <ProviderLogo provider={form.provider} size={16} />
+            ) : null}
+            {derived.providerLabel}
+          </span>
         </SelectTrigger>
         <SelectContent>
           {Object.entries(providerLabels(t)).map(([value, label]) => (
             <SelectItem key={value} value={value}>
+              {value === "openai" || value === "gemini" ? (
+                <ProviderLogo provider={value} size={16} />
+              ) : null}
               {label}
             </SelectItem>
           ))}

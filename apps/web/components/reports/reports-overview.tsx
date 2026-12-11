@@ -45,6 +45,7 @@ import { UnavailableDialog } from "@/components/reports/dialogs/unavailable-dial
 import { orpc } from "@/lib/orpc/client";
 import { reportsNewRoute, reportsTabRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 export type ReportSort = "reportName" | "frequency" | "createdAt" | "createdBy";
 
@@ -111,6 +112,14 @@ export function ReportsOverview({
   const queryClient = useQueryClient();
   const COLUMNS = getColumns(t);
   const FREQUENCY_LABELS = getFrequencyLabels(t);
+  const cols = useTableColumns(
+    "reports-overview",
+    COLUMNS.map((column) => ({
+      id: column.key,
+      label: column.label,
+      locked: column.key === "reportName",
+    })),
+  );
   const [deleteTarget, setDeleteTarget] = useState<
     (typeof data.reports)[number] | null
   >(null);
@@ -159,9 +168,12 @@ export function ReportsOverview({
             {t("overview.subtitle")}
           </p>
         </div>
-        <Button onClick={() => router.push(reportsNewRoute())}>
-          <PlusIcon className="size-4" /> {t("overview.newReport")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ManageFieldsButton manager={cols.managerProps} />
+          <Button onClick={() => router.push(reportsNewRoute())}>
+            <PlusIcon className="size-4" /> {t("overview.newReport")}
+          </Button>
+        </div>
       </div>
 
       <div className="relative w-full max-w-sm">
@@ -188,7 +200,7 @@ export function ReportsOverview({
         <Table>
           <TableHeader>
             <TableRow>
-              {COLUMNS.map((column) => (
+              {COLUMNS.filter((column) => cols.isVisible(column.key)).map((column) => (
                 <TableHead key={column.key}>
                   <button
                     type="button"
@@ -220,15 +232,15 @@ export function ReportsOverview({
                       {report.name}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  {cols.isVisible("frequency") && (<TableCell className="text-muted-foreground">
                     {FREQUENCY_LABELS[report.frequency] ?? report.frequency}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  </TableCell>)}
+                  {cols.isVisible("createdAt") && (<TableCell className="text-muted-foreground">
                     {new Date(report.createdAt).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  </TableCell>)}
+                  {cols.isVisible("createdBy") && (<TableCell className="text-muted-foreground">
                     {report.createdByName}
-                  </TableCell>
+                  </TableCell>)}
                   <TableCell className="text-end">
                     <DropdownMenu>
                       <DropdownMenuTrigger
@@ -283,7 +295,7 @@ export function ReportsOverview({
             ) : (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={cols.visibleIds.length + 1}
                   className="py-10 text-center text-muted-foreground"
                 >
                   {search.trim() ? t("overview.noMatch") : t("overview.empty")}

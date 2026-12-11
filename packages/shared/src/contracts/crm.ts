@@ -52,6 +52,15 @@ import {
   saveCrmSettingsSchema,
 } from "../schemas/crm";
 import {
+  crmBulkResultSchema,
+  createOpportunitiesForContactsInputSchema,
+  enrollContactsInWorkflowInputSchema,
+  previewBulkMessageInputSchema,
+  previewBulkMessageResultSchema,
+  sendBulkMessageInputSchema,
+  setContactsCompanyInputSchema,
+} from "../schemas/crm-bulk";
+import {
   crmTagSchema,
   saveCrmTagSchema,
   setContactTagsInputSchema,
@@ -475,7 +484,7 @@ export const crmContract = {
         path: "/crm/contacts/{contactId}/email-conversations",
         summary: "Start a new email conversation with a contact",
         description:
-          "Sends from the workspace's default mailbox to the contact's first email address. Refused when the contact has email Do Not Disturb on.",
+          "Sends from the workspace's default mailbox to the contact's first email address. The message can be rich: bodyHtml is sanitized on the server (paragraphs, bold, italic, underline, lists, headings, quotes and http(s)/mailto links only) and sent with a plain-text version, and merge fields are filled in for the contact. cc and bcc take up to 10 addresses each; fromName overrides the mailbox's sender name. Refused when the contact has email Do Not Disturb on.",
         tags: ["CRM"],
       }),
     )
@@ -1207,4 +1216,76 @@ export const crmContract = {
     )
     .input(completeCrmImportRunSchema)
     .output(crmImportRunSchema),
+  previewBulkMessage: oc
+    .errors(crmContactErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/bulk/message-preview",
+        summary:
+          "Check which of up to 50 contacts an SMS, WhatsApp or email can reach",
+        description:
+          "Read-only. Reports per contact whether a bulk message would be sent or skipped, and why (Do Not Disturb, no address, channel off or not connected, no open conversation for SMS and WhatsApp). Nothing is sent.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(previewBulkMessageInputSchema)
+    .output(previewBulkMessageResultSchema),
+  sendBulkMessage: oc
+    .errors(crmContactErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/bulk/messages",
+        summary: "Send one SMS, WhatsApp or email message to up to 50 contacts",
+        description:
+          "Email starts a thread from the default mailbox; SMS and WhatsApp reply in the contact's open conversation on that channel. Contacts with Do Not Disturb on, without an address or without an open conversation are skipped, and the result lists every contact's outcome. Messages are queued for delivery, so a later provider failure shows in the inbox. For email, bodyHtml (sanitized on the server) and fromName are accepted; merge fields are filled in per contact, and there is no cc or bcc.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(sendBulkMessageInputSchema)
+    .output(crmBulkResultSchema),
+  enrollContactsInWorkflow: oc
+    .errors(crmContactErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/bulk/workflow-enrollments",
+        summary: "Enroll up to 50 contacts in a published workflow",
+        description:
+          "Queues one enrollment per contact in the chosen published workflow, as if its trigger fired for them. A workflow that isn't published skips every contact.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(enrollContactsInWorkflowInputSchema)
+    .output(crmBulkResultSchema),
+  setContactsCompany: oc
+    .errors(crmContactErrors)
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/bulk/company",
+        summary: "Set or clear the company of up to 50 contacts",
+        description:
+          "Pass a company id to associate every picked contact with it, or null to remove their company. Other contact fields are left as they are.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(setContactsCompanyInputSchema)
+    .output(crmBulkResultSchema),
+  createOpportunitiesForContacts: oc
+    .errors({ ...crmOpportunityErrors, ...crmStageErrors })
+    .meta(
+      openapi({
+        method: "POST",
+        path: "/crm/contacts/bulk/opportunities",
+        summary:
+          "Create one open opportunity per contact, in a pipeline stage, for up to 50 contacts",
+        description:
+          "Each opportunity is titled with the contact's name, linked to that contact and its company, and placed in the chosen stage.",
+        tags: ["CRM"],
+      }),
+    )
+    .input(createOpportunitiesForContactsInputSchema)
+    .output(crmBulkResultSchema),
 };

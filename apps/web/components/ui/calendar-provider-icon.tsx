@@ -1,8 +1,5 @@
-import { CalendarDaysIcon, LinkIcon } from "lucide-react";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
-import appleCalendar from "./assets/apple-calendar.png";
-import outlook from "./assets/microsoft-outlook.png";
+import { ProviderLogo } from "./provider-logo";
 
 export function CalendarProviderIcon({
   provider,
@@ -11,24 +8,13 @@ export function CalendarProviderIcon({
   provider: string;
   className?: string;
 }) {
-  const iconClass = cn("size-5 shrink-0", className);
-  if (provider === "google") {
-    return <GoogleCalendarIcon className={iconClass} />;
-  }
-
-  if (provider === "microsoft" || provider === "apple" || provider === "icloud") {
-    return (
-      <Image
-        src={provider === "microsoft" ? outlook : appleCalendar}
-        alt=""
-        className={cn(iconClass, "object-contain")}
-        unoptimized
-      />
-    );
-  }
-
-  const Icon = provider === "ics" ? LinkIcon : CalendarDaysIcon;
-  return <Icon aria-hidden className={cn(iconClass, "text-muted-foreground")} />;
+  const id =
+    provider === "icloud"
+      ? "apple"
+      : ["google", "microsoft", "apple", "ics"].includes(provider)
+        ? provider
+        : "calendar";
+  return <ProviderLogo provider={id} className={cn("size-5", className)} />;
 }
 
 /** The Google "G" mark (official brand logo) used for Google Calendar connection. */

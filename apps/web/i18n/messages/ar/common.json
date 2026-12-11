@@ -17,6 +17,22 @@
     "markAllAsRead": "تحديد الكل كمقروء",
     "empty": "لا يوجد شيء هنا بعد.",
     "back": "رجوع",
-    "search": "بحث"
+    "search": "بحث",
+    "manageFields": "إدارة الحقول",
+    "manageFieldsColumnsCount": "{total, plural, zero {{visible}/{total} أعمدة} one {{visible}/{total} عمود} two {{visible}/{total} عمودان} few {{visible}/{total} أعمدة} many {{visible}/{total} عموداً} other {{visible}/{total} عمود}}",
+    "reorderField": "إعادة ترتيب {field}",
+    "fieldAlwaysShown": "الحقل {field} معروض دائماً",
+    "richText": {
+      "toolbar": "التنسيق",
+      "link": "رابط",
+      "linkUrl": "عنوان الرابط",
+      "applyLink": "تطبيق الرابط",
+      "removeLink": "إزالة الرابط",
+      "heading2": "عنوان رئيسي",
+      "heading3": "عنوان فرعي",
+      "quote": "اقتباس",
+      "characterCount": "{count} من {max} حرفًا",
+      "tooLong": "هذا النص أطول من أن يُحفظ. اختصره."
+    }
   }
 }

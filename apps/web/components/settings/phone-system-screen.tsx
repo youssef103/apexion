@@ -13,6 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@systemcraft/design-system/components";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { PhoneNumberPanel } from "@/components/ui/voice-ai-call-panel";
 import { orpc } from "@/lib/orpc/client";
 import { routes } from "@/lib/routes";
@@ -48,7 +49,8 @@ function ProviderConfig() {
     <Card className="flex flex-col gap-4 p-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold tracking-[-0.01em]">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em]">
+            <ProviderLogo provider="twilio" size={20} />
             {t("phoneSystem.configurationTitle")}
           </h2>
           <p className="text-sm text-muted-foreground">

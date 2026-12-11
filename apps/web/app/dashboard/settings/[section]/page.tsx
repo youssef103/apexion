@@ -73,7 +73,10 @@ export default async function SettingsSectionPage({
         orpcServer.customValues.list.queryOptions(),
       );
     } else {
-      await queryClient.prefetchQuery(orpcServer.auditLogs.list.queryOptions());
+      await Promise.all([
+        queryClient.prefetchQuery(orpcServer.auditLogs.list.queryOptions()),
+        queryClient.prefetchQuery(orpcServer.auditLogs.getSettings.queryOptions()),
+      ]);
     }
     return (
       <HydrationBoundary state={dehydrate(queryClient)}>

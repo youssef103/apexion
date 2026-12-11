@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { toast } from "sonner";
 import { client, orpc } from "@/lib/orpc/client";
-import { CHANNEL_ICONS } from "./channel-meta";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { ConnectForm } from "./connect-form";
 import { ConnectedChannel } from "./connected-channel";
 import { EmailChannel } from "./email-channel";
@@ -22,7 +22,6 @@ export function ChannelPanel({ state }: { state: ChannelState }) {
   const t = useTranslations("channels");
   const errorText = useChannelErrorText();
   const queryClient = useQueryClient();
-  const Icon = CHANNEL_ICONS[channel];
   const title = t(`${channel}.title`);
   // Telegram's webhook registration failure is returned once, from `connect`.
   const [warning, setWarning] = useState<string | null>(null);
@@ -55,7 +54,7 @@ export function ChannelPanel({ state }: { state: ChannelState }) {
     >
       <header className="flex items-start gap-3">
         <span aria-hidden className="mt-1 text-muted-foreground [&_svg]:size-5">
-          <Icon />
+          <ProviderLogo provider={channel} size={20} />
         </span>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

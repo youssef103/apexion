@@ -2,9 +2,7 @@
 
 import {
   ContactDndBlockedError,
-  EMAIL_SUBJECT_MAX_LENGTH,
   EmailConversationUnavailableError,
-  MESSAGE_MAX_LENGTH,
   type Channel,
   type ContactDndField,
   type ConversationDetail,
@@ -14,21 +12,23 @@ import {
 import {
   Badge,
   Button,
-  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from "@systemcraft/design-system/components";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BellOffIcon, SendHorizontalIcon } from "lucide-react";
+import { BellOffIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { channelLabel } from "@/features/inbox/components/channel-badge";
 import { Composer } from "@/features/inbox/components/composer";
+import {
+  EmailComposer,
+  type EmailSubmission,
+} from "@/features/inbox/components/email-composer";
+import { emailPayload } from "@/features/inbox/components/email-composer-logic";
 import { client, orpc } from "@/lib/orpc/client";
 
 /** Everything that shows a contact's conversations or reply options. */
@@ -82,6 +82,7 @@ export function ConversationComposer({
         <Composer
           key={conversation.id}
           conversation={conversation}
+          recipient={option?.address ?? null}
           onSent={refresh}
           {...(onTyping ? { onTyping } : {})}
         />
@@ -188,6 +189,7 @@ export function ChannelComposer({
         <Composer
           key={selected.conversation.id}
           conversation={selected.conversation}
+          recipient={selected.address}
           onSent={sent}
         />
       ) : selected.status === "new" ? (
@@ -289,20 +291,17 @@ function NewEmailComposer({
   onSent: (detail: ConversationDetail) => void;
 }) {
   const t = useTranslations("inbox");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
   const start = useMutation({
-    mutationFn: () =>
+    mutationFn: (input: EmailSubmission) =>
       client.crm.startEmailConversation({
         contactId,
-        subject: subject.trim(),
-        body: body.trim(),
+        subject: input.subject,
+        ...emailPayload(input),
+        ...(input.attachments.length > 0
+          ? { attachments: input.attachments }
+          : {}),
       }),
-    onSuccess: (detail) => {
-      setSubject("");
-      setBody("");
-      onSent(detail);
-    },
+    onSuccess: onSent,
     onError: (error) =>
       toast.error(
         error instanceof ContactDndBlockedError ||
@@ -311,53 +310,15 @@ function NewEmailComposer({
           : t("replyChannel.sendFailed"),
       ),
   });
-  const canSend =
-    subject.trim().length > 0 && body.trim().length > 0 && !start.isPending;
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (canSend) start.mutate();
-  }
-
   return (
-    <form
-      onSubmit={submit}
-      className="mx-auto flex max-w-3xl flex-col gap-2 p-3 lg:px-4 lg:pb-4"
-    >
-      {address ? (
-        <p className="text-xs text-muted-foreground">
-          {t("replyChannel.newEmailTo", { address })}
-        </p>
-      ) : null}
-      <Input
-        value={subject}
-        onChange={(event) => setSubject(event.target.value)}
-        maxLength={EMAIL_SUBJECT_MAX_LENGTH}
-        placeholder={t("replyChannel.subjectPlaceholder")}
-        aria-label={t("replyChannel.subject")}
-        disabled={start.isPending}
-      />
-      <Textarea
-        value={body}
-        onChange={(event) => setBody(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            if (canSend) start.mutate();
-          }
-        }}
-        maxLength={MESSAGE_MAX_LENGTH}
-        placeholder={t("replyChannel.messagePlaceholder")}
-        aria-label={t("replyChannel.messagePlaceholder")}
-        className="min-h-24"
-        disabled={start.isPending}
-      />
-      <div className="flex justify-end">
-        <Button type="submit" size="sm" disabled={!canSend}>
-          {start.isPending ? t("replyChannel.sending") : t("replyChannel.send")}
-          <SendHorizontalIcon data-icon="inline-end" />
-        </Button>
-      </div>
-    </form>
+    <EmailComposer
+      mode="new"
+      recipient={address}
+      conversationId={null}
+      pending={start.isPending}
+      onSubmit={async (input) => {
+        await start.mutateAsync(input);
+      }}
+    />
   );
 }

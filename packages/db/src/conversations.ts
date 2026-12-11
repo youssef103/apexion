@@ -76,12 +76,22 @@ export type MessageMemberRecord = {
   avatarKey: string | null;
 };
 
+/** Sanitized HTML, Cc, Bcc and sender name an owner's email was sent with. */
+export type StoredEmailDetails = {
+  bodyHtml: string | null;
+  cc: string[];
+  bcc: string[];
+  fromName: string | null;
+};
+
 export type MessageRecord = {
   id: string;
   conversationId: string;
   author: MessageAuthorValue;
   body: string;
   attachments: StoredAttachment[];
+  /** Email details of an owner's message; null for plain messages. */
+  email: StoredEmailDetails | null;
   /** Raw jsonb for system messages; parse it with `systemEventSchema`. */
   event: unknown;
   classification: MessageClassificationValue | null;
@@ -117,6 +127,7 @@ export type MessageDraft =
       actorUserId?: string | null;
       actorName?: string | null;
       attachments?: StoredAttachment[];
+      email?: StoredEmailDetails;
     }
   | {
       author: "internal";
@@ -160,6 +171,10 @@ const messageFields = [
   "conversationId",
   "author",
   "body",
+  "bodyHtml",
+  "emailCc",
+  "emailBcc",
+  "emailFromName",
   "attachments",
   "event",
   "classification",
@@ -193,6 +208,10 @@ type MessageRow = {
   conversationId: string;
   author: MessageAuthorValue;
   body: string;
+  bodyHtml: string | null;
+  emailCc: unknown;
+  emailBcc: unknown;
+  emailFromName: string | null;
   attachments: unknown;
   event: unknown;
   classification: MessageClassificationValue | null;
@@ -225,6 +244,40 @@ function toConversationRecord(row: ConversationRow): ConversationRecord {
   };
 }
 
+function addressList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function toEmailDetails(
+  row: Pick<MessageRow, "bodyHtml" | "emailCc" | "emailBcc" | "emailFromName">,
+): StoredEmailDetails | null {
+  const cc = addressList(row.emailCc);
+  const bcc = addressList(row.emailBcc);
+  if (!row.bodyHtml && !cc.length && !bcc.length && !row.emailFromName) {
+    return null;
+  }
+  return {
+    bodyHtml: row.bodyHtml,
+    cc,
+    bcc,
+    fromName: row.emailFromName,
+  };
+}
+
+function emailColumns(email: StoredEmailDetails | undefined) {
+  if (!email) return {};
+  return {
+    ...(email.bodyHtml ? { bodyHtml: email.bodyHtml } : {}),
+    ...(email.cc.length ? { emailCc: email.cc } : {}),
+    ...(email.bcc.length ? { emailBcc: email.bcc } : {}),
+    ...(email.fromName
+      ? { emailFromName: asVarchar<200>(email.fromName) }
+      : {}),
+  };
+}
+
 function toMessageRecord(row: MessageRow): MessageRecord {
   return {
     id: row.id,
@@ -234,6 +287,7 @@ function toMessageRecord(row: MessageRow): MessageRecord {
     attachments: Array.isArray(row.attachments)
       ? (row.attachments as StoredAttachment[])
       : [],
+    email: toEmailDetails(row),
     event: row.event,
     classification: row.classification,
     declined: row.declined,
@@ -311,6 +365,7 @@ async function insertMessages(
           ...(draft.memberId ? { memberId: draft.memberId } : {}),
           ...actorSnapshot(draft),
           body: draft.body,
+          ...emailColumns(draft.email),
           ...(draft.attachments?.length
             ? { attachments: draft.attachments }
             : {}),

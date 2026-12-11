@@ -87,10 +87,12 @@ Add dependencies to the package that uses them: `pnpm --filter @systemcraft/web 
 
 **Before calling any change done:** run `pnpm typecheck` and `pnpm lint`, and `pnpm build` if you touched routing, config, or dependencies. There's no automated test suite in v1. The acceptance test is the manual checklist in PRD section 9, so for agent or conversation changes, say which checklist items you exercised.
 
-**On every change, also check these two, and say in your summary what you checked:**
+**On every change, also check these four, and say in your summary what you checked:**
 
 1. **Translations, keys and values, in every supported language** (the locales in `apps/web/i18n/locales.ts`; today `en` and `ar`). `pnpm i18n:check` only proves the keys match. Also read the values you added or changed in each language: none left in English in another locale, none empty, ICU placeholders and plural branches the same in every locale (Arabic needs `zero`, `one`, `two`, `few`, `many`, `other`), and lists joined with the locale's formatter (`useFormatter().list`), not `", "`.
 2. **The MCP server** (`apps/web/platform/mcp/`). Tools are generated from the oRPC contract, so a new or changed procedure reaches MCP by itself, with two traps: a procedure whose input takes `workspaceId` is never exposed (add a variant without it if MCP clients need the action), and the tool description is the contract's OpenAPI `summary`, so write one a client can act on. Then update `platform/mcp/discovery.test.ts` for what was added, renamed or removed, and keep read and write naming in step with `write-classifier.ts`.
+3. **Feature flags.** Any new or changed feature, area, channel, provider or integration keeps the feature flags in step in the same change. Add or update its entry in the one catalog (`packages/shared/src/feature-catalog.ts`, with `location-features.ts` for ids and dependencies), including its parent and children and its message keys (`settings.featureFlags.items.<id>`) in every locale. Enforce the flag on the server: every procedure, route and public or visitor path that exposes the feature calls `assertFeature` / `assertLocationFeature` (`apps/web/lib/orpc/feature-guard.ts`), not just the nav item or the page. An integration that needs server keys must be registered in `unconfiguredIntegrations()` (`lib/orpc/handlers/features.ts`) so it can't be switched on without them. Flags never delete data: turning one back on restores everything. Update the catalog and guard tests (`packages/shared/src/feature-catalog.test.ts`, `components/features/feature-policy-model.test.ts`) and say which flag covers the change.
+4. **Docs.** Keep the documentation current in the same change, not later: `README.md`, and the documents in `docs/` that the change touches (`PRD.md` for behavior and requirement IDs, `TECH-STACK.md` for stack, architecture and decisions, `DESIGN.md` for UI patterns, `CONTEXT.md` for new domain terms, `PORTABILITY.md` for provider coupling, and the setup guides such as `mailboxes-setup.md`), plus env var lists, migration steps and any command that changed. A change that adds or alters a feature flag, a provider, an env var or a migration always updates the docs that describe it. Say in your summary which docs you updated, or why none needed it.
 
 ## Architecture rules (non-negotiable)
 
@@ -153,48 +155,3 @@ Work as a **Principal Software Architect, Senior Full-Stack Engineer, Applicatio
 # GitNexus — skipped
 
 GitNexus is **not used** in this project. Do not run `impact`, `detect_changes`, `query`, `context`, `rename` or any `node .gitnexus/run.cjs` command, and do not read the `gitnexus-*` skills. Skip impact analysis and change detection before editing or committing; use normal code search (grep/read) and the repo's typecheck, lint and tests instead.
-
-<!-- gitnexus:start -->
-# GitNexus — Code Intelligence
-
-This project is indexed by GitNexus as **apexion** (37508 symbols, 100536 relationships, 1426 execution flows).
-
-> Index stale? Run `node .gitnexus/run.cjs analyze --index-only` from the project root — it auto-selects an available runner. No `.gitnexus/run.cjs` yet? Bootstrap with `npx`, `bunx`, or `pnpm dlx` — e.g. `bunx gitnexus@latest analyze` (npm 11 npx crash; #1939).
-
-## Always Do
-
-- **MUST run impact before editing.** Use `impact({target: "symbolName", direction: "upstream"})` or `node .gitnexus/run.cjs impact "symbolName" --direction upstream --repo .`; report callers, processes, and risk. Never substitute grep for graph analysis.
-- **MUST analyze graph changes before committing.** Use `detect_changes({scope: "all"})` (MCP) or `node .gitnexus/run.cjs detect-changes --scope all --repo .` (CLI fallback). `partial: true` or `truncated: true` is not a clean check — a zero means unseen, not unaffected; re-run it. For regression review: `detect_changes({scope: "compare", base_ref: "main"})` or `node .gitnexus/run.cjs detect-changes --scope compare --base-ref "main" --repo .`.
-- MUST warn on HIGH/CRITICAL `risk` pre-edit; never use `riskSharedAxes` to waive a HIGH/CRITICAL `risk` warning. Compare File/symbol: MCP File omits axes; Graph-RAG expands File.
-- **MUST treat `risk: UNKNOWN` as unresolved, not as low.** An empty caller set is not evidence the symbol is unused — it can also mean the callers are not resolvable by the index (plain-object property access, dynamic dispatch, cross-language calls). `impact` pairs `UNKNOWN` with a `riskNote` saying so. Confirm with a text search before treating the symbol as safe to change or delete; do not proceed on the strength of a zero.
-- **MUST use `query({search_query: "concept"})` for concepts/flows, `context({name: "symbolName"})` for a named symbol, or `impact` for blast radius, on read-only callers, dependencies, imports, or execution flow.** Graph first; text search only for empty/`UNKNOWN`/literals.
-- For security review, `explain({target: "fileOrSymbol"})` lists taint findings (source→sink flows; needs `analyze --pdg`).
-
-## Never Do
-
-- NEVER edit a function, class, or method before MCP/CLI impact analysis.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis, and never read `UNKNOWN` as an all-clear — it means the walk could not answer, which is the one verdict that requires confirming by other means.
-- NEVER rename symbols with find-and-replace — use `rename` which understands the call graph.
-- NEVER commit before MCP/CLI graph change analysis.
-
-## Resources
-
-| Resource | Use for |
-| --- | --- |
-| `gitnexus://repo/apexion/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/apexion/clusters` | All functional areas |
-| `gitnexus://repo/apexion/processes` | All execution flows |
-| `gitnexus://repo/apexion/process/{name}` | Step-by-step execution trace |
-
-## CLI
-
-| Task | Read this skill file |
-| --- | --- |
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus-cli/SKILL.md` |
-
-<!-- gitnexus:end -->

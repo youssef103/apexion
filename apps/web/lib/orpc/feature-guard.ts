@@ -2,6 +2,7 @@ import "server-only";
 import {
   FeatureDisabledError,
   isLocationFeatureEnabled,
+  LocationFeatureNotConfiguredError,
   locationFeatureSchema,
   messagingProviderFeatures,
   type Channel,
@@ -64,4 +65,19 @@ export function assertAnyFeature(
 /** Rejects the call when this messaging channel is switched off (or blocked). */
 export function assertChannelFeature(features: WorkspaceFeaturesRecord, channel: Channel): void {
   assertLocationFeature(features, messagingProviderFeatures[channel]);
+}
+
+/**
+ * Rejects when any requested feature is an integration this server has no
+ * keys for. Callers pass only features being turned ON; turning off is
+ * always allowed.
+ */
+export function assertIntegrationsConfigured(
+  enabling: readonly LocationFeatureId[],
+  unconfigured: readonly LocationFeatureId[],
+): void {
+  const blocked = enabling.filter((feature) => unconfigured.includes(feature));
+  if (blocked.length > 0) {
+    throw new LocationFeatureNotConfiguredError({ data: { features: blocked } });
+  }
 }

@@ -31,6 +31,7 @@ import {
 import type { CrmAuditAction, CrmAuditEvent } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
 import { formatDateTime } from "@/features/crm/shared";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 const ACTION_LABEL = (
   t: (key: string) => string,
@@ -48,6 +49,14 @@ const PAGE_SIZE = 20;
 export function AuditLogsScreen() {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
+  const cols = useTableColumns("crm-audit-logs", [
+    { id: "name", label: t("name"), locked: true },
+    { id: "module", label: t("module") },
+    { id: "action", label: t("action") },
+    { id: "doneBy", label: t("doneBy") },
+    { id: "dateTime", label: t("dateTime") },
+    { id: "details", label: t("details"), locked: true },
+  ]);
   const {
     data: { events },
   } = useSuspenseQuery(orpc.crm.listAuditEvents.queryOptions());
@@ -258,16 +267,25 @@ export function AuditLogsScreen() {
               }}
               className="w-36"
             />
+            <ManageFieldsButton manager={cols.managerProps} />
           </div>
           <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("name")}</TableHead>
-                  <TableHead>{t("module")}</TableHead>
-                  <TableHead>{t("action")}</TableHead>
-                  <TableHead>{t("doneBy")}</TableHead>
-                  <TableHead>{t("dateTime")}</TableHead>
+                  {cols.isVisible("name") && <TableHead>{t("name")}</TableHead>}
+                  {cols.isVisible("module") && (
+                    <TableHead>{t("module")}</TableHead>
+                  )}
+                  {cols.isVisible("action") && (
+                    <TableHead>{t("action")}</TableHead>
+                  )}
+                  {cols.isVisible("doneBy") && (
+                    <TableHead>{t("doneBy")}</TableHead>
+                  )}
+                  {cols.isVisible("dateTime") && (
+                    <TableHead>{t("dateTime")}</TableHead>
+                  )}
                   <TableHead className="w-10">
                     <span className="sr-only">{t("details")}</span>
                   </TableHead>
@@ -276,12 +294,22 @@ export function AuditLogsScreen() {
               <TableBody>
                 {rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
+                    <TableCell
+                      colSpan={cols.visibleIds.length}
+                      className="h-24 text-center"
+                    >
                       {t("noAuditEventsMatchTheseFilters")}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  rows.map((event) => <AuditRow key={event.id} event={event} />)
+                  rows.map((event) => (
+                    <AuditRow
+                      key={event.id}
+                      event={event}
+                      isVisible={cols.isVisible}
+                      colCount={cols.visibleIds.length}
+                    />
+                  ))
                 )}
               </TableBody>
             </Table>
@@ -316,28 +344,48 @@ export function AuditLogsScreen() {
   );
 }
 
-function AuditRow({ event }: { event: CrmAuditEvent }) {
+function AuditRow({
+  event,
+  isVisible,
+  colCount,
+}: {
+  event: CrmAuditEvent;
+  isVisible: (id: string) => boolean;
+  colCount: number;
+}) {
   const t = useTranslations("crm");
   const [details, setDetails] = useState(false);
   return (
     <>
       <TableRow>
-        <TableCell className="font-medium">{event.entityLabel}</TableCell>
-        <TableCell>
-          <Badge variant="outline" className="capitalize">
-            {event.entityType}
-          </Badge>
-        </TableCell>
-        <TableCell className={actionColor(event.action)}>
-          {ACTION_LABEL(t)[event.action]}
-        </TableCell>
-        <TableCell>
-          <div className="flex flex-col">
-            <span>{event.actorName ?? t("system")}</span>
-            <span className="text-xs text-muted-foreground">{t("member")}</span>
-          </div>
-        </TableCell>
-        <TableCell>{formatDateTime(event.createdAt)}</TableCell>
+        {isVisible("name") && (
+          <TableCell className="font-medium">{event.entityLabel}</TableCell>
+        )}
+        {isVisible("module") && (
+          <TableCell>
+            <Badge variant="outline" className="capitalize">
+              {event.entityType}
+            </Badge>
+          </TableCell>
+        )}
+        {isVisible("action") && (
+          <TableCell className={actionColor(event.action)}>
+            {ACTION_LABEL(t)[event.action]}
+          </TableCell>
+        )}
+        {isVisible("doneBy") && (
+          <TableCell>
+            <div className="flex flex-col">
+              <span>{event.actorName ?? t("system")}</span>
+              <span className="text-xs text-muted-foreground">
+                {t("member")}
+              </span>
+            </div>
+          </TableCell>
+        )}
+        {isVisible("dateTime") && (
+          <TableCell>{formatDateTime(event.createdAt)}</TableCell>
+        )}
         <TableCell>
           <IconButton
             label={t("auditDetailsFor", { entity: event.entityLabel })}
@@ -351,7 +399,7 @@ function AuditRow({ event }: { event: CrmAuditEvent }) {
       </TableRow>
       {details ? (
         <TableRow>
-          <TableCell colSpan={6} className="bg-muted/30 text-xs">
+          <TableCell colSpan={colCount} className="bg-muted/30 text-xs">
             {event.summary ?? t("noAdditionalDetails")}
           </TableCell>
         </TableRow>

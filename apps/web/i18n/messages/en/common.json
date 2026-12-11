@@ -17,6 +17,22 @@
     "markAllAsRead": "Mark all as read",
     "empty": "Nothing here yet.",
     "back": "Back",
-    "search": "Search"
+    "search": "Search",
+    "manageFields": "Manage fields",
+    "manageFieldsColumnsCount": "{total, plural, one {{visible}/{total} column} other {{visible}/{total} columns}}",
+    "reorderField": "Reorder {field}",
+    "fieldAlwaysShown": "{field} is always shown",
+    "richText": {
+      "toolbar": "Formatting",
+      "link": "Link",
+      "linkUrl": "Link address",
+      "applyLink": "Apply link",
+      "removeLink": "Remove link",
+      "heading2": "Heading",
+      "heading3": "Subheading",
+      "quote": "Quote",
+      "characterCount": "{count} of {max} characters",
+      "tooLong": "This is too long to save. Shorten it."
+    }
   }
 }

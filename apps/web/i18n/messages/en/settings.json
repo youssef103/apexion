@@ -249,6 +249,13 @@
         "deleted": "Deleted",
         "merged": "Merged",
         "restored": "Restored"
+      },
+      "retention": {
+        "label": "Keep audit events for",
+        "description": "Older events are deleted automatically, within an hour of reaching this age.",
+        "option": "{days, plural, one {# day} other {# days}}",
+        "saved": "Audit events are now kept for {days, plural, one {# day} other {# days}}.",
+        "saveFailed": "Couldn't save the retention period. Try again."
       }
     },
     "billing": {

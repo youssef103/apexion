@@ -1,4 +1,4 @@
-# Handoff — feature flags redesign + workspace-wide audit log (2026-12-10)
+# Handoff — feature flags redesign + workspace-wide audit log (2026-12-10, updated 2026-12-11)
 
 Read this first if you're picking the work up from another account or session.
 
@@ -98,3 +98,28 @@ Read this first if you're picking the work up from another account or session.
 - Site AI and Analytics need at least one site builder on.
 - Messages on a switched-off channel are acknowledged and dropped; replies to it are refused.
 - Audit logs are now a workspace feature (`auditLogs`), no longer tied to CRM.
+
+---
+
+## Update 2026-12-11
+
+| Work | Status |
+|------|--------|
+| Chat widget off stops visitor chat; server refuses enabling integrations without keys | DONE (implemented in the other session's work) |
+| Audit log retention: setting on the Audit log page (7/14/30/60/90/180/365 days, **default 30**) | DONE, checked in the browser |
+| Retention changes are themselves audited (`auditLogs` → module `settings`) | DONE, checked in the browser |
+| Hourly cleanup job (`neon.ts` trigger `audit-log-cleanup`, cron `17 * * * *` → `/api/internal/audit-logs/cleanup/tick` → `purgeExpiredAuditEvents`) | DONE in code, **deploy needed** |
+| Migrations `20261210T1643_audit_log_any_module` + `20261210T1716_audit_log_retention` | Applied on development (the page reads the new column and new events are recorded) |
+
+**How retention works**
+- `workspaces.audit_log_retention_days` (int, default 30). `auditLogs.getSettings` / `auditLogs.updateSettings` (writes need `settings.manage`; both also exposed to MCP with clear summaries).
+- `packages/db/src/audit-log.ts › purgeExpiredAuditEvents` deletes **feature and CRM** audit events older than each workspace's retention, in batches of 5,000 (at most 20 batches per table per run), and returns the counts.
+- UI: `apps/web/components/settings/audit-log-retention.tsx` (shown on agency settings › Audit log), en + ar copy under `settings.auditLogs.retention`.
+- Tests: `packages/shared/src/schemas/audit-log.test.ts`, `platform/mcp/discovery.test.ts`, `lib/orpc/audit-writes.test.ts`.
+
+**Still to do**
+1. **Deploy the functions** so the hourly cleanup actually runs: `pnpm functions:plan:dev` then `pnpm functions:deploy:dev`. Until then nothing is purged (no harm).
+2. After the first run, check the `jobs` function logs for `audit_log_cleanup.tick` (status 200, with `featureEvents` / `crmEvents` counts). The purge SQL couldn't be run from the build sandbox (no network to Neon).
+3. Then continue the plan above: `pnpm verify` on the Mac, then commit when asked. A leftover duplicate migration folder was moved to `_to_delete/migrations_dup/` (delete it).
+
+**Deploy note: the first cleanup run deletes old CRM history.** Retention covers the whole audit trail, CRM record history included, and defaults to 30 days. CRM history was never deleted before, so the first hourly run after deploy removes everything older than each workspace's retention. Before deploying, raise `audit_log_retention_days` for workspaces that should keep more, or deploy the functions only once owners have been told.

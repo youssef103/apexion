@@ -4,19 +4,9 @@ import { safe } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@systemcraft/design-system/components";
 import type { MarketingSocialPost } from "@systemcraft/shared";
-import {
-  AtSignIcon,
-  BirdIcon,
-  CameraIcon,
-  MapPinIcon,
-  Music2Icon,
-  PinIcon,
-  UsersRoundIcon,
-  VideoIcon,
-  type LucideIcon,
-} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { orpc } from "@/lib/orpc/client";
 import { ErrorNote, useReadableError } from "../marketing-shared";
 
@@ -64,19 +54,6 @@ export const PLATFORM_LABELS: Record<SocialPlatform, string> = {
   community: "Community",
 };
 
-export const PLATFORM_ICONS: Record<SocialPlatform, LucideIcon> = {
-  facebook: CameraIcon,
-  instagram: AtSignIcon,
-  linkedin: UsersRoundIcon,
-  tiktok: Music2Icon,
-  youtube: VideoIcon,
-  pinterest: PinIcon,
-  threads: AtSignIcon,
-  bluesky: BirdIcon,
-  gbp: MapPinIcon,
-  community: UsersRoundIcon,
-};
-
 /** Fallback limits until the provider status query answers. */
 export const DEFAULT_LIMITS: Record<
   SocialPlatform,
@@ -118,10 +95,13 @@ export function PlatformIcon({
   platform: string;
   className?: string;
 }) {
-  const Icon = isSocialPlatform(platform)
-    ? PLATFORM_ICONS[platform]
-    : CameraIcon;
-  return <Icon className={className ?? "size-4"} aria-hidden />;
+  return (
+    <ProviderLogo
+      provider={platform}
+      size={16}
+      className={className ?? "size-4"}
+    />
+  );
 }
 
 export type PostStatus = MarketingSocialPost["status"];

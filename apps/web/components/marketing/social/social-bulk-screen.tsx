@@ -12,6 +12,7 @@ import {
 import type { BulkImportSocialPostsResult } from "@systemcraft/shared";
 import { CheckCircle2Icon, DownloadIcon, UploadIcon, XCircleIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { client } from "@/lib/orpc/client";
@@ -25,6 +26,13 @@ const TEMPLATE_CSV =
 export function SocialBulkScreen() {
   const t = useTranslations("marketing");
   const ts = useTranslations("marketing.socialPlanner");
+  const cols = useTableColumns("social-bulk-results", [
+    { id: "row", label: ts("bulk.row"), locked: true },
+    { id: "status", label: t("common.status"), locked: true },
+    { id: "platform", label: ts("bulk.platform") },
+    { id: "when", label: ts("bulk.when") },
+    { id: "content", label: t("common.content") },
+  ]);
   const readableError = useReadableError();
   const refresh = useRefreshSocial();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -135,20 +143,23 @@ export function SocialBulkScreen() {
 
       {result ? (
         <section className="flex flex-col gap-2" aria-label={ts("bulk.results")}>
-          <p className="text-sm" role="status">
-            {result.dryRun
-              ? ts("bulk.summaryDry", { ok: okRows, failed })
-              : ts("bulk.summaryDone", { count: result.created })}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm" role="status">
+              {result.dryRun
+                ? ts("bulk.summaryDry", { ok: okRows, failed })
+                : ts("bulk.summaryDone", { count: result.created })}
+            </p>
+            <ManageFieldsButton manager={cols.managerProps} />
+          </div>
           <Card className="overflow-x-auto p-0">
             <table className="w-full min-w-[40rem] text-sm">
               <thead className="border-b bg-muted/30 text-start text-xs text-muted-foreground">
                 <tr>
                   <th className="px-3 py-2 text-start">{ts("bulk.row")}</th>
                   <th className="px-3 py-2 text-start">{t("common.status")}</th>
-                  <th className="px-3 py-2 text-start">{ts("bulk.platform")}</th>
-                  <th className="px-3 py-2 text-start">{ts("bulk.when")}</th>
-                  <th className="px-3 py-2 text-start">{t("common.content")}</th>
+                  {cols.isVisible("platform") && (<th className="px-3 py-2 text-start">{ts("bulk.platform")}</th>)}
+                  {cols.isVisible("when") && (<th className="px-3 py-2 text-start">{ts("bulk.when")}</th>)}
+                  {cols.isVisible("content") && (<th className="px-3 py-2 text-start">{t("common.content")}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -169,9 +180,9 @@ export function SocialBulkScreen() {
                         </div>
                       )}
                     </td>
-                    <td className="px-3 py-2">{row.preview?.platform ?? "—"}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{row.preview?.scheduledAt ?? "—"}</td>
-                    <td className="max-w-xs truncate px-3 py-2">{row.preview?.content ?? "—"}</td>
+                    {cols.isVisible("platform") && (<td className="px-3 py-2">{row.preview?.platform ?? "—"}</td>)}
+                    {cols.isVisible("when") && (<td className="px-3 py-2 whitespace-nowrap">{row.preview?.scheduledAt ?? "—"}</td>)}
+                    {cols.isVisible("content") && (<td className="max-w-xs truncate px-3 py-2">{row.preview?.content ?? "—"}</td>)}
                   </tr>
                 ))}
               </tbody>

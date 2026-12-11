@@ -31,7 +31,7 @@ import {
   providers,
   rss,
 } from "./social-extra";
-import { assertFeature, assertSocialIntegration, socialIntegrationEnabled } from "@/lib/orpc/feature-guard";
+import { assertFeature, assertLocationFeature, assertSocialIntegration, socialIntegrationEnabled } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
 
 const FLAG = "socialPlanner";
@@ -116,6 +116,7 @@ const posts = {
   update: ownerProcedure.marketing.socialPlanner.posts.update.handler(
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, FLAG);
+      if (input.recurrenceRule) assertLocationFeature(context.workspaceFeatures, "socialRecurring");
       const { id, ...patch } = input;
       const existing = await findPost(context.workspaceId, id);
       if (!existing) throw new Error("This social post doesn't exist.");

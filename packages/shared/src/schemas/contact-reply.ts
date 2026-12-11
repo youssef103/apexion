@@ -5,6 +5,7 @@ import {
 } from "./conversation.ts";
 import { CONTACT_DND_FIELDS } from "../contact-dnd.ts";
 import { attachmentInputSchema, channelSchema } from "./channels.ts";
+import { headerSafeText, outgoingEmailFields } from "./email-compose.ts";
 
 export {
   CONTACT_DND_FIELDS,
@@ -49,12 +50,19 @@ export type ContactReplyChannels = z.infer<typeof contactReplyChannelsSchema>;
 
 export const EMAIL_SUBJECT_MAX_LENGTH = 300;
 
-export const startEmailConversationInputSchema = z.object({
-  contactId: z.string().uuid(),
-  subject: z.string().trim().min(1).max(EMAIL_SUBJECT_MAX_LENGTH),
-  body: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
-  attachments: z.array(attachmentInputSchema).max(5).optional(),
-});
+export const startEmailConversationInputSchema = z
+  .object({
+    contactId: z.string().uuid(),
+    subject: headerSafeText(EMAIL_SUBJECT_MAX_LENGTH).min(1),
+    /** Plain text; with `bodyHtml` the server writes the text version itself. */
+    body: z.string().trim().max(MESSAGE_MAX_LENGTH).default(""),
+    attachments: z.array(attachmentInputSchema).max(5).optional(),
+    ...outgoingEmailFields,
+  })
+  .refine(
+    (input) => input.body !== "" || (input.bodyHtml ?? "").trim() !== "",
+    { error: "Write a message.", path: ["body"] },
+  );
 export type StartEmailConversationInput = z.infer<
   typeof startEmailConversationInputSchema
 >;

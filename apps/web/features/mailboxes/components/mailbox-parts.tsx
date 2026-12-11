@@ -6,37 +6,21 @@ import {
   type MailboxProvider,
   type OAuthMailboxProvider,
 } from "@systemcraft/shared";
-import { MailIcon, SendIcon, ServerIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@systemcraft/design-system/components";
-import { CalendarProviderIcon } from "@/components/ui/calendar-provider-icon";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 
 export function MailboxProviderMark({
   provider,
 }: {
   provider: MailboxProvider;
 }) {
-  const icon =
-    provider === "google" ? (
-      <CalendarProviderIcon provider="google" />
-    ) : provider === "outlook" ? (
-      <CalendarProviderIcon provider="microsoft" />
-    ) : provider === "yahoo" ? (
-      // Yahoo's brand purple on a generic mail glyph, not Yahoo's logo.
-      <MailIcon aria-hidden className="size-5 text-[#6001d2]" />
-    ) : provider === "imap" ? (
-      <MailIcon aria-hidden className="size-5 text-muted-foreground" />
-    ) : provider === "smtp" ? (
-      <ServerIcon aria-hidden className="size-5 text-muted-foreground" />
-    ) : (
-      <SendIcon aria-hidden className="size-5 text-muted-foreground" />
-    );
   return (
     <span
       aria-hidden="true"
       className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"
     >
-      {icon}
+      <ProviderLogo provider={provider} />
     </span>
   );
 }

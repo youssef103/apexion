@@ -28,6 +28,7 @@ import {
 } from "@/features/calendar-widgets/server";
 import { crm } from "@/features/crm/shared/server";
 import {
+  crmBulk,
   crmConversations,
   crmNotes,
   crmTags,
@@ -377,6 +378,11 @@ export const router = base.router({
       createContactFromConversation:
         crmConversations.createContactFromConversation,
       mergeContacts: crm.mergeContacts,
+      previewBulkMessage: crmBulk.previewBulkMessage,
+      sendBulkMessage: crmBulk.sendBulkMessage,
+      enrollContactsInWorkflow: crmBulk.enrollContactsInWorkflow,
+      setContactsCompany: crmBulk.setContactsCompany,
+      createOpportunitiesForContacts: crmBulk.createOpportunitiesForContacts,
       createContactImageUpload: crm.createContactImageUpload,
       confirmContactImageUpload: crm.confirmContactImageUpload,
       listOpportunities: crm.listOpportunities,

@@ -26,6 +26,7 @@ import {
 import type { SiteKind } from "@systemcraft/shared";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { cn } from "@/lib/utils";
 
 /** Press, focus, and easing for the custom controls sites pages own. */
@@ -65,6 +66,11 @@ export function AreaIcon({
   kind: SiteKind;
   className?: string;
 }) {
+  if (kind === "wordpress") {
+    return (
+      <ProviderLogo provider="wordpress" className={cn("size-4", className)} />
+    );
+  }
   const Icon = AREA_ICONS[kind];
   return <Icon className={cn("size-4", className)} aria-hidden="true" />;
 }

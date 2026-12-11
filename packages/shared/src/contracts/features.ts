@@ -59,7 +59,7 @@ export const featuresContract = {
     )
     .output(workspaceFeaturesSchema),
   update: oc
-    .errors(ownerErrors)
+    .errors({ ...ownerErrors, [LocationFeatureNotConfiguredError.code]: LocationFeatureNotConfiguredError })
     .meta(
       openapi({
         method: "PUT",
@@ -73,7 +73,7 @@ export const featuresContract = {
     .input(saveWorkspaceFeaturesSchema)
     .output(workspaceFeaturesSchema),
   updateSocialIntegration: oc
-    .errors(ownerErrors)
+    .errors({ ...ownerErrors, [LocationFeatureNotConfiguredError.code]: LocationFeatureNotConfiguredError })
     .meta(
       openapi({
         method: "PUT",

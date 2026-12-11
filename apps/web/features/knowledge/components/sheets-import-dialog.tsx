@@ -25,6 +25,7 @@ import {
   FieldLabel,
   Input,
 } from "@systemcraft/design-system/components";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { receiveSource } from "@/features/knowledge/cache";
 import { client, orpc } from "@/lib/orpc/client";
 import { failureMessage, invalidateKnowledge } from "./parity-helpers";
@@ -90,7 +91,10 @@ export function SheetsImportDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Import from Google Sheets</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <ProviderLogo provider="google-sheets" size={20} />
+            Import from Google Sheets
+          </DialogTitle>
           <DialogDescription>
             Add a spreadsheet range as a searchable table source. The agent can
             answer questions from the rows once it&apos;s ready.

@@ -26,7 +26,9 @@ export const DEFAULT_CALENDAR_WIDGET_PROVIDER: CalendarWidgetProvider =
 
 export const CALENDAR_WIDGET_TITLE_MAX = 80;
 export const CALENDAR_WIDGET_BUTTON_LABEL_MAX = 40;
+/** Visible characters; the stored value is sanitized HTML, capped separately. */
 export const CALENDAR_WIDGET_CONFIRMATION_MAX = 300;
+export const CALENDAR_WIDGET_CONFIRMATION_HTML_MAX = 3000;
 export const CALENDAR_WIDGET_DOMAINS_MAX = 50;
 export const CALENDAR_WIDGET_NAME_MAX = 80;
 
@@ -118,9 +120,13 @@ export const calendarWidgetSettingsSchema = z.object({
   confirmationMessage: z
     .string()
     .trim()
-    .max(CALENDAR_WIDGET_CONFIRMATION_MAX, {
+    .max(CALENDAR_WIDGET_CONFIRMATION_HTML_MAX, {
       error: `Keep the message under ${CALENDAR_WIDGET_CONFIRMATION_MAX} characters.`,
-    }),
+    })
+    .refine(
+      (value) => value.replace(/<[^>]*>/g, "").length <= CALENDAR_WIDGET_CONFIRMATION_MAX,
+      { error: `Keep the message under ${CALENDAR_WIDGET_CONFIRMATION_MAX} characters.` },
+    ),
   features: calendarWidgetFeaturesSchema,
   allowedDomains: z
     .array(allowedDomainSchema)

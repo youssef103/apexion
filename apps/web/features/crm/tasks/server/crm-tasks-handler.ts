@@ -14,6 +14,7 @@ import { decryptChannelCredentials } from "@/lib/channels/credentials";
 import { sendToChannel } from "@/lib/channels/providers";
 import { assertFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
+import { sanitizeRichHtml } from "@/lib/rich-text/rich-text";
 
 /**
  * The db layer validates related ids inside the write's own transaction and
@@ -274,7 +275,7 @@ export const createTaskComment = ownerProcedure.crm.createTaskComment.handler(
       context.workspaceId,
       input.taskId,
       context.membershipId,
-      input.body,
+      sanitizeRichHtml(input.body),
     );
     if (!activity) throw new CrmTaskNotFoundError();
     return activity;

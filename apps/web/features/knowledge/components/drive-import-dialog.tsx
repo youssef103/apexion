@@ -22,6 +22,7 @@ import {
   FieldLabel,
   Textarea,
 } from "@systemcraft/design-system/components";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { client, orpc } from "@/lib/orpc/client";
 import { failureMessage, invalidateKnowledge } from "./parity-helpers";
 
@@ -93,7 +94,10 @@ export function DriveImportDialog({
     >
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Import from Drive</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <ProviderLogo provider="google-drive" size={20} />
+            Import from Drive
+          </DialogTitle>
           <DialogDescription>
             Paste Google Drive file links or ids, one per line. Each document
             becomes a source in this knowledge base.

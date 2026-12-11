@@ -47,6 +47,7 @@ import {
   type CrmBulkJob,
 } from "@systemcraft/shared";
 import { TablePagination } from "@/components/ui/table-kit/pagination";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 type BulkStatus = (typeof CRM_BULK_JOB_STATUSES)[number];
 type BulkAction = (typeof CRM_BULK_JOB_ACTIONS)[number];
@@ -105,6 +106,16 @@ function statusVariant(
 export default function BulkActionsTab() {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
+  const cols = useTableColumns("crm-opportunity-bulk-actions", [
+    { id: "actionLabel", label: t("actionLabel"), locked: true },
+    { id: "operation", label: t("operation") },
+    { id: "status", label: t("status") },
+    { id: "user", label: t("user") },
+    { id: "created", label: t("created") },
+    { id: "completed", label: t("completed") },
+    { id: "statistics", label: t("statistics") },
+    { id: "actions", label: t("actions"), locked: true },
+  ]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [status, setStatus] = useState<BulkStatus | "all">("all");
@@ -297,6 +308,7 @@ export default function BulkActionsTab() {
             </SelectContent>
           </Select>
         </div>
+        <ManageFieldsButton manager={cols.managerProps} className="ms-auto" />
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-background">
@@ -305,12 +317,24 @@ export default function BulkActionsTab() {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="w-40">{t("actionLabel")}</TableHead>
-                <TableHead className="w-36">{t("operation")}</TableHead>
-                <TableHead className="w-28">{t("status")}</TableHead>
-                <TableHead className="w-24">{t("user")}</TableHead>
-                <TableHead className="w-44">{t("created")}</TableHead>
-                <TableHead className="w-44">{t("completed")}</TableHead>
-                <TableHead className="w-56">{t("statistics")}</TableHead>
+                {cols.isVisible("operation") && (
+                  <TableHead className="w-36">{t("operation")}</TableHead>
+                )}
+                {cols.isVisible("status") && (
+                  <TableHead className="w-28">{t("status")}</TableHead>
+                )}
+                {cols.isVisible("user") && (
+                  <TableHead className="w-24">{t("user")}</TableHead>
+                )}
+                {cols.isVisible("created") && (
+                  <TableHead className="w-44">{t("created")}</TableHead>
+                )}
+                {cols.isVisible("completed") && (
+                  <TableHead className="w-44">{t("completed")}</TableHead>
+                )}
+                {cols.isVisible("statistics") && (
+                  <TableHead className="w-56">{t("statistics")}</TableHead>
+                )}
                 <TableHead className="w-32 text-end">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -318,7 +342,7 @@ export default function BulkActionsTab() {
               {jobsQuery.isPending ? (
                 <TableRow>
                   <TableCell
-                    colSpan={8}
+                    colSpan={cols.visibleIds.length}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
                     <LoadingRegion label={t("loadingBulkActions")}>
@@ -328,7 +352,7 @@ export default function BulkActionsTab() {
                 </TableRow>
               ) : visible.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="p-0">
+                  <TableCell colSpan={cols.visibleIds.length} className="p-0">
                     <Empty className="py-16">
                       <EmptyHeader>
                         <EmptyMedia variant="icon">
@@ -350,46 +374,61 @@ export default function BulkActionsTab() {
                     <TableCell className="font-medium">
                       {ACTION_LABELS(t)[job.action]}
                     </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {job.action}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={statusVariant(job.status)}>
-                        {job.status === "running" || job.status === "queued" ? (
-                          <Loader2Icon className="animate-spin" aria-hidden />
-                        ) : null}
-                        {STATUS_LABELS(t)[job.status]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {t("you")}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {formatDateTime(job.createdAt)}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {job.completedAt ? formatDateTime(job.completedAt) : "—"}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col gap-1.5">
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {job.processed}/{job.total} processed ·{" "}
-                          {job.succeeded} ok · {job.failed} failed
-                        </span>
-                        <Progress
-                          value={
-                            job.total > 0
-                              ? Math.round((job.processed / job.total) * 100)
-                              : 0
-                          }
-                          className="h-1.5"
-                          aria-label={t("ofTargetsProcessed", {
-                            processed: job.processed,
-                            total: job.total,
-                          })}
-                        />
-                      </div>
-                    </TableCell>
+                    {cols.isVisible("operation") && (
+                      <TableCell className="font-mono text-xs text-muted-foreground">
+                        {job.action}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("status") && (
+                      <TableCell>
+                        <Badge variant={statusVariant(job.status)}>
+                          {job.status === "running" ||
+                          job.status === "queued" ? (
+                            <Loader2Icon className="animate-spin" aria-hidden />
+                          ) : null}
+                          {STATUS_LABELS(t)[job.status]}
+                        </Badge>
+                      </TableCell>
+                    )}
+                    {cols.isVisible("user") && (
+                      <TableCell className="text-sm text-muted-foreground">
+                        {t("you")}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("created") && (
+                      <TableCell className="text-sm text-muted-foreground">
+                        {formatDateTime(job.createdAt)}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("completed") && (
+                      <TableCell className="text-sm text-muted-foreground">
+                        {job.completedAt
+                          ? formatDateTime(job.completedAt)
+                          : "—"}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("statistics") && (
+                      <TableCell>
+                        <div className="flex flex-col gap-1.5">
+                          <span className="text-xs text-muted-foreground tabular-nums">
+                            {job.processed}/{job.total} processed ·{" "}
+                            {job.succeeded} ok · {job.failed} failed
+                          </span>
+                          <Progress
+                            value={
+                              job.total > 0
+                                ? Math.round((job.processed / job.total) * 100)
+                                : 0
+                            }
+                            className="h-1.5"
+                            aria-label={t("ofTargetsProcessed", {
+                              processed: job.processed,
+                              total: job.total,
+                            })}
+                          />
+                        </div>
+                      </TableCell>
+                    )}
                     <TableCell className="text-end">
                       <Button
                         type="button"

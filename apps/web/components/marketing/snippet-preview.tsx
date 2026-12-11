@@ -34,13 +34,13 @@ export function SnippetPhonePreview({
         )}
         {label}
       </p>
-      <PhoneFrame>
+      <PhoneFrame height={460}>
         {type === "email" ? (
           <iframe
             title={t("preview.iframeTitle")}
             sandbox=""
             srcDoc={`<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0;padding:16px;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:12px;line-height:1.55;color:#18181b;overflow-wrap:anywhere}h1{font-size:14px;margin:0 0 12px;line-height:1.35}img{max-width:100%;height:auto}a{color:#2563eb}</style></head><body><h1>${escapeHtml(subject || t("preview.noSubject"))}</h1>${body || `<p style="color:#71717a">${t("preview.emailPlaceholder")}</p>`}</body></html>`}
-            className="h-full w-full border-0 bg-white"
+            className="block h-full w-full border-0 bg-white"
           />
         ) : (
           <div className="flex h-full flex-col justify-end gap-2 bg-[#e9e9eb] p-3">

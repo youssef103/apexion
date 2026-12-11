@@ -13,6 +13,7 @@ import {
   type PublicCalendarWidgetConfig,
   type SavedCalendarWidget,
 } from "@systemcraft/shared";
+import { richValueToHtml, sanitizeRichHtml } from "@/lib/rich-text/rich-text";
 
 export function toCalendarWidgetSummary(
   record: CalendarWidgetRecord,
@@ -75,7 +76,7 @@ export function toCalendarWidgetUpdate(
     calendarId: settings.calendarId,
     title: emptyToNull(settings.title),
     buttonLabel: emptyToNull(settings.buttonLabel),
-    confirmationMessage: emptyToNull(settings.confirmationMessage),
+    confirmationMessage: emptyToNull(sanitizeRichHtml(settings.confirmationMessage)),
     features: normalizeCalendarWidgetFeatures(settings.features),
     allowedDomains: [...new Set(settings.allowedDomains)],
   };
@@ -95,7 +96,11 @@ export function toPublicCalendarWidgetConfig(
     color: record.color,
     title: blankToNull(record.title),
     buttonLabel: blankToNull(record.buttonLabel),
-    confirmationMessage: blankToNull(record.confirmationMessage),
+    confirmationMessage: blankToNull(
+      record.confirmationMessage === null
+        ? null
+        : richValueToHtml(record.confirmationMessage),
+    ),
     features: normalizeCalendarWidgetFeatures(record.features),
   };
 }

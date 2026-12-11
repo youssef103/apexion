@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { DashboardPrintButton } from "@/components/dashboard/dashboard-print-button";
+import { RichTextContent } from "@/components/ui/rich-text/rich-text-content";
 import { serverClient } from "@/lib/orpc/server";
 
 export const metadata: Metadata = {
@@ -48,9 +49,7 @@ export default async function DashboardReportPage({
       {report.layout.note ? (
         <section className="space-y-1">
           <h2 className="font-medium">{t("stickyNote")}</h2>
-          <p className="break-words whitespace-pre-wrap">
-            {report.layout.note}
-          </p>
+          <RichTextContent html={report.layout.note} />
         </section>
       ) : null}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4 print:grid-cols-4">

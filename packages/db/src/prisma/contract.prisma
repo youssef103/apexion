@@ -496,6 +496,14 @@ model Message {
   author         MessageAuthor
   memberId       Uuid?                  @map("member_id")
   body           String                 @default("")
+  // Email only. The sanitized HTML an owner wrote (`body` is its plain-text version);
+  // null for plain messages and every other channel.
+  bodyHtml       String?                @map("body_html")
+  // Email only. Cc and Bcc as JSON arrays of lowercase addresses; null when empty.
+  emailCc        Jsonb?                 @map("email_cc")
+  emailBcc       Jsonb?                 @map("email_bcc")
+  // Email only. Overrides the mailbox's display name for this message.
+  emailFromName  String(storage: varchar, length: 200)? @map("email_from_name")
   // Internal comments are written by members and never sent to the visitor or a channel.
   internal       Boolean                @default(false)
   // Provider's message/update id, so a retried webhook never saves a duplicate.

@@ -4,7 +4,6 @@ import {
   applyLocationFeatureChanges,
   previewLocationFeatureChanges,
   locationFeatureSchema,
-  LocationFeatureNotConfiguredError,
   LocationFeaturePolicyConflictError,
   type LocationFeatureChange,
   type LocationFeatureId,
@@ -13,19 +12,34 @@ import { mailboxOAuthConfigured } from "@/features/mailboxes/server";
 import { googleCalendarOAuthConfigured } from "@/lib/google-calendar/oauth";
 import { socialProviderStatuses } from "@/lib/marketing/connectors/social/providers";
 import { microsoftCalendarOAuthConfigured } from "@/lib/microsoft-calendar/oauth";
+import { assertIntegrationsConfigured } from "../feature-guard";
 import { ownerProcedure } from "../procedures";
 
 export const get = ownerProcedure.features.get.handler(async ({ context }) =>
   getWorkspaceFeatures(context.workspaceId),
 );
 
+/** Throws when any of these features is an integration the server has no keys for. */
+function assertConfigured(enabling: readonly LocationFeatureId[]): void {
+  assertIntegrationsConfigured(enabling, unconfiguredIntegrations());
+}
+
 export const update = ownerProcedure.features.update.handler(
-  async ({ context, input }) =>
-    updateWorkspaceFeatures(context.workspaceId, input),
+  async ({ context, input }) => {
+    const enabling = Object.entries(input).flatMap(([key, value]) => {
+      const parsed = locationFeatureSchema.safeParse(key);
+      return value === true && parsed.success ? [parsed.data] : [];
+    });
+    assertConfigured(enabling);
+    return updateWorkspaceFeatures(context.workspaceId, input);
+  },
 );
 
 export const updateSocialIntegration = ownerProcedure.features.updateSocialIntegration.handler(
-  ({ context, input }) => setWorkspaceSocialIntegration(context.workspaceId, input.platform, input.enabled),
+  ({ context, input }) => {
+    if (input.enabled) assertConfigured([locationFeatureSchema.parse(`social:${input.platform}`)]);
+    return setWorkspaceSocialIntegration(context.workspaceId, input.platform, input.enabled);
+  },
 );
 
 /** Integrations this server has no keys for, so they can't be turned on. */
@@ -51,11 +65,7 @@ async function policy(workspaceId: string) {
 
 async function save(workspaceId: string, input: { workspaceId: string; revision: string; changes: readonly LocationFeatureChange[] }) {
   if (input.workspaceId !== workspaceId) throw new LocationFeaturePolicyConflictError();
-  const unconfigured = new Set(unconfiguredIntegrations());
-  const blocked = input.changes.filter((change) => change.enabled && unconfigured.has(change.feature));
-  if (blocked.length > 0) {
-    throw new LocationFeatureNotConfiguredError({ data: { features: blocked.map((change) => change.feature) } });
-  }
+  assertConfigured(input.changes.filter((change) => change.enabled).map((change) => change.feature));
   const saved = await replaceWorkspaceFeaturePolicy(workspaceId, input.revision, (current) =>
     applyLocationFeatureChanges(current, input.changes),
   );

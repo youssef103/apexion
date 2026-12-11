@@ -57,6 +57,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SiteDocument } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
 import { sitesObjectRoute } from "@/lib/routes";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { cn } from "@/lib/utils";
 import { sitesPressClass } from "./sites-ui";
 import { downloadQr } from "./qr-download";
@@ -113,6 +114,13 @@ function QrThumbnail({
 
 export function QrList() {
   const t = useTranslations("sites");
+  const cols = useTableColumns("site-qr-codes", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "type", label: t("common.type") },
+    { id: "status", label: t("common.status") },
+    { id: "updated", label: t("common.updated") },
+    { id: "actions", label: t("list.rowActions"), locked: true },
+  ]);
   const [view, setView] = useState<"list" | "grid">("list");
   const [searchInput, setSearchInput] = useState("");
   const [sort, setSort] = useState<"dateUpdated" | "name">("dateUpdated");
@@ -418,6 +426,9 @@ export function QrList() {
             </button>
           ))}
         </div>
+        {view === "list" ? (
+          <ManageFieldsButton manager={cols.managerProps} />
+        ) : null}
       </div>
 
       {selectedItems.length > 0 ? (
@@ -513,9 +524,15 @@ export function QrList() {
                   />
                 </TableHead>
                 <TableHead>{t("common.name")}</TableHead>
-                <TableHead>{t("common.type")}</TableHead>
-                <TableHead>{t("common.status")}</TableHead>
-                <TableHead>{t("common.updated")}</TableHead>
+                {cols.isVisible("type") && (
+                  <TableHead>{t("common.type")}</TableHead>
+                )}
+                {cols.isVisible("status") && (
+                  <TableHead>{t("common.status")}</TableHead>
+                )}
+                {cols.isVisible("updated") && (
+                  <TableHead>{t("common.updated")}</TableHead>
+                )}
                 <TableHead className="w-24" />
               </TableRow>
             </TableHeader>
@@ -556,26 +573,32 @@ export function QrList() {
                         <span className="max-w-64 truncate">{item.name}</span>
                       </button>
                     </TableCell>
-                    <TableCell>
-                      {doc ? (
-                        <Badge variant="secondary">
-                          <LinkIcon className="size-3" />
-                          {t(`qr.typeLabel.${doc.type}`)}
-                        </Badge>
-                      ) : detailQuery?.isError ? (
-                        <span className="text-xs text-destructive">
-                          {t("qr.detailsUnavailable")}
-                        </span>
-                      ) : (
-                        <Skeleton className="h-5 w-16" />
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {item.status}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {new Date(item.updatedAt).toLocaleDateString()}
-                    </TableCell>
+                    {cols.isVisible("type") && (
+                      <TableCell>
+                        {doc ? (
+                          <Badge variant="secondary">
+                            <LinkIcon className="size-3" />
+                            {t(`qr.typeLabel.${doc.type}`)}
+                          </Badge>
+                        ) : detailQuery?.isError ? (
+                          <span className="text-xs text-destructive">
+                            {t("qr.detailsUnavailable")}
+                          </span>
+                        ) : (
+                          <Skeleton className="h-5 w-16" />
+                        )}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("status") && (
+                      <TableCell className="text-sm text-muted-foreground">
+                        {item.status}
+                      </TableCell>
+                    )}
+                    {cols.isVisible("updated") && (
+                      <TableCell className="text-sm text-muted-foreground">
+                        {new Date(item.updatedAt).toLocaleDateString()}
+                      </TableCell>
+                    )}
                     <TableCell>
                       <div className="flex items-center justify-end gap-1">
                         <Button

@@ -267,7 +267,7 @@ export const mcpDomainCapabilities = {
   sites: "settings.manage",
   workflows: "settings.manage",
   media: "settings.manage",
-  auditLogs: "conversations.manage",
+  auditLogs: "settings.manage",
   agencyBilling: "billing.manage",
   marketing: "settings.manage",
   platform: "platform.manage",

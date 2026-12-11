@@ -3,6 +3,7 @@
     "common": {
       "somethingWrong": "Something went wrong. Please try again.",
       "cancel": "Cancel",
+      "rowActions": "Row actions",
       "save": "Save",
       "saving": "Saving…",
       "create": "Create",

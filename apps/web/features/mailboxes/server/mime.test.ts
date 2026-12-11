@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   composeRawEmail,
+  envelopeRecipients,
   htmlToPlainText,
   inboxMessageKey,
   isAutomatedEmail,
@@ -144,4 +145,63 @@ test("the same email in two mailboxes has one dedupe key", () => {
     inboxMessageKey({ messageId: "  ", providerMessageId: "imap:2" }),
     "imap:2",
   );
+});
+
+const richEmail = {
+  from: { address: "support@acme.test", name: "Acme Sales" },
+  to: ["ada@example.com"],
+  cc: ["boss@example.com"],
+  bcc: ["audit@example.com"],
+  subject: "Hello",
+  text: "Hi Ada\n\n- One",
+  html: '<div dir="auto"><p>Hi <strong>Ada</strong></p><ul><li>One</li></ul></div>',
+};
+
+test("a rich email is multipart with a text and an html alternative, Cc and a sender name", async () => {
+  const raw = await composeRawEmail(richEmail, "<rich@acme.test>");
+  const source = raw.toString("utf8");
+  assert.match(source, /^Content-Type: multipart\/alternative/m);
+  assert.match(source, /^Content-Type: text\/plain/m);
+  assert.match(source, /^Content-Type: text\/html/m);
+  assert.match(source, /^Cc: boss@example\.com/m);
+  assert.match(source, /^From: "?Acme Sales"? <support@acme\.test>/m);
+  assert.doesNotMatch(source, /audit@example\.com/);
+
+  const parsed = await parseRawEmail(raw);
+  assert.equal(parsed.fromName, "Acme Sales");
+  assert.deepEqual(parsed.to, ["ada@example.com", "boss@example.com"]);
+  assert.match(parsed.text, /Hi Ada/);
+});
+
+test("Bcc stays out of the bytes unless the provider reads it from the header", async () => {
+  const hidden = (await composeRawEmail(richEmail)).toString("utf8");
+  assert.doesNotMatch(hidden, /^Bcc:/im);
+  const kept = (await composeRawEmail(richEmail, undefined, { keepBcc: true })).toString("utf8");
+  assert.match(kept, /^Bcc: audit@example\.com/m);
+});
+
+test("every Cc and Bcc address is in the envelope", () => {
+  assert.deepEqual(envelopeRecipients(richEmail), [
+    "ada@example.com",
+    "boss@example.com",
+    "audit@example.com",
+  ]);
+  assert.deepEqual(
+    envelopeRecipients({ from: richEmail.from, to: ["a@x.test"], subject: "s", text: "t" }),
+    ["a@x.test"],
+  );
+});
+
+test("an old plain-text email is still a single text/plain message", async () => {
+  const source = (
+    await composeRawEmail({
+      from: { address: "support@acme.test", name: null },
+      to: ["ada@example.com"],
+      subject: "Re: Order",
+      text: "Thanks",
+    })
+  ).toString("utf8");
+  assert.doesNotMatch(source, /multipart\/alternative|text\/html/);
+  assert.doesNotMatch(source, /^(Cc|Bcc):/im);
+  assert.match(source, /^Content-Type: text\/plain/m);
 });

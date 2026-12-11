@@ -6,6 +6,9 @@ import PostalMime, { type Email } from "postal-mime";
 export type OutgoingEmail = {
   from: { address: string; name: string | null };
   to: readonly string[];
+  cc?: readonly string[];
+  /** Never written to the headers a recipient sees; see `composeRawEmail`. */
+  bcc?: readonly string[];
   subject: string;
   text: string;
   html?: string;
@@ -44,16 +47,30 @@ export function newMessageId(fromAddress: string): string {
   return `<${randomUUID()}@${domainOf(fromAddress)}>`;
 }
 
-/** Builds the RFC 5322 bytes Gmail's API and IMAP APPEND take. */
+/** Every address the message is delivered to: To, Cc and Bcc. */
+export function envelopeRecipients(email: OutgoingEmail): string[] {
+  return [...email.to, ...(email.cc ?? []), ...(email.bcc ?? [])];
+}
+
+/**
+ * Builds the RFC 5322 bytes Gmail's API, Graph and IMAP APPEND take. The Bcc
+ * header is left out unless `keepBcc` is set, for providers (Gmail, Graph) that
+ * read it to address the message and remove it before delivery; a raw SMTP
+ * send passes the Bcc addresses in the envelope instead, so no recipient can
+ * see them.
+ */
 export async function composeRawEmail(
   email: OutgoingEmail,
   messageId: string = newMessageId(email.from.address),
+  options: { keepBcc?: boolean } = {},
 ): Promise<Buffer> {
   const composer = new MailComposer({
     from: email.from.name
       ? { name: email.from.name, address: email.from.address }
       : email.from.address,
     to: [...email.to],
+    ...(email.cc?.length ? { cc: [...email.cc] } : {}),
+    ...(email.bcc?.length ? { bcc: [...email.bcc] } : {}),
     subject: email.subject,
     text: email.text,
     ...(email.html ? { html: email.html } : {}),
@@ -71,7 +88,9 @@ export async function composeRawEmail(
       contentType: attachment.contentType,
     })),
   });
-  return composer.compile().build();
+  const message = composer.compile();
+  message.keepBcc = options.keepBcc === true;
+  return message.build();
 }
 
 function firstAddress(email: Email): { address: string; name: string | null } {

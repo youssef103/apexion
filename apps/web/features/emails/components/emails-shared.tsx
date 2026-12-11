@@ -21,13 +21,11 @@ import {
   FileTextIcon,
   MailIcon,
 } from "lucide-react";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { cn } from "@/lib/utils";
 
 export type EmailTab =
-  | "statistics"
-  | "campaigns"
-  | "templates"
-  | "deliverability";
+  "statistics" | "campaigns" | "templates" | "deliverability";
 export type EditorKind = "design" | "code" | "plain";
 export type AudienceKind =
   "contacts" | "smartList" | "tags" | "segments" | "buildSegments";
@@ -40,6 +38,16 @@ export const PROVIDER_LABELS: Record<MarketingEmailProvider, string> = {
   customerio: "Customer.io",
   mailchimp: "Mailchimp",
 };
+
+/** Provider name with its logo, for selects and lists. */
+export function ProviderLabel({ provider }: { provider: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <ProviderLogo provider={provider} size={16} />
+      {PROVIDER_LABELS[provider as MarketingEmailProvider] ?? provider}
+    </span>
+  );
+}
 
 export const CHART_COLORS = [
   "bg-chart-1",

@@ -28,6 +28,7 @@ import {
   incompatibleLanguages,
   type VoiceCatalogEntry,
 } from "@/platform/voice/catalog";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { client } from "@/lib/orpc/client";
 
 function SelectedText({ value }: { value: string }) {
@@ -169,9 +170,19 @@ export function VoicePickerDialog({
               <SelectItem value="all">
                 {t("voicePicker.allProviders")}
               </SelectItem>
-              <SelectItem value="elevenlabs">ElevenLabs</SelectItem>
-              <SelectItem value="existing">OpenAI / Gemini</SelectItem>
-              <SelectItem value="chatterbox">Chatterbox (Modal)</SelectItem>
+              <SelectItem value="elevenlabs">
+                <ProviderLogo provider="elevenlabs" size={16} />
+                ElevenLabs
+              </SelectItem>
+              <SelectItem value="existing">
+                <ProviderLogo provider="openai" size={16} />
+                <ProviderLogo provider="gemini" size={16} />
+                OpenAI / Gemini
+              </SelectItem>
+              <SelectItem value="chatterbox">
+                <ProviderLogo provider="modal" size={16} />
+                Chatterbox (Modal)
+              </SelectItem>
             </SelectContent>
           </Select>
           <Select
@@ -274,7 +285,12 @@ export function VoicePickerDialog({
                   {entry.description}
                 </span>
                 <span className="mt-1 flex flex-wrap gap-1">
-                  <Badge variant="outline">{entry.providerLabel}</Badge>
+                  <Badge variant="outline" className="gap-1">
+                    {entry.provider === "elevenlabs" ? (
+                      <ProviderLogo provider="elevenlabs" size={12} />
+                    ) : null}
+                    {entry.providerLabel}
+                  </Badge>
                   <Badge variant="outline">{entry.quality}</Badge>
                   <Badge variant="outline">
                     {entry.accent} · {entry.gender}

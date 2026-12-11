@@ -43,6 +43,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
 import { inlinePreviewKind } from "@/lib/media/preview-kind";
 import { cn } from "@/lib/utils";
@@ -730,7 +731,10 @@ export function DriveDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t("dialogs.driveTitle")}</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <ProviderLogo provider="google-drive" size={20} />
+            {t("dialogs.driveTitle")}
+          </DialogTitle>
           <DialogDescription>{t("dialogs.driveDescription")}</DialogDescription>
         </DialogHeader>
         {!connected || needsReconsent ? (

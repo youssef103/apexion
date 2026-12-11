@@ -39,6 +39,7 @@ import {
   type CreatePrivateIntegrationResult,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 function formatDate(value: string | null, neverLabel: string): string {
   return value ? new Date(value).toLocaleString() : neverLabel;
@@ -329,6 +330,17 @@ function TokenDialog({
 
 export function PrivateIntegrationsScreen() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-private-integrations", [
+    { id: "name", label: t("privateIntegrations.name"), locked: true },
+    { id: "description", label: t("privateIntegrations.description") },
+    { id: "scopes", label: t("privateIntegrations.scopes") },
+    { id: "expires", label: t("privateIntegrations.expires") },
+    { id: "createdOn", label: t("privateIntegrations.createdOn") },
+    { id: "updatedAt", label: t("privateIntegrations.updatedAt") },
+    { id: "lastUsed", label: t("privateIntegrations.lastUsed") },
+    { id: "createdBy", label: t("privateIntegrations.createdBy") },
+    { id: "actions", label: t("privateIntegrations.actions"), locked: true },
+  ]);
   const { data } = useQuery(orpc.privateIntegrations.list.queryOptions());
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
@@ -370,10 +382,13 @@ export function PrivateIntegrationsScreen() {
         <p className="text-sm text-muted-foreground">
           {t("privateIntegrations.tokensHint")}
         </p>
-        <Button onClick={() => setCreating(true)}>
-          <PlusIcon className="size-4" />
-          {t("privateIntegrations.createTitle")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <ManageFieldsButton manager={cols.managerProps} />
+          <Button onClick={() => setCreating(true)}>
+            <PlusIcon className="size-4" />
+            {t("privateIntegrations.createTitle")}
+          </Button>
+        </div>
       </div>
 
       {error !== null ? (
@@ -400,13 +415,27 @@ export function PrivateIntegrationsScreen() {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("privateIntegrations.name")}</TableHead>
-                <TableHead>{t("privateIntegrations.description")}</TableHead>
-                <TableHead>{t("privateIntegrations.scopes")}</TableHead>
-                <TableHead>{t("privateIntegrations.expires")}</TableHead>
-                <TableHead>{t("privateIntegrations.createdOn")}</TableHead>
-                <TableHead>{t("privateIntegrations.updatedAt")}</TableHead>
-                <TableHead>{t("privateIntegrations.lastUsed")}</TableHead>
-                <TableHead>{t("privateIntegrations.createdBy")}</TableHead>
+                {cols.isVisible("description") && (
+                  <TableHead>{t("privateIntegrations.description")}</TableHead>
+                )}
+                {cols.isVisible("scopes") && (
+                  <TableHead>{t("privateIntegrations.scopes")}</TableHead>
+                )}
+                {cols.isVisible("expires") && (
+                  <TableHead>{t("privateIntegrations.expires")}</TableHead>
+                )}
+                {cols.isVisible("createdOn") && (
+                  <TableHead>{t("privateIntegrations.createdOn")}</TableHead>
+                )}
+                {cols.isVisible("updatedAt") && (
+                  <TableHead>{t("privateIntegrations.updatedAt")}</TableHead>
+                )}
+                {cols.isVisible("lastUsed") && (
+                  <TableHead>{t("privateIntegrations.lastUsed")}</TableHead>
+                )}
+                {cols.isVisible("createdBy") && (
+                  <TableHead>{t("privateIntegrations.createdBy")}</TableHead>
+                )}
                 <TableHead className="w-10">
                   <span className="sr-only">
                     {t("privateIntegrations.actions")}
@@ -420,41 +449,55 @@ export function PrivateIntegrationsScreen() {
                   <TableCell className="font-medium">
                     {integration.name}
                   </TableCell>
-                  <TableCell className="max-w-64 truncate text-muted-foreground">
-                    {integration.description ?? "—"}
-                  </TableCell>
-                  <TableCell className="max-w-48 truncate text-muted-foreground">
-                    {integration.scopes.length > 0
-                      ? integration.scopes.join(", ")
-                      : "—"}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDate(
-                      integration.expiresAt,
-                      t("privateIntegrations.never"),
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDate(
-                      integration.createdAt,
-                      t("privateIntegrations.never"),
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDate(
-                      integration.updatedAt,
-                      t("privateIntegrations.never"),
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {formatDate(
-                      integration.lastUsedAt,
-                      t("privateIntegrations.never"),
-                    )}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {integration.createdByName}
-                  </TableCell>
+                  {cols.isVisible("description") && (
+                    <TableCell className="max-w-64 truncate text-muted-foreground">
+                      {integration.description ?? "—"}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("scopes") && (
+                    <TableCell className="max-w-48 truncate text-muted-foreground">
+                      {integration.scopes.length > 0
+                        ? integration.scopes.join(", ")
+                        : "—"}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("expires") && (
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(
+                        integration.expiresAt,
+                        t("privateIntegrations.never"),
+                      )}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("createdOn") && (
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(
+                        integration.createdAt,
+                        t("privateIntegrations.never"),
+                      )}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("updatedAt") && (
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(
+                        integration.updatedAt,
+                        t("privateIntegrations.never"),
+                      )}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("lastUsed") && (
+                    <TableCell className="text-muted-foreground">
+                      {formatDate(
+                        integration.lastUsedAt,
+                        t("privateIntegrations.never"),
+                      )}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("createdBy") && (
+                    <TableCell className="text-muted-foreground">
+                      {integration.createdByName}
+                    </TableCell>
+                  )}
                   <TableCell>
                     <IconButton
                       label={t("privateIntegrations.revokeLabel", {

@@ -85,6 +85,7 @@ export function toMessages(records: readonly MessageRecord[]): Message[] {
           attachments,
           member: memberFor(record.member),
           delivery,
+          ...(record.email ? { email: record.email } : {}),
         };
       case "internal":
         return {

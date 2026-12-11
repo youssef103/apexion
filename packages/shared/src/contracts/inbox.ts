@@ -7,6 +7,7 @@ import {
   ownerErrors,
 } from "../errors";
 import { attachmentInputSchema } from "../schemas/channels";
+import { outgoingEmailFields } from "../schemas/email-compose";
 import {
   conversationDetailSchema,
   conversationSummarySchema,
@@ -68,7 +69,7 @@ export const inboxContract = {
         path: "/conversations/{id}/messages",
         summary: "Reply as the owner",
         description:
-          "Replying takes over: an ai or waiting conversation becomes human.",
+          "Replying takes over: an ai or waiting conversation becomes human. On an email conversation, bodyHtml (sanitized on the server), cc, bcc (up to 10 addresses each) and fromName are also accepted; other channels ignore them.",
         tags: ["Inbox"],
       }),
     )
@@ -76,6 +77,7 @@ export const inboxContract = {
       conversationIdInput.extend({
         body: z.string().trim().max(MESSAGE_MAX_LENGTH).default(""),
         attachments: z.array(attachmentInputSchema).max(5).optional(),
+        ...outgoingEmailFields,
       }),
     )
     .output(conversationDetailSchema),

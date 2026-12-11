@@ -48,6 +48,8 @@ import {
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
 import { workflowBuilderRoute } from "@/lib/routes";
+import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
+import { richTextPreview } from "@/lib/rich-text/rich-text";
 import { cn } from "@/lib/utils";
 import type { RailPanelId } from "@/features/workflows/lib/builder-types";
 
@@ -141,6 +143,8 @@ export function RailPanel(props: RailPanelsProps) {
   }
 }
 
+const NOTE_MAX = 5000;
+
 function NotesPanel({
   document,
   onDocumentChange,
@@ -151,23 +155,16 @@ function NotesPanel({
   const notes = document.notes;
   const [draft, setDraft] = useState("");
   const [target, setTarget] = useState<string | null>(null);
-  const value = target
-    ? (notes.actionNotes.find((n) => n.nodeId === target)?.body ?? "")
-    : notes.workflowNote;
-  const setValue = (next: string) => {
-    if (target) {
-      const actionNotes = [
-        ...notes.actionNotes.filter((n) => n.nodeId !== target),
-        { nodeId: target, body: next, createdAt: new Date().toISOString() },
-      ];
-      onDocumentChange({ ...document, notes: { ...notes, actionNotes } });
-    } else {
-      onDocumentChange({
-        ...document,
-        notes: { ...notes, workflowNote: next },
-      });
-    }
+  const setActionNote = (body: string) => {
+    if (!target) return;
+    const actionNotes = [
+      ...notes.actionNotes.filter((n) => n.nodeId !== target),
+      { nodeId: target, body, createdAt: new Date().toISOString() },
+    ];
+    onDocumentChange({ ...document, notes: { ...notes, actionNotes } });
   };
+  const setWorkflowNote = (workflowNote: string) =>
+    onDocumentChange({ ...document, notes: { ...notes, workflowNote } });
   return (
     <PanelShell
       title="Notes"
@@ -178,16 +175,13 @@ function NotesPanel({
         <AccordionItem value="workflow">
           <AccordionTrigger>Workflow note</AccordionTrigger>
           <AccordionContent>
-            <Textarea
-              rows={5}
-              value={value}
-              onChange={(event) => setValue(event.target.value.slice(0, 5000))}
-              placeholder="Please Input"
-              aria-label={tA11y("workflowNote")}
+            <RichTextEditor
+              value={notes.workflowNote}
+              onChange={setWorkflowNote}
+              ariaLabel={tA11y("workflowNote")}
+              minHeight="7rem"
+              maxHtmlLength={NOTE_MAX}
             />
-            <p className="mt-1 text-xs text-muted-foreground">
-              {value.length} / 5000
-            </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Workflow note will be saved when workflow is saved
             </p>
@@ -213,7 +207,7 @@ function NotesPanel({
                         {node?.name ?? note.nodeId}
                       </span>
                       <p className="mt-0.5 line-clamp-2 text-muted-foreground">
-                        {note.body}
+                        {richTextPreview(note.body, 200)}
                       </p>
                     </button>
                   );
@@ -245,18 +239,18 @@ function NotesPanel({
             </Field>
             {target ? (
               <div className="mt-2">
-                <Textarea
-                  rows={3}
+                <RichTextEditor
                   value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  placeholder="Please Input"
-                  aria-label={tA11y("actionNote")}
+                  onChange={setDraft}
+                  ariaLabel={tA11y("actionNote")}
+                  minHeight="5rem"
+                  maxHtmlLength={NOTE_MAX}
                 />
                 <Button
                   size="sm"
                   className="mt-2"
                   onClick={() => {
-                    setValue(draft);
+                    setActionNote(draft);
                     setDraft("");
                   }}
                 >

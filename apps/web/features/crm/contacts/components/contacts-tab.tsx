@@ -10,14 +10,22 @@ import {
 } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
+  Building2Icon,
   DownloadIcon,
+  HandshakeIcon,
   ListChecksIcon,
+  MailIcon,
+  MergeIcon,
+  MessageCircleIcon,
+  MessageSquareIcon,
   PlusIcon,
   Settings2Icon,
+  StarIcon,
   TagIcon,
   Trash2Icon,
   SearchXIcon,
   UsersIcon,
+  ZapIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -43,15 +51,19 @@ import {
   FieldLabel,
   Toaster,
 } from "@systemcraft/design-system/components";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Checkbox } from "@systemcraft/design-system/ui/checkbox";
 import { Input } from "@systemcraft/design-system/ui/input";
 import { ScrollArea } from "@systemcraft/design-system/ui/scroll-area";
 import {
+  CRM_BULK_ACTION_LIMIT,
   CRM_CONTACT_TYPES,
+  isLocationFeatureEnabled,
+  type CrmBulkMessageChannel,
+  type CrmBulkResult,
   type CrmContact,
   type CrmTag,
+  type LocationFeatureId,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
 import { crmContactFieldDescriptors } from "@/features/crm/shared";
@@ -59,7 +71,6 @@ import { crmContactRoute, routes } from "@/lib/routes";
 import { crmErrorMessage } from "@/features/crm/shared";
 import { ContactDrawer } from "./contact-drawer";
 import {
-  BulkBar,
   ColumnsManager,
   CrmTable,
   FilterDrawer,
@@ -81,8 +92,20 @@ import {
   customColumnId,
   exportContactsCsv,
 } from "@/features/crm/shared";
-import { initialsOf } from "@/features/crm/merge";
+import { initialsOf, MergeSheet } from "@/features/crm/merge";
 import { SmartListTabs, type SaveViewDraft } from "./smart-list-tabs";
+import { BulkCompanyDialog } from "./bulk/bulk-company-dialog";
+import {
+  BulkMessageDialog,
+  type BulkMessageMode,
+} from "./bulk/bulk-message-dialog";
+import { BulkOpportunityDialog } from "./bulk/bulk-opportunity-dialog";
+import { bulkFullyDone } from "./bulk/bulk-outcome";
+import { BulkWorkflowDialog } from "./bulk/bulk-workflow-dialog";
+import {
+  ContactsBulkBar,
+  type ContactsBulkAction,
+} from "./bulk/contacts-bulk-bar";
 import {
   toContractFilters,
   toKitFilters,
@@ -132,6 +155,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   const { data: tagsData } = useSuspenseQuery(orpc.crm.listTags.queryOptions());
   const customFields = customFieldsData.customFields;
   const tags = tagsData.tags;
+  const { data: features } = useQuery(orpc.features.get.queryOptions());
 
   const view = useContactView(listsData.smartLists, initialListId);
 
@@ -231,8 +255,16 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   const [saveOpen, setSaveOpen] = useState(false);
   const [saveDraft, setSaveDraft] = useState<SaveViewDraft | null>(null);
   const [bulkDialog, setBulkDialog] = useState<
-    "addTags" | "removeTags" | "delete" | null
+    | "addTags"
+    | "removeTags"
+    | "delete"
+    | "workflow"
+    | "company"
+    | "opportunity"
+    | "merge"
+    | null
   >(null);
+  const [messageMode, setMessageMode] = useState<BulkMessageMode | null>(null);
   const [exporting, setExporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -488,31 +520,179 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
     },
   ];
 
-  const bulkActions = [
-    {
-      label: t("exportCsv"),
-      icon: <DownloadIcon aria-hidden />,
-      disabled: exporting,
-      onSelect: () => void exportView(),
-    },
-    {
-      label: t("addTags"),
-      icon: <TagIcon aria-hidden />,
-      disabled: view.selectedIds.length > BULK_TAG_LIMIT,
-      onSelect: () => setBulkDialog("addTags"),
-    },
-    {
-      label: t("removeTags"),
-      icon: <TagIcon aria-hidden />,
-      disabled: view.selectedIds.length > BULK_TAG_LIMIT,
-      onSelect: () => setBulkDialog("removeTags"),
-    },
-    {
-      label: t("delete"),
-      icon: <Trash2Icon aria-hidden />,
-      variant: "destructive" as const,
-      onSelect: () => setBulkDialog("delete"),
-    },
+  const afterBulkAction = (result: CrmBulkResult) => {
+    void queryClient.invalidateQueries({
+      queryKey: orpc.crm.listContacts.key(),
+    });
+    void queryClient.invalidateQueries({
+      queryKey: orpc.crm.listOpportunities.key(),
+    });
+    // A partial outcome keeps the selection so the owner can retry or review.
+    if (bulkFullyDone(result)) view.setSelectedIds([]);
+    setNotice(
+      t("bulkOutcomeSummary", {
+        done: result.done,
+        skipped: result.skipped,
+        failed: result.failed,
+      }),
+    );
+  };
+
+  const featureOn = (feature: LocationFeatureId) =>
+    !features || isLocationFeatureEnabled(features, feature);
+  const selectedCount = view.selectedIds.length;
+  const overBulkLimit = selectedCount > CRM_BULK_ACTION_LIMIT;
+  const limitReason = overBulkLimit
+    ? t("bulkLimitExceeded", { limit: CRM_BULK_ACTION_LIMIT })
+    : undefined;
+  const tagLimitReason =
+    selectedCount > BULK_TAG_LIMIT
+      ? t("bulkLimitExceeded", { limit: BULK_TAG_LIMIT })
+      : undefined;
+  const channelReason = (
+    channel: CrmBulkMessageChannel,
+    feature: LocationFeatureId,
+  ) =>
+    featureOn(feature)
+      ? limitReason
+      : t("bulkChannelOff", {
+          channel: t(
+            channel === "sms"
+              ? "bulkChannelSms"
+              : channel === "whatsapp"
+                ? "bulkChannelWhatsapp"
+                : "bulkChannelEmail",
+          ),
+        });
+  const enabledChannels: Record<CrmBulkMessageChannel, boolean> = {
+    sms: featureOn("channelSms"),
+    whatsapp: featureOn("channelWhatsapp"),
+    email: featureOn("inboxEmail"),
+  };
+  const mergeCandidates = view.selectedIds
+    .map((id) => records.get(id))
+    .filter((contact): contact is CrmContact => contact !== undefined);
+  const mergeReason =
+    selectedCount !== 2
+      ? t("bulkMergeNeedsTwo")
+      : mergeCandidates.length !== 2
+        ? t("bulkMergeNotLoaded")
+        : undefined;
+  const [mergeSurvivor, mergeLoser] = [...mergeCandidates].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
+  );
+
+  const exportAction: ContactsBulkAction = {
+    id: "export",
+    label: exporting ? t("exporting") : t("export"),
+    icon: <DownloadIcon aria-hidden />,
+    disabledReason: exporting ? t("exporting") : undefined,
+    onSelect: () => void exportView(),
+  };
+  const automationAction: ContactsBulkAction = {
+    id: "automation",
+    label: t("triggerAutomation"),
+    icon: <ZapIcon aria-hidden />,
+    disabledReason: featureOn("workflows")
+      ? limitReason
+      : t("bulkFeatureOff", { feature: t("bulkFeatureWorkflows") }),
+    onSelect: () => setBulkDialog("workflow"),
+  };
+  const emailAction: ContactsBulkAction = {
+    id: "email",
+    label: t("sendEmail"),
+    icon: <MailIcon aria-hidden />,
+    disabledReason: channelReason("email", "inboxEmail"),
+    onSelect: () => setMessageMode("email"),
+  };
+  const addTagsAction: ContactsBulkAction = {
+    id: "addTags",
+    label: t("addTags"),
+    icon: <TagIcon aria-hidden />,
+    disabledReason: tagLimitReason,
+    onSelect: () => setBulkDialog("addTags"),
+  };
+  const deleteAction: ContactsBulkAction = {
+    id: "delete",
+    label: t("delete"),
+    icon: <Trash2Icon aria-hidden />,
+    destructive: true,
+    onSelect: () => setBulkDialog("delete"),
+  };
+  const bulkPrimary: ContactsBulkAction[] = [
+    exportAction,
+    automationAction,
+    emailAction,
+    addTagsAction,
+    deleteAction,
+  ];
+  const bulkMenuGroups: ContactsBulkAction[][] = [
+    [
+      {
+        id: "sms",
+        label: t("sendSms"),
+        icon: <MessageSquareIcon aria-hidden />,
+        disabledReason: channelReason("sms", "channelSms"),
+        onSelect: () => setMessageMode("sms"),
+      },
+      emailAction,
+      {
+        id: "whatsapp",
+        label: t("sendWhatsapp"),
+        icon: <MessageCircleIcon aria-hidden />,
+        disabledReason: channelReason("whatsapp", "channelWhatsapp"),
+        onSelect: () => setMessageMode("whatsapp"),
+      },
+      {
+        id: "reviews",
+        label: t("requestReviews"),
+        icon: <StarIcon aria-hidden />,
+        disabledReason: Object.values(enabledChannels).some(Boolean)
+          ? limitReason
+          : t("bulkNoMessagingChannels"),
+        onSelect: () => setMessageMode("reviews"),
+      },
+    ],
+    [
+      {
+        id: "companies",
+        label: t("manageCompanies"),
+        icon: <Building2Icon aria-hidden />,
+        disabledReason: limitReason,
+        onSelect: () => setBulkDialog("company"),
+      },
+      {
+        id: "opportunities",
+        label: t("manageOpportunities"),
+        icon: <HandshakeIcon aria-hidden />,
+        disabledReason: featureOn("pipeline")
+          ? limitReason
+          : t("bulkFeatureOff", { feature: t("bulkFeaturePipeline") }),
+        onSelect: () => setBulkDialog("opportunity"),
+      },
+      automationAction,
+    ],
+    [
+      addTagsAction,
+      {
+        id: "removeTags",
+        label: t("removeTags"),
+        icon: <TagIcon aria-hidden />,
+        disabledReason: tagLimitReason,
+        onSelect: () => setBulkDialog("removeTags"),
+      },
+    ],
+    [
+      exportAction,
+      {
+        id: "merge",
+        label: t("merge"),
+        icon: <MergeIcon aria-hidden />,
+        disabledReason: mergeReason,
+        onSelect: () => setBulkDialog("merge"),
+      },
+      deleteAction,
+    ],
   ];
 
   const unsavedBadge = view.dirty ? (
@@ -530,15 +710,7 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
   ) : null;
 
   return (
-    <section
-      aria-label={t("contacts")}
-      className={cn(
-        "flex flex-col gap-3",
-        // The fixed BulkBar covers the page bottom; keep the pagination and
-        // the last rows reachable while a selection is active.
-        view.selectedIds.length > 0 && "pb-24",
-      )}
-    >
+    <section aria-label={t("contacts")} className="flex flex-col gap-3">
       <TableToolbar
         view={
           <span className="flex min-w-0 flex-wrap items-center gap-2">
@@ -588,6 +760,14 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
           {notice}
         </p>
       )}
+      <ContactsBulkBar
+        selectedCount={selectedCount}
+        totalCount={total}
+        onSelectAll={() => void selectAll()}
+        onClearSelection={() => view.setSelectedIds([])}
+        primary={bulkPrimary}
+        menuGroups={bulkMenuGroups}
+      />
       <CrmTable
         rows={contacts}
         columns={visibleColumns}
@@ -616,13 +796,6 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
             }}
           />
         }
-      />
-      <BulkBar
-        selectedIds={view.selectedIds}
-        totalCount={total}
-        onSelectAll={() => void selectAll()}
-        onClearSelection={() => view.setSelectedIds([])}
-        actions={bulkActions}
       />
       <FilterDrawer
         open={filtersOpen}
@@ -677,6 +850,54 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
         onDeleted={afterBulkChange}
         onNotice={setNotice}
       />
+      <BulkMessageDialog
+        mode={messageMode}
+        onOpenChange={(open) => {
+          if (!open) setMessageMode(null);
+        }}
+        selectedIds={view.selectedIds}
+        records={records}
+        enabledChannels={enabledChannels}
+        onFinished={afterBulkAction}
+      />
+      <BulkWorkflowDialog
+        open={bulkDialog === "workflow"}
+        onOpenChange={(open) => {
+          if (!open) setBulkDialog(null);
+        }}
+        selectedIds={view.selectedIds}
+        records={records}
+        onFinished={afterBulkAction}
+      />
+      <BulkCompanyDialog
+        open={bulkDialog === "company"}
+        onOpenChange={(open) => {
+          if (!open) setBulkDialog(null);
+        }}
+        selectedIds={view.selectedIds}
+        records={records}
+        onFinished={afterBulkAction}
+      />
+      <BulkOpportunityDialog
+        open={bulkDialog === "opportunity"}
+        onOpenChange={(open) => {
+          if (!open) setBulkDialog(null);
+        }}
+        selectedIds={view.selectedIds}
+        records={records}
+        onFinished={afterBulkAction}
+      />
+      {mergeSurvivor && mergeLoser && bulkDialog === "merge" && (
+        <MergeSheet
+          key={`${mergeSurvivor.id}:${mergeLoser.id}`}
+          pair={{ survivor: mergeSurvivor, loser: mergeLoser, reasons: [] }}
+          open
+          onOpenChange={(open) => {
+            if (!open) setBulkDialog(null);
+          }}
+          onMerged={afterBulkChange}
+        />
+      )}
       <ContactDrawer open={adding} onOpenChange={setAdding} />
       <Toaster position="top-center" />
     </section>

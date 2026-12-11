@@ -102,7 +102,10 @@ export default async function AgencySettingsSectionPage({
     );
     screen = <CustomValuesScreen />;
   } else if (section === "audit-logs") {
-    await queryClient.prefetchQuery(orpcServer.auditLogs.list.queryOptions());
+    await Promise.all([
+      queryClient.prefetchQuery(orpcServer.auditLogs.list.queryOptions()),
+      queryClient.prefetchQuery(orpcServer.auditLogs.getSettings.queryOptions()),
+    ]);
     screen = <AuditLogsScreen />;
   } else if (section === "external-tracking") {
     await queryClient.prefetchQuery(
@@ -112,6 +115,14 @@ export default async function AgencySettingsSectionPage({
   } else if (section === "users") {
     await queryClient.prefetchQuery(orpcServer.users.list.queryOptions());
     screen = <UsersScreen />;
+  } else if (section === "integrations") {
+    await Promise.all([
+      queryClient.prefetchQuery(
+        orpcServer.calendarConnection.getStatus.queryOptions(),
+      ),
+      queryClient.prefetchQuery(orpcServer.media.driveStatus.queryOptions()),
+    ]);
+    screen = <IntegrationsScreen />;
   } else if (crmBacked[section]) {
     screen = crmBacked[section]();
   } else {

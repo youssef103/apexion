@@ -2,7 +2,7 @@
 
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { CHANNEL_ICONS } from "./channel-meta";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { StatusDot } from "./status-dot";
 import type { ChannelState } from "./channel-state";
 import type { Channel } from "./channel-meta";
@@ -25,7 +25,6 @@ export function ChannelList({
     <nav aria-label={t("listLabel")}>
       <ul className="flex flex-col gap-1">
         {states.map((state) => {
-          const Icon = CHANNEL_ICONS[state.channel];
           const active = state.channel === selected;
           return (
             <li key={state.channel}>
@@ -39,11 +38,8 @@ export function ChannelList({
                   active ? "bg-muted" : "hover:bg-muted/60",
                 )}
               >
-                <span
-                  aria-hidden
-                  className="text-muted-foreground [&_svg]:size-[18px]"
-                >
-                  <Icon />
+                <span aria-hidden className="flex items-center">
+                  <ProviderLogo provider={state.channel} size={18} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-center gap-2">

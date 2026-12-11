@@ -75,6 +75,7 @@ import {
 import { crmErrorMessage } from "@/features/crm/shared";
 import { formatDate } from "@/features/crm/shared";
 import { TablePagination } from "@/components/ui/table-kit/pagination";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { PipelinePermissionsPanel } from "./pipeline-permissions-panel";
 
 type PipelinesData = { pipelines: CrmPipeline[] };
@@ -94,6 +95,14 @@ export default function PipelinesTab() {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
   const setPipelines = useSetPipelines();
+  const cols = useTableColumns("crm-pipelines", [
+    { id: "reorder", label: t("reorder"), locked: true },
+    { id: "position", label: "#" },
+    { id: "pipelineName", label: t("pipelineName"), locked: true },
+    { id: "totalStages", label: t("totalStages") },
+    { id: "updatedOn", label: t("updatedOn") },
+    { id: "actions", label: t("actions"), locked: true },
+  ]);
   const pipelinesQuery = useQuery(orpc.crm.listPipelines.queryOptions());
   const pipelines = useMemo(
     () => pipelinesQuery.data?.pipelines ?? [],
@@ -284,6 +293,7 @@ export default function PipelinesTab() {
         <p className="text-xs text-muted-foreground">
           {filtered.length} {filtered.length === 1 ? "pipeline" : "pipelines"}
         </p>
+        <ManageFieldsButton manager={cols.managerProps} className="ms-auto" />
       </div>
 
       {actionError ? (
@@ -305,10 +315,16 @@ export default function PipelinesTab() {
                 <TableHead className="w-12">
                   <span className="sr-only">{t("reorder")}</span>
                 </TableHead>
-                <TableHead className="w-10">#</TableHead>
+                {cols.isVisible("position") && (
+                  <TableHead className="w-10">#</TableHead>
+                )}
                 <TableHead>{t("pipelineName")}</TableHead>
-                <TableHead className="w-28">{t("totalStages")}</TableHead>
-                <TableHead className="w-36">{t("updatedOn")}</TableHead>
+                {cols.isVisible("totalStages") && (
+                  <TableHead className="w-28">{t("totalStages")}</TableHead>
+                )}
+                {cols.isVisible("updatedOn") && (
+                  <TableHead className="w-36">{t("updatedOn")}</TableHead>
+                )}
                 <TableHead className="w-16 text-end">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -316,7 +332,7 @@ export default function PipelinesTab() {
               {pipelinesQuery.isPending ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={cols.visibleIds.length}
                     className="h-24 text-center text-sm text-muted-foreground"
                   >
                     <LoadingRegion label={t("loadingPipelines")}>
@@ -327,7 +343,7 @@ export default function PipelinesTab() {
               ) : visible.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={cols.visibleIds.length}
                     className="h-32 text-center text-sm text-muted-foreground"
                   >
                     {search
@@ -392,9 +408,11 @@ export default function PipelinesTab() {
                           <GripVerticalIcon className="size-4" aria-hidden />
                         </button>
                       </TableCell>
-                      <TableCell className="text-muted-foreground tabular-nums">
-                        {index + 1}
-                      </TableCell>
+                      {cols.isVisible("position") && (
+                        <TableCell className="text-muted-foreground tabular-nums">
+                          {index + 1}
+                        </TableCell>
+                      )}
                       <TableCell>
                         <span className="flex items-center gap-2 font-medium">
                           {pipeline.displayColors !== "none" ? (
@@ -410,12 +428,16 @@ export default function PipelinesTab() {
                           <span className="truncate">{pipeline.name}</span>
                         </span>
                       </TableCell>
-                      <TableCell className="text-muted-foreground tabular-nums">
-                        {pipeline.stages.length}
-                      </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {formatDate(pipeline.updatedAt)}
-                      </TableCell>
+                      {cols.isVisible("totalStages") && (
+                        <TableCell className="text-muted-foreground tabular-nums">
+                          {pipeline.stages.length}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("updatedOn") && (
+                        <TableCell className="text-sm text-muted-foreground">
+                          {formatDate(pipeline.updatedAt)}
+                        </TableCell>
+                      )}
                       <TableCell className="text-end">
                         <DropdownMenu>
                           <DropdownMenuTrigger

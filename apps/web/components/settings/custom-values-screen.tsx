@@ -58,6 +58,7 @@ import {
   type CustomValueFolder,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 type Editor = { mode: "create" } | { mode: "edit"; value: CustomValue };
 type FolderEditor =
@@ -76,6 +77,13 @@ function errorMessage(
  */
 export function CustomValuesScreen() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-custom-values", [
+    { id: "name", label: t("customValues.name"), locked: true },
+    { id: "folder", label: t("customValues.folder") },
+    { id: "key", label: t("customValues.key") },
+    { id: "value", label: t("customValues.value") },
+    { id: "actions", label: t("customValues.actions"), locked: true },
+  ]);
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(orpc.customValues.list.queryOptions());
   const [search, setSearch] = useState("");
@@ -237,6 +245,7 @@ export function CustomValuesScreen() {
               ))}
             </SelectContent>
           </Select>
+          <ManageFieldsButton manager={cols.managerProps} />
           <Button
             onClick={() => {
               setNotice(null);
@@ -286,15 +295,21 @@ export function CustomValuesScreen() {
                   <th className="px-4 py-3 font-medium">
                     {t("customValues.name")}
                   </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customValues.folder")}
-                  </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customValues.key")}
-                  </th>
-                  <th className="px-4 py-3 font-medium">
-                    {t("customValues.value")}
-                  </th>
+                  {cols.isVisible("folder") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customValues.folder")}
+                    </th>
+                  )}
+                  {cols.isVisible("key") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customValues.key")}
+                    </th>
+                  )}
+                  {cols.isVisible("value") && (
+                    <th className="px-4 py-3 font-medium">
+                      {t("customValues.value")}
+                    </th>
+                  )}
                   <th className="px-4 py-3 text-right font-medium">
                     {t("customValues.actions")}
                   </th>
@@ -304,19 +319,25 @@ export function CustomValuesScreen() {
                 {rows.map((value) => (
                   <tr key={value.id}>
                     <td className="px-4 py-3 font-medium">{value.name}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {value.folderName ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <code className="text-xs text-muted-foreground">
-                        {value.key}
-                      </code>
-                    </td>
-                    <td className="max-w-sm px-4 py-3">
-                      <span className="line-clamp-2 text-muted-foreground">
-                        {value.value || "—"}
-                      </span>
-                    </td>
+                    {cols.isVisible("folder") && (
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {value.folderName ?? "—"}
+                      </td>
+                    )}
+                    {cols.isVisible("key") && (
+                      <td className="px-4 py-3">
+                        <code className="text-xs text-muted-foreground">
+                          {value.key}
+                        </code>
+                      </td>
+                    )}
+                    {cols.isVisible("value") && (
+                      <td className="max-w-sm px-4 py-3">
+                        <span className="line-clamp-2 text-muted-foreground">
+                          {value.value || "—"}
+                        </span>
+                      </td>
+                    )}
                     <td className="px-4 py-3">
                       <span className="flex justify-end gap-0.5">
                         <IconButton

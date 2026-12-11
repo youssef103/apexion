@@ -68,6 +68,16 @@ function requireConfig(context: {
   assertLocationFeature(context.workspaceFeatures, "voiceAi");
 }
 
+/** Refuses a voice provider that is switched off in Features. */
+function assertVoiceProvider(
+  features: WorkspaceFeaturesRecord,
+  provider: string,
+): void {
+  if (provider === "elevenlabs" || provider === "chatterbox") {
+    assertLocationFeature(features, voiceProviderFeatures[provider]);
+  }
+}
+
 function asRecord(value: unknown): Record<string, unknown> {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     return value as Record<string, unknown>;
@@ -187,15 +197,7 @@ export const update = ownerProcedure.voiceAi.update.handler(
     requireConfig(context);
     const { hasKnowledge, ...values } = input;
     void hasKnowledge;
-    if (
-      values.voiceProvider === "elevenlabs" ||
-      values.voiceProvider === "chatterbox"
-    ) {
-      assertLocationFeature(
-        context.workspaceFeatures,
-        voiceProviderFeatures[values.voiceProvider],
-      );
-    }
+    assertVoiceProvider(context.workspaceFeatures, values.voiceProvider);
     const voice = VOICES.find((entry) => entry.id === values.voiceId);
     if (!voice || !values.languages.every((l) => voice.languages.includes(l))) {
       throw unconfigured("That voice doesn't support every selected language.");
@@ -257,6 +259,7 @@ export const audition = ownerProcedure.voiceAi.audition.handler(
     requireConfig(context);
     const voice = VOICES.find((entry) => entry.id === input.voiceId);
     if (!voice) throw unconfigured("That voice isn't in the catalog.");
+    assertVoiceProvider(context.workspaceFeatures, voice.provider);
     const record = await getVoiceAiConfig(context.workspaceId);
     const language = record?.languages[0] ?? "English";
     const voiceModel = record?.voiceModel ?? "auto";
@@ -387,6 +390,7 @@ export const startWebCall = ownerProcedure.voiceAi.startWebCall.handler(
     requireConfig(context);
     const record = await getVoiceAiConfig(context.workspaceId);
     const config = await toConfig(record, context.workspaceId);
+    assertVoiceProvider(context.workspaceFeatures, config.voiceProvider);
     const providerCallId = `web-${randomBytes(16).toString("hex")}`;
     const token = randomBytes(24).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
@@ -492,6 +496,7 @@ export const webCallTurn = ownerProcedure.voiceAi.webCallTurn.handler(
     }
     const record = await getVoiceAiConfig(context.workspaceId);
     const config = await toConfig(record, context.workspaceId);
+    assertVoiceProvider(context.workspaceFeatures, config.voiceProvider);
     const creds = await credentials(context.workspaceId);
     assertAudioProvider(creds);
     const language = config.languages[0] ?? "English";

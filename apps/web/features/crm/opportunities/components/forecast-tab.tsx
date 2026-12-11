@@ -57,6 +57,7 @@ import {
 } from "@systemcraft/shared";
 import { crmErrorMessage } from "@/features/crm/shared";
 import { formatMoney } from "@/features/crm/opportunities/lib/format-money";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 type CrmForecastDataQuality = CrmForecast["dataQuality"];
 type CrmForecastRiskBucket = CrmForecast["atRisk"][number];
@@ -435,35 +436,58 @@ function StatusTable({
   currency: string;
 }) {
   const t = useTranslations("crm");
+  const cols = useTableColumns("crm-forecast-by-status", [
+    { id: "status", label: t("status"), locked: true },
+    { id: "opportunities", label: t("opportunities") },
+    { id: "maxPotentialRevenue", label: t("maxPotentialRevenue") },
+    { id: "expectedRevenue", label: t("expectedRevenue") },
+    { id: "wonRevenue", label: t("wonRevenue") },
+    { id: "totalPotential", label: t("totalPotential") },
+  ]);
   return (
     <section
       aria-label={t("forecastByStatus")}
       className="overflow-hidden rounded-xl border bg-background"
     >
-      <div className="border-b px-4 py-3">
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <h2 className="text-sm font-semibold tracking-[-0.01em]">
           {t("forecastByStatus")}
         </h2>
+        <ManageFieldsButton manager={cols.managerProps} />
       </div>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead>{t("status")}</TableHead>
-              <TableHead className="text-end">{t("opportunities")}</TableHead>
-              <TableHead className="text-end">
-                {t("maxPotentialRevenue")}
-              </TableHead>
-              <TableHead className="text-end">{t("expectedRevenue")}</TableHead>
-              <TableHead className="text-end">{t("wonRevenue")}</TableHead>
-              <TableHead className="text-end">{t("totalPotential")}</TableHead>
+              {cols.isVisible("opportunities") && (
+                <TableHead className="text-end">{t("opportunities")}</TableHead>
+              )}
+              {cols.isVisible("maxPotentialRevenue") && (
+                <TableHead className="text-end">
+                  {t("maxPotentialRevenue")}
+                </TableHead>
+              )}
+              {cols.isVisible("expectedRevenue") && (
+                <TableHead className="text-end">
+                  {t("expectedRevenue")}
+                </TableHead>
+              )}
+              {cols.isVisible("wonRevenue") && (
+                <TableHead className="text-end">{t("wonRevenue")}</TableHead>
+              )}
+              {cols.isVisible("totalPotential") && (
+                <TableHead className="text-end">
+                  {t("totalPotential")}
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={cols.visibleIds.length}
                   className="h-24 text-center text-sm text-muted-foreground"
                 >
                   {t("noOpportunitiesToSummarizeYet")}
@@ -475,21 +499,31 @@ function StatusTable({
                   <TableCell className="font-medium">
                     {STATUS_LABELS(t)[row.status]}
                   </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    {row.opportunities}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    {formatMoney(row.maxPotentialRevenue, currency)}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    {formatMoney(row.expectedRevenue, currency)}
-                  </TableCell>
-                  <TableCell className="text-end tabular-nums">
-                    {formatMoney(row.wonRevenue, currency)}
-                  </TableCell>
-                  <TableCell className="text-end font-medium tabular-nums">
-                    {formatMoney(row.totalPotential, currency)}
-                  </TableCell>
+                  {cols.isVisible("opportunities") && (
+                    <TableCell className="text-end tabular-nums">
+                      {row.opportunities}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("maxPotentialRevenue") && (
+                    <TableCell className="text-end tabular-nums">
+                      {formatMoney(row.maxPotentialRevenue, currency)}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("expectedRevenue") && (
+                    <TableCell className="text-end tabular-nums">
+                      {formatMoney(row.expectedRevenue, currency)}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("wonRevenue") && (
+                    <TableCell className="text-end tabular-nums">
+                      {formatMoney(row.wonRevenue, currency)}
+                    </TableCell>
+                  )}
+                  {cols.isVisible("totalPotential") && (
+                    <TableCell className="text-end font-medium tabular-nums">
+                      {formatMoney(row.totalPotential, currency)}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}

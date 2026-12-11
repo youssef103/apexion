@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { localizedHref } from "@/i18n/links";
 
 import {
@@ -52,6 +53,10 @@ import {
   Sparkline,
 } from "./dashboard-charts";
 import { FunnelCard } from "./funnel-card";
+import {
+  RichTextContent,
+  RichTextEditor,
+} from "@/components/ui/rich-text/rich-text-editor";
 import { DashboardWidgetGrid } from "./dashboard-widget-grid";
 import { DashboardLayoutPicker } from "./dashboard-layout-picker";
 import { dashboardWidgets } from "@/lib/dashboard/widget-layout";
@@ -210,7 +215,9 @@ function ConnectorCard({
   manageLabel,
   failedLabel,
   connectedLabel,
+  logos,
 }: {
+  logos?: readonly string[];
   title: string;
   description: string;
   connectLabel: string;
@@ -223,6 +230,13 @@ function ConnectorCard({
   return (
     <Card>
       <CardHeader>
+        {logos?.length ? (
+          <div aria-hidden className="mb-1 flex items-center gap-1.5">
+            {logos.map((id) => (
+              <ProviderLogo key={id} provider={id} size={20} />
+            ))}
+          </div>
+        ) : null}
         <CardTitle className="text-[15px] leading-snug font-medium">
           {title}
         </CardTitle>
@@ -311,11 +325,13 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
     {
       titleKey: "adsTitle",
       descriptionKey: "adsDescription",
+      logos: ["meta", "google", "linkedin"],
       disconnected: adsDisconnected,
     },
     {
       titleKey: "googleBusinessTitle",
       descriptionKey: "googleBusinessDescription",
+      logos: ["gbp"],
       disconnected: true,
     },
     {
@@ -875,26 +891,31 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
       ) : null}
       {editing || note ? (
         <div className="col-span-full rounded-xl bg-muted/40 p-3 ring-1 ring-foreground/10">
-          <label className="flex flex-col gap-2 text-sm font-medium">
-            {t("stickyNote")}
-            <textarea
-              className="min-h-16 rounded-lg border bg-background px-3 py-2 text-sm font-normal"
-              value={note}
-              readOnly={!editing || saving}
-              maxLength={2000}
-              onChange={(event) => {
-                const note = event.target.value;
-                setDraft(
-                  (current) =>
-                    current && {
-                      ...current,
-                      layout: { ...current.layout, note },
-                    },
-                );
-              }}
-              placeholder={t("stickyNotePlaceholder")}
-            />
-          </label>
+          <div className="flex flex-col gap-2 text-sm font-medium">
+            <span id="dashboard-sticky-note-label">{t("stickyNote")}</span>
+            {editing ? (
+              <RichTextEditor
+                value={note}
+                labelledBy="dashboard-sticky-note-label"
+                ariaLabel={t("stickyNote")}
+                placeholder={t("stickyNotePlaceholder")}
+                minHeight="4rem"
+                disabled={saving}
+                maxHtmlLength={2000}
+                onChange={(next) =>
+                  setDraft(
+                    (current) =>
+                      current && {
+                        ...current,
+                        layout: { ...current.layout, note: next },
+                      },
+                  )
+                }
+              />
+            ) : (
+              <RichTextContent html={note} className="font-normal" />
+            )}
+          </div>
         </div>
       ) : null}
 
@@ -1111,55 +1132,59 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
           </p>
         ) : null}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {visibleConnectors.map(({ titleKey, descriptionKey }) => (
-            <ConnectorCard
-              key={titleKey}
-              title={t(`connector.${titleKey}`)}
-              description={t(`connector.${descriptionKey}`)}
-              connectLabel={t("connector.connect")}
-              manageLabel={t("connector.manage")}
-              connectedLabel={
-                titleKey === "emailTitle" &&
-                features.marketingEmails &&
-                emailProviders?.length
-                  ? t("connector.noEmailActivity")
-                  : undefined
-              }
-              failedLabel={
-                (titleKey === "emailTitle" && emailFailed) ||
-                (titleKey === "adsTitle" &&
-                  (adsFailed || adStats?.status === "error"))
-                  ? t("connector.error")
-                  : undefined
-              }
-              href={localizedHref(routes.channels, locale)}
-              metric={
-                titleKey === "emailTitle" &&
-                !emailDisconnected &&
-                emailStats &&
-                emailStats.campaignsWithStats > 0
-                  ? {
-                      label: t("connector.delivered", {
-                        count: formatCount.format(emailStats.delivered),
-                      }),
-                      detail: t("connector.emailRates", {
-                        opens: formatCount.format(emailStats.openRate),
-                        clicks: formatCount.format(emailStats.clickRate),
-                      }),
-                    }
-                  : titleKey === "adsTitle" && adStats?.status === "connected"
+          {visibleConnectors.map((connector) => {
+            const { titleKey, descriptionKey } = connector;
+            return (
+              <ConnectorCard
+                key={titleKey}
+                logos={"logos" in connector ? connector.logos : undefined}
+                title={t(`connector.${titleKey}`)}
+                description={t(`connector.${descriptionKey}`)}
+                connectLabel={t("connector.connect")}
+                manageLabel={t("connector.manage")}
+                connectedLabel={
+                  titleKey === "emailTitle" &&
+                  features.marketingEmails &&
+                  emailProviders?.length
+                    ? t("connector.noEmailActivity")
+                    : undefined
+                }
+                failedLabel={
+                  (titleKey === "emailTitle" && emailFailed) ||
+                  (titleKey === "adsTitle" &&
+                    (adsFailed || adStats?.status === "error"))
+                    ? t("connector.error")
+                    : undefined
+                }
+                href={localizedHref(routes.channels, locale)}
+                metric={
+                  titleKey === "emailTitle" &&
+                  !emailDisconnected &&
+                  emailStats &&
+                  emailStats.campaignsWithStats > 0
                     ? {
-                        label: t("connector.impressions", {
-                          count: formatCount.format(adStats.impressions),
+                        label: t("connector.delivered", {
+                          count: formatCount.format(emailStats.delivered),
                         }),
-                        detail: t("connector.clicks", {
-                          count: formatCount.format(adStats.clicks),
+                        detail: t("connector.emailRates", {
+                          opens: formatCount.format(emailStats.openRate),
+                          clicks: formatCount.format(emailStats.clickRate),
                         }),
                       }
-                    : undefined
-              }
-            />
-          ))}
+                    : titleKey === "adsTitle" && adStats?.status === "connected"
+                      ? {
+                          label: t("connector.impressions", {
+                            count: formatCount.format(adStats.impressions),
+                          }),
+                          detail: t("connector.clicks", {
+                            count: formatCount.format(adStats.clicks),
+                          }),
+                        }
+                      : undefined
+                }
+              />
+            );
+          })}
         </div>
       </section>
 

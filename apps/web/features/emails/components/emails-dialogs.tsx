@@ -54,6 +54,7 @@ import {
   AudienceKind,
   SendTab,
   PROVIDER_LABELS,
+  ProviderLabel,
   ErrorNote,
 } from "./emails-shared";
 import type { useEmailsScreen } from "./use-emails-screen";
@@ -317,7 +318,10 @@ export function EmailsEditorDialog({
     (mailbox) => mailbox.status === "connected",
   );
   const senderItems = [
-    ...providers.map((value) => ({ value, label: PROVIDER_LABELS[value] })),
+    ...providers.map((value) => ({
+      value,
+      label: <ProviderLabel provider={value} />,
+    })),
     ...sendingMailboxes.map((mailbox) => ({
       value: `mailbox:${mailbox.id}`,
       label: t("emails.mailboxSender", { address: mailbox.address }),

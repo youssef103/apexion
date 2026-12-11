@@ -34,6 +34,7 @@ import {
 } from "@systemcraft/design-system/components";
 import type { CrmImportRun, CrmImportStatus } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { crmErrorMessage, formatDate } from "@/features/crm/shared";
 import {
   ImportStatusBadge,
@@ -47,6 +48,17 @@ import {
  */
 export function ImportDataScreen() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-import-history", [
+    { id: "file", label: t("importData.file"), locked: true },
+    { id: "by", label: t("importData.by") },
+    { id: "status", label: t("importData.status") },
+    { id: "objects", label: t("importData.objects") },
+    { id: "mode", label: t("importData.mode") },
+    { id: "records", label: t("importData.records") },
+    { id: "errors", label: t("importData.errors") },
+    { id: "started", label: t("importData.started") },
+    { id: "actions", label: t("importData.actions"), locked: true },
+  ]);
   const tc = useTranslations("crm");
   const {
     data: { importRuns },
@@ -138,6 +150,7 @@ export function ImportDataScreen() {
             </p>
           </div>
           <span className="flex flex-wrap items-center gap-2">
+            <ManageFieldsButton manager={cols.managerProps} />
             <InputGroup className="w-56 bg-background">
               <InputGroupAddon align="inline-start">
                 <SearchIcon />
@@ -212,27 +225,41 @@ export function ImportDataScreen() {
                     <th className="px-4 py-3 font-medium">
                       {t("importData.file")}
                     </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.by")}
-                    </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.status")}
-                    </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.objects")}
-                    </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.mode")}
-                    </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.records")}
-                    </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.errors")}
-                    </th>
-                    <th className="px-4 py-3 font-medium">
-                      {t("importData.started")}
-                    </th>
+                    {cols.isVisible("by") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.by")}
+                      </th>
+                    )}
+                    {cols.isVisible("status") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.status")}
+                      </th>
+                    )}
+                    {cols.isVisible("objects") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.objects")}
+                      </th>
+                    )}
+                    {cols.isVisible("mode") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.mode")}
+                      </th>
+                    )}
+                    {cols.isVisible("records") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.records")}
+                      </th>
+                    )}
+                    {cols.isVisible("errors") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.errors")}
+                      </th>
+                    )}
+                    {cols.isVisible("started") && (
+                      <th className="px-4 py-3 font-medium">
+                        {t("importData.started")}
+                      </th>
+                    )}
                     <th className="px-4 py-3 text-right font-medium">
                       {t("importData.actions")}
                     </th>
@@ -244,37 +271,51 @@ export function ImportDataScreen() {
                       <td className="max-w-48 truncate px-4 py-3 font-medium">
                         {run.fileName}
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {run.createdByName ?? "—"}
-                      </td>
-                      <td className="px-4 py-3">
-                        <ImportStatusBadge status={run.status} />
-                      </td>
-                      <td className="px-4 py-3">
-                        {importObjectLabel(run.object, tc)}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {importModeLabel(run.mode, tc)}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {t("importData.recordSummary", {
-                          found: run.totalRows,
-                          created: run.createdCount,
-                          updated: run.updatedCount,
-                        })}
-                      </td>
-                      <td className="px-4 py-3">
-                        {run.failedCount > 0 ? (
-                          <span className="text-destructive">
-                            {run.failedCount}
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">0</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {formatDate(run.startedAt)}
-                      </td>
+                      {cols.isVisible("by") && (
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {run.createdByName ?? "—"}
+                        </td>
+                      )}
+                      {cols.isVisible("status") && (
+                        <td className="px-4 py-3">
+                          <ImportStatusBadge status={run.status} />
+                        </td>
+                      )}
+                      {cols.isVisible("objects") && (
+                        <td className="px-4 py-3">
+                          {importObjectLabel(run.object, tc)}
+                        </td>
+                      )}
+                      {cols.isVisible("mode") && (
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {importModeLabel(run.mode, tc)}
+                        </td>
+                      )}
+                      {cols.isVisible("records") && (
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {t("importData.recordSummary", {
+                            found: run.totalRows,
+                            created: run.createdCount,
+                            updated: run.updatedCount,
+                          })}
+                        </td>
+                      )}
+                      {cols.isVisible("errors") && (
+                        <td className="px-4 py-3">
+                          {run.failedCount > 0 ? (
+                            <span className="text-destructive">
+                              {run.failedCount}
+                            </span>
+                          ) : (
+                            <span className="text-muted-foreground">0</span>
+                          )}
+                        </td>
+                      )}
+                      {cols.isVisible("started") && (
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {formatDate(run.startedAt)}
+                        </td>
+                      )}
                       <td className="px-4 py-3 text-right">
                         <Button
                           variant="ghost"

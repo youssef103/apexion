@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { WorkflowSummary } from "@systemcraft/shared";
@@ -65,6 +66,16 @@ function formatDate(value: string): string {
 
 export function WorkflowsScreen() {
   const t = useTranslations("workflows");
+  const cols = useTableColumns("workflows-list", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "status", label: t("common.status") },
+    { id: "totalEnrolled", label: t("list.totalEnrolled") },
+    { id: "activeEnrolled", label: t("list.activeEnrolled") },
+    { id: "lastUpdated", label: t("common.lastUpdated") },
+    { id: "createdOn", label: t("list.createdOn") },
+    { id: "analytics", label: t("common.analytics") },
+    { id: "actions", label: t("common.actions"), locked: true },
+  ]);
   const queryClient = useQueryClient();
   const router = useRouter();
   const [tab, setTab] = useState<"all" | "needsReview" | "deleted">("all");
@@ -395,6 +406,7 @@ export function WorkflowsScreen() {
                     className="h-6 w-32 border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
                   />
                 </div>
+                <ManageFieldsButton manager={cols.managerProps} />
                 <Settings2Icon className="size-4 text-muted-foreground" />
               </div>
             </div>
@@ -411,12 +423,24 @@ export function WorkflowsScreen() {
                       </label>
                     </TableHead>
                     <TableHead>{t("common.name")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
-                    <TableHead>{t("list.totalEnrolled")}</TableHead>
-                    <TableHead>{t("list.activeEnrolled")}</TableHead>
-                    <TableHead>{t("common.lastUpdated")}</TableHead>
-                    <TableHead>{t("list.createdOn")}</TableHead>
-                    <TableHead>{t("common.analytics")}</TableHead>
+                    {cols.isVisible("status") && (
+                      <TableHead>{t("common.status")}</TableHead>
+                    )}
+                    {cols.isVisible("totalEnrolled") && (
+                      <TableHead>{t("list.totalEnrolled")}</TableHead>
+                    )}
+                    {cols.isVisible("activeEnrolled") && (
+                      <TableHead>{t("list.activeEnrolled")}</TableHead>
+                    )}
+                    {cols.isVisible("lastUpdated") && (
+                      <TableHead>{t("common.lastUpdated")}</TableHead>
+                    )}
+                    {cols.isVisible("createdOn") && (
+                      <TableHead>{t("list.createdOn")}</TableHead>
+                    )}
+                    {cols.isVisible("analytics") && (
+                      <TableHead>{t("common.analytics")}</TableHead>
+                    )}
                     <TableHead className="w-12">
                       <span className="sr-only">{t("common.actions")}</span>
                     </TableHead>
@@ -426,7 +450,7 @@ export function WorkflowsScreen() {
                   {visible.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={9}
+                        colSpan={cols.visibleIds.length + 1}
                         className="py-10 text-center text-sm text-muted-foreground"
                       >
                         {tab === "deleted"
@@ -463,28 +487,40 @@ export function WorkflowsScreen() {
                             </Link>
                           )}
                         </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              item.status === "published"
-                                ? "default"
-                                : "secondary"
-                            }
-                          >
-                            {item.status === "published"
-                              ? t("common.published")
-                              : t("common.draft")}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {item.totalEnrolled}
-                        </TableCell>
-                        <TableCell className="tabular-nums">
-                          {item.activeEnrolled}
-                        </TableCell>
-                        <TableCell>{formatDate(item.lastUpdated)}</TableCell>
-                        <TableCell>{formatDate(item.createdAt)}</TableCell>
-                        <TableCell>—</TableCell>
+                        {cols.isVisible("status") && (
+                          <TableCell>
+                            <Badge
+                              variant={
+                                item.status === "published"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
+                              {item.status === "published"
+                                ? t("common.published")
+                                : t("common.draft")}
+                            </Badge>
+                          </TableCell>
+                        )}
+                        {cols.isVisible("totalEnrolled") && (
+                          <TableCell className="tabular-nums">
+                            {item.totalEnrolled}
+                          </TableCell>
+                        )}
+                        {cols.isVisible("activeEnrolled") && (
+                          <TableCell className="tabular-nums">
+                            {item.activeEnrolled}
+                          </TableCell>
+                        )}
+                        {cols.isVisible("lastUpdated") && (
+                          <TableCell>{formatDate(item.lastUpdated)}</TableCell>
+                        )}
+                        {cols.isVisible("createdOn") && (
+                          <TableCell>{formatDate(item.createdAt)}</TableCell>
+                        )}
+                        {cols.isVisible("analytics") && (
+                          <TableCell>—</TableCell>
+                        )}
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger

@@ -3,6 +3,7 @@
     "common": {
       "somethingWrong": "حدث خطأ ما. يُرجى المحاولة مرة أخرى.",
       "cancel": "إلغاء",
+      "rowActions": "إجراءات الصف",
       "save": "حفظ",
       "saving": "جارٍ الحفظ…",
       "create": "إنشاء",

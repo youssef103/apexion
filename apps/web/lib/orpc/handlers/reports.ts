@@ -12,6 +12,7 @@ import {
 import { z } from "zod";
 import { assertLocationFeature } from "../feature-guard";
 import { managerProcedure, ownerProcedure } from "../procedures";
+import { sanitizeRichHtml } from "@/lib/rich-text/rich-text";
 
 // Stable metrics for reports.data. Values come only from workspace-scoped local
 // tables; domains with no local data are empty, never invented.
@@ -126,7 +127,7 @@ function patchOf(input: {
             patch.permissions as unknown as db.ReportPatch["permissions"],
         }
       : {}),
-    ...(patch.summary !== undefined ? { summary: patch.summary } : {}),
+    ...(patch.summary !== undefined ? { summary: sanitizeRichHtml(patch.summary) } : {}),
   };
 }
 

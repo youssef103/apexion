@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@systemcraft/design-system/components";
 import { buildQrMatrix } from "./qr-matrix";
 import { QrSegmented } from "./qr-preview-controls";
-import { QrDeviceFrame, type QrDevice } from "./qr-preview-device";
+import { PhoneFrame } from "@/components/phone-frame";
 import {
   qrDestination,
   qrLogoHref,
@@ -24,6 +24,7 @@ import { QrScanScene, type QrScanPhase } from "./qr-preview-scan";
 export { qrPayload } from "./qr-preview-logic";
 export { QrCodeImage } from "./qr-preview-image";
 
+type QrDevice = "iphone" | "android";
 type View = "code" | "scan";
 type Appearance = "light" | "dark";
 
@@ -107,8 +108,10 @@ export function QrPhonePreview({
         />
       </div>
 
-      <QrDeviceFrame
-        device={device}
+      <PhoneFrame
+        edgeToEdge
+        height={392}
+        variant={device}
         label={t("qr.preview.frameLabel", {
           device: t(`qr.preview.${device}`),
         })}
@@ -162,7 +165,7 @@ export function QrPhonePreview({
             </p>
           </div>
         )}
-      </QrDeviceFrame>
+      </PhoneFrame>
 
       <p role="status" className="sr-only">
         {showScan && phase === "done"

@@ -13,6 +13,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -63,6 +64,11 @@ export function CalendarWidgetsScreen() {
   const { data: widgets } = useSuspenseQuery(
     orpc.calendarWidgets.list.queryOptions(),
   );
+  const cols = useTableColumns("calendar-widgets", [
+    { id: "name", label: t("list.name"), locked: true },
+    { id: "displayType", label: t("list.displayType") },
+    { id: "actions", label: t("list.actions"), locked: true },
+  ]);
   const [dialog, setDialog] = useState<DialogState>(null);
   const close = () => setDialog(null);
 
@@ -84,7 +90,12 @@ export function CalendarWidgetsScreen() {
             {t("list.description")}
           </p>
         </div>
-        {widgets.length > 0 ? createButton : null}
+        {widgets.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <ManageFieldsButton manager={cols.managerProps} />
+            {createButton}
+          </div>
+        ) : null}
       </div>
 
       <Card className="py-0">
@@ -104,9 +115,11 @@ export function CalendarWidgetsScreen() {
             <TableHeader>
               <TableRow>
                 <TableHead className="text-start">{t("list.name")}</TableHead>
-                <TableHead className="text-start">
-                  {t("list.displayType")}
-                </TableHead>
+                {cols.isVisible("displayType") && (
+                  <TableHead className="text-start">
+                    {t("list.displayType")}
+                  </TableHead>
+                )}
                 <TableHead className="w-0 text-end">
                   <span className="sr-only">{t("list.actions")}</span>
                 </TableHead>
@@ -123,11 +136,13 @@ export function CalendarWidgetsScreen() {
                       {widget.name}
                     </Link>
                   </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">
-                      {t(modeLabelKeys[widget.mode])}
-                    </Badge>
-                  </TableCell>
+                  {cols.isVisible("displayType") && (
+                    <TableCell>
+                      <Badge variant="secondary">
+                        {t(modeLabelKeys[widget.mode])}
+                      </Badge>
+                    </TableCell>
+                  )}
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       <Button

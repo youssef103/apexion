@@ -81,7 +81,7 @@ export const outlookAdapter: MailboxAdapter = {
 
   async send(context, email) {
     const messageId = newMessageId(email.from.address);
-    const raw = await composeRawEmail(email, messageId);
+    const raw = await composeRawEmail(email, messageId, { keepBcc: true });
     // Sending the MIME keeps our Message-ID and the In-Reply-To/References
     // threading headers, which Graph's JSON message shape can't set.
     const response = await graph(context, "/me/sendMail", {

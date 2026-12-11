@@ -32,6 +32,8 @@ import {
   type AuditLogEvent,
 } from "@systemcraft/shared";
 import { orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
+import { AuditLogRetention } from "./audit-log-retention";
 
 const PAGE_SIZE = 20;
 
@@ -50,6 +52,14 @@ function formatTimestamp(value: Date | string): string {
 /** Workspace-wide, read-only audit trail with filters, detail rows and CSV export. */
 export function AuditLogsScreen() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-audit-logs", [
+    { id: "name", label: t("auditLogs.name"), locked: true },
+    { id: "module", label: t("auditLogs.module") },
+    { id: "action", label: t("auditLogs.action") },
+    { id: "actor", label: t("auditLogs.actor") },
+    { id: "dateTime", label: t("auditLogs.dateTime") },
+    { id: "details", label: t("auditLogs.details"), locked: true },
+  ]);
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(orpc.auditLogs.list.queryOptions());
   const [search, setSearch] = useState("");
@@ -130,6 +140,7 @@ export function AuditLogsScreen() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <ManageFieldsButton manager={cols.managerProps} />
           <Button variant="outline" onClick={exportCsv}>
             <DownloadIcon data-icon="inline-start" aria-hidden />
             {t("auditLogs.export")}
@@ -146,6 +157,8 @@ export function AuditLogsScreen() {
           </Button>
         </div>
       </header>
+
+      <AuditLogRetention />
 
       <div className="flex flex-wrap items-center gap-2">
         <Input
@@ -235,10 +248,18 @@ export function AuditLogsScreen() {
           <TableHeader>
             <TableRow>
               <TableHead>{t("auditLogs.name")}</TableHead>
-              <TableHead>{t("auditLogs.module")}</TableHead>
-              <TableHead>{t("auditLogs.action")}</TableHead>
-              <TableHead>{t("auditLogs.actor")}</TableHead>
-              <TableHead>{t("auditLogs.dateTime")}</TableHead>
+              {cols.isVisible("module") && (
+                <TableHead>{t("auditLogs.module")}</TableHead>
+              )}
+              {cols.isVisible("action") && (
+                <TableHead>{t("auditLogs.action")}</TableHead>
+              )}
+              {cols.isVisible("actor") && (
+                <TableHead>{t("auditLogs.actor")}</TableHead>
+              )}
+              {cols.isVisible("dateTime") && (
+                <TableHead>{t("auditLogs.dateTime")}</TableHead>
+              )}
               <TableHead className="w-10">
                 <span className="sr-only">{t("auditLogs.details")}</span>
               </TableHead>
@@ -247,7 +268,10 @@ export function AuditLogsScreen() {
           <TableBody>
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center">
+                <TableCell
+                  colSpan={cols.visibleIds.length}
+                  className="h-24 text-center"
+                >
                   <Empty>
                     <EmptyHeader>
                       <EmptyTitle>{t("auditLogs.emptyTitle")}</EmptyTitle>
@@ -260,7 +284,12 @@ export function AuditLogsScreen() {
               </TableRow>
             ) : (
               rows.map((event) => (
-                <AuditEventRow key={event.id} event={event} />
+                <AuditEventRow
+                  key={event.id}
+                  event={event}
+                  isVisible={cols.isVisible}
+                  colSpan={cols.visibleIds.length}
+                />
               ))
             )}
           </TableBody>
@@ -299,25 +328,41 @@ function toDate(value: Date | string): Date {
   return typeof value === "string" ? new Date(value) : value;
 }
 
-function AuditEventRow({ event }: { event: AuditLogEvent }) {
+function AuditEventRow({
+  event,
+  isVisible,
+  colSpan,
+}: {
+  event: AuditLogEvent;
+  isVisible: (id: string) => boolean;
+  colSpan: number;
+}) {
   const t = useTranslations("settings");
   const [details, setDetails] = useState(false);
   return (
     <>
       <TableRow>
         <TableCell className="font-medium">{event.name}</TableCell>
-        <TableCell>
-          <Badge variant="outline">
-            {t(`auditLogs.modules.${event.module}`)}
-          </Badge>
-        </TableCell>
-        <TableCell className={actionColor(event.action)}>
-          {t(`auditLogs.actions.${event.action}`)}
-        </TableCell>
-        <TableCell>{event.actorName ?? t("auditLogs.system")}</TableCell>
-        <TableCell className="text-muted-foreground">
-          {formatTimestamp(event.createdAt)}
-        </TableCell>
+        {isVisible("module") && (
+          <TableCell>
+            <Badge variant="outline">
+              {t(`auditLogs.modules.${event.module}`)}
+            </Badge>
+          </TableCell>
+        )}
+        {isVisible("action") && (
+          <TableCell className={actionColor(event.action)}>
+            {t(`auditLogs.actions.${event.action}`)}
+          </TableCell>
+        )}
+        {isVisible("actor") && (
+          <TableCell>{event.actorName ?? t("auditLogs.system")}</TableCell>
+        )}
+        {isVisible("dateTime") && (
+          <TableCell className="text-muted-foreground">
+            {formatTimestamp(event.createdAt)}
+          </TableCell>
+        )}
         <TableCell>
           <IconButton
             label={t("auditLogs.detailsFor", { name: event.name })}
@@ -331,7 +376,7 @@ function AuditEventRow({ event }: { event: AuditLogEvent }) {
       </TableRow>
       {details ? (
         <TableRow>
-          <TableCell colSpan={6} className="bg-muted/30 text-xs">
+          <TableCell colSpan={colSpan} className="bg-muted/30 text-xs">
             {event.details ?? t("auditLogs.noDetails")}
           </TableCell>
         </TableRow>

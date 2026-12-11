@@ -47,6 +47,7 @@ import { client, orpc } from "@/lib/orpc/client";
 import { crmErrorMessage } from "@/features/crm/shared";
 import { formatDate } from "@/features/crm/shared";
 import { CustomFieldForm } from "./custom-field-form";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 const TYPE_LABELS = (
   t: (key: string) => string,
@@ -95,6 +96,15 @@ export function CustomFieldsTab() {
         field.name.toLowerCase().includes(needle) ||
         field.slug.toLowerCase().includes(needle)),
   );
+
+  const cols = useTableColumns("crm-custom-fields", [
+    { id: "fieldName", label: t("fieldName"), locked: true },
+    { id: "fieldType", label: t("fieldType") },
+    { id: "folder", label: t("folder") },
+    { id: "key", label: t("key") },
+    { id: "created", label: t("created") },
+    { id: "actions", label: t("actions"), locked: true },
+  ]);
 
   const archive = async (field: CrmCustomField) => {
     setNotice(null);
@@ -152,6 +162,7 @@ export function CustomFieldsTab() {
           >
             {showArchived ? t("hideArchived") : t("showArchived")}
           </Button>
+          <ManageFieldsButton manager={cols.managerProps} />
           <Button
             onClick={() => {
               setNotice(null);
@@ -191,10 +202,16 @@ export function CustomFieldsTab() {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>{t("fieldName")}</TableHead>
-                <TableHead className="w-32">{t("fieldType")}</TableHead>
-                <TableHead className="w-32">{t("folder")}</TableHead>
-                <TableHead>{t("key")}</TableHead>
-                <TableHead className="w-40">{t("created")}</TableHead>
+                {cols.isVisible("fieldType") && (
+                  <TableHead className="w-32">{t("fieldType")}</TableHead>
+                )}
+                {cols.isVisible("folder") && (
+                  <TableHead className="w-32">{t("folder")}</TableHead>
+                )}
+                {cols.isVisible("key") && <TableHead>{t("key")}</TableHead>}
+                {cols.isVisible("created") && (
+                  <TableHead className="w-40">{t("created")}</TableHead>
+                )}
                 <TableHead className="w-24 text-end">{t("actions")}</TableHead>
               </TableRow>
             </TableHeader>
@@ -219,22 +236,30 @@ export function CustomFieldsTab() {
                         ) : null}
                       </span>
                     </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {TYPE_LABELS(t)[field.type]}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">—</TableCell>
-                    <TableCell>
-                      <code className="text-xs text-muted-foreground">
-                        {field.slug}
-                      </code>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-muted-foreground">
-                        {formatDate(field.createdAt)}
-                      </span>
-                    </TableCell>
+                    {cols.isVisible("fieldType") && (
+                      <TableCell>
+                        <Badge variant="outline">
+                          {TYPE_LABELS(t)[field.type]}
+                        </Badge>
+                      </TableCell>
+                    )}
+                    {cols.isVisible("folder") && (
+                      <TableCell className="text-muted-foreground">—</TableCell>
+                    )}
+                    {cols.isVisible("key") && (
+                      <TableCell>
+                        <code className="text-xs text-muted-foreground">
+                          {field.slug}
+                        </code>
+                      </TableCell>
+                    )}
+                    {cols.isVisible("created") && (
+                      <TableCell>
+                        <span className="text-muted-foreground">
+                          {formatDate(field.createdAt)}
+                        </span>
+                      </TableCell>
+                    )}
                     <TableCell>
                       <span className="flex justify-end gap-0.5">
                         <IconButton

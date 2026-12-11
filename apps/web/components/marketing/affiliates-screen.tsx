@@ -43,6 +43,7 @@ import { CopyIcon, PlusIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { client, orpc } from "@/lib/orpc/client";
 import { ErrorNote, useConfirm, useMoney } from "./marketing-shared";
 
@@ -88,7 +89,8 @@ function ListState({
 function stateVariant(
   state: string,
 ): "default" | "secondary" | "destructive" | "outline" {
-  if (state === "approved" || state === "paid" || state === "active") return "default";
+  if (state === "approved" || state === "paid" || state === "active")
+    return "default";
   if (state === "reversed" || state === "cancelled" || state === "banned") {
     return "destructive";
   }
@@ -127,19 +129,20 @@ function Overview({ t }: { t: Translate }) {
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {stats.map(([label, value]) => (
         <Card key={label} className="p-4">
-          <p className="text-muted-foreground text-xs">{label}</p>
+          <p className="text-xs text-muted-foreground">{label}</p>
           <p className="text-2xl font-semibold tabular-nums">{value}</p>
         </Card>
       ))}
       {data.totals.map((total) => (
         <Card key={total.currency} className="p-4 sm:col-span-2 lg:col-span-4">
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {t("overview.money", { currency: total.currency })}
           </p>
           <p className="mt-1 text-sm tabular-nums">
-            {t("overview.pending")}: {money(total.pendingMinor, total.currency)} ·{" "}
-            {t("overview.balance")}: {money(total.balanceMinor, total.currency)} ·{" "}
-            {t("overview.paid")}: {money(total.paidMinor, total.currency)}
+            {t("overview.pending")}: {money(total.pendingMinor, total.currency)}{" "}
+            · {t("overview.balance")}:{" "}
+            {money(total.balanceMinor, total.currency)} · {t("overview.paid")}:{" "}
+            {money(total.paidMinor, total.currency)}
           </p>
         </Card>
       ))}
@@ -150,6 +153,13 @@ function Overview({ t }: { t: Translate }) {
 // ---------------------------------------------------------------------------
 
 function CampaignsTab({ t }: { t: Translate }) {
+  const cols = useTableColumns("marketing-affiliate-campaigns", [
+    { id: "name", label: t("campaigns.name"), locked: true },
+    { id: "commission", label: t("campaigns.commission") },
+    { id: "hold", label: t("campaigns.hold") },
+    { id: "cookie", label: t("campaigns.cookie") },
+    { id: "affiliates", label: t("campaigns.affiliates") },
+  ]);
   const money = useMoney();
   const { confirm, dialog: confirmDialog } = useConfirm();
   const readable = useReadableError();
@@ -202,7 +212,9 @@ function CampaignsTab({ t }: { t: Translate }) {
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {
-      const [err] = await safe(client.marketing.affiliates.campaigns.remove({ id }));
+      const [err] = await safe(
+        client.marketing.affiliates.campaigns.remove({ id }),
+      );
       if (err) throw err;
     },
     onSuccess: invalidate,
@@ -212,7 +224,8 @@ function CampaignsTab({ t }: { t: Translate }) {
   const campaigns = list.data ?? [];
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <ManageFieldsButton manager={cols.managerProps} />
         <Button onClick={() => setOpen(true)}>
           <PlusIcon /> {t("campaigns.new")}
         </Button>
@@ -227,42 +240,67 @@ function CampaignsTab({ t }: { t: Translate }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("campaigns.name")}</TableHead>
-              <TableHead>{t("campaigns.commission")}</TableHead>
-              <TableHead>{t("campaigns.hold")}</TableHead>
-              <TableHead>{t("campaigns.cookie")}</TableHead>
-              <TableHead>{t("campaigns.affiliates")}</TableHead>
+              {cols.isVisible("name") && (
+                <TableHead>{t("campaigns.name")}</TableHead>
+              )}
+              {cols.isVisible("commission") && (
+                <TableHead>{t("campaigns.commission")}</TableHead>
+              )}
+              {cols.isVisible("hold") && (
+                <TableHead>{t("campaigns.hold")}</TableHead>
+              )}
+              {cols.isVisible("cookie") && (
+                <TableHead>{t("campaigns.cookie")}</TableHead>
+              )}
+              {cols.isVisible("affiliates") && (
+                <TableHead>{t("campaigns.affiliates")}</TableHead>
+              )}
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {campaigns.map((campaign) => (
               <TableRow key={campaign.id}>
-                <TableCell>
-                  <span className="font-medium">{campaign.name}</span>{" "}
-                  <Badge variant={stateVariant(campaign.status)}>
-                    {t(`states.${campaign.status}`)}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  {campaign.rules
-                    .map((rule) =>
-                      rule.type === "percent"
-                        ? `${rule.value / 100}%`
-                        : money(rule.value, campaign.currency),
-                    )
-                    .join(", ")}
-                </TableCell>
-                <TableCell>{t("common.days", { n: campaign.holdDays })}</TableCell>
-                <TableCell>{t("common.days", { n: campaign.cookieDays })}</TableCell>
-                <TableCell>{campaign.affiliateCount}</TableCell>
+                {cols.isVisible("name") && (
+                  <TableCell>
+                    <span className="font-medium">{campaign.name}</span>{" "}
+                    <Badge variant={stateVariant(campaign.status)}>
+                      {t(`states.${campaign.status}`)}
+                    </Badge>
+                  </TableCell>
+                )}
+                {cols.isVisible("commission") && (
+                  <TableCell>
+                    {campaign.rules
+                      .map((rule) =>
+                        rule.type === "percent"
+                          ? `${rule.value / 100}%`
+                          : money(rule.value, campaign.currency),
+                      )
+                      .join(", ")}
+                  </TableCell>
+                )}
+                {cols.isVisible("hold") && (
+                  <TableCell>
+                    {t("common.days", { n: campaign.holdDays })}
+                  </TableCell>
+                )}
+                {cols.isVisible("cookie") && (
+                  <TableCell>
+                    {t("common.days", { n: campaign.cookieDays })}
+                  </TableCell>
+                )}
+                {cols.isVisible("affiliates") && (
+                  <TableCell>{campaign.affiliateCount}</TableCell>
+                )}
                 <TableCell className="text-end">
                   <Button
                     variant="ghost"
                     size="sm"
                     disabled={remove.isPending}
                     onClick={async () => {
-                      if (await confirm({ name: campaign.name })) remove.mutate(campaign.id);
+                      if (await confirm({ name: campaign.name }))
+                        remove.mutate(campaign.id);
                     }}
                   >
                     {t("common.delete")}
@@ -297,14 +335,20 @@ function CampaignsTab({ t }: { t: Translate }) {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="percent">{t("campaigns.percent")}</SelectItem>
-                    <SelectItem value="fixed">{t("campaigns.fixed")}</SelectItem>
+                    <SelectItem value="percent">
+                      {t("campaigns.percent")}
+                    </SelectItem>
+                    <SelectItem value="fixed">
+                      {t("campaigns.fixed")}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
               <Field>
                 <FieldLabel>
-                  {type === "percent" ? t("campaigns.percentValue") : t("campaigns.fixedValue")}
+                  {type === "percent"
+                    ? t("campaigns.percentValue")
+                    : t("campaigns.fixedValue")}
                 </FieldLabel>
                 <Input
                   inputMode="decimal"
@@ -385,6 +429,14 @@ function PerCurrency({
 }
 
 function AffiliatesTab({ t }: { t: Translate }) {
+  const cols = useTableColumns("marketing-affiliates", [
+    { id: "name", label: t("affiliates.name"), locked: true },
+    { id: "code", label: t("affiliates.code") },
+    { id: "clicks", label: t("affiliates.clicks") },
+    { id: "conversions", label: t("affiliates.conversions") },
+    { id: "pending", label: t("affiliates.pending") },
+    { id: "balance", label: t("affiliates.balance") },
+  ]);
   const money = useMoney();
   const readable = useReadableError();
   const invalidate = useInvalidate();
@@ -428,8 +480,13 @@ function AffiliatesTab({ t }: { t: Translate }) {
     onError: (err) => setError(readable(err)),
   });
   const setStatus = useMutation({
-    mutationFn: async (input: { id: string; status: "active" | "suspended" }) => {
-      const [err] = await safe(client.marketing.affiliates.affiliates.update(input));
+    mutationFn: async (input: {
+      id: string;
+      status: "active" | "suspended";
+    }) => {
+      const [err] = await safe(
+        client.marketing.affiliates.affiliates.update(input),
+      );
       if (err) throw err;
     },
     onSuccess: invalidate,
@@ -439,7 +496,11 @@ function AffiliatesTab({ t }: { t: Translate }) {
   const affiliates = list.data ?? [];
   // The link names its campaign (`am_cid`), so the click is credited to that
   // campaign rather than whichever one happens to be live.
-  const copyLink = async (workspaceId: string, code: string, campaign: string | null) => {
+  const copyLink = async (
+    workspaceId: string,
+    code: string,
+    campaign: string | null,
+  ) => {
     const params = new URLSearchParams({ ws: workspaceId, am_id: code });
     if (campaign) params.set("am_cid", campaign);
     const link = `${window.location.origin}/api/marketing/affiliate-click?${params.toString()}`;
@@ -452,7 +513,8 @@ function AffiliatesTab({ t }: { t: Translate }) {
   };
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <ManageFieldsButton manager={cols.managerProps} />
         <Button onClick={() => setOpen(true)}>
           <PlusIcon /> {t("affiliates.new")}
         </Button>
@@ -467,44 +529,72 @@ function AffiliatesTab({ t }: { t: Translate }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("affiliates.name")}</TableHead>
-              <TableHead>{t("affiliates.code")}</TableHead>
-              <TableHead>{t("affiliates.clicks")}</TableHead>
-              <TableHead>{t("affiliates.conversions")}</TableHead>
-              <TableHead>{t("affiliates.pending")}</TableHead>
-              <TableHead>{t("affiliates.balance")}</TableHead>
+              {cols.isVisible("name") && (
+                <TableHead>{t("affiliates.name")}</TableHead>
+              )}
+              {cols.isVisible("code") && (
+                <TableHead>{t("affiliates.code")}</TableHead>
+              )}
+              {cols.isVisible("clicks") && (
+                <TableHead>{t("affiliates.clicks")}</TableHead>
+              )}
+              {cols.isVisible("conversions") && (
+                <TableHead>{t("affiliates.conversions")}</TableHead>
+              )}
+              {cols.isVisible("pending") && (
+                <TableHead>{t("affiliates.pending")}</TableHead>
+              )}
+              {cols.isVisible("balance") && (
+                <TableHead>{t("affiliates.balance")}</TableHead>
+              )}
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {affiliates.map((affiliate) => (
               <TableRow key={affiliate.id}>
-                <TableCell>
-                  <div className="font-medium">{affiliate.name}</div>
-                  <div className="text-muted-foreground text-xs">{affiliate.email}</div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant={stateVariant(affiliate.status)}>{t(`states.${affiliate.status}`)}</Badge>{" "}
-                  <code>{affiliate.code}</code>
-                </TableCell>
-                <TableCell>{affiliate.clicks}</TableCell>
-                <TableCell>{affiliate.conversions}</TableCell>
-                <TableCell className="tabular-nums">
-                  <PerCurrency
-                    balances={affiliate.balances}
-                    pick={(b) => b.pendingMinor}
-                    fallbackCurrency={currencyFor(affiliate.campaignIds)}
-                    money={money}
-                  />
-                </TableCell>
-                <TableCell className="tabular-nums">
-                  <PerCurrency
-                    balances={affiliate.balances}
-                    pick={(b) => b.balanceMinor}
-                    fallbackCurrency={currencyFor(affiliate.campaignIds)}
-                    money={money}
-                  />
-                </TableCell>
+                {cols.isVisible("name") && (
+                  <TableCell>
+                    <div className="font-medium">{affiliate.name}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {affiliate.email}
+                    </div>
+                  </TableCell>
+                )}
+                {cols.isVisible("code") && (
+                  <TableCell>
+                    <Badge variant={stateVariant(affiliate.status)}>
+                      {t(`states.${affiliate.status}`)}
+                    </Badge>{" "}
+                    <code>{affiliate.code}</code>
+                  </TableCell>
+                )}
+                {cols.isVisible("clicks") && (
+                  <TableCell>{affiliate.clicks}</TableCell>
+                )}
+                {cols.isVisible("conversions") && (
+                  <TableCell>{affiliate.conversions}</TableCell>
+                )}
+                {cols.isVisible("pending") && (
+                  <TableCell className="tabular-nums">
+                    <PerCurrency
+                      balances={affiliate.balances}
+                      pick={(b) => b.pendingMinor}
+                      fallbackCurrency={currencyFor(affiliate.campaignIds)}
+                      money={money}
+                    />
+                  </TableCell>
+                )}
+                {cols.isVisible("balance") && (
+                  <TableCell className="tabular-nums">
+                    <PerCurrency
+                      balances={affiliate.balances}
+                      pick={(b) => b.balanceMinor}
+                      fallbackCurrency={currencyFor(affiliate.campaignIds)}
+                      money={money}
+                    />
+                  </TableCell>
+                )}
                 <TableCell className="space-x-1 text-end">
                   {(() => {
                     const enrolled = (campaigns.data ?? []).filter((c) =>
@@ -517,7 +607,11 @@ function AffiliatesTab({ t }: { t: Translate }) {
                           size="sm"
                           aria-label={t("affiliates.copyLink")}
                           onClick={() =>
-                            copyLink(affiliate.workspaceId, affiliate.code, enrolled[0]?.id ?? null)
+                            copyLink(
+                              affiliate.workspaceId,
+                              affiliate.code,
+                              enrolled[0]?.id ?? null,
+                            )
                           }
                         >
                           <CopyIcon />
@@ -542,10 +636,16 @@ function AffiliatesTab({ t }: { t: Translate }) {
                             <DropdownMenuItem
                               key={campaign.id}
                               onSelect={() =>
-                                void copyLink(affiliate.workspaceId, affiliate.code, campaign.id)
+                                void copyLink(
+                                  affiliate.workspaceId,
+                                  affiliate.code,
+                                  campaign.id,
+                                )
                               }
                             >
-                              {t("affiliates.copyLinkFor", { campaign: campaign.name })}
+                              {t("affiliates.copyLinkFor", {
+                                campaign: campaign.name,
+                              })}
                             </DropdownMenuItem>
                           ))}
                         </DropdownMenuContent>
@@ -559,7 +659,10 @@ function AffiliatesTab({ t }: { t: Translate }) {
                     onClick={() =>
                       setStatus.mutate({
                         id: affiliate.id,
-                        status: affiliate.status === "active" ? "suspended" : "active",
+                        status:
+                          affiliate.status === "active"
+                            ? "suspended"
+                            : "active",
                       })
                     }
                   >
@@ -586,17 +689,26 @@ function AffiliatesTab({ t }: { t: Translate }) {
             </Field>
             <Field>
               <FieldLabel>{t("affiliates.email")}</FieldLabel>
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </Field>
             <Field>
               <FieldLabel>{t("affiliates.campaign")}</FieldLabel>
               <Select
                 value={campaignId}
-                onValueChange={(value) => value !== null && setCampaignId(value)}
+                onValueChange={(value) =>
+                  value !== null && setCampaignId(value)
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t("affiliates.noCampaign")}>
-                    {(campaigns.data ?? []).find((c) => c.id === campaignId)?.name}
+                    {
+                      (campaigns.data ?? []).find((c) => c.id === campaignId)
+                        ?.name
+                    }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -626,11 +738,20 @@ function AffiliatesTab({ t }: { t: Translate }) {
 // ---------------------------------------------------------------------------
 
 function ConversionsTab({ t }: { t: Translate }) {
+  const cols = useTableColumns("marketing-affiliate-conversions", [
+    { id: "order", label: t("conversions.order"), locked: true },
+    { id: "affiliate", label: t("conversions.affiliate") },
+    { id: "amount", label: t("conversions.amount") },
+    { id: "commission", label: t("conversions.commission") },
+    { id: "state", label: t("conversions.state") },
+  ]);
   const money = useMoney();
   const readable = useReadableError();
   const invalidate = useInvalidate();
   const list = useQuery(
-    orpc.marketing.affiliates.conversions.list.queryOptions({ input: { limit: 100 } }),
+    orpc.marketing.affiliates.conversions.list.queryOptions({
+      input: { limit: 100 },
+    }),
   );
   const campaigns = useQuery(
     orpc.marketing.affiliates.campaigns.list.queryOptions({ input: {} }),
@@ -639,7 +760,9 @@ function ConversionsTab({ t }: { t: Translate }) {
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [campaignId, setCampaignId] = useState("");
-  const campaignCurrency = (campaigns.data ?? []).find((c) => c.id === campaignId)?.currency;
+  const campaignCurrency = (campaigns.data ?? []).find(
+    (c) => c.id === campaignId,
+  )?.currency;
   const [orderRef, setOrderRef] = useState("");
   const [amount, setAmount] = useState("");
 
@@ -674,7 +797,10 @@ function ConversionsTab({ t }: { t: Translate }) {
     onError: (err) => setError(readable(err)),
   });
   const act = useMutation({
-    mutationFn: async (input: { id: string; action: "approve" | "reverse" }) => {
+    mutationFn: async (input: {
+      id: string;
+      action: "approve" | "reverse";
+    }) => {
       const [err] = await safe(
         input.action === "approve"
           ? client.marketing.affiliates.conversions.approve({ id: input.id })
@@ -689,7 +815,8 @@ function ConversionsTab({ t }: { t: Translate }) {
   const rows = list.data ?? [];
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <ManageFieldsButton manager={cols.managerProps} />
         <Button onClick={() => setOpen(true)}>
           <PlusIcon /> {t("conversions.record")}
         </Button>
@@ -704,35 +831,59 @@ function ConversionsTab({ t }: { t: Translate }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("conversions.order")}</TableHead>
-              <TableHead>{t("conversions.affiliate")}</TableHead>
-              <TableHead>{t("conversions.amount")}</TableHead>
-              <TableHead>{t("conversions.commission")}</TableHead>
-              <TableHead>{t("conversions.state")}</TableHead>
+              {cols.isVisible("order") && (
+                <TableHead>{t("conversions.order")}</TableHead>
+              )}
+              {cols.isVisible("affiliate") && (
+                <TableHead>{t("conversions.affiliate")}</TableHead>
+              )}
+              {cols.isVisible("amount") && (
+                <TableHead>{t("conversions.amount")}</TableHead>
+              )}
+              {cols.isVisible("commission") && (
+                <TableHead>{t("conversions.commission")}</TableHead>
+              )}
+              {cols.isVisible("state") && (
+                <TableHead>{t("conversions.state")}</TableHead>
+              )}
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id}>
-                <TableCell>{row.orderRef}</TableCell>
-                <TableCell>{row.affiliateName}</TableCell>
-                <TableCell className="tabular-nums">
-                  {money(row.amountMinor, row.currency)}
-                </TableCell>
-                <TableCell className="tabular-nums">
-                  {money(row.commissionMinor, row.currency)}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={stateVariant(row.state)}>{t(`states.${row.state}`)}</Badge>
-                </TableCell>
+                {cols.isVisible("order") && (
+                  <TableCell>{row.orderRef}</TableCell>
+                )}
+                {cols.isVisible("affiliate") && (
+                  <TableCell>{row.affiliateName}</TableCell>
+                )}
+                {cols.isVisible("amount") && (
+                  <TableCell className="tabular-nums">
+                    {money(row.amountMinor, row.currency)}
+                  </TableCell>
+                )}
+                {cols.isVisible("commission") && (
+                  <TableCell className="tabular-nums">
+                    {money(row.commissionMinor, row.currency)}
+                  </TableCell>
+                )}
+                {cols.isVisible("state") && (
+                  <TableCell>
+                    <Badge variant={stateVariant(row.state)}>
+                      {t(`states.${row.state}`)}
+                    </Badge>
+                  </TableCell>
+                )}
                 <TableCell className="space-x-1 text-end">
                   {row.state === "pending" ? (
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={act.isPending}
-                      onClick={() => act.mutate({ id: row.id, action: "approve" })}
+                      onClick={() =>
+                        act.mutate({ id: row.id, action: "approve" })
+                      }
                     >
                       {t("conversions.approve")}
                     </Button>
@@ -742,7 +893,9 @@ function ConversionsTab({ t }: { t: Translate }) {
                       variant="ghost"
                       size="sm"
                       disabled={act.isPending}
-                      onClick={() => act.mutate({ id: row.id, action: "reverse" })}
+                      onClick={() =>
+                        act.mutate({ id: row.id, action: "reverse" })
+                      }
                     >
                       {t("conversions.reverse")}
                     </Button>
@@ -768,11 +921,16 @@ function ConversionsTab({ t }: { t: Translate }) {
               <FieldLabel>{t("affiliates.campaign")}</FieldLabel>
               <Select
                 value={campaignId}
-                onValueChange={(value) => value !== null && setCampaignId(value)}
+                onValueChange={(value) =>
+                  value !== null && setCampaignId(value)
+                }
               >
                 <SelectTrigger>
                   <SelectValue>
-                    {(campaigns.data ?? []).find((c) => c.id === campaignId)?.name}
+                    {
+                      (campaigns.data ?? []).find((c) => c.id === campaignId)
+                        ?.name
+                    }
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
@@ -786,7 +944,10 @@ function ConversionsTab({ t }: { t: Translate }) {
             </Field>
             <Field>
               <FieldLabel>{t("conversions.order")}</FieldLabel>
-              <Input value={orderRef} onChange={(e) => setOrderRef(e.target.value)} />
+              <Input
+                value={orderRef}
+                onChange={(e) => setOrderRef(e.target.value)}
+              />
             </Field>
             <Field>
               <FieldLabel>{t("conversions.amount")}</FieldLabel>
@@ -799,7 +960,12 @@ function ConversionsTab({ t }: { t: Translate }) {
           </div>
           <DialogFooter>
             <Button
-              disabled={!code.trim() || !campaignId || !orderRef.trim() || record.isPending}
+              disabled={
+                !code.trim() ||
+                !campaignId ||
+                !orderRef.trim() ||
+                record.isPending
+              }
               onClick={() => record.mutate()}
             >
               {t("common.create")}
@@ -814,6 +980,12 @@ function ConversionsTab({ t }: { t: Translate }) {
 // ---------------------------------------------------------------------------
 
 function PayoutsTab({ t }: { t: Translate }) {
+  const cols = useTableColumns("marketing-affiliate-payouts", [
+    { id: "created", label: t("payouts.created"), locked: true },
+    { id: "items", label: t("payouts.items") },
+    { id: "total", label: t("payouts.total") },
+    { id: "state", label: t("conversions.state") },
+  ]);
   const money = useMoney();
   const locale = useLocale();
   const readable = useReadableError();
@@ -822,13 +994,17 @@ function PayoutsTab({ t }: { t: Translate }) {
     orpc.marketing.affiliates.payouts.list.queryOptions({ input: {} }),
   );
   const ledger = useQuery(
-    orpc.marketing.affiliates.ledger.list.queryOptions({ input: { limit: 50 } }),
+    orpc.marketing.affiliates.ledger.list.queryOptions({
+      input: { limit: 50 },
+    }),
   );
   const campaignsQuery = useQuery(
     orpc.marketing.affiliates.campaigns.list.queryOptions({ input: {} }),
   );
   const currencies = [
-    ...new Set((campaignsQuery.data ?? []).map((campaign) => campaign.currency)),
+    ...new Set(
+      (campaignsQuery.data ?? []).map((campaign) => campaign.currency),
+    ),
   ];
   const [chosenCurrency, setChosenCurrency] = useState<string | null>(null);
   const payoutCurrency =
@@ -865,18 +1041,27 @@ function PayoutsTab({ t }: { t: Translate }) {
     onError: (err) => toast.error(readable(err)),
   });
 
+  const ledgerCols = useTableColumns("marketing-affiliate-ledger", [
+    { id: "created", label: t("payouts.created"), locked: true },
+    { id: "affiliate", label: t("conversions.affiliate") },
+    { id: "kind", label: t("payouts.kind") },
+    { id: "amount", label: t("conversions.amount") },
+  ]);
   const batches = payouts.data ?? [];
   const entries = ledger.data ?? [];
   return (
     <div className="space-y-6">
-      <p className="text-muted-foreground text-sm">{t("payouts.manualNote")}</p>
+      <p className="text-sm text-muted-foreground">{t("payouts.manualNote")}</p>
       <div className="flex items-center justify-end gap-2">
         {currencies.length > 1 ? (
           <Select
             value={payoutCurrency}
             onValueChange={(value) => value && setChosenCurrency(value)}
           >
-            <SelectTrigger className="w-28" aria-label={t("campaigns.currency")}>
+            <SelectTrigger
+              className="w-28"
+              aria-label={t("campaigns.currency")}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -888,6 +1073,7 @@ function PayoutsTab({ t }: { t: Translate }) {
             </SelectContent>
           </Select>
         ) : null}
+        <ManageFieldsButton manager={cols.managerProps} />
         <Button disabled={create.isPending} onClick={() => create.mutate()}>
           <PlusIcon /> {t("payouts.new")}
         </Button>
@@ -902,31 +1088,53 @@ function PayoutsTab({ t }: { t: Translate }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("payouts.created")}</TableHead>
-              <TableHead>{t("payouts.items")}</TableHead>
-              <TableHead>{t("payouts.total")}</TableHead>
-              <TableHead>{t("conversions.state")}</TableHead>
+              {cols.isVisible("created") && (
+                <TableHead>{t("payouts.created")}</TableHead>
+              )}
+              {cols.isVisible("items") && (
+                <TableHead>{t("payouts.items")}</TableHead>
+              )}
+              {cols.isVisible("total") && (
+                <TableHead>{t("payouts.total")}</TableHead>
+              )}
+              {cols.isVisible("state") && (
+                <TableHead>{t("conversions.state")}</TableHead>
+              )}
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {batches.map((batch) => (
               <TableRow key={batch.id}>
-                <TableCell>{new Date(batch.createdAt).toLocaleDateString(locale)}</TableCell>
-                <TableCell>{batch.itemCount}</TableCell>
-                <TableCell className="tabular-nums">
-                  {money(batch.totalMinor, batch.currency)}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={stateVariant(batch.state)}>{t(`states.${batch.state}`)}</Badge>
-                </TableCell>
+                {cols.isVisible("created") && (
+                  <TableCell>
+                    {new Date(batch.createdAt).toLocaleDateString(locale)}
+                  </TableCell>
+                )}
+                {cols.isVisible("items") && (
+                  <TableCell>{batch.itemCount}</TableCell>
+                )}
+                {cols.isVisible("total") && (
+                  <TableCell className="tabular-nums">
+                    {money(batch.totalMinor, batch.currency)}
+                  </TableCell>
+                )}
+                {cols.isVisible("state") && (
+                  <TableCell>
+                    <Badge variant={stateVariant(batch.state)}>
+                      {t(`states.${batch.state}`)}
+                    </Badge>
+                  </TableCell>
+                )}
                 <TableCell className="space-x-1 text-end">
                   {batch.state === "draft" ? (
                     <Button
                       variant="ghost"
                       size="sm"
                       disabled={act.isPending}
-                      onClick={() => act.mutate({ id: batch.id, action: "approve" })}
+                      onClick={() =>
+                        act.mutate({ id: batch.id, action: "approve" })
+                      }
                     >
                       {t("payouts.approve")}
                     </Button>
@@ -936,7 +1144,9 @@ function PayoutsTab({ t }: { t: Translate }) {
                       variant="ghost"
                       size="sm"
                       disabled={act.isPending}
-                      onClick={() => act.mutate({ id: batch.id, action: "markPaid" })}
+                      onClick={() =>
+                        act.mutate({ id: batch.id, action: "markPaid" })
+                      }
                     >
                       {t("payouts.markPaid")}
                     </Button>
@@ -946,7 +1156,9 @@ function PayoutsTab({ t }: { t: Translate }) {
                       variant="ghost"
                       size="sm"
                       disabled={act.isPending}
-                      onClick={() => act.mutate({ id: batch.id, action: "cancel" })}
+                      onClick={() =>
+                        act.mutate({ id: batch.id, action: "cancel" })
+                      }
                     >
                       {t("payouts.cancel")}
                     </Button>
@@ -957,7 +1169,10 @@ function PayoutsTab({ t }: { t: Translate }) {
           </TableBody>
         </Table>
       </ListState>
-      <h3 className="text-sm font-medium">{t("payouts.ledger")}</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-sm font-medium">{t("payouts.ledger")}</h3>
+        <ManageFieldsButton manager={ledgerCols.managerProps} />
+      </div>
       <ListState
         loading={ledger.isLoading}
         error={ledger.error}
@@ -968,21 +1183,41 @@ function PayoutsTab({ t }: { t: Translate }) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t("payouts.created")}</TableHead>
-              <TableHead>{t("conversions.affiliate")}</TableHead>
-              <TableHead>{t("payouts.kind")}</TableHead>
-              <TableHead className="text-end">{t("conversions.amount")}</TableHead>
+              {ledgerCols.isVisible("created") && (
+                <TableHead>{t("payouts.created")}</TableHead>
+              )}
+              {ledgerCols.isVisible("affiliate") && (
+                <TableHead>{t("conversions.affiliate")}</TableHead>
+              )}
+              {ledgerCols.isVisible("kind") && (
+                <TableHead>{t("payouts.kind")}</TableHead>
+              )}
+              {ledgerCols.isVisible("amount") && (
+                <TableHead className="text-end">
+                  {t("conversions.amount")}
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {entries.map((entry) => (
               <TableRow key={entry.id}>
-                <TableCell>{new Date(entry.createdAt).toLocaleDateString(locale)}</TableCell>
-                <TableCell>{entry.affiliateName}</TableCell>
-                <TableCell>{t(`ledgerKind.${entry.kind}`)}</TableCell>
-                <TableCell className="text-end tabular-nums">
-                  {money(entry.amountMinor, entry.currency)}
-                </TableCell>
+                {ledgerCols.isVisible("created") && (
+                  <TableCell>
+                    {new Date(entry.createdAt).toLocaleDateString(locale)}
+                  </TableCell>
+                )}
+                {ledgerCols.isVisible("affiliate") && (
+                  <TableCell>{entry.affiliateName}</TableCell>
+                )}
+                {ledgerCols.isVisible("kind") && (
+                  <TableCell>{t(`ledgerKind.${entry.kind}`)}</TableCell>
+                )}
+                {ledgerCols.isVisible("amount") && (
+                  <TableCell className="text-end tabular-nums">
+                    {money(entry.amountMinor, entry.currency)}
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -1000,7 +1235,7 @@ export function AffiliatesScreen() {
     <div className="space-y-6 p-4 md:p-6">
       <div>
         <h1 className="text-xl font-semibold">{t("title")}</h1>
-        <p className="text-muted-foreground text-sm">{t("subtitle")}</p>
+        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
       <Overview t={t} />
       <Tabs defaultValue="campaigns" className="gap-5">

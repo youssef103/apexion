@@ -3,12 +3,6 @@
 import { useTranslations } from "next-intl";
 
 import {
-  LoadingRegion,
-  SkeletonRows,
-} from "@/components/loading/loading-layouts";
-import {
-  attachmentMimeSchema,
-  type AttachmentInput,
   type ConversationDetail,
   type ConversationState,
   type ConversationSummary,
@@ -22,27 +16,29 @@ import {
   TextQuoteIcon,
   XIcon,
 } from "lucide-react";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
   useState,
 } from "react";
-import { client, orpc } from "@/lib/orpc/client";
+import { orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/features/inbox/components/use-hydrated";
 import { useConversationActions } from "@/features/inbox/components/use-inbox";
+import { EmailComposer } from "@/features/inbox/components/email-composer";
+import { emailPayload } from "@/features/inbox/components/email-composer-logic";
+import {
+  InsertPickerDialog,
+  type InsertPicker,
+} from "@/features/inbox/components/insert-picker-dialog";
+import { useAttachmentUploads } from "@/features/inbox/components/use-attachment-uploads";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupTextarea,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
 } from "@systemcraft/design-system/components";
 function hintFor(state: ConversationState): string {
   switch (state) {
@@ -66,79 +62,96 @@ function useIsApple(): boolean {
   return hydrated && /Mac|iPhone|iPad/.test(navigator.userAgent);
 }
 
+/**
+ * The reply box of a conversation. Email conversations get the full email
+ * composer; every other channel keeps the plain reply box below.
+ */
 export function Composer({
+  conversation,
+  onTyping,
+  onSent,
+  recipient = null,
+}: {
+  conversation: ConversationSummary;
+  onTyping?: (typing: boolean) => void;
+  /** After the server saved the reply (e.g. to refresh another view of it). */
+  onSent?: (detail: ConversationDetail) => void;
+  /** Email only: the address the reply goes to, when known. */
+  recipient?: string | null;
+}) {
+  if (conversation.channel === "email") {
+    return (
+      <EmailReplyComposer
+        conversation={conversation}
+        recipient={recipient ?? conversation.contactEmail}
+        {...(onSent ? { onSent } : {})}
+      />
+    );
+  }
+  return (
+    <ChatComposer
+      conversation={conversation}
+      {...(onTyping ? { onTyping } : {})}
+      {...(onSent ? { onSent } : {})}
+    />
+  );
+}
+
+function EmailReplyComposer({
+  conversation,
+  recipient,
+  onSent,
+}: {
+  conversation: ConversationSummary;
+  recipient: string | null;
+  onSent?: (detail: ConversationDetail) => void;
+}) {
+  const { reply } = useConversationActions(conversation.id);
+  const closed = nextState(conversation.state, "reply") === null;
+  return (
+    <EmailComposer
+      mode="reply"
+      recipient={recipient}
+      conversationId={conversation.id}
+      closed={closed}
+      pending={reply.isPending}
+      onSubmit={async (submission) => {
+        const detail = await reply.mutateAsync({
+          id: conversation.id,
+          ...emailPayload(submission),
+          attachments: submission.attachments,
+        });
+        onSent?.(detail);
+      }}
+    />
+  );
+}
+
+function ChatComposer({
   conversation,
   onTyping,
   onSent,
 }: {
   conversation: ConversationSummary;
   onTyping?: (typing: boolean) => void;
-  /** After the server saved the reply (e.g. to refresh another view of it). */
   onSent?: (detail: ConversationDetail) => void;
 }) {
   const tA11y = useTranslations("a11y");
   const { reply } = useConversationActions(conversation.id);
   const [draft, setDraft] = useState("");
-  const [attachments, setAttachments] = useState<AttachmentInput[]>([]);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [picker, setPicker] = useState<"snippets" | "links" | null>(null);
+  const uploads = useAttachmentUploads();
+  const { attachments, uploading } = uploads;
+  const [picker, setPicker] = useState<InsertPicker | null>(null);
   const { data: features } = useSuspenseQuery(orpc.features.get.queryOptions());
-  const snippets = useQuery({
-    ...orpc.marketing.snippets.list.queryOptions({
-      input: { page: 1, pageSize: 100 },
-    }),
-    enabled: picker === "snippets" && features.snippets,
-  });
-  const links = useQuery({
-    ...orpc.marketing.triggerLinks.list.queryOptions({
-      input: { page: 1, pageSize: 100 },
-    }),
-    enabled: picker === "links" && features.triggerLinks,
-  });
   const isApple = useIsApple();
   const closed = nextState(conversation.state, "reply") === null;
   const hasDraft = draft.trim().length > 0 || attachments.length > 0;
   const canSend = !closed && !reply.isPending && !uploading && hasDraft;
 
-  async function onFiles(event: ChangeEvent<HTMLInputElement>) {
+  function onFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = [...(event.target.files ?? [])];
     event.target.value = "";
-    if (!files.length) return;
-    setUploadError(null);
-    setUploading(true);
-    try {
-      for (const file of files) {
-        const mime = attachmentMimeSchema.safeParse(file.type);
-        if (!mime.success) {
-          throw new Error(`${file.name}: use PNG, JPEG, GIF, WebP or PDF.`);
-        }
-        const upload = await client.channels.createAttachmentUpload({
-          name: file.name,
-          mime: mime.data,
-          size: file.size,
-        });
-        const response = await fetch(upload.uploadUrl, {
-          method: "PUT",
-          headers: upload.headers,
-          body: file,
-        });
-        if (!response.ok) throw new Error(`Couldn't upload ${file.name}.`);
-        setAttachments((current) => [
-          ...current,
-          {
-            key: upload.key,
-            name: file.name,
-            mime: mime.data,
-            size: file.size,
-          },
-        ]);
-      }
-    } catch (error) {
-      setUploadError(error instanceof Error ? error.message : "Upload failed.");
-    } finally {
-      setUploading(false);
-    }
+    void uploads.addFiles(files);
   }
 
   function send() {
@@ -157,11 +170,7 @@ export function Composer({
               ? current.slice(body.length).trimStart()
               : current,
           );
-          setAttachments((current) =>
-            current.filter(
-              (file) => !files.some((sent) => sent.key === file.key),
-            ),
-          );
+          uploads.removeSent(files);
         },
       },
     );
@@ -188,17 +197,13 @@ export function Composer({
 
   return (
     <form onSubmit={onSubmit} className="shrink-0 p-3 lg:px-4 lg:pb-4">
-      {attachments.length > 0 || uploading || uploadError ? (
+      {attachments.length > 0 || uploading || uploads.error ? (
         <div className="mx-auto mb-2 flex max-w-3xl flex-wrap items-center gap-2">
           {attachments.map((file) => (
             <button
               key={file.key}
               type="button"
-              onClick={() =>
-                setAttachments((current) =>
-                  current.filter((item) => item.key !== file.key),
-                )
-              }
+              onClick={() => uploads.remove(file.key)}
               className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-xs"
             >
               {file.name}
@@ -209,9 +214,9 @@ export function Composer({
           {uploading ? (
             <span className="text-xs text-muted-foreground">Uploading…</span>
           ) : null}
-          {uploadError ? (
+          {uploads.error ? (
             <span role="alert" className="text-xs text-destructive">
-              {uploadError}
+              {uploads.error}
             </span>
           ) : null}
         </div>
@@ -298,112 +303,11 @@ export function Composer({
           )}
         </InputGroupAddon>
       </InputGroup>
-      <Dialog
-        open={picker !== null}
-        onOpenChange={(open) => {
-          if (!open) setPicker(null);
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {picker === "snippets"
-                ? "Insert a snippet"
-                : "Insert a trigger link"}
-            </DialogTitle>
-            <DialogDescription>
-              {picker === "snippets"
-                ? "Pick reusable text to add to your reply."
-                : "Pick a tracked link to add to your reply."}
-            </DialogDescription>
-          </DialogHeader>
-          {picker === "snippets" ? (
-            <div className="max-h-72 space-y-1 overflow-y-auto">
-              {snippets.data?.items.some(
-                (snippet) => snippet.type === "text",
-              ) ? (
-                snippets.data.items
-                  .filter((snippet) => snippet.type === "text")
-                  .map((snippet) => (
-                    <button
-                      key={snippet.id}
-                      type="button"
-                      onClick={() => insertText(snippet.body)}
-                      className="flex w-full flex-col items-start gap-0.5 rounded-md border p-3 text-left transition-colors hover:bg-muted"
-                    >
-                      <span className="text-sm font-medium">
-                        {snippet.name}
-                      </span>
-                      <span className="line-clamp-2 text-xs text-muted-foreground">
-                        {snippet.body}
-                      </span>
-                    </button>
-                  ))
-              ) : snippets.isError ? (
-                <div className="py-6 text-center text-sm">
-                  <p className="text-destructive">
-                    Couldn&apos;t load snippets.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void snippets.refetch()}
-                    className="mt-2 text-sm font-medium underline"
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : snippets.isLoading ? (
-                <LoadingRegion label="Loading snippets" className="py-3">
-                  <SkeletonRows rows={4} />
-                </LoadingRegion>
-              ) : (
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                  No text snippets yet. Create one in Marketing.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="max-h-72 space-y-1 overflow-y-auto">
-              {links.data?.items.length ? (
-                links.data.items.map((link) => (
-                  <button
-                    key={link.id}
-                    type="button"
-                    onClick={() => insertText(link.url)}
-                    className="flex w-full flex-col items-start gap-0.5 rounded-md border p-3 text-left transition-colors hover:bg-muted"
-                  >
-                    <span className="text-sm font-medium">{link.name}</span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {link.url}
-                    </span>
-                  </button>
-                ))
-              ) : links.isError ? (
-                <div className="py-6 text-center text-sm">
-                  <p className="text-destructive">
-                    Couldn&apos;t load trigger links.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => void links.refetch()}
-                    className="mt-2 text-sm font-medium underline"
-                  >
-                    Try again
-                  </button>
-                </div>
-              ) : links.isLoading ? (
-                <LoadingRegion label="Loading trigger links" className="py-3">
-                  <SkeletonRows rows={4} />
-                </LoadingRegion>
-              ) : (
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                  No trigger links yet. Create one in Marketing.
-                </p>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <InsertPickerDialog
+        picker={picker}
+        onClose={() => setPicker(null)}
+        onInsert={insertText}
+      />
     </form>
   );
 }

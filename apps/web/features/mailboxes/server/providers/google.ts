@@ -132,7 +132,7 @@ export const googleAdapter: MailboxAdapter = {
 
   async send(context, email) {
     const messageId = newMessageId(email.from.address);
-    const raw = await composeRawEmail(email, messageId);
+    const raw = await composeRawEmail(email, messageId, { keepBcc: true });
     // Gmail files a reply into the owner's thread only when it's given the
     // thread id; the headers alone thread it for the customer.
     const threadId = email.inReplyTo

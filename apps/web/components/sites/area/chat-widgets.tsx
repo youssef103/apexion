@@ -1,5 +1,6 @@
 "use client";
 
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
   Button,
@@ -52,7 +53,12 @@ function ChatTypeLibrary() {
               type.connectable ? "bg-muted/20" : "bg-muted/40",
             )}
           >
-            {type.connectable ? type.key : t(`extras.${type.key}`)}
+            <span className="flex items-center gap-2">
+              {type.connectable ? (
+                <ProviderLogo provider={type.key.toLowerCase()} size={18} />
+              ) : null}
+              {type.connectable ? type.key : t(`extras.${type.key}`)}
+            </span>
             {type.connectable ? (
               <p className="mt-1 text-xs text-muted-foreground">
                 <Link

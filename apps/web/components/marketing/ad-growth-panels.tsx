@@ -1,5 +1,6 @@
 "use client";
 
+import { ProviderLogo } from "@/components/ui/provider-logo";
 import { safe } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -167,8 +168,11 @@ export function AdGrowthPanels() {
           <ul className="divide-y text-sm">
             {pixels.data?.map((pixel) => (
               <li key={pixel.id} className="flex items-center justify-between py-2">
-                <span>
-                  {pixel.name} · <code>{pixel.pixelId}</code> · {t(`platform.${pixel.platform}`)}
+                <span className="flex items-center gap-2">
+                  <ProviderLogo provider={pixel.platform} size={16} />
+                  <span>
+                    {pixel.name} · <code>{pixel.pixelId}</code> · {t(`platform.${pixel.platform}`)}
+                  </span>
                 </span>
                 <Button
                   variant="ghost"
@@ -195,8 +199,11 @@ export function AdGrowthPanels() {
           <ul className="divide-y text-sm">
             {conversions.data?.map((c) => (
               <li key={c.id} className="flex items-center justify-between py-2">
-                <span>
-                  {c.eventName} · {t(`platform.${c.platform}`)} · {money(c.valueMinor, c.currency)}
+                <span className="flex items-center gap-2">
+                  <ProviderLogo provider={c.platform} size={16} />
+                  <span>
+                    {c.eventName} · {t(`platform.${c.platform}`)} · {money(c.valueMinor, c.currency)}
+                  </span>
                 </span>
                 <Badge variant={c.status === "blocked_no_consent" ? "outline" : "secondary"}>
                   {t(`conversionStatus.${c.status}`)}

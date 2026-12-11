@@ -24,6 +24,7 @@ import { CopyIcon, FileTextIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { BlogPost, SiteDocument } from "@systemcraft/shared";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { cn } from "@/lib/utils";
 import {
   createBlogPost,
@@ -71,6 +72,14 @@ export function BlogPanel({
 }) {
   const t = useTranslations("sites");
   const format = useFormatter();
+  const cols = useTableColumns("site-blog-posts", [
+    { id: "post", label: t("blog.post"), locked: true },
+    { id: "lastUpdated", label: t("common.lastUpdated") },
+    { id: "category", label: t("blog.category") },
+    { id: "words", label: t("blog.words") },
+    { id: "status", label: t("common.status") },
+    { id: "actions", label: t("list.rowActions"), locked: true },
+  ]);
   const [view, setView] = useState("posts");
   const [activeId, setActiveId] = useState<string | null>(null);
   const [handledSeq, setHandledSeq] = useState<number | null>(null);
@@ -256,6 +265,7 @@ export function BlogPanel({
                     </button>
                   ))}
                 </div>
+                <ManageFieldsButton manager={cols.managerProps} className="ms-auto" />
               </>
             ) : null}
           </div>
@@ -281,10 +291,14 @@ export function BlogPanel({
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("blog.post")}</TableHead>
-                    <TableHead>{t("common.lastUpdated")}</TableHead>
-                    <TableHead>{t("blog.category")}</TableHead>
-                    <TableHead className="text-end">{t("blog.words")}</TableHead>
-                    <TableHead>{t("common.status")}</TableHead>
+                    {cols.isVisible("lastUpdated") && (
+                      <TableHead>{t("common.lastUpdated")}</TableHead>
+                    )}
+                    {cols.isVisible("category") && <TableHead>{t("blog.category")}</TableHead>}
+                    {cols.isVisible("words") && (
+                      <TableHead className="text-end">{t("blog.words")}</TableHead>
+                    )}
+                    {cols.isVisible("status") && <TableHead>{t("common.status")}</TableHead>}
                     <TableHead className="w-12" />
                   </TableRow>
                 </TableHeader>
@@ -306,21 +320,27 @@ export function BlogPanel({
                           /{post.slug}
                         </p>
                       </TableCell>
-                      <TableCell
-                        className="whitespace-nowrap text-muted-foreground"
-                        suppressHydrationWarning
-                      >
-                        {format.dateTime(new Date(post.updatedAt), { dateStyle: "medium" })}
-                      </TableCell>
-                      <TableCell>{post.category}</TableCell>
-                      <TableCell className="text-end tabular-nums">
-                        <PostWords content={post.content} />
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={post.status === "published" ? "default" : "secondary"}>
-                          {t(`blog.status.${post.status}`)}
-                        </Badge>
-                      </TableCell>
+                      {cols.isVisible("lastUpdated") && (
+                        <TableCell
+                          className="whitespace-nowrap text-muted-foreground"
+                          suppressHydrationWarning
+                        >
+                          {format.dateTime(new Date(post.updatedAt), { dateStyle: "medium" })}
+                        </TableCell>
+                      )}
+                      {cols.isVisible("category") && <TableCell>{post.category}</TableCell>}
+                      {cols.isVisible("words") && (
+                        <TableCell className="text-end tabular-nums">
+                          <PostWords content={post.content} />
+                        </TableCell>
+                      )}
+                      {cols.isVisible("status") && (
+                        <TableCell>
+                          <Badge variant={post.status === "published" ? "default" : "secondary"}>
+                            {t(`blog.status.${post.status}`)}
+                          </Badge>
+                        </TableCell>
+                      )}
                       <TableCell>
                         <IconButton
                           label={t("blog.duplicatePost")}

@@ -19,6 +19,7 @@ import {
   type SiteKind,
   type SiteObjectSummary,
 } from "@systemcraft/shared";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { sitesObjectRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import {
@@ -129,112 +130,137 @@ export function SiteTable({
   const ids = items.map((item) => item.id);
   const state = selectionState(ids, selected);
   const publishable = isPublishableSiteKind(kind);
+  const cols = useTableColumns(`site-list-${kind}`, [
+    { id: "name", label: t("common.name"), locked: true },
+    ...(publishable ? [{ id: "status", label: t("common.status") }] : []),
+    { id: "lastUpdated", label: t("common.lastUpdated") },
+    {
+      id: "steps",
+      label: kind === "funnels" ? t("list.funnelSteps") : t("list.pagesItems"),
+    },
+    { id: "actions", label: t("list.rowActions"), locked: true },
+  ]);
 
   return (
-    <Table
-      aria-busy={fetching}
-      className={cn(
-        "transition-opacity duration-150 motion-reduce:transition-none",
-        fetching && "opacity-60",
-      )}
-    >
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-10">
-            <Checkbox
-              checked={state === "all"}
-              indeterminate={state === "some"}
-              onCheckedChange={(checked) => props.onToggleAll(checked)}
-              aria-label={t("list.selectAll")}
-            />
-          </TableHead>
-          <SortHead
-            label={t("common.name")}
-            column="name"
-            sort={sort}
-            direction={direction}
-            onSort={onSort}
-          />
-          {publishable ? (
-            <TableHead className="text-start">{t("common.status")}</TableHead>
-          ) : null}
-          <SortHead
-            label={t("common.lastUpdated")}
-            column="dateUpdated"
-            sort={sort}
-            direction={direction}
-            onSort={onSort}
-            className="hidden sm:table-cell"
-          />
-          <SortHead
-            label={
-              kind === "funnels" ? t("list.funnelSteps") : t("list.pagesItems")
-            }
-            column="steps"
-            sort={sort}
-            direction={direction}
-            onSort={onSort}
-            className="hidden md:table-cell"
-          />
-          <TableHead className="w-12">
-            <span className="sr-only">{t("list.rowActions")}</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {items.map((item) => (
-          <TableRow
-            key={item.id}
-            data-site-row={item.id}
-            data-state={selected.has(item.id) ? "selected" : undefined}
-          >
-            <TableCell>
+    <>
+      <div className="flex justify-end border-b px-3 py-2">
+        <ManageFieldsButton manager={cols.managerProps} />
+      </div>
+      <Table
+        aria-busy={fetching}
+        className={cn(
+          "transition-opacity duration-150 motion-reduce:transition-none",
+          fetching && "opacity-60",
+        )}
+      >
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-10">
               <Checkbox
-                checked={selected.has(item.id)}
-                onCheckedChange={() => props.onToggle(item.id)}
-                aria-label={t("list.selectItem", { name: item.name })}
+                checked={state === "all"}
+                indeterminate={state === "some"}
+                onCheckedChange={(checked) => props.onToggleAll(checked)}
+                aria-label={t("list.selectAll")}
               />
-            </TableCell>
-            <TableCell className="max-w-[16rem] sm:max-w-sm">
-              <Link
-                href={sitesObjectRoute(slug, item.id)}
-                data-site-focus
-                className="block truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {item.name}
-              </Link>
-              <span className="text-xs text-muted-foreground sm:hidden">
-                {formatSiteDate(item.updatedAt, locale)}
-              </span>
-            </TableCell>
-            {publishable ? (
-              <TableCell>
-                <StatusBadge item={item} />
-              </TableCell>
+            </TableHead>
+            <SortHead
+              label={t("common.name")}
+              column="name"
+              sort={sort}
+              direction={direction}
+              onSort={onSort}
+            />
+            {publishable && cols.isVisible("status") ? (
+              <TableHead className="text-start">{t("common.status")}</TableHead>
             ) : null}
-            <TableCell className="hidden text-muted-foreground sm:table-cell">
-              {formatSiteDate(item.updatedAt, locale)}
-            </TableCell>
-            <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
-              {item.stepCount}
-            </TableCell>
-            <TableCell>
-              <RowActions
-                item={item}
-                folders={props.folders}
-                disabled={props.busy}
-                onDuplicate={() => props.onDuplicate(item)}
-                onDelete={() => props.onDelete(item)}
-                onMove={(folderId) => props.onMove(item, folderId)}
-                onNotice={props.onNotice}
-                onError={props.onError}
-                onSaveAsTemplate={props.onSaveAsTemplate}
+            {cols.isVisible("lastUpdated") ? (
+              <SortHead
+                label={t("common.lastUpdated")}
+                column="dateUpdated"
+                sort={sort}
+                direction={direction}
+                onSort={onSort}
+                className="hidden sm:table-cell"
               />
-            </TableCell>
+            ) : null}
+            {cols.isVisible("steps") ? (
+              <SortHead
+                label={
+                  kind === "funnels"
+                    ? t("list.funnelSteps")
+                    : t("list.pagesItems")
+                }
+                column="steps"
+                sort={sort}
+                direction={direction}
+                onSort={onSort}
+                className="hidden md:table-cell"
+              />
+            ) : null}
+            <TableHead className="w-12">
+              <span className="sr-only">{t("list.rowActions")}</span>
+            </TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {items.map((item) => (
+            <TableRow
+              key={item.id}
+              data-site-row={item.id}
+              data-state={selected.has(item.id) ? "selected" : undefined}
+            >
+              <TableCell>
+                <Checkbox
+                  checked={selected.has(item.id)}
+                  onCheckedChange={() => props.onToggle(item.id)}
+                  aria-label={t("list.selectItem", { name: item.name })}
+                />
+              </TableCell>
+              <TableCell className="max-w-[16rem] sm:max-w-sm">
+                <Link
+                  href={sitesObjectRoute(slug, item.id)}
+                  data-site-focus
+                  className="block truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {item.name}
+                </Link>
+                <span className="text-xs text-muted-foreground sm:hidden">
+                  {formatSiteDate(item.updatedAt, locale)}
+                </span>
+              </TableCell>
+              {publishable && cols.isVisible("status") ? (
+                <TableCell>
+                  <StatusBadge item={item} />
+                </TableCell>
+              ) : null}
+              {cols.isVisible("lastUpdated") ? (
+                <TableCell className="hidden text-muted-foreground sm:table-cell">
+                  {formatSiteDate(item.updatedAt, locale)}
+                </TableCell>
+              ) : null}
+              {cols.isVisible("steps") ? (
+                <TableCell className="hidden text-muted-foreground tabular-nums md:table-cell">
+                  {item.stepCount}
+                </TableCell>
+              ) : null}
+              <TableCell>
+                <RowActions
+                  item={item}
+                  folders={props.folders}
+                  disabled={props.busy}
+                  onDuplicate={() => props.onDuplicate(item)}
+                  onDelete={() => props.onDelete(item)}
+                  onMove={(folderId) => props.onMove(item, folderId)}
+                  onNotice={props.onNotice}
+                  onError={props.onError}
+                  onSaveAsTemplate={props.onSaveAsTemplate}
+                />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </>
   );
 }
 

@@ -7,16 +7,14 @@ import {
 } from "@systemcraft/shared";
 import { TypeIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useWatch } from "react-hook-form";
-import {
-  FieldError,
-  Input,
-  Textarea,
-} from "@systemcraft/design-system/components";
+import { Controller, useWatch } from "react-hook-form";
+import { FieldError, Input } from "@systemcraft/design-system/components";
 import {
   SettingsRow,
   SettingsSection,
 } from "@/components/dashboard/settings-section";
+import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
+import { richTextToPlain } from "@/lib/rich-text/rich-text";
 import { cn } from "@/lib/utils";
 import type { CalendarWidgetForm } from "./form";
 
@@ -125,18 +123,26 @@ export function TextsSection({ form }: { form: CalendarWidgetForm }) {
         htmlFor="calendar-widget-confirmation"
         description={t("settings.texts.confirmationHint")}
       >
-        <Textarea
-          id="calendar-widget-confirmation"
-          rows={3}
-          className="min-h-20"
-          placeholder={t("defaults.confirmationMessage")}
-          aria-invalid={!!errors.confirmationMessage}
-          aria-describedby="calendar-widget-confirmation-count"
-          {...form.register("confirmationMessage")}
+        <Controller
+          control={form.control}
+          name="confirmationMessage"
+          render={({ field }) => (
+            <RichTextEditor
+              id="calendar-widget-confirmation"
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              ariaLabel={t("settings.texts.confirmation")}
+              placeholder={t("defaults.confirmationMessage")}
+              describedBy="calendar-widget-confirmation-count"
+              invalid={!!errors.confirmationMessage}
+              minHeight="5rem"
+            />
+          )}
         />
         <CharacterCount
           id="calendar-widget-confirmation-count"
-          value={confirmationMessage}
+          value={richTextToPlain(confirmationMessage)}
           max={CALENDAR_WIDGET_CONFIRMATION_MAX}
           error={!!errors.confirmationMessage}
         />

@@ -24,6 +24,7 @@ import {
 import { PlayIcon, SquareIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { WorkflowDocument, WorkflowSettings } from "@systemcraft/shared";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { client, orpc } from "@/lib/orpc/client";
 
 // ---------------------------------------------------------------------------
@@ -181,29 +182,40 @@ export function EnrollmentHistoryTab({ workflowId }: { workflowId: string }) {
       input: { workflowId, page: 1, pageSize: 30 },
     }),
   );
+  const cols = useTableColumns("workflow-enrollment-history", [
+    { id: "contact", label: "Contact", locked: true },
+    { id: "status", label: "Status" },
+    { id: "started", label: "Started" },
+    { id: "finished", label: "Finished" },
+  ]);
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-8">
-      <h2 className="font-display text-2xl tracking-[-0.03em]">
-        Enrollment history
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Contacts that entered this workflow.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl tracking-[-0.03em]">
+            Enrollment history
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Contacts that entered this workflow.
+          </p>
+        </div>
+        <ManageFieldsButton manager={cols.managerProps} />
+      </div>
       <Card className="mt-5 overflow-hidden p-0">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Contact</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Started</TableHead>
-              <TableHead>Finished</TableHead>
+              {cols.isVisible("status") && <TableHead>Status</TableHead>}
+              {cols.isVisible("started") && <TableHead>Started</TableHead>}
+              {cols.isVisible("finished") && <TableHead>Finished</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.items.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={cols.visibleIds.length}
                   className="py-10 text-center text-sm text-muted-foreground"
                 >
                   No enrollments yet. Publish the workflow to start enrolling
@@ -216,13 +228,19 @@ export function EnrollmentHistoryTab({ workflowId }: { workflowId: string }) {
                   <TableCell className="font-medium">
                     {item.contactKey}
                   </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{item.status}</Badge>
-                  </TableCell>
-                  <TableCell>{formatDate(item.startedAt)}</TableCell>
-                  <TableCell>
-                    {item.finishedAt ? formatDate(item.finishedAt) : "—"}
-                  </TableCell>
+                  {cols.isVisible("status") && (
+                    <TableCell>
+                      <Badge variant="secondary">{item.status}</Badge>
+                    </TableCell>
+                  )}
+                  {cols.isVisible("started") && (
+                    <TableCell>{formatDate(item.startedAt)}</TableCell>
+                  )}
+                  {cols.isVisible("finished") && (
+                    <TableCell>
+                      {item.finishedAt ? formatDate(item.finishedAt) : "—"}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
@@ -239,29 +257,40 @@ export function ExecutionLogsTab({ workflowId }: { workflowId: string }) {
       input: { workflowId, page: 1, pageSize: 50 },
     }),
   );
+  const cols = useTableColumns("workflow-execution-logs", [
+    { id: "time", label: "Time", locked: true },
+    { id: "step", label: "Step" },
+    { id: "status", label: "Status" },
+    { id: "detail", label: "Detail" },
+  ]);
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-8">
-      <h2 className="font-display text-2xl tracking-[-0.03em]">
-        Execution logs
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        What happened on each run, in order.
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl tracking-[-0.03em]">
+            Execution logs
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            What happened on each run, in order.
+          </p>
+        </div>
+        <ManageFieldsButton manager={cols.managerProps} />
+      </div>
       <Card className="mt-5 overflow-hidden p-0">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Time</TableHead>
-              <TableHead>Step</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Detail</TableHead>
+              {cols.isVisible("step") && <TableHead>Step</TableHead>}
+              {cols.isVisible("status") && <TableHead>Status</TableHead>}
+              {cols.isVisible("detail") && <TableHead>Detail</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.items.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={4}
+                  colSpan={cols.visibleIds.length}
                   className="py-10 text-center text-sm text-muted-foreground"
                 >
                   No steps have run yet.
@@ -271,29 +300,35 @@ export function ExecutionLogsTab({ workflowId }: { workflowId: string }) {
               data.items.map((item) => (
                 <TableRow key={item.id}>
                   <TableCell>{formatDate(item.createdAt)}</TableCell>
-                  <TableCell className="font-medium">
-                    <span className="inline-flex items-center gap-2">
-                      {item.status === "waiting" ? (
-                        <SquareIcon
-                          className="size-3.5 text-primary"
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                      {item.stepName}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        item.status === "failed" ? "destructive" : "secondary"
-                      }
-                    >
-                      {item.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="max-w-md truncate text-muted-foreground">
-                    {item.message}
-                  </TableCell>
+                  {cols.isVisible("step") && (
+                    <TableCell className="font-medium">
+                      <span className="inline-flex items-center gap-2">
+                        {item.status === "waiting" ? (
+                          <SquareIcon
+                            className="size-3.5 text-primary"
+                            aria-hidden="true"
+                          />
+                        ) : null}
+                        {item.stepName}
+                      </span>
+                    </TableCell>
+                  )}
+                  {cols.isVisible("status") && (
+                    <TableCell>
+                      <Badge
+                        variant={
+                          item.status === "failed" ? "destructive" : "secondary"
+                        }
+                      >
+                        {item.status}
+                      </Badge>
+                    </TableCell>
+                  )}
+                  {cols.isVisible("detail") && (
+                    <TableCell className="max-w-md truncate text-muted-foreground">
+                      {item.message}
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}

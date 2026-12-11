@@ -13,6 +13,8 @@ import {
   Card,
   Switch,
 } from "@systemcraft/design-system/components";
+import { ProviderLogo } from "@/components/ui/provider-logo";
+import { featureProviderId } from "./feature-provider";
 import { ChevronRightIcon, CircleAlertIcon } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -161,11 +163,15 @@ export function FeatureCard({
               <ul>
                 {section.ids.map((id) => {
                   const status = featureStatus(view, id);
+                  const providerId = featureProviderId(id);
                   return (
                     <li
                       key={id}
                       className="flex items-center gap-3.5 border-t px-4 py-3 first:border-t-0 sm:ps-[4.25rem] sm:pe-5"
                     >
+                      {providerId ? (
+                        <ProviderLogo provider={providerId} size={20} />
+                      ) : null}
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-medium">

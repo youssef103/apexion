@@ -47,6 +47,10 @@ import { EmailPreviewLink } from "./email-preview-link";
 import { EmailFolderBar } from "./email-folders";
 import { cn } from "@/lib/utils";
 import {
+  ManageFieldsButton,
+  useTableColumns,
+} from "@/components/ui/table-kit";
+import {
   EmailRange,
   CHART_COLORS,
   formatDate,
@@ -299,6 +303,14 @@ export function EmailsCampaignsTab({
     setAbTestFor,
     setResendFor,
   } = ctx;
+  const cols = useTableColumns("email-campaigns", [
+    { id: "title", label: t("common.title"), locked: true },
+    { id: "type", label: t("common.type") },
+    { id: "lastUpdated", label: t("common.lastUpdated") },
+    { id: "executionDate", label: t("emails.executionDate") },
+    { id: "status", label: t("common.status") },
+    { id: "actions", label: t("common.rowActions"), locked: true },
+  ]);
   return (
     <>
       {tab === "campaigns" ? (
@@ -358,6 +370,7 @@ export function EmailsCampaignsTab({
                     <SelectItem value="failed">{t("emails.status.failed")}</SelectItem>
                   </SelectContent>
                 </Select>
+                <ManageFieldsButton manager={cols.managerProps} />
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger render={<Button size="sm" />}>
@@ -412,10 +425,18 @@ export function EmailsCampaignsTab({
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("common.title")}</TableHead>
-                        <TableHead>{t("common.type")}</TableHead>
-                        <TableHead>{t("common.lastUpdated")}</TableHead>
-                        <TableHead>{t("emails.executionDate")}</TableHead>
-                        <TableHead>{t("common.status")}</TableHead>
+                        {cols.isVisible("type") && (
+                          <TableHead>{t("common.type")}</TableHead>
+                        )}
+                        {cols.isVisible("lastUpdated") && (
+                          <TableHead>{t("common.lastUpdated")}</TableHead>
+                        )}
+                        {cols.isVisible("executionDate") && (
+                          <TableHead>{t("emails.executionDate")}</TableHead>
+                        )}
+                        {cols.isVisible("status") && (
+                          <TableHead>{t("common.status")}</TableHead>
+                        )}
                         <TableHead className="w-10" />
                       </TableRow>
                     </TableHeader>
@@ -434,33 +455,41 @@ export function EmailsCampaignsTab({
                               {campaign.subject}
                             </p>
                           </TableCell>
-                          <TableCell className="capitalize">
-                            {t(`emails.kind.${campaign.kind}`)}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
-                            {formatDate(campaign.updatedAt)}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
-                            {formatDate(
-                              campaign.scheduledAt ?? campaign.sentAt,
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              variant={statusVariant(campaign.status)}
-                              className="capitalize"
-                            >
-                              {t(`emails.status.${campaign.status}`)}
-                            </Badge>
-                            {campaign.lastError ? (
-                              <p
-                                className="mt-1 max-w-52 truncate text-xs text-destructive"
-                                title={campaign.lastError}
+                          {cols.isVisible("type") && (
+                            <TableCell className="capitalize">
+                              {t(`emails.kind.${campaign.kind}`)}
+                            </TableCell>
+                          )}
+                          {cols.isVisible("lastUpdated") && (
+                            <TableCell className="text-sm text-muted-foreground">
+                              {formatDate(campaign.updatedAt)}
+                            </TableCell>
+                          )}
+                          {cols.isVisible("executionDate") && (
+                            <TableCell className="text-sm text-muted-foreground">
+                              {formatDate(
+                                campaign.scheduledAt ?? campaign.sentAt,
+                              )}
+                            </TableCell>
+                          )}
+                          {cols.isVisible("status") && (
+                            <TableCell>
+                              <Badge
+                                variant={statusVariant(campaign.status)}
+                                className="capitalize"
                               >
-                                {campaign.lastError}
-                              </p>
-                            ) : null}
-                          </TableCell>
+                                {t(`emails.status.${campaign.status}`)}
+                              </Badge>
+                              {campaign.lastError ? (
+                                <p
+                                  className="mt-1 max-w-52 truncate text-xs text-destructive"
+                                  title={campaign.lastError}
+                                >
+                                  {campaign.lastError}
+                                </p>
+                              ) : null}
+                            </TableCell>
+                          )}
                           <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger
@@ -610,6 +639,12 @@ export function EmailsTemplatesTab({
     setTemplateFolder,
     setMoveTarget,
   } = ctx;
+  const cols = useTableColumns("email-templates", [
+    { id: "name", label: t("common.name"), locked: true },
+    { id: "subject", label: t("common.subject") },
+    { id: "lastUpdated", label: t("common.lastUpdated") },
+    { id: "actions", label: t("common.rowActions"), locked: true },
+  ]);
   return (
     <>
       {tab === "templates" ? (
@@ -628,6 +663,7 @@ export function EmailsTemplatesTab({
                   value={templateFolder}
                   onChange={setTemplateFolder}
                 />
+                <ManageFieldsButton manager={cols.managerProps} />
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -678,8 +714,12 @@ export function EmailsTemplatesTab({
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("common.name")}</TableHead>
-                      <TableHead>{t("common.subject")}</TableHead>
-                      <TableHead>{t("common.lastUpdated")}</TableHead>
+                      {cols.isVisible("subject") && (
+                        <TableHead>{t("common.subject")}</TableHead>
+                      )}
+                      {cols.isVisible("lastUpdated") && (
+                        <TableHead>{t("common.lastUpdated")}</TableHead>
+                      )}
                       <TableHead className="w-32" />
                     </TableRow>
                   </TableHeader>
@@ -692,12 +732,16 @@ export function EmailsTemplatesTab({
                         <TableCell className="font-medium">
                           {template.name}
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {template.subject}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {formatDate(template.updatedAt)}
-                        </TableCell>
+                        {cols.isVisible("subject") && (
+                          <TableCell className="text-sm text-muted-foreground">
+                            {template.subject}
+                          </TableCell>
+                        )}
+                        {cols.isVisible("lastUpdated") && (
+                          <TableCell className="text-sm text-muted-foreground">
+                            {formatDate(template.updatedAt)}
+                          </TableCell>
+                        )}
                         <TableCell>
                           <div className="flex items-center gap-1">
                             <Button

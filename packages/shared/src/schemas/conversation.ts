@@ -1,5 +1,6 @@
 import * as z from "zod";
 import { emailSchema } from "./auth.ts";
+import { messageEmailSchema } from "./email-compose.ts";
 import {
   attachmentSchema,
   channelSchema,
@@ -153,6 +154,8 @@ export const messageSchema = z.discriminatedUnion("author", [
     attachments: z.array(attachmentSchema),
     member: messageMemberSchema,
     delivery: deliverySchema.nullable(),
+    /** Sanitized HTML, Cc, Bcc and sender name of an email; absent on plain messages. */
+    email: messageEmailSchema.optional(),
   }),
   z.object({
     ...messageBase,

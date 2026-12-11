@@ -15,6 +15,7 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { bookingSelfServiceUrl } from "@/features/appointments/booking";
+import { RichTextContent } from "@/components/ui/rich-text/rich-text-content";
 import { client } from "@/lib/orpc/client";
 import { formatAppointmentRange } from "./format";
 
@@ -115,11 +116,16 @@ export function CalendarConfirmation({
           <CalendarCheckIcon className="size-5" aria-hidden />
         </span>
         <p className="text-base font-semibold">{t("confirmation.title")}</p>
-        <p className="text-sm break-words text-muted-foreground">
-          {confirmationMessage?.trim()
-            ? confirmationMessage
-            : t("confirmation.sentTo", { email: appointment.visitorEmail })}
-        </p>
+        {confirmationMessage?.trim() ? (
+          <RichTextContent
+            html={confirmationMessage}
+            className="text-center text-muted-foreground"
+          />
+        ) : (
+          <p className="text-sm break-words text-muted-foreground">
+            {t("confirmation.sentTo", { email: appointment.visitorEmail })}
+          </p>
+        )}
       </div>
       <div className="flex flex-col gap-2 rounded-xl px-3.5 py-3 ring-1 ring-foreground/10">
         <p className="text-sm font-medium break-words">

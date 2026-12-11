@@ -24,6 +24,8 @@ test("writes land in the feature area owners filter by", () => {
   assert.equal(auditModuleFor(["marketing", "snippets", "create"]), "marketing");
   assert.equal(auditModuleFor(["workspaceCalendars", "add"]), "calendars");
   assert.equal(auditModuleFor(["voiceAi", "update"]), "phone");
+  assert.equal(isAuditedWrite(["auditLogs", "updateSettings"]), true, "a retention change is itself audited");
+  assert.equal(auditModuleFor(["auditLogs", "updateSettings"]), "settings");
   assert.equal(auditModuleFor(["somethingNew", "create"]), "other");
 });
 

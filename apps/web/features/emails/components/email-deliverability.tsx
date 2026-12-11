@@ -27,7 +27,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { orpc } from "@/lib/orpc/client";
-import { ErrorNote, PROVIDER_LABELS, useReadableError } from "./emails-shared";
+import { ErrorNote, ProviderLabel, useReadableError } from "./emails-shared";
 
 const SPF_ISSUES = ["missing", "multiple", "too_many_lookups", "allows_all", "no_all", "neutral_all", "dns_error"] as const;
 const DMARC_ISSUES = ["missing", "multiple", "no_policy", "monitor_only", "dns_error"] as const;
@@ -159,7 +159,7 @@ function Report({ report }: { report: DeliverabilityReport }) {
             <div key={entry.provider} className="flex flex-col gap-2 rounded-xl border p-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium">
-                  {PROVIDER_LABELS[entry.provider as keyof typeof PROVIDER_LABELS] ?? entry.provider}
+                  <ProviderLabel provider={entry.provider} />
                 </span>
                 <Badge variant={entry.status === "verified" ? "default" : "outline"}>
                   {t(`emails.deliverability.providerStatus.${entry.status}`)}

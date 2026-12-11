@@ -12,6 +12,7 @@ import {
 } from "../mail-host";
 import {
   composeRawEmail,
+  envelopeRecipients,
   newMessageId,
   parseRawEmail,
   type OutgoingEmail,
@@ -346,7 +347,10 @@ async function smtpSend(
   try {
     await withSmtp(endpoint, login, (transport) =>
       transport.sendMail({
-        envelope: { from: email.from.address, to: [...email.to] },
+        envelope: {
+          from: email.from.address,
+          to: envelopeRecipients(email),
+        },
         raw,
       }),
     );

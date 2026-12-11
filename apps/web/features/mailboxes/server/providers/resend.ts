@@ -33,6 +33,8 @@ export const resendAdapter: MailboxAdapter = {
         body: JSON.stringify({
           from,
           to: [...email.to],
+          ...(email.cc?.length ? { cc: [...email.cc] } : {}),
+          ...(email.bcc?.length ? { bcc: [...email.bcc] } : {}),
           subject: email.subject,
           text: email.text,
           ...(email.html ? { html: email.html } : {}),

@@ -4,6 +4,11 @@ import { MonitorIcon, MoonIcon, SmartphoneIcon, SunIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DARK_APPROXIMATION_CSS } from "../server/marketing/email-preview-document";
+import {
+  PHONE_SCREEN_WIDTH,
+  PHONE_STATUS_BAR_HEIGHT,
+  PhoneFrame,
+} from "@/components/phone-frame";
 import { cn } from "@/lib/utils";
 import { EmailPreviewLink } from "./email-preview-link";
 
@@ -15,10 +20,17 @@ export function buildPreviewDocument(html: string, dark: boolean): string {
 
 type Device = "desktop" | "mobile";
 
+// Layout widths the email is rendered at before being scaled to the screen.
+const DEVICE_WIDTH: Record<Device, number> = { desktop: 640, mobile: 375 };
+const SCREEN_HEIGHT = 560;
+
 export function EmailPreview({ html }: { html: string }) {
   const t = useTranslations("marketing");
   const [device, setDevice] = useState<Device>("desktop");
   const [dark, setDark] = useState(false);
+
+  const layoutWidth = DEVICE_WIDTH[device];
+  const scale = PHONE_SCREEN_WIDTH / layoutWidth;
 
   const toggleClass = (active: boolean) =>
     cn(
@@ -82,15 +94,29 @@ export function EmailPreview({ html }: { html: string }) {
           </div>
         </div>
       </div>
-      <div className="overflow-hidden rounded-xl border bg-muted/40">
-        <iframe
-          title={t("emails.bodyPreview")}
-          srcDoc={buildPreviewDocument(html, dark)}
-          sandbox=""
-          style={{ width: device === "mobile" ? 375 : "100%" }}
-          className="mx-auto block h-[520px] max-w-full bg-white"
-        />
-      </div>
+      <PhoneFrame height={SCREEN_HEIGHT}>
+        <div
+          dir="ltr"
+          className="overflow-hidden bg-white"
+          style={{
+            width: PHONE_SCREEN_WIDTH,
+            height: SCREEN_HEIGHT - PHONE_STATUS_BAR_HEIGHT,
+          }}
+        >
+          <iframe
+            title={t("emails.bodyPreview")}
+            srcDoc={buildPreviewDocument(html, dark)}
+            sandbox=""
+            style={{
+              width: layoutWidth,
+              height: (SCREEN_HEIGHT - PHONE_STATUS_BAR_HEIGHT) / scale,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+            }}
+            className="block max-w-none border-0 bg-white"
+          />
+        </div>
+      </PhoneFrame>
       <p className="text-xs text-muted-foreground">
         {dark
           ? t("emails.builder.previewDarkHint")

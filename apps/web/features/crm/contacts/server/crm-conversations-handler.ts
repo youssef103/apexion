@@ -27,6 +27,7 @@ import {
   type Channel,
   type ContactReplyChannels,
   type ReplyChannelOption,
+  type StartEmailConversationInput,
 } from "@systemcraft/shared";
 import { after } from "next/server";
 import { deliverSavedMessages } from "@/lib/channels/deliver";
@@ -37,9 +38,16 @@ import { findContactMatches } from "@/features/crm/contacts/lib/contact-match";
 import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { assertAnyFeature } from "@/lib/orpc/feature-guard";
 import { ownerProcedure } from "@/lib/orpc/procedures";
+import {
+  composeOutgoingEmail,
+  storedEmailDetails,
+} from "@/lib/orpc/handlers/outgoing-email-compose";
+import { loadOutgoingMergeContext } from "@/lib/orpc/handlers/outgoing-email-merge-context";
 import { toConversationSummary } from "@/features/inbox/server";
 import { loadConversationDetail } from "@/features/inbox/server";
 import { publishSavedChange, replyAsMember } from "@/features/inbox/server";
+
+type ReplyActor = Parameters<typeof replyAsMember>[0];
 
 const CONTACT_FEATURES = ["contacts", "inbox"] as const;
 const CONTACT_SOURCE = "Chat widget";
@@ -200,79 +208,101 @@ export const replyChannels = ownerProcedure.crm.replyChannels.handler(
 /**
  * Starts an email thread to the contact's first address from the default
  * mailbox. If that address already has an open conversation, the message
- * goes there instead (one open conversation per address).
+ * goes there instead (one open conversation per address). Shared with the
+ * contacts bulk email action, which calls it once per contact.
  */
+export async function startEmailThread(
+  context: ReplyActor,
+  input: StartEmailConversationInput,
+) {
+  const { workspaceId } = context;
+  const contact = await readActiveContactFull(workspaceId, input.contactId);
+  if (!contact) throw new CrmContactNotFoundError();
+  const field = dndBlockingField(contact, "email");
+  if (field) {
+    throw new ContactDndBlockedError({ data: { field, channel: "email" } });
+  }
+  const to = contact.emails[0]?.value.trim().toLowerCase();
+  if (!to) {
+    throw new EmailConversationUnavailableError({
+      data: { reason: "no_address" },
+    });
+  }
+  const mailbox = await getDefaultMailbox(workspaceId);
+  if (!mailbox || mailbox.status !== "connected") {
+    throw new EmailConversationUnavailableError({
+      data: { reason: "no_mailbox" },
+    });
+  }
+  for (const attachment of input.attachments ?? []) {
+    if (!isAttachmentKey(workspaceId, attachment.key)) {
+      throw new Error("Attachment does not belong to this workspace");
+    }
+  }
+  const composed = composeOutgoingEmail(
+    {
+      subject: input.subject,
+      body: input.body,
+      bodyHtml: input.bodyHtml,
+      cc: input.cc,
+      bcc: input.bcc,
+      fromName: input.fromName,
+    },
+    await loadOutgoingMergeContext(workspaceId, contact.id),
+    to,
+  );
+  const subject = composed.subject?.trim() || input.subject;
+  const body = composed.body || input.body;
+  const email = storedEmailDetails(composed);
+  if (!body.trim() && !input.attachments?.length) {
+    throw new Error("The email has nothing to send.");
+  }
+  const visitor = await findOrCreateChannelVisitor(workspaceId, "email", to);
+  const started = await startMemberConversation(workspaceId, visitor.id, {
+    contactId: contact.id,
+    mailboxId: mailbox.id,
+    subject,
+    message: {
+      author: "member",
+      body,
+      memberId: context.membershipId,
+      ...(context.membershipId
+        ? {}
+        : { actorUserId: context.user.id, actorName: context.member.name }),
+      ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+      ...(email ? { email } : {}),
+    },
+  });
+  if (!started) {
+    const open = await findOpenConversation(workspaceId, visitor.id);
+    if (!open) throw new ConversationNotFoundError();
+    await linkConversationToContact(workspaceId, open.id, contact.id);
+    return replyAsMember(context, open.id, {
+      body,
+      attachments: input.attachments,
+      email,
+    });
+  }
+  const detail = await loadConversationDetail(
+    workspaceId,
+    started.conversationId,
+  );
+  await publishSavedChange({
+    workspaceId,
+    conversationId: started.conversationId,
+    messageIds: started.messageIds,
+    stateChanged: true,
+    summary: detail,
+  });
+  after(deliverSavedMessages(workspaceId, started.messageIds));
+  return detail;
+}
+
 export const startEmailConversation =
   ownerProcedure.crm.startEmailConversation.handler(
     async ({ context, input }) => {
       assertFeature(context.workspaceFeatures, "inbox");
-      const { workspaceId } = context;
-      const contact = await readActiveContactFull(workspaceId, input.contactId);
-      if (!contact) throw new CrmContactNotFoundError();
-      const field = dndBlockingField(contact, "email");
-      if (field) {
-        throw new ContactDndBlockedError({ data: { field, channel: "email" } });
-      }
-      const to = contact.emails[0]?.value.trim().toLowerCase();
-      if (!to) {
-        throw new EmailConversationUnavailableError({
-          data: { reason: "no_address" },
-        });
-      }
-      const mailbox = await getDefaultMailbox(workspaceId);
-      if (!mailbox || mailbox.status !== "connected") {
-        throw new EmailConversationUnavailableError({
-          data: { reason: "no_mailbox" },
-        });
-      }
-      for (const attachment of input.attachments ?? []) {
-        if (!isAttachmentKey(workspaceId, attachment.key)) {
-          throw new Error("Attachment does not belong to this workspace");
-        }
-      }
-      const visitor = await findOrCreateChannelVisitor(
-        workspaceId,
-        "email",
-        to,
-      );
-      const started = await startMemberConversation(workspaceId, visitor.id, {
-        contactId: contact.id,
-        mailboxId: mailbox.id,
-        subject: input.subject,
-        message: {
-          author: "member",
-          body: input.body,
-          memberId: context.membershipId,
-          ...(context.membershipId
-            ? {}
-            : { actorUserId: context.user.id, actorName: context.member.name }),
-          ...(input.attachments?.length
-            ? { attachments: input.attachments }
-            : {}),
-        },
-      });
-      if (!started) {
-        const open = await findOpenConversation(workspaceId, visitor.id);
-        if (!open) throw new ConversationNotFoundError();
-        await linkConversationToContact(workspaceId, open.id, contact.id);
-        return replyAsMember(context, open.id, {
-          body: input.body,
-          attachments: input.attachments,
-        });
-      }
-      const detail = await loadConversationDetail(
-        workspaceId,
-        started.conversationId,
-      );
-      await publishSavedChange({
-        workspaceId,
-        conversationId: started.conversationId,
-        messageIds: started.messageIds,
-        stateChanged: true,
-        summary: detail,
-      });
-      after(deliverSavedMessages(workspaceId, started.messageIds));
-      return detail;
+      return startEmailThread(context, input);
     },
   );
 

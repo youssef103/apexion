@@ -38,7 +38,7 @@ import {
 } from "./email-autosave-ui";
 import { EmailPreview } from "./email-preview";
 import { cn } from "@/lib/utils";
-import { PROVIDER_LABELS, snapshotTemplate, ErrorNote } from "./emails-shared";
+import { ProviderLabel, snapshotTemplate, ErrorNote } from "./emails-shared";
 import { SearchInput } from "./emails-search-input";
 import type { useEmailsScreen } from "./use-emails-screen";
 
@@ -256,7 +256,9 @@ export function EmailsDialogsB({
         }
         open={historyOpen === "template" && existingTemplate !== null}
         onOpenChange={(open) => !open && setHistoryOpen(null)}
-        beforeRestore={() => templateAutosave.flush(false).catch(() => undefined)}
+        beforeRestore={() =>
+          templateAutosave.flush(false).catch(() => undefined)
+        }
         onRestored={(record) => loadTemplateRecord(record, "rebase")}
       />
 
@@ -517,10 +519,16 @@ export function EmailsDialogsB({
               <Select
                 value={providerChoice}
                 items={[
-                  { value: "loops", label: PROVIDER_LABELS.loops },
-                  { value: "brevo", label: PROVIDER_LABELS.brevo },
-                  { value: "customerio", label: PROVIDER_LABELS.customerio },
-                  { value: "mailchimp", label: PROVIDER_LABELS.mailchimp },
+                  { value: "loops", label: <ProviderLabel provider="loops" /> },
+                  { value: "brevo", label: <ProviderLabel provider="brevo" /> },
+                  {
+                    value: "customerio",
+                    label: <ProviderLabel provider="customerio" />,
+                  },
+                  {
+                    value: "mailchimp",
+                    label: <ProviderLabel provider="mailchimp" />,
+                  },
                 ]}
                 onValueChange={(value) =>
                   value && setProviderChoice(value as MarketingEmailProvider)

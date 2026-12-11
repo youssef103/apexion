@@ -27,6 +27,7 @@ import {
   formatSlot,
 } from "@/features/appointments";
 import { orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { routes } from "@/lib/routes";
 
 function SectionLoading() {
@@ -41,6 +42,12 @@ function SectionLoading() {
 
 function UpcomingAppointments() {
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-calendars-upcoming", [
+    { id: "visitor", label: t("calendars.visitor"), locked: true },
+    { id: "when", label: t("calendars.when") },
+    { id: "type", label: t("calendars.type") },
+    { id: "status", label: t("calendars.status") },
+  ]);
   const { data } = useSuspenseQuery(
     orpc.appointments.listAppointments.queryOptions({
       input: { range: "upcoming" },
@@ -64,14 +71,17 @@ function UpcomingAppointments() {
             {t("calendars.upcomingDescription")}
           </p>
         </div>
-        <Button
-          nativeButton={false}
-          render={<Link href={routes.appointments} />}
-          variant="outline"
-          size="sm"
-        >
-          {t("calendars.openCalendar")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <ManageFieldsButton manager={cols.managerProps} />
+          <Button
+            nativeButton={false}
+            render={<Link href={routes.appointments} />}
+            variant="outline"
+            size="sm"
+          >
+            {t("calendars.openCalendar")}
+          </Button>
+        </div>
       </div>
       {rows.length === 0 ? (
         <Empty className="py-8">
@@ -93,11 +103,21 @@ function UpcomingAppointments() {
                 <th className="px-3 py-2 font-medium">
                   {t("calendars.visitor")}
                 </th>
-                <th className="px-3 py-2 font-medium">{t("calendars.when")}</th>
-                <th className="px-3 py-2 font-medium">{t("calendars.type")}</th>
-                <th className="px-3 py-2 font-medium">
-                  {t("calendars.status")}
-                </th>
+                {cols.isVisible("when") && (
+                  <th className="px-3 py-2 font-medium">
+                    {t("calendars.when")}
+                  </th>
+                )}
+                {cols.isVisible("type") && (
+                  <th className="px-3 py-2 font-medium">
+                    {t("calendars.type")}
+                  </th>
+                )}
+                {cols.isVisible("status") && (
+                  <th className="px-3 py-2 font-medium">
+                    {t("calendars.status")}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -111,23 +131,29 @@ function UpcomingAppointments() {
                       {appointment.visitorEmail}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
-                    {formatSlot(appointment.start, appointment.end, timezone)}
-                  </td>
-                  <td className="px-3 py-2.5 text-muted-foreground">
-                    {appointment.typeTitle}
-                  </td>
-                  <td className="px-3 py-2.5">
-                    <Badge
-                      variant={
-                        appointment.status === "confirmed"
-                          ? "secondary"
-                          : "outline"
-                      }
-                    >
-                      {t(`appointmentStatus.${appointment.status}`)}
-                    </Badge>
-                  </td>
+                  {cols.isVisible("when") && (
+                    <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                      {formatSlot(appointment.start, appointment.end, timezone)}
+                    </td>
+                  )}
+                  {cols.isVisible("type") && (
+                    <td className="px-3 py-2.5 text-muted-foreground">
+                      {appointment.typeTitle}
+                    </td>
+                  )}
+                  {cols.isVisible("status") && (
+                    <td className="px-3 py-2.5">
+                      <Badge
+                        variant={
+                          appointment.status === "confirmed"
+                            ? "secondary"
+                            : "outline"
+                        }
+                      >
+                        {t(`appointmentStatus.${appointment.status}`)}
+                      </Badge>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

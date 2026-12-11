@@ -84,6 +84,10 @@ async function deliverThroughMailbox(
       messageId: context.messageId,
       mailboxId: context.mailboxId,
       to: context.externalId,
+      cc: context.email?.cc ?? [],
+      bcc: context.email?.bcc ?? [],
+      fromName: context.email?.fromName ?? null,
+      html: context.email?.bodyHtml ?? null,
       // A thread the owner started has no email to reply to: its subject
       // goes out as written, without "Re:".
       subject: context.inReplyTo

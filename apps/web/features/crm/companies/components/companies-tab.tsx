@@ -35,6 +35,8 @@ import { FilterDrawer } from "@/components/ui/table-kit/filter-drawer";
 import { TablePagination } from "@/components/ui/table-kit/pagination";
 import { SortPopover } from "@/components/ui/table-kit/sort-popover";
 import { TableToolbar } from "@/components/ui/table-kit/toolbar";
+import { useTableColumns } from "@/components/ui/table-kit/use-table-columns";
+import { orderByVisibleIds } from "@/components/ui/table-kit/table-columns";
 import type {
   TableColumn,
   TableFieldKind,
@@ -220,9 +222,14 @@ export function CompaniesTab() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
   const [columnsOpen, setColumnsOpen] = useState(false);
-  const [visibleIds, setVisibleIds] = useState<string[]>(
-    DEFAULT_VISIBLE_COLUMN_IDS,
-  );
+  const columnCatalog = COMPANY_COLUMN_METAS(t).map((meta) => ({
+    ...meta,
+    locked: meta.id === "name",
+    defaultVisible: DEFAULT_VISIBLE_COLUMN_IDS.includes(meta.id),
+  }));
+  const columnsState = useTableColumns("crm-companies", columnCatalog, {
+    reorderable: true,
+  });
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -275,8 +282,9 @@ export function CompaniesTab() {
   const isEmptyWorkspace =
     total === 0 && activeFilterCount === 0 && search === "";
 
-  const visibleColumns = companyColumns(t).filter((column) =>
-    visibleIds.includes(column.id),
+  const visibleColumns = orderByVisibleIds(
+    companyColumns(t),
+    columnsState.visibleIds,
   );
   const selected = companies.find((entry) => entry.id === selectedId) ?? null;
 
@@ -386,11 +394,9 @@ export function CompaniesTab() {
         fieldDescriptors={COMPANY_FILTER_FIELDS(t)}
       />
       <ColumnsManager
+        {...columnsState.managerProps}
         open={columnsOpen}
         onOpenChange={setColumnsOpen}
-        allColumns={COMPANY_COLUMN_METAS(t)}
-        visibleIds={visibleIds}
-        onApply={setVisibleIds}
       />
       <CompanyDrawer
         key={adding ? "add" : (selectedId ?? "closed")}

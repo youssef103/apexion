@@ -15,6 +15,7 @@ import {
   ToggleGroupItem,
 } from "@systemcraft/design-system/components";
 import { widgetThemeStyle } from "@/components/widget/widget-theme";
+import { RichTextContent } from "@/components/ui/rich-text/rich-text-content";
 import { cn } from "@/lib/utils";
 
 export type CalendarWidgetPreviewState = {
@@ -123,8 +124,7 @@ function BookingCard({
 }) {
   const t = useTranslations("calendarWidgets");
   const title = state.title.trim() || t("defaults.title");
-  const confirmation =
-    state.confirmationMessage.trim() || t("defaults.confirmationMessage");
+  const customConfirmation = state.confirmationMessage.trim();
 
   return (
     <div
@@ -214,7 +214,16 @@ function BookingCard({
           <span className="grid size-10 place-items-center rounded-full bg-(--widget-accent)/12 text-(--widget-accent)">
             <CalendarCheckIcon className="size-5" aria-hidden />
           </span>
-          <p className="text-sm font-medium break-words">{confirmation}</p>
+          {customConfirmation ? (
+            <RichTextContent
+              html={customConfirmation}
+              className="font-medium"
+            />
+          ) : (
+            <p className="text-sm font-medium break-words">
+              {t("defaults.confirmationMessage")}
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             {t("settings.preview.sampleWhen")}
           </p>

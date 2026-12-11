@@ -99,6 +99,7 @@ import {
   taskPriorityLabels,
   taskStatusLabels,
 } from "@/features/crm/shared";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 /** The tabs' views; `done` is the server's all-view filtered client-side. */
 const TASK_TABS = ["all", "due_today", "overdue", "upcoming", "done"] as const;
@@ -274,6 +275,17 @@ function useTaskColumnReorder() {
 export function TasksTab() {
   const t = useTranslations("crm");
   const queryClient = useQueryClient();
+  const cols = useTableColumns("crm-tasks", [
+    { id: "status", label: t("status"), locked: true },
+    { id: "title", label: t("title"), locked: true },
+    { id: "priority", label: t("priority") },
+    { id: "tags", label: t("tags") },
+    { id: "description", label: t("description") },
+    { id: "associatedContacts", label: t("associatedContacts") },
+    { id: "assignee", label: t("assignee") },
+    { id: "due", label: t("due") },
+    { id: "actions", label: t("actions"), locked: true },
+  ]);
   const [view, setView] = useState<TaskTab>("all");
   const [layout, setLayout] = useState<"list" | "board">("board");
   const [search, setSearch] = useState("");
@@ -548,6 +560,9 @@ export function TasksTab() {
               <SquareKanbanIcon />
             </Button>
           </div>
+          {layout === "list" ? (
+            <ManageFieldsButton manager={cols.managerProps} />
+          ) : null}
         </div>
       </div>
       {rows.length === 0 ? (
@@ -598,7 +613,12 @@ export function TasksTab() {
           />
         )
       ) : (
-        <TaskTable tasks={rows} onEdit={setEditing} onDelete={setDeleting} />
+        <TaskTable
+          tasks={rows}
+          isVisible={cols.isVisible}
+          onEdit={setEditing}
+          onDelete={setDeleting}
+        />
       )}
       <TaskDrawer
         key={adding ? "add" : (editing?.id ?? "closed")}
@@ -1397,10 +1417,12 @@ function ConfirmDialog({
 
 function TaskTable({
   tasks,
+  isVisible,
   onEdit,
   onDelete,
 }: {
   tasks: readonly CrmTask[];
+  isVisible: (id: string) => boolean;
   onEdit: (task: CrmTask) => void;
   onDelete: (task: CrmTask) => void;
 }) {
@@ -1410,14 +1432,20 @@ function TaskTable({
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-20">{t("status")}</TableHead>
+            {isVisible("status") && (
+              <TableHead className="w-20">{t("status")}</TableHead>
+            )}
             <TableHead>{t("title")}</TableHead>
-            <TableHead>{t("priority")}</TableHead>
-            <TableHead>{t("tags")}</TableHead>
-            <TableHead>{t("description")}</TableHead>
-            <TableHead>{t("associatedContacts")}</TableHead>
-            <TableHead>{t("assignee")}</TableHead>
-            <TableHead>{t("due")}</TableHead>
+            {isVisible("priority") && <TableHead>{t("priority")}</TableHead>}
+            {isVisible("tags") && <TableHead>{t("tags")}</TableHead>}
+            {isVisible("description") && (
+              <TableHead>{t("description")}</TableHead>
+            )}
+            {isVisible("associatedContacts") && (
+              <TableHead>{t("associatedContacts")}</TableHead>
+            )}
+            {isVisible("assignee") && <TableHead>{t("assignee")}</TableHead>}
+            {isVisible("due") && <TableHead>{t("due")}</TableHead>}
             <TableHead className="text-end">{t("actions")}</TableHead>
           </TableRow>
         </TableHeader>
@@ -1442,52 +1470,67 @@ function TaskTable({
                 }
               }}
             >
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <TaskDoneCheckbox task={task} />
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {task.columnName ?? taskStatusLabels(t)[task.status]}
-                  </span>
-                </div>
-              </TableCell>
+              {isVisible("status") && (
+                <TableCell>
+                  <div className="flex items-center gap-2">
+                    <TaskDoneCheckbox task={task} />
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {task.columnName ?? taskStatusLabels(t)[task.status]}
+                    </span>
+                  </div>
+                </TableCell>
+              )}
               <TableCell className="max-w-56 truncate font-medium">
                 {task.title}
               </TableCell>
-              <TableCell>
-                {task.priority === "none" ? (
-                  <span className="text-muted-foreground">—</span>
-                ) : (
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "px-1.5 py-0 text-xs",
-                      TASK_PRIORITY_TONES[task.priority],
-                    )}
-                  >
-                    {taskPriorityLabels(t)[task.priority]}
-                  </Badge>
-                )}
-              </TableCell>
-              <TableCell>
-                {task.tagIds.length > 0 ? (
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                    <TagIcon className="size-3.5" aria-hidden />
-                    {task.tagIds.length}
-                  </span>
-                ) : (
-                  <span className="text-muted-foreground">—</span>
-                )}
-              </TableCell>
-              <TableCell className="max-w-64 truncate text-muted-foreground">
-                {task.description || "—"}
-              </TableCell>
-              <TableCell className="max-w-48 truncate">
-                {task.contacts.map((contact) => contact.name).join(", ") || "—"}
-              </TableCell>
-              <TableCell>{task.assigneeName ?? "—"}</TableCell>
-              <TableCell className="whitespace-nowrap">
-                {task.dueAt ? formatTaskDue(task.dueAt) : "—"}
-              </TableCell>
+              {isVisible("priority") && (
+                <TableCell>
+                  {task.priority === "none" ? (
+                    <span className="text-muted-foreground">—</span>
+                  ) : (
+                    <Badge
+                      variant="outline"
+                      className={cn(
+                        "px-1.5 py-0 text-xs",
+                        TASK_PRIORITY_TONES[task.priority],
+                      )}
+                    >
+                      {taskPriorityLabels(t)[task.priority]}
+                    </Badge>
+                  )}
+                </TableCell>
+              )}
+              {isVisible("tags") && (
+                <TableCell>
+                  {task.tagIds.length > 0 ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+                      <TagIcon className="size-3.5" aria-hidden />
+                      {task.tagIds.length}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+              )}
+              {isVisible("description") && (
+                <TableCell className="max-w-64 truncate text-muted-foreground">
+                  {task.description || "—"}
+                </TableCell>
+              )}
+              {isVisible("associatedContacts") && (
+                <TableCell className="max-w-48 truncate">
+                  {task.contacts.map((contact) => contact.name).join(", ") ||
+                    "—"}
+                </TableCell>
+              )}
+              {isVisible("assignee") && (
+                <TableCell>{task.assigneeName ?? "—"}</TableCell>
+              )}
+              {isVisible("due") && (
+                <TableCell className="whitespace-nowrap">
+                  {task.dueAt ? formatTaskDue(task.dueAt) : "—"}
+                </TableCell>
+              )}
               <TableCell className="text-end whitespace-nowrap">
                 <div className="flex justify-end gap-1 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 motion-reduce:transition-none">
                   <Button

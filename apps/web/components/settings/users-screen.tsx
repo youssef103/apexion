@@ -26,6 +26,7 @@ import {
   SelectTrigger,
 } from "@systemcraft/design-system/components";
 import { client, orpc } from "@/lib/orpc/client";
+import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 
 export function UsersScreen() {
   const { data } = useSuspenseQuery(orpc.users.list.queryOptions());
@@ -36,6 +37,11 @@ export function UsersScreen() {
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const t = useTranslations("settings");
+  const cols = useTableColumns("settings-users", [
+    { id: "name", label: t("users.name"), locked: true },
+    { id: "role", label: t("users.role") },
+    { id: "actions", label: t("users.actions"), locked: true },
+  ]);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = () =>
@@ -135,6 +141,7 @@ export function UsersScreen() {
             <SelectItem value="member">{t("users.member")}</SelectItem>
           </SelectContent>
         </Select>
+        <ManageFieldsButton manager={cols.managerProps} className="ml-auto" />
       </div>
 
       <Card className="overflow-hidden">
@@ -142,7 +149,9 @@ export function UsersScreen() {
           <thead className="border-b text-left text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">{t("users.name")}</th>
-              <th className="px-4 py-3 font-medium">{t("users.role")}</th>
+              {cols.isVisible("role") && (
+                <th className="px-4 py-3 font-medium">{t("users.role")}</th>
+              )}
               <th className="px-4 py-3 font-medium">{t("users.actions")}</th>
             </tr>
           </thead>
@@ -157,36 +166,41 @@ export function UsersScreen() {
                     </div>
                   ) : null}
                 </td>
-                <td className="px-4 py-3">
-                  {member.role === "owner" ? (
-                    <span className="text-muted-foreground">
-                      {t("users.owner")}
-                    </span>
-                  ) : (
-                    <Select
-                      value={member.role}
-                      onValueChange={(value) => {
-                        if (value !== "admin" && value !== "member") return;
-                        changeRole.mutate({ memberId: member.id, role: value });
-                      }}
-                    >
-                      <SelectTrigger
-                        className="w-32"
-                        aria-label={t("users.role")}
+                {cols.isVisible("role") && (
+                  <td className="px-4 py-3">
+                    {member.role === "owner" ? (
+                      <span className="text-muted-foreground">
+                        {t("users.owner")}
+                      </span>
+                    ) : (
+                      <Select
+                        value={member.role}
+                        onValueChange={(value) => {
+                          if (value !== "admin" && value !== "member") return;
+                          changeRole.mutate({
+                            memberId: member.id,
+                            role: value,
+                          });
+                        }}
                       >
-                        <span>{t(`users.roles.${member.role}`)}</span>
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="admin">
-                          {t("users.admin")}
-                        </SelectItem>
-                        <SelectItem value="member">
-                          {t("users.member")}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  )}
-                </td>
+                        <SelectTrigger
+                          className="w-32"
+                          aria-label={t("users.role")}
+                        >
+                          <span>{t(`users.roles.${member.role}`)}</span>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="admin">
+                            {t("users.admin")}
+                          </SelectItem>
+                          <SelectItem value="member">
+                            {t("users.member")}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </td>
+                )}
                 <td className="px-4 py-3">
                   {member.role === "owner" ? null : (
                     <Button
@@ -211,7 +225,7 @@ export function UsersScreen() {
             {visibleMembers.length === 0 ? (
               <tr>
                 <td
-                  colSpan={3}
+                  colSpan={cols.visibleIds.length}
                   className="px-4 py-8 text-center text-muted-foreground"
                 >
                   {t("users.empty")}
