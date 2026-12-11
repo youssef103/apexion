@@ -42,6 +42,7 @@ const DB_NAMES = [
   "listCompanies",
   "listContacts",
   "listCustomFields",
+  "listCustomValues",
   "listNotesByContact",
   "listOpportunities",
   "listPipelines",
@@ -66,12 +67,14 @@ const dbExports: Record<string, unknown> = Object.fromEntries(
 dbExports["OPEN_STATES"] = ["ai", "waiting", "human"];
 
 import { evaluateCustomCode as realEvaluateCustomCode } from "@systemcraft/shared/custom-code";
+import { resolveMergeTokens as realResolveMergeTokens } from "@systemcraft/shared/merge-fields";
 
 mock.module("@systemcraft/db", { namedExports: dbExports });
 mock.module("@systemcraft/shared", {
   namedExports: {
     configSchemaForKind: () => ({ parse: (value: unknown) => value }),
     evaluateCustomCode: realEvaluateCustomCode,
+    resolveMergeTokens: realResolveMergeTokens,
     AGENT_MODELS: { answer: { id: "test-model" } },
     SELF_SERVICE_TOKEN_AUDIENCE: "booking-self-service",
     WORKFLOW_APPOINTMENT_TRANSITION_PATH: "/workflows/appointment-transition",
@@ -1041,6 +1044,77 @@ test("sendEmail fills contact tokens and sends a signed, expiring request", asyn
     if (saved[0] === undefined) delete env["FUNCTIONS_SECRET"];
     if (saved[1] === undefined) delete env["NEXT_PUBLIC_APP_URL"];
   }
+});
+
+test("workflow text fills merge fields from the contact record, with fallbacks", async () => {
+  reset();
+  overrides.set("listCustomFields", async () => []);
+  overrides.set("listCustomValues", async () => []);
+  const created: unknown[] = [];
+  overrides.set("createNote", async (_workspaceId: unknown, input: unknown) => {
+    created.push(input);
+    return { id: randomUUID() };
+  });
+  await applyWorkflowAction(
+    KEYS.workspace,
+    node("contactAddNote", {
+      title: "Hi {{contact.first_name}}",
+      body: "{{contact.first_name}} <{{contact.email}}>, {{contact.job_title | no title}}",
+    }),
+    context(),
+    KEYS.run,
+    `${KEYS.run}:note:execute`,
+  );
+  const note = created[0] as { title: string; body: string };
+  assert.equal(note.title, "Hi Test");
+  assert.match(note.body, /^Test <test@example\.com>, no title/);
+});
+
+test("conversationContinue fills merge fields in the message it posts", async () => {
+  reset();
+  overrides.set("listCustomFields", async () => []);
+  overrides.set("listCustomValues", async () => []);
+  overrides.set("appendConversationMessage", async () => ["m1"]);
+  await applyWorkflowAction(
+    KEYS.workspace,
+    node("conversationContinue", {
+      message: "{{contact.first_name}}, finish setup",
+      respectDnd: false,
+    }),
+    {
+      ...context(),
+      trigger: { kind: "x", data: { conversationId: randomUUID() } },
+    },
+    KEYS.run,
+    `${KEYS.run}:continue-merge:execute`,
+  );
+  const [, , messages] = calls.get("appendConversationMessage")![0]!.args as [
+    unknown,
+    unknown,
+    { body: string }[],
+  ];
+  assert.equal(messages[0]!.body, "Test, finish setup");
+});
+
+test("text without merge fields reads no contact data", async () => {
+  reset();
+  overrides.set("appendConversationMessage", async () => ["m1"]);
+  await applyWorkflowAction(
+    KEYS.workspace,
+    node("conversationContinue", {
+      message: "Following up",
+      respectDnd: false,
+    }),
+    {
+      ...context(),
+      trigger: { kind: "x", data: { conversationId: randomUUID() } },
+    },
+    KEYS.run,
+    `${KEYS.run}:continue-plain:execute`,
+  );
+  assert.equal(calls.get("listCustomValues"), undefined);
+  assert.equal(calls.get("readContactFull"), undefined);
+  assert.ok(calls.get("appendConversationMessage"));
 });
 
 test("sendEmail skips a run without a valid recipient and never calls out", async () => {

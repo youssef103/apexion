@@ -32,23 +32,24 @@ export async function loadOutgoingMergeContext(
 }
 
 /**
- * The merge context and the address a reply goes to, or `null` when the
- * conversation is not an email thread: other channels send exactly what was
- * typed.
+ * The merge context for a reply, the address it goes to, and whether the
+ * conversation is an email thread. Every channel fills merge fields from the
+ * contact linked to the conversation; `null` only when the conversation is
+ * gone.
  */
 export async function loadReplyMergeContext(
   workspaceId: string,
   conversationId: string,
-): Promise<{ merge: MergeContext; to: string } | null> {
+): Promise<{ merge: MergeContext; to: string; isEmail: boolean } | null> {
   const summary = await getConversationSummary(workspaceId, conversationId);
   if (!summary) return null;
   const channel = channelSchema.catch("widget").parse(summary.visitor.channel);
-  if (channel !== "email") return null;
   return {
     merge: await loadOutgoingMergeContext(
       workspaceId,
       summary.crmContactId ?? null,
     ),
     to: summary.visitor.externalId?.trim().toLowerCase() ?? "",
+    isEmail: channel === "email",
   };
 }

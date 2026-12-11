@@ -15,6 +15,24 @@ export function workflowFieldSpecsForKind(kind: string): WorkflowFieldSpec[] {
   return fields ? [...fields] : generatedFieldSpecsForKind(kind);
 }
 
+/**
+ * Fields whose text may hold merge fields (`{{contact.first_name}}`): the
+ * server fills them in when the action runs, so the editor offers the picker
+ * and `{{` suggestions on exactly these.
+ */
+const MERGE_FIELDS: Record<string, readonly string[]> = {
+  sendEmail: ["to", "subject", "body"],
+  contactAddNote: ["title", "body"],
+  bookingNote: ["note"],
+  contactAddTask: ["title"],
+  conversationContinue: ["message"],
+  aiMessage: ["prompt"],
+};
+
+export function isWorkflowMergeField(kind: string, key: string): boolean {
+  return MERGE_FIELDS[kind]?.includes(key) ?? false;
+}
+
 /** Builds a Zod field schema from a declarative field descriptor. */
 function fieldSchema(spec: WorkflowFieldSpec): z.ZodTypeAny {
   switch (spec.kind) {

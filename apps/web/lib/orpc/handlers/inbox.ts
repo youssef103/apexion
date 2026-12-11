@@ -60,6 +60,7 @@ import {
   composeOutgoingEmail,
   storedEmailDetails,
 } from "./outgoing-email-compose";
+import { resolveOutgoingEmail } from "./outgoing-email-merge";
 import { loadReplyMergeContext } from "./outgoing-email-merge-context";
 import { publishSavedChange } from "./realtime";
 
@@ -304,12 +305,18 @@ export async function replyAsMember(
 export const reply = ownerProcedure.inbox.reply.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "inbox");
-    // Email replies get their merge tokens filled here, never in the browser,
-    // and their HTML sanitized here. Other channels send exactly what was typed.
+    // Merge tokens are filled here, never in the browser. Email replies also
+    // get their HTML sanitized here; other channels send plain text.
     const loaded = await loadReplyMergeContext(context.workspaceId, input.id);
     if (!loaded) {
       return replyAsMember(context, input.id, {
         body: input.body,
+        attachments: input.attachments,
+      });
+    }
+    if (!loaded.isEmail) {
+      return replyAsMember(context, input.id, {
+        body: resolveOutgoingEmail({ body: input.body }, loaded.merge).body,
         attachments: input.attachments,
       });
     }

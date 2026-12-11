@@ -29,6 +29,8 @@ import {
   summarizeBulkResults,
   type BulkChannelState,
 } from "../lib/bulk-message";
+import { resolveOutgoingEmail } from "@/lib/orpc/handlers/outgoing-email-merge";
+import { loadOutgoingMergeContext } from "@/lib/orpc/handlers/outgoing-email-merge-context";
 import { startEmailThread } from "./crm-conversations-handler";
 
 const OPEN_STATES = new Set(["ai", "waiting", "human"]);
@@ -161,9 +163,17 @@ export const sendBulkMessage = ownerProcedure.crm.sendBulkMessage.handler(
             ...(input.fromName ? { fromName: input.fromName } : {}),
           });
         } else if (entry.conversationId) {
-          await replyAsMember(context, entry.conversationId, {
-            body: input.body,
-          });
+          // Only a body with merge fields needs the contact's data read.
+          const body = input.body.includes("{{")
+            ? resolveOutgoingEmail(
+                { body: input.body },
+                await loadOutgoingMergeContext(
+                  context.workspaceId,
+                  entry.contactId,
+                ),
+              ).body
+            : input.body;
+          await replyAsMember(context, entry.conversationId, { body });
         } else {
           results.push(item(entry.contactId, "skipped", "noOpenConversation"));
           continue;

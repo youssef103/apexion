@@ -61,3 +61,23 @@ test("content without tokens is untouched", () => {
   assert.ok(result.ok);
   assert.deepEqual(result.content, content);
 });
+
+test("per-recipient sends keep contact tokens for the send step and still refuse unknown ones", () => {
+  const options = { recipient: { customFields: [] } };
+  const content = {
+    subject: "Hi {{contact.first_name | there}}",
+    html: "<p>{{contact.first_name}} at {{custom_values.brand}}</p>",
+    text: null,
+  };
+  const ok = resolveCampaignMerge(content, values, options);
+  assert.equal(ok.ok, true);
+  const resolved = ok.ok ? ok.content : null;
+  // Handed back as written: each recipient's copy is filled in at send time.
+  assert.deepEqual(resolved, content);
+  const bad = resolveCampaignMerge(
+    { ...content, html: "<p>{{contact.nope}}</p>" },
+    values,
+    options,
+  );
+  assert.equal(bad.ok, false);
+});

@@ -123,3 +123,12 @@ Read this first if you're picking the work up from another account or session.
 3. Then continue the plan above: `pnpm verify` on the Mac, then commit when asked. A leftover duplicate migration folder was moved to `_to_delete/migrations_dup/` (delete it).
 
 **Deploy note: the first cleanup run deletes old CRM history.** Retention covers the whole audit trail, CRM record history included, and defaults to 30 days. CRM history was never deleted before, so the first hourly run after deploy removes everything older than each workspace's retention. Before deploying, raise `audit_log_retention_days` for workspaces that should keep more, or deploy the functions only once owners have been told.
+
+## Merge fields everywhere (added after the review)
+
+- Chat widget, SMS and WhatsApp replies (`inbox.reply`) and bulk SMS/WhatsApp now fill merge fields from the linked contact, as email already did. A conversation with no linked contact resolves to each token's fallback.
+- Workflow actions (`sendEmail` to/subject/body, `contactAddNote`, `bookingNote`, `contactAddTask`, `conversationContinue` message, `aiMessage` prompt) fill `{{contact.*}}`, `{{custom_fields.*}}` and `{{custom_values.*}}` on the server from the enrolled contact's CRM record. The older `{{contact.email}}` / `{{values.x}}` tokens still work.
+- Per-recipient campaign paths (dispatch engine and the legacy mailbox queue) validate tokens at send time and personalize each recipient's copy just before sending. Provider campaigns (one body to a whole list) still refuse per-recipient tokens by design.
+- Editor: typing `{{` in a merge-capable field opens a filtered field list (arrows, Enter/Tab, Escape); the Insert-field button is on the chat reply box and the workflow fields above. `isWorkflowMergeField` in `packages/shared/src/workflow-fields.ts` lists which workflow fields take tokens.
+- Not run here: `tsc` (the repo's TypeScript has no Linux binary in this sandbox). Run `pnpm verify` on your machine.
+- Checked and left alone: booking emails (fixed built-in text, no custom body), the widget and voice greetings (shown before the visitor is a known contact), AI agent replies (model-written), and webhook bodies (JSON, so a raw substitution could break the payload).

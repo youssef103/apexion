@@ -43,6 +43,7 @@ import {
   WORKFLOW_STEP_TIMEOUT,
   WORKFLOW_APPS,
   WORKFLOW_TRIGGERS,
+  isWorkflowMergeField,
   workflowFieldSpecsForKind,
   type WorkflowCatalogItem,
   type WorkflowFieldSpec,
@@ -50,6 +51,7 @@ import {
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
 import { cn } from "@/lib/utils";
+import { MergeInput, MergeTextarea } from "@/components/ui/merge-fields";
 import { ConditionBuilder } from "./condition-builder";
 
 type PanelMode = "trigger" | "action";
@@ -677,10 +679,13 @@ function SpecField({
   spec,
   value,
   onChange,
+  merge = false,
 }: {
   spec: WorkflowFieldSpec;
   value: unknown;
   onChange: (value: unknown) => void;
+  /** The server fills merge fields in this text when the step runs. */
+  merge?: boolean;
 }) {
   if (spec.kind === "notice") {
     return (
@@ -783,6 +788,39 @@ function SpecField({
             ))}
           </SelectContent>
         </Select>
+      </Field>
+    );
+  }
+  if (merge && (spec.kind === "textarea" || spec.kind === "richtext")) {
+    return (
+      <Field>
+        <FieldLabel htmlFor={`builderpanels-${spec.key}`}>
+          {spec.label}
+        </FieldLabel>
+        <MergeTextarea
+          id={`builderpanels-${spec.key}`}
+          value={String(value ?? "")}
+          rows={4}
+          aria-label={spec.label}
+          placeholder={spec.placeholder}
+          onValueChange={(next) => onChange(next)}
+        />
+      </Field>
+    );
+  }
+  if (merge && spec.kind === "text") {
+    return (
+      <Field>
+        <FieldLabel htmlFor={`builderpanels-${spec.key}`}>
+          {spec.label}
+        </FieldLabel>
+        <MergeInput
+          id={`builderpanels-${spec.key}`}
+          value={value === undefined || value === null ? "" : String(value)}
+          aria-label={spec.label}
+          placeholder={spec.placeholder}
+          onValueChange={(next) => onChange(next)}
+        />
       </Field>
     );
   }
@@ -976,6 +1014,7 @@ function SchemaDrivenFields({
               key={spec.key}
               spec={spec}
               value={config[spec.key]}
+              merge={isWorkflowMergeField(kind, spec.key)}
               onChange={(value) => onConfigChange({ [spec.key]: value })}
             />
           ),

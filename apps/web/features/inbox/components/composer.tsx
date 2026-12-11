@@ -24,6 +24,12 @@ import {
   useState,
 } from "react";
 import { orpc } from "@/lib/orpc/client";
+import {
+  MergeFieldPicker,
+  MergeSuggestList,
+  useMergeInsert,
+  useMergeSuggest,
+} from "@/components/ui/merge-fields";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/features/inbox/components/use-hydrated";
 import { useConversationActions } from "@/features/inbox/components/use-inbox";
@@ -139,6 +145,18 @@ function ChatComposer({
   const tA11y = useTranslations("a11y");
   const { reply } = useConversationActions(conversation.id);
   const [draft, setDraft] = useState("");
+  const changeDraft = (next: string) => {
+    setDraft(next);
+    if (!closed) onTyping?.(next.trim().length > 0);
+  };
+  const { ref: replyRef, insert: insertMerge } =
+    useMergeInsert<HTMLTextAreaElement>(draft, changeDraft, MESSAGE_MAX_LENGTH);
+  const suggest = useMergeSuggest<HTMLTextAreaElement>({
+    ref: replyRef,
+    value: draft,
+    onValueChange: changeDraft,
+    maxLength: MESSAGE_MAX_LENGTH,
+  });
   const uploads = useAttachmentUploads();
   const { attachments, uploading } = uploads;
   const [picker, setPicker] = useState<InsertPicker | null>(null);
@@ -223,13 +241,20 @@ function ChatComposer({
       ) : null}
       <InputGroup className="mx-auto max-w-3xl rounded-xl bg-card shadow-soft">
         <InputGroupTextarea
+          {...suggest.fieldProps}
+          ref={replyRef}
           value={draft}
           onChange={(event) => {
-            setDraft(event.target.value);
-            if (!closed) onTyping?.(event.target.value.trim().length > 0);
+            changeDraft(event.target.value);
+            suggest.refresh();
           }}
-          onBlur={() => onTyping?.(false)}
-          onKeyDown={onKeyDown}
+          onBlur={() => {
+            suggest.fieldProps.onBlur();
+            onTyping?.(false);
+          }}
+          onKeyDown={(event) => {
+            if (!suggest.onKeyDown(event)) onKeyDown(event);
+          }}
           disabled={closed && !hasDraft}
           maxLength={MESSAGE_MAX_LENGTH}
           placeholder={
@@ -237,6 +262,10 @@ function ChatComposer({
           }
           aria-label={tA11y("reply")}
           className="max-h-48 min-h-20"
+        />
+        <MergeSuggestList
+          suggest={suggest}
+          className="top-auto bottom-full mt-0 mb-1"
         />
         <InputGroupAddon align="block-end" className="gap-3">
           <p className="min-w-0 flex-1 text-left text-xs font-normal text-muted-foreground">
@@ -260,6 +289,10 @@ function ChatComposer({
                   <TextQuoteIcon className="size-4" aria-hidden />
                 </button>
               ) : null}
+              <MergeFieldPicker
+                onPick={insertMerge}
+                returnFocusRef={replyRef}
+              />
               {features.triggerLinks ? (
                 <button
                   type="button"

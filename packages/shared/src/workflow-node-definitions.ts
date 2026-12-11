@@ -69,7 +69,7 @@ export const WORKFLOW_ACTION_DEFINITIONS = {
     label: "Send email",
     category: "Communication",
     description:
-      "Sends an email from one of the workspace's connected mailboxes. Use {{contact.email}} or {{contact.firstName}} to fill in contact details.",
+      "Sends an email from one of the workspace's connected mailboxes. Use merge fields such as {{contact.first_name}} or {{contact.email}} to fill in contact details; type {{ to pick one.",
     fields: [
       { key: "actionName", label: "Action name", kind: "text" },
       {

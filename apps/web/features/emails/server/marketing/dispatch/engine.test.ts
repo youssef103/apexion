@@ -321,7 +321,9 @@ function mockChannel(options: MockOptions = {}) {
   return { channel, sent };
 }
 
-function setup(options: MockOptions & { start?: number; feed?: FeedItemLike[] } = {}) {
+function setup(
+  options: MockOptions & { start?: number; feed?: FeedItemLike[]; personalize?: DispatchDeps["personalize"] } = {},
+) {
   let now = options.start ?? Date.parse("2026-12-07T10:00:00Z"); // Monday
   const clock = () => now;
   const store = new MemoryStore(clock);
@@ -334,6 +336,7 @@ function setup(options: MockOptions & { start?: number; feed?: FeedItemLike[] } 
       ok: true,
       content: { subject: content.subject, html: content.html, text: content.text ?? "text" },
     }),
+    ...(options.personalize ? { personalize: options.personalize } : {}),
     fetchFeed: async () => options.feed ?? [],
     providerResend: async (_ws, campaign) => {
       providerResends.push(campaign.id);
@@ -495,6 +498,32 @@ test("unsubscribed contacts are skipped at send time", async () => {
   await t.tick();
   assert.deepEqual(t.sent.map((m) => m.to).sort(), ["user0@example.com", "user2@example.com"]);
   assert.equal(t.store.rows.find((r) => r.email === "user1@example.com")?.state, "skipped");
+});
+
+test("each recipient's own copy goes out, filled in just before sending", async () => {
+  const t = setup({
+    personalize: async (_ws, recipient, content) => ({ ...content, subject: `${content.subject} for ${recipient.email}` }),
+  });
+  t.store.addCampaign(bundle("c-personal"));
+  t.store.addDispatch({ campaignId: "c-personal", mode: "now", channel: "brevo" });
+  t.store.addRows("c-personal", rows(2, t.now()));
+  await t.tick();
+  assert.equal(t.sent.length, 2);
+  for (const message of t.sent) assert.ok(message.subject.endsWith(` for ${message.to}`));
+});
+
+test("a failed personalize sends nothing and puts the recipient back", async () => {
+  const t = setup({
+    personalize: async () => {
+      throw new Error("db unavailable");
+    },
+  });
+  t.store.addCampaign(bundle("c-fail"));
+  t.store.addDispatch({ campaignId: "c-fail", mode: "now", channel: "brevo" });
+  t.store.addRows("c-fail", rows(2, t.now()));
+  await t.tick();
+  assert.equal(t.sent.length, 0);
+  assert.ok(t.store.rows.every((row) => row.state === "pending"));
 });
 
 test("a channel that can't run the mode fails the campaign without sending", async () => {

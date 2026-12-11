@@ -1,25 +1,31 @@
 import "server-only";
-import { listCustomValues } from "@systemcraft/db";
+import { listCustomFields, listCustomValues } from "@systemcraft/db";
 import { withPreheader } from "@systemcraft/shared";
 import { htmlToPlainText } from "@/features/mailboxes/send";
 import { CREDENTIAL_KIND, resolveConnectorAuth } from "@/lib/marketing/connectors/registry";
 import { parseFeed } from "@/lib/marketing/social/rss";
 import { safeFetchText } from "@/lib/marketing/social/safe-fetch";
 import { campaignHasMergeTokens, resolveCampaignMerge } from "../campaign-merge";
+import { personalizeCampaignContent } from "../campaign-personalize";
 import { mailchimpResendToNonOpeners } from "../provider-capabilities";
 import { dispatchChannel } from "./channels";
 import { runEmailDispatchTick, type DispatchTickReport } from "./engine";
 import { dispatchStore } from "./store";
 import type { DispatchDeps } from "./types";
 
-/** Merge fields (workspace values only), preheader and the plain-text part. */
+/**
+ * Checks merge fields (every token must exist), adds the preheader and the
+ * plain-text part. Recipient fields stay as written: `personalize` fills them
+ * in for each recipient at send time.
+ */
 export async function prepareDispatchContent(
   workspaceId: string,
   content: { subject: string; html: string; text: string | null; previewText: string | null },
 ): Promise<{ ok: true; content: { subject: string; html: string; text: string } } | { ok: false; error: string }> {
   let merged = { subject: content.subject, html: content.html, text: content.text };
   if (campaignHasMergeTokens(merged)) {
-    const result = resolveCampaignMerge(merged, await listCustomValues(workspaceId));
+    const [customValues, customFields] = await Promise.all([listCustomValues(workspaceId), listCustomFields(workspaceId)]);
+    const result = resolveCampaignMerge(merged, customValues, { recipient: { customFields } });
     if (!result.ok) return result;
     merged = result.content;
   }
@@ -42,6 +48,7 @@ const deps: DispatchDeps = {
   store: dispatchStore,
   channelFor: dispatchChannel,
   prepareContent: prepareDispatchContent,
+  personalize: (workspaceId, recipient, content) => personalizeCampaignContent(workspaceId, recipient, content),
   fetchFeed: fetchEmailFeed,
   async providerResend(workspaceId, campaign, subject) {
     if (campaign.provider !== "mailchimp" || !campaign.providerCampaignId) {

@@ -359,11 +359,23 @@ class Runner {
       totals.hardStop = true;
       return;
     }
+    let content = prepared.content;
+    if (this.deps.personalize) {
+      try {
+        content = await this.deps.personalize(dispatch.workspaceId, { contactId: row.contactId, email: row.email }, content);
+      } catch (error) {
+        // Nothing was sent: put it back and try again on the next tick.
+        await store.finishSend(row, { status: "pending" });
+        totals.deferred += 1;
+        totals.stop = error instanceof Error ? error.message.slice(0, 300) : "The recipient's merge fields couldn't be loaded.";
+        return;
+      }
+    }
     let result;
     try {
       result = await channel.send({
         to: row.email,
-        ...prepared.content,
+        ...content,
         tag: emailDispatchTag(dispatch.campaignId, { round, label: row.variantLabel }),
         idempotencyKey: `email-dispatch:${row.id}`,
         senderName: bundle.campaign.senderName,

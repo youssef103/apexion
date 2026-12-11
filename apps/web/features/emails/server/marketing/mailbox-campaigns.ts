@@ -7,6 +7,7 @@ import {
   getEmailCampaign,
   getMailbox,
   listContacts,
+  listCustomFields,
   listCustomValues,
   listPendingCampaignQueues,
   mailboxUsage,
@@ -23,6 +24,7 @@ import {
   sendClaimedMessage,
 } from "@/features/mailboxes/send";
 import { campaignHasMergeTokens, resolveCampaignMerge } from "./campaign-merge";
+import { personalizeCampaignContent } from "./campaign-personalize";
 
 /** Campaign rows sent through a mailbox carry this instead of a provider id. */
 export const MAILBOX_CAMPAIGN_PROVIDER = "mailbox";
@@ -39,10 +41,15 @@ async function campaignContent(
     text: campaign.text,
   };
   if (campaignHasMergeTokens(content)) {
-    const merged = resolveCampaignMerge(
-      content,
-      await listCustomValues(workspaceId),
-    );
+    // Sent one email per contact, so recipient fields are allowed: they are
+    // checked here and filled in for each contact when it is sent.
+    const [customValues, customFields] = await Promise.all([
+      listCustomValues(workspaceId),
+      listCustomFields(workspaceId),
+    ]);
+    const merged = resolveCampaignMerge(content, customValues, {
+      recipient: { customFields },
+    });
     if (!merged.ok) return { ok: false, error: merged.error };
     content = merged.content;
   }
@@ -220,14 +227,27 @@ export async function processMailboxCampaigns(): Promise<{
         await releaseCampaignSends(workspaceId, [item.id]);
         continue;
       }
+      let personal = content;
+      try {
+        personal = await personalizeCampaignContent(
+          workspaceId,
+          { contactId: null, email: item.recipient },
+          content,
+        );
+      } catch (error) {
+        console.error("campaign merge fields failed", error);
+        // Nothing was sent: it goes back to the queue for the next run.
+        await releaseCampaignSends(workspaceId, [item.id]);
+        continue;
+      }
       const result = await sendClaimedMessage(
         mailbox,
         item.id,
         {
           to: [item.recipient],
-          subject: content.subject,
-          text: content.text,
-          html: content.html,
+          subject: personal.subject,
+          text: personal.text,
+          html: personal.html,
         },
         { signature },
       );

@@ -220,6 +220,12 @@ export type DispatchDeps = {
     workspaceId: string,
     content: { subject: string; html: string; text: string | null; previewText: string | null },
   ): Promise<{ ok: true; content: PreparedContent } | { ok: false; error: string }>;
+  /** Fills one recipient's own merge fields into prepared content; absent, content goes out as prepared. */
+  personalize?(
+    workspaceId: string,
+    recipient: { contactId: string | null; email: string },
+    content: PreparedContent,
+  ): Promise<PreparedContent>;
   fetchFeed(url: string): Promise<FeedItemLike[]>;
   /** Provider-native resend to non-openers (Mailchimp). */
   providerResend(

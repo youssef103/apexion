@@ -7,3 +7,7 @@ export type { MergeCatalog, MergeCatalogStatus } from "./use-merge-catalog";
 export { useMergeInsert } from "./use-merge-insert";
 export { useMergeSamples } from "./use-merge-samples";
 export type { MergeSampleOption } from "./use-merge-samples";
+export { MergeSuggestList } from "./merge-suggest-list";
+export { useMergeSuggest } from "./use-merge-suggest";
+export type { MergeSuggest } from "./use-merge-suggest";
+export { findMergeTrigger, filterMergeSuggestions } from "./merge-trigger";

@@ -6,11 +6,13 @@ import {
   AGENT_MODELS,
   configSchemaForKind,
   leadCapturedPayloadSchema,
+  resolveMergeTokens,
   WORKFLOW_APPOINTMENT_TRANSITION_PATH,
   WORKFLOW_SEND_EMAIL_PATH,
   workflowAppointmentTransitionResultSchema,
   workflowSendEmailResultSchema,
   type WorkflowExtensionActionKind,
+  type MergeContact,
   type WorkflowExecutionContext,
   type WorkflowNode,
 } from "@systemcraft/shared";
@@ -37,6 +39,7 @@ import {
   listAppointmentsBetween,
   listCompanies,
   listCustomFields,
+  listCustomValues,
   listContacts,
   listTags,
   listNotesByContact,
@@ -149,6 +152,65 @@ export function fillWorkflowTokens(
   );
 }
 
+/** What the run itself knows about the contact, for a run with no CRM record yet. */
+function runContact(context: WorkflowExecutionContext): MergeContact {
+  const { contact } = context;
+  const name =
+    text(contact["name"] ?? contact["fullName"]) ||
+    [text(contact["firstName"]), text(contact["lastName"])]
+      .filter(Boolean)
+      .join(" ");
+  const email = text(contact["email"]);
+  const phone = text(contact["phone"]);
+  return {
+    name,
+    emails: email ? [{ value: email }] : [],
+    phones: phone ? [{ value: phone }] : [],
+  };
+}
+
+/**
+ * Fills the text an action writes or sends, with the same merge fields as the
+ * rest of the app (`{{contact.first_name | there}}`, custom fields, custom
+ * values), from the enrolled contact's CRM record. What the run knows about the
+ * contact (its trigger data) fills in what the record lacks, and the older
+ * `{{contact.email}}` / `{{values.x}}` tokens still work after.
+ */
+async function workflowMerger(
+  workspaceId: string,
+  context: WorkflowExecutionContext,
+  /** The texts about to be filled: with no `{{` in any, nothing is read. */
+  ...templates: string[]
+): Promise<(template: string, singleLine?: boolean) => string> {
+  if (!templates.some((template) => template.includes("{{"))) {
+    return (template) => template;
+  }
+  const [record, customFields, customValues] = await Promise.all([
+    enrolledContact(workspaceId, context),
+    listCustomFields(workspaceId),
+    listCustomValues(workspaceId),
+  ]);
+  const known = runContact(context);
+  const contact: MergeContact = record
+    ? {
+        ...record,
+        emails: record.emails.length > 0 ? record.emails : (known.emails ?? []),
+        phones: record.phones.length > 0 ? record.phones : (known.phones ?? []),
+      }
+    : known;
+  return (template, singleLine = false) =>
+    fillWorkflowTokens(
+      resolveMergeTokens(template, {
+        contact,
+        customFields: customFields ?? [],
+        customValues: customValues ?? [],
+        onMissing: "fallback",
+        singleLine,
+      }),
+      context,
+    );
+}
+
 /**
  * Whether a messaging action honors Do Not Disturb. On unless turned off;
  * an action saved before the toggle existed respects DND too.
@@ -200,15 +262,16 @@ async function sendWorkflowEmail({
   signal,
   done,
 }: WorkflowActionHandlerInput): Promise<ActionOutcome> {
-  const to = fillWorkflowTokens(
+  const merge = await workflowMerger(
+    workspaceId,
+    context,
     text(config["to"]) || "{{contact.email}}",
-    context,
-  ).trim();
-  const subject = fillWorkflowTokens(text(config["subject"]), context).trim();
-  const body = fillWorkflowTokens(
+    text(config["subject"]),
     typeof config["body"] === "string" ? config["body"] : "",
-    context,
   );
+  const to = merge(text(config["to"]) || "{{contact.email}}", true).trim();
+  const subject = merge(text(config["subject"]), true).trim();
+  const body = merge(typeof config["body"] === "string" ? config["body"] : "");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
     return done("Send email skipped: no valid recipient address on this run");
   }
@@ -1068,8 +1131,14 @@ export async function applyWorkflowAction(
           withContactId(context, contact.id),
         );
       }
-      const title = text(config["title"]);
-      const body = text(config["body"] ?? config["note"]);
+      const merge = await workflowMerger(
+        workspaceId,
+        context,
+        text(config["title"]),
+        text(config["body"] ?? config["note"]),
+      );
+      const title = merge(text(config["title"]), true);
+      const body = merge(text(config["body"] ?? config["note"]));
       await createNote(workspaceId, {
         ...(title ? { title } : {}),
         body: `${body}${body ? "\n\n" : ""}${tag}`,
@@ -1091,7 +1160,9 @@ export async function applyWorkflowAction(
           withContactId(context, contact.id),
         );
       }
-      const title = text(config["title"]);
+      const title = (
+        await workflowMerger(workspaceId, context, text(config["title"]))
+      )(text(config["title"]), true);
       if (!title) return done("Add task skipped: no title");
       const amount = number(config["dueIn"]);
       const unit = text(config["unit"]) === "hours" ? "hours" : "days";
@@ -1515,8 +1586,13 @@ export async function applyWorkflowAction(
           );
         }
       }
+      const merge = await workflowMerger(
+        workspaceId,
+        context,
+        text(config["prompt"]),
+      );
       const reply = await generate(
-        text(config["prompt"]) ||
+        merge(text(config["prompt"])) ||
           text(context.trigger.data["messageBody"]) ||
           "Reply to the contact.",
         "Write a short, friendly reply in sentence case.",
@@ -1538,8 +1614,8 @@ export async function applyWorkflowAction(
       });
     }
     case "conversationContinue": {
-      const message = text(config["message"]);
-      if (!message) return done("Continue conversation skipped: no message");
+      const template = text(config["message"]);
+      if (!template) return done("Continue conversation skipped: no message");
       const conversationId = text(context.trigger.data["conversationId"]);
       if (!conversationId)
         return done("Continue conversation skipped: no conversation");
@@ -1551,6 +1627,9 @@ export async function applyWorkflowAction(
           );
         }
       }
+      const message = (await workflowMerger(workspaceId, context, template))(
+        template,
+      );
       const ids = await appendConversationMessage(workspaceId, conversationId, [
         { author: "agent", body: message },
       ]);

@@ -12,6 +12,7 @@
     "./schemas/crm": "./src/schemas/crm.ts",
     "./schemas/media": "./src/schemas/media.ts",
     "./custom-code": "./src/custom-code.ts",
+    "./merge-fields": "./src/merge-fields.ts",
     "./contact-dnd": "./src/contact-dnd.ts",
     "./social-recurrence": "./src/social-recurrence.ts",
     "./workflow-executor": "./src/workflow-executor.ts",

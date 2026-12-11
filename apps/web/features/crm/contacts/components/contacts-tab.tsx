@@ -504,6 +504,15 @@ export function ContactsTab({ initialListId }: { initialListId?: string }) {
 
   const kebabItems = [
     {
+      label: t("columns"),
+      onSelect: () => setColumnsOpen(true),
+    },
+    {
+      label: t("manageCustomFields"),
+      icon: <ListChecksIcon aria-hidden />,
+      onSelect: () => router.push(routes.crmCustomFields),
+    },
+    {
       label: exporting ? t("exporting") : t("exportCsv"),
       icon: <DownloadIcon aria-hidden />,
       disabled: exporting,
