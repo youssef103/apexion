@@ -1,0 +1,619 @@
+{
+  "id": "service-booking",
+  "locale": "en",
+  "kind": "websites",
+  "name": "Appointment-based business",
+  "description": "For salons, clinics and studios: services, prices, hours and an easy way to book.",
+  "tier": "pro",
+  "category": "appointments",
+  "document": {
+    "kind": "websites",
+    "version": 1,
+    "pages": [
+      {
+        "id": "~i27",
+        "name": "Home",
+        "slug": "home",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "Feel your best. Book in a minute.",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "Friendly professionals, flexible hours and simple online booking.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/book Book now",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "Benefits",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "Easy booking",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "Choose a time that fits your day.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "Trusted team",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "Qualified, friendly and careful.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "Clean and calm",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "A relaxing space designed around you.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i17",
+            "name": "Testimonial",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i18",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "testimonial",
+                    "content": "Booking was effortless and the service was excellent.",
+                    "settings": {
+                      "author": "Priya S.",
+                      "role": "Regular client",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "Call to action",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i19",
+                    "type": "heading",
+                    "content": "Ready for your visit?",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i20",
+                    "type": "text",
+                    "content": "Pick a time that suits you.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "button",
+                    "content": "https://example.com/book Book an appointment",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i25",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i26",
+                "blocks": [
+                  {
+                    "id": "~i24",
+                    "type": "text",
+                    "content": "Your Studio. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Book your appointment",
+          "description": "Easy online booking for our services."
+        }
+      },
+      {
+        "id": "~i51",
+        "name": "Services and prices",
+        "slug": "services",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i40",
+            "name": "Pricing",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i41",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "Essential",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "heading",
+                    "content": "$40",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i30",
+                    "type": "text",
+                    "content": "30 minutes\nConsultation included",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i31",
+                    "type": "button",
+                    "content": "https://example.com/buy Book Essential",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i42",
+                "blocks": [
+                  {
+                    "id": "~i32",
+                    "type": "heading",
+                    "content": "Signature",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i33",
+                    "type": "heading",
+                    "content": "$75",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i34",
+                    "type": "text",
+                    "content": "60 minutes\nOur most popular",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i35",
+                    "type": "button",
+                    "content": "https://example.com/buy Book Signature",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i43",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "heading",
+                    "content": "Premium",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i37",
+                    "type": "heading",
+                    "content": "$120",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i38",
+                    "type": "text",
+                    "content": "90 minutes\nFull treatment",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i39",
+                    "type": "button",
+                    "content": "https://example.com/buy Book Premium",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i46",
+            "name": "FAQ",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i47",
+                "blocks": [
+                  {
+                    "id": "~i44",
+                    "type": "heading",
+                    "content": "Frequently asked questions",
+                    "settings": {
+                      "fontSize": "32px",
+                      "tablet.fontSize": "27px",
+                      "phone.fontSize": "22px",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "~i45",
+                    "type": "faq",
+                    "content": "What if I need to reschedule?\nChange it up to 24 hours before at no cost.\n\nDo you take walk-ins?\nSometimes, but booking ahead guarantees your time.\n\nHow do I pay?\nIn person after your visit.",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i49",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i50",
+                "blocks": [
+                  {
+                    "id": "~i48",
+                    "type": "text",
+                    "content": "Your Studio. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Services and prices",
+          "description": "Our services with clear prices."
+        }
+      },
+      {
+        "id": "~i69",
+        "name": "Visit us",
+        "slug": "visit",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i56",
+            "name": "Details",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "40"
+            },
+            "columns": [
+              {
+                "id": "~i57",
+                "blocks": [
+                  {
+                    "id": "~i52",
+                    "type": "heading",
+                    "content": "Opening hours",
+                    "settings": {
+                      "fontSize": "26px",
+                      "tablet.fontSize": "22px",
+                      "phone.fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i53",
+                    "type": "text",
+                    "content": "Monday to Friday: 9:00 to 18:00\nSaturday: 10:00 to 16:00\nSunday: closed",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i58",
+                "blocks": [
+                  {
+                    "id": "~i54",
+                    "type": "heading",
+                    "content": "Find us",
+                    "settings": {
+                      "fontSize": "26px",
+                      "tablet.fontSize": "22px",
+                      "phone.fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i55",
+                    "type": "text",
+                    "content": "Add your address and a short note on parking and transport.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i63",
+            "name": "Hero with form",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "80",
+              "phone.paddingY": "44",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i64",
+                "blocks": [
+                  {
+                    "id": "~i59",
+                    "type": "heading",
+                    "content": "Questions? Ask us",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i60",
+                    "type": "text",
+                    "content": "Send a message and we will reply within one working day.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i61",
+                    "type": "text",
+                    "content": "We never share your details.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i65",
+                "blocks": [
+                  {
+                    "id": "~i62",
+                    "type": "form",
+                    "content": "Send a message",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i67",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i68",
+                "blocks": [
+                  {
+                    "id": "~i66",
+                    "type": "text",
+                    "content": "Your Studio. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Visit us",
+          "description": "Opening hours, location and contact details."
+        }
+      }
+    ],
+    "settings": {}
+  }
+}

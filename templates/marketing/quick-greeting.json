@@ -1,0 +1,11 @@
+{
+  "id": "quick-greeting",
+  "locale": "en",
+  "name": "Quick greeting",
+  "description": "A friendly first reply in chat.",
+  "tier": "free",
+  "category": "chat",
+  "type": "text",
+  "subject": null,
+  "body": "Hi {{contact.first_name | there}}, thanks for getting in touch! How can I help you today?"
+}

@@ -366,6 +366,7 @@ function TaskDrawerForm({
         <Field>
           <FieldLabel>{t("description")}</FieldLabel>
           <RichTextEditor
+            ai="note"
             ariaLabel={t("taskDescription")}
             placeholder={t("whatNeedsDoing")}
             value={description}
@@ -577,6 +578,7 @@ function TaskDrawerForm({
               <FieldLabel>{t("internalComment")}</FieldLabel>
             </div>
             <RichTextEditor
+              ai="note"
               value={commentBody}
               onChange={setCommentBody}
               placeholder={t("typeAMessage")}

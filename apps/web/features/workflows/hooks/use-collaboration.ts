@@ -114,9 +114,17 @@ export function useCollaboration({
 
   useEffect(() => {
     void announce();
-    const timer = window.setInterval(() => void announce(), HEARTBEAT_MS);
+    // A hidden tab stops announcing; coming back announces right away.
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void announce();
+    }, HEARTBEAT_MS);
+    const onVisible = () => {
+      if (!document.hidden) void announce();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
       void client.workflows.presenceLeft({ workflowId }).catch(() => undefined);
     };
   }, [workflowId, announce]);

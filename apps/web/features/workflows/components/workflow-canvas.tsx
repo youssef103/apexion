@@ -30,22 +30,29 @@ import {
 import {
   AlertTriangleIcon,
   CheckIcon,
+  CalendarIcon,
   ClockIcon,
   FrameIcon,
   GitBranchIcon,
   Loader2Icon,
   Maximize2Icon,
   MinusIcon,
+  MailIcon,
   MoreHorizontalIcon,
   MousePointer2Icon,
+  PhoneIcon,
   PlusIcon,
   RotateCcwIcon,
+  SendIcon,
+  SparklesIcon,
   TagIcon,
+  TargetIcon,
   Trash2Icon,
+  UserIcon,
   WorkflowIcon,
   ZapIcon,
 } from "lucide-react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,17 +60,21 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@systemcraft/design-system/components";
-import type {
-  WorkflowEdge,
-  WorkflowArrowStyle,
-  WorkflowGroup,
-  WorkflowNode,
-  WorkflowNodeShape,
+import {
+  catalogItemForKind,
+  type WorkflowNodeKind,
+  type WorkflowEdge,
+  type WorkflowArrowStyle,
+  type WorkflowGroup,
+  type WorkflowNode,
+  type WorkflowNodeShape,
 } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
 import { CanvasDock } from "./canvas-dock";
 import { StickyNoteCard, StickyPalette } from "./sticky-notes";
 import { workflowStepBadge } from "@/features/workflows/lib/workflow-run-status";
+import type { StepInfo } from "@/features/workflows/lib/step-info";
+import { StepInfoLine } from "./step-info-line";
 import type { NodeMenuAction } from "@/features/workflows/lib/builder-types";
 
 type CanvasNodeData = {
@@ -77,6 +88,8 @@ type CanvasNodeData = {
   collaborators?: { name: string; memberId: string }[];
   runStatus?: StepRunStatus;
   runError?: string;
+  /** Last-week run counts and publish checks for this step. */
+  stepInfo?: StepInfo;
   isActiveStep?: boolean;
   isRunning?: boolean;
   isRetrying?: boolean;
@@ -158,7 +171,26 @@ function nodeIcon(kind: string) {
     return <GitBranchIcon className="size-4" />;
   if (kind === "wait") return <ClockIcon className="size-4" />;
   if (kind.includes("Tag")) return <TagIcon className="size-4" />;
-  return <ZapIcon className="size-4" />;
+  if (kind === "aiMessage") return <SparklesIcon className="size-4" />;
+  switch (catalogItemForKind(kind as WorkflowNodeKind)?.category) {
+    case "Contact":
+      return <UserIcon className="size-4" />;
+    case "Appointments":
+      return <CalendarIcon className="size-4" />;
+    case "Voice AI":
+      return <PhoneIcon className="size-4" />;
+    case "Opportunities":
+    case "Opportunity":
+      return <TargetIcon className="size-4" />;
+    case "Communication":
+      return <MailIcon className="size-4" />;
+    case "Send data":
+      return <SendIcon className="size-4" />;
+    case "AI":
+      return <SparklesIcon className="size-4" />;
+    default:
+      return <ZapIcon className="size-4" />;
+  }
 }
 
 function GroupNode({
@@ -360,13 +392,18 @@ function StepNode({ data, selected }: NodeProps<Node<CanvasNodeData, "step">>) {
           >
             {nodeIcon(data.workflowNode.kind)}
           </span>
-          <span
-            className={cn(
-              "max-w-36 truncate text-xs font-medium",
-              shape === "circle" && "sr-only",
-            )}
-          >
-            {data.workflowNode.name}
+          <span className="flex min-w-0 flex-col items-start gap-0.5">
+            <span
+              className={cn(
+                "max-w-36 truncate text-xs font-medium",
+                shape === "circle" && "sr-only",
+              )}
+            >
+              {data.workflowNode.name}
+            </span>
+            {shape === "rounded" || shape === "pill" ? (
+              <StepInfoLine info={data.stepInfo} />
+            ) : null}
           </span>
           {statusLabel && !isDone ? (
             <span
@@ -652,6 +689,8 @@ function ActionEdge({
 const nodeTypes = { step: StepNode, group: GroupNode };
 const edgeTypes = { action: ActionEdge };
 
+const NO_STEP_INFO: Record<string, StepInfo> = {};
+
 function toFlowNodes(
   nodes: WorkflowNode[],
   onOpen: (id: string) => void,
@@ -668,6 +707,7 @@ function toFlowNodes(
   isRunning = false,
   isRetrying = false,
   onRetry?: (id: string) => Promise<void>,
+  stepInfoByNode: Record<string, StepInfo> = NO_STEP_INFO,
 ): Node<CanvasNodeData, "step">[] {
   return nodes.map((node) => ({
     id: node.id,
@@ -686,6 +726,7 @@ function toFlowNodes(
       collaborators: collaboratorsByNode[node.id],
       runStatus: runStatusByStep[node.id],
       runError: runErrorByStep[node.id],
+      stepInfo: stepInfoByNode[node.id],
       isActiveStep: node.id === activeStepId,
       isRetryableFailure: node.id === retryableStepId,
       isRunning,
@@ -811,6 +852,7 @@ export type CanvasProps = {
   onToggleSticky?: () => void;
   runStatusByStep?: Record<string, StepRunStatus>;
   runErrorByStep?: Record<string, string>;
+  stepInfoByNode?: Record<string, StepInfo>;
   activeStepId?: string | null;
   retryableStepId?: string | null;
   isRunRunning?: boolean;
@@ -849,6 +891,7 @@ function CanvasInner({
   onToggleSticky,
   runStatusByStep = {},
   runErrorByStep = {},
+  stepInfoByNode = NO_STEP_INFO,
   activeStepId = null,
   retryableStepId = null,
   isRunRunning = false,
@@ -887,6 +930,8 @@ function CanvasInner({
     [onDeleteGroup],
   );
 
+  // Fit the whole flow once the first steps arrive, so nothing opens cut off.
+  const fittedOnce = useRef(false);
   const stepFlowNodes = useMemo(
     () =>
       toFlowNodes(
@@ -905,6 +950,7 @@ function CanvasInner({
         isRunRunning,
         isRetrying,
         onRetryStep,
+        stepInfoByNode,
       ),
     [
       nodes,
@@ -922,8 +968,18 @@ function CanvasInner({
       isRunRunning,
       isRetrying,
       onRetryStep,
+      stepInfoByNode,
     ],
   );
+  const stepCount = stepFlowNodes.length;
+  useEffect(() => {
+    if (fittedOnce.current || stepCount === 0) return;
+    const frame = window.requestAnimationFrame(() => {
+      fittedOnce.current = true;
+      void fitView({ padding: 0.2 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [stepCount, fitView]);
   const groupFlowNodes = useMemo(
     () => toFlowGroups(groups, updateGroup, deleteGroup, selectedGroupId),
     [groups, updateGroup, deleteGroup, selectedGroupId],
@@ -1129,6 +1185,7 @@ function CanvasInner({
         edgeTypes={edgeTypes}
         proOptions={{ hideAttribution: true }}
         fitView
+        fitViewOptions={{ padding: 0.2 }}
         deleteKeyCode={["Backspace", "Delete"]}
       >
         <Background
@@ -1159,6 +1216,16 @@ function CanvasInner({
               nodeBorderRadius={4}
               maskColor="color-mix(in srgb, var(--background) 72%, transparent)"
             />
+          </div>
+          <div className="flex items-center gap-3 border-t px-2 py-1 text-[10px] text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <span className="size-2 rounded-sm bg-primary" />
+              {t("legendTrigger")}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="size-2 rounded-sm bg-muted-foreground" />
+              {t("legendStep")}
+            </span>
           </div>
         </CanvasDock>
         <CanvasDock label={t("toolsDock")} anchorClassName="bottom-3 left-3">

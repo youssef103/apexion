@@ -1,0 +1,266 @@
+[
+  {
+    "id": "dropCheckConstraint.notifications.notifications_entity_type_check_4cb47e8c",
+    "label": "Drop check constraint \"notifications_entity_type_check_4cb47e8c\" on \"notifications\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "notifications_entity_type_check_4cb47e8c",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"notifications_entity_type_check_4cb47e8c\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_entity_type_check_4cb47e8c",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"notifications_entity_type_check_4cb47e8c\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"notifications_entity_type_check_4cb47e8c\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" DROP CONSTRAINT \"notifications_entity_type_check_4cb47e8c\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"notifications_entity_type_check_4cb47e8c\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_entity_type_check_4cb47e8c",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"notifications_entity_type_check_4cb47e8c\" on \"notifications\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.notifications.notifications_type_check_1c3fa5c0",
+    "label": "Drop check constraint \"notifications_type_check_1c3fa5c0\" on \"notifications\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "notifications_type_check_1c3fa5c0",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"notifications_type_check_1c3fa5c0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_type_check_1c3fa5c0",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"notifications_type_check_1c3fa5c0\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"notifications_type_check_1c3fa5c0\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" DROP CONSTRAINT \"notifications_type_check_1c3fa5c0\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"notifications_type_check_1c3fa5c0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_type_check_1c3fa5c0",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"notifications_type_check_1c3fa5c0\" on \"notifications\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.workflow_global_settings.autosave_intro_seen",
+    "label": "Add column \"autosave_intro_seen\" to \"workflow_global_settings\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "autosave_intro_seen",
+        "table": "workflow_global_settings"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"autosave_intro_seen\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_global_settings",
+          "autosave_intro_seen"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"autosave_intro_seen\" on \"workflow_global_settings\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"autosave_intro_seen\"",
+        "sql": "ALTER TABLE \"public\".\"workflow_global_settings\" ADD COLUMN \"autosave_intro_seen\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"autosave_intro_seen\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_global_settings",
+          "autosave_intro_seen"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"autosave_intro_seen\" on \"workflow_global_settings\""
+        }
+      },
+      {
+        "description": "verify column \"autosave_intro_seen\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_global_settings",
+          "autosave_intro_seen",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"autosave_intro_seen\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "workflow_global_settings",
+          "autosave_intro_seen",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.notifications.notifications_entity_type_check_f5b28044",
+    "label": "Add check constraint \"notifications_entity_type_check_f5b28044\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "notifications_entity_type_check_f5b28044",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"notifications_entity_type_check_f5b28044\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_entity_type_check_f5b28044",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"notifications_entity_type_check_f5b28044\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"notifications_entity_type_check_f5b28044\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD CONSTRAINT \"notifications_entity_type_check_f5b28044\" CHECK (\"entity_type\" IN ('conversation', 'appointment', 'source', 'workflow'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"notifications_entity_type_check_f5b28044\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "notifications_entity_type_check_f5b28044",
+          "public",
+          "\"public\".\"notifications\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.notifications.notifications_type_check_32b145ac",
+    "label": "Add check constraint \"notifications_type_check_32b145ac\" on \"notifications\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "notifications_type_check_32b145ac",
+        "table": "notifications"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"notifications_type_check_32b145ac\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "notifications_type_check_32b145ac",
+          "public",
+          "\"public\".\"notifications\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"notifications_type_check_32b145ac\" on \"notifications\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"notifications_type_check_32b145ac\"",
+        "sql": "ALTER TABLE \"public\".\"notifications\" ADD CONSTRAINT \"notifications_type_check_32b145ac\" CHECK (\"type\" IN ('handoff', 'visitor_message', 'appointment_created', 'appointment_cancelled', 'source_failed', 'conversation_closed', 'workflow_notification'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"notifications_type_check_32b145ac\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "notifications_type_check_32b145ac",
+          "public",
+          "\"public\".\"notifications\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "id": "quote-follow-up",
+  "locale": "en",
+  "name": "Quote follow-up",
+  "description": "A professional follow-up after sending a quote.",
+  "tier": "pro",
+  "category": "sales",
+  "type": "email",
+  "subject": "Following up on your quote",
+  "body": "<p>Hi {{contact.first_name | there}},</p><p>I wanted to follow up on the quote I sent over. I would be glad to walk you through it or adjust anything so it fits your needs.</p><p>Would a short call this week be helpful? Just reply with a time that suits you.</p><p>Best regards,<br>{{custom_values.company_name | The team}}</p>"
+}

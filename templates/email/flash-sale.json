@@ -1,0 +1,80 @@
+{
+  "id": "flash-sale",
+  "locale": "en",
+  "name": "Flash sale",
+  "description": "A time-boxed offer with a code and a strong deadline.",
+  "tier": "pro",
+  "category": "promotion",
+  "subject": "48 hours only: {{custom_values.offer | a special offer}} for you",
+  "preheader": "Your code is inside. The offer ends soon.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#fff7ed",
+      "link": "#c2410c"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "48 HOURS ONLY",
+        "align": "center",
+        "color": "#c2410c"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "{{custom_values.offer | Save on your next order}}",
+        "level": "h1",
+        "align": "center"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "{{contact.first_name | Hi}}, as a thank you for being with us, here is an exclusive offer.",
+        "align": "center"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "Use code {{custom_values.promo_code | THANKS}} at checkout",
+        "align": "center",
+        "color": "#c2410c"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "Claim my offer",
+        "url": "https://example.com/sale",
+        "align": "center",
+        "background": "#c2410c",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "The offer ends on {{custom_values.offer_end | the date shown on our site}} and cannot be combined with other discounts.",
+        "align": "center",
+        "color": "#595959"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

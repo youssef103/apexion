@@ -1,0 +1,718 @@
+{
+  "id": "small-business",
+  "locale": "en",
+  "kind": "websites",
+  "name": "Small business website",
+  "description": "Home, services, about and contact: everything a local business needs to be found and trusted.",
+  "tier": "free",
+  "category": "business",
+  "document": {
+    "kind": "websites",
+    "version": 1,
+    "pages": [
+      {
+        "id": "~i27",
+        "name": "Home",
+        "slug": "home",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "Quality service you can count on",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "Local, friendly and focused on getting the job done right.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/contact Contact us",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "Benefits",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "Reliable",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "On time, every time, with clear prices.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "Experienced",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "Years of work and happy customers.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "Local",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "Part of your community.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i17",
+            "name": "Testimonial",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i18",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "testimonial",
+                    "content": "Professional, friendly and fair. Highly recommended.",
+                    "settings": {
+                      "author": "Sam R.",
+                      "role": "Customer",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "Call to action",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i19",
+                    "type": "heading",
+                    "content": "Let us talk about your project",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i20",
+                    "type": "text",
+                    "content": "We reply within one working day.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "button",
+                    "content": "https://example.com/contact Get in touch",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i25",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i26",
+                "blocks": [
+                  {
+                    "id": "~i24",
+                    "type": "text",
+                    "content": "Your Business. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Welcome",
+          "description": "Friendly, local and ready to help."
+        }
+      },
+      {
+        "id": "~i50",
+        "name": "Services",
+        "slug": "services",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i30",
+            "name": "Intro",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24",
+              "align": "center"
+            },
+            "columns": [
+              {
+                "id": "~i31",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "Our services",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "text",
+                    "content": "Everything we offer, in plain words.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i38",
+            "name": "Services",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i39",
+                "blocks": [
+                  {
+                    "id": "~i32",
+                    "type": "heading",
+                    "content": "Service one",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i33",
+                    "type": "text",
+                    "content": "Describe it in two sentences: what it is and who it is for.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i40",
+                "blocks": [
+                  {
+                    "id": "~i34",
+                    "type": "heading",
+                    "content": "Service two",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i35",
+                    "type": "text",
+                    "content": "Describe the result customers can expect.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i41",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "heading",
+                    "content": "Service three",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i37",
+                    "type": "text",
+                    "content": "Mention how long it takes and how pricing works.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i45",
+            "name": "Call to action",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i46",
+                "blocks": [
+                  {
+                    "id": "~i42",
+                    "type": "heading",
+                    "content": "Not sure what you need?",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i43",
+                    "type": "text",
+                    "content": "Tell us about it and we will point you the right way.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i44",
+                    "type": "button",
+                    "content": "https://example.com/contact Ask a question",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i48",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i49",
+                "blocks": [
+                  {
+                    "id": "~i47",
+                    "type": "text",
+                    "content": "Your Business. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Our services",
+          "description": "What we do and how we work."
+        }
+      },
+      {
+        "id": "~i68",
+        "name": "About",
+        "slug": "about",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i53",
+            "name": "Story",
+            "settings": {
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i54",
+                "blocks": [
+                  {
+                    "id": "~i51",
+                    "type": "heading",
+                    "content": "About us",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i52",
+                    "type": "text",
+                    "content": "Tell your story: why you started, what you believe and who you serve. Keep it personal and honest.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i61",
+            "name": "Numbers",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i62",
+                "blocks": [
+                  {
+                    "id": "~i55",
+                    "type": "heading",
+                    "content": "10+",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i56",
+                    "type": "text",
+                    "content": "years of experience",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i63",
+                "blocks": [
+                  {
+                    "id": "~i57",
+                    "type": "heading",
+                    "content": "500+",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i58",
+                    "type": "text",
+                    "content": "projects done",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i64",
+                "blocks": [
+                  {
+                    "id": "~i59",
+                    "type": "heading",
+                    "content": "100%",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i60",
+                    "type": "text",
+                    "content": "commitment to you",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i66",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i67",
+                "blocks": [
+                  {
+                    "id": "~i65",
+                    "type": "text",
+                    "content": "Your Business. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "About us",
+          "description": "Who we are and what we care about."
+        }
+      },
+      {
+        "id": "~i79",
+        "name": "Contact",
+        "slug": "contact",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i73",
+            "name": "Hero with form",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "80",
+              "phone.paddingY": "44",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i74",
+                "blocks": [
+                  {
+                    "id": "~i69",
+                    "type": "heading",
+                    "content": "Contact us",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i70",
+                    "type": "text",
+                    "content": "Tell us a little about what you need and we will get back to you within one working day.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i71",
+                    "type": "text",
+                    "content": "We never share your details.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i75",
+                "blocks": [
+                  {
+                    "id": "~i72",
+                    "type": "form",
+                    "content": "Send us a message",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i77",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i78",
+                "blocks": [
+                  {
+                    "id": "~i76",
+                    "type": "text",
+                    "content": "Your Business. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Contact us",
+          "description": "Get in touch today."
+        }
+      }
+    ],
+    "settings": {}
+  }
+}

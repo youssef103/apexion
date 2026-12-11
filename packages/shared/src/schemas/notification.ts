@@ -7,6 +7,7 @@ export const NOTIFICATION_TYPES = [
   "appointment_cancelled",
   "source_failed",
   "conversation_closed",
+  "workflow_notification",
 ] as const;
 export const notificationTypeSchema = z.enum(NOTIFICATION_TYPES);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
@@ -15,6 +16,7 @@ export const NOTIFICATION_ENTITY_TYPES = [
   "conversation",
   "appointment",
   "source",
+  "workflow",
 ] as const;
 export const notificationEntityTypeSchema = z.enum(NOTIFICATION_ENTITY_TYPES);
 export type NotificationEntityType = z.infer<
@@ -55,6 +57,10 @@ const MESSAGE_KEYS: Record<
   conversation_closed: {
     titleKey: "notifications.conversationClosed.title",
     bodyKey: "notifications.conversationClosed.body",
+  },
+  workflow_notification: {
+    titleKey: "notifications.workflowNotification.title",
+    bodyKey: "notifications.workflowNotification.body",
   },
 };
 

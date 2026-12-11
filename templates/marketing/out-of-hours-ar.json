@@ -1,0 +1,11 @@
+{
+  "id": "out-of-hours-ar",
+  "locale": "ar",
+  "name": "خارج ساعات العمل",
+  "description": "يوضح التوقعات عندما يكون الفريق غائبًا.",
+  "tier": "free",
+  "category": "chat",
+  "type": "text",
+  "subject": null,
+  "body": "شكرًا لرسالتك يا {{contact.first_name | عزيزي}}. نحن غائبون حاليًا وسنرد فور عودتنا. إذا كان الأمر عاجلًا، يرجى ذكر ذلك في رسالتك."
+}

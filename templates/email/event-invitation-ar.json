@@ -1,0 +1,133 @@
+{
+  "id": "event-invitation-ar",
+  "locale": "ar",
+  "name": "دعوة إلى فعالية",
+  "description": "دعوة بالتاريخ والوقت والمكان في ثلاثة أعمدة.",
+  "tier": "pro",
+  "category": "events",
+  "subject": "أنت مدعو: {{custom_values.event_name | فعاليتنا القادمة}}",
+  "preheader": "احجز الموعد واحجز مقعدك.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f0fdf4",
+      "link": "#15803d"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "أنت مدعو",
+        "align": "center",
+        "color": "#15803d"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "{{custom_values.event_name | فعاليتنا القادمة}}",
+        "level": "h1",
+        "align": "center"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "center"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "انضم إلينا في أمسية من التعلّم والحوار والصحبة الطيبة. المقاعد محدودة، فاحجز مقعدك الآن.",
+        "align": "center"
+      },
+      {
+        "id": "~b11",
+        "type": "columns",
+        "cells": [
+          [
+            {
+              "id": "~b9",
+              "type": "heading",
+              "text": "لمن",
+              "level": "h3",
+              "align": "center",
+              "color": "#15803d"
+            },
+            {
+              "id": "~b10",
+              "type": "text",
+              "text": "مفتوحة للعملاء والأصدقاء",
+              "align": "center"
+            }
+          ],
+          [
+            {
+              "id": "~b7",
+              "type": "heading",
+              "text": "أين",
+              "level": "h3",
+              "align": "center",
+              "color": "#15803d"
+            },
+            {
+              "id": "~b8",
+              "type": "text",
+              "text": "{{custom_values.event_place | سيُحدد المكان لاحقًا}}",
+              "align": "center"
+            }
+          ],
+          [
+            {
+              "id": "~b5",
+              "type": "heading",
+              "text": "متى",
+              "level": "h3",
+              "align": "center",
+              "color": "#15803d"
+            },
+            {
+              "id": "~b6",
+              "type": "text",
+              "text": "{{custom_values.event_date | سيُحدد التاريخ لاحقًا}}",
+              "align": "center"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "~b12",
+        "type": "button",
+        "label": "احجز مقعدي",
+        "url": "https://example.com/event",
+        "align": "center",
+        "background": "#15803d",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b13",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b14",
+        "type": "text",
+        "text": "لا تستطيع الحضور؟ ردّ علينا وسنُبقيك على اطلاع بالفعالية القادمة.",
+        "align": "center",
+        "color": "#595959"
+      },
+      {
+        "id": "~b15",
+        "type": "divider"
+      },
+      {
+        "id": "~b16",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

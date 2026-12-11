@@ -52,6 +52,7 @@ export const locationControls = [
   "agentOpenai", "agentGemini", "agentCustom",
   "reports", "reportAgent", "reportAppointment", "reportAttribution", "reportCall", "reportCustom", "reportGoogleAds", "reportMetaAds",
   "crmImports", "auditLogs",
+  "aiAssistInbox", "aiAssistMarketing", "aiAssistWorkflows", "aiAssistNotes",
 ] as const;
 export type LocationControlId = (typeof locationControls)[number];
 

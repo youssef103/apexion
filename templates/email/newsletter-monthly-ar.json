@@ -1,0 +1,156 @@
+{
+  "id": "newsletter-monthly-ar",
+  "locale": "ar",
+  "name": "النشرة الشهرية",
+  "description": "نشرة سهلة التصفح بخبر رئيسي وعمودين واقتباس ختامي.",
+  "tier": "pro",
+  "category": "newsletter",
+  "subject": "تحديثك الشهري من {{custom_values.company_name | فريقنا}}",
+  "preheader": "هذا الشهر: الجديد، وما هو قادم، وفكرة واحدة لتجربتها.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#eef2f7",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "التحديث الشهري",
+        "align": "right",
+        "color": "#2563eb"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "ماذا حدث هذا الشهر",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "ملخص قصير وصادق لما أطلقناه وما تعلمناه وما ينتظرنا.",
+        "align": "right"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "اقرأ القصة كاملة",
+        "url": "https://example.com/news",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "divider"
+      },
+      {
+        "id": "~b7",
+        "type": "heading",
+        "text": "أبرز ما جاء",
+        "level": "h2",
+        "align": "right"
+      },
+      {
+        "id": "~b14",
+        "type": "columns",
+        "cells": [
+          [
+            {
+              "id": "~b11",
+              "type": "heading",
+              "text": "نصيحة الشهر",
+              "level": "h3",
+              "align": "right",
+              "color": "#2563eb"
+            },
+            {
+              "id": "~b12",
+              "type": "text",
+              "text": "شارك نصيحة عملية واحدة يمكن لعملائك تطبيقها اليوم.",
+              "align": "right"
+            },
+            {
+              "id": "~b13",
+              "type": "button",
+              "label": "جرّب النصيحة",
+              "url": "https://example.com/tip",
+              "align": "right",
+              "background": "#2563eb",
+              "color": "#ffffff"
+            }
+          ],
+          [
+            {
+              "id": "~b8",
+              "type": "heading",
+              "text": "جديد",
+              "level": "h3",
+              "align": "right",
+              "color": "#2563eb"
+            },
+            {
+              "id": "~b9",
+              "type": "text",
+              "text": "صِف أنفع ما أطلقته ومن يستفيد منه.",
+              "align": "right"
+            },
+            {
+              "id": "~b10",
+              "type": "button",
+              "label": "اطّلع على الجديد",
+              "url": "https://example.com/new",
+              "align": "right",
+              "background": "#2563eb",
+              "color": "#ffffff"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "~b15",
+        "type": "divider"
+      },
+      {
+        "id": "~b16",
+        "type": "quote",
+        "text": "أضف هنا اقتباسًا قصيرًا من أحد العملاء لإظهار نتائج حقيقية.",
+        "author": "اسم العميل، الشركة",
+        "align": "right"
+      },
+      {
+        "id": "~b17",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b18",
+        "type": "text",
+        "text": "إلى اللقاء الشهر القادم،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b19",
+        "type": "divider"
+      },
+      {
+        "id": "~b20",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

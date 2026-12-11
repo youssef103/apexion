@@ -39,6 +39,10 @@
     "loadFailed": "تعذّر تحميل إشعاراتك.",
     "loadFailedHint": "أعد المحاولة بعد لحظة.",
     "loadMore": "تحميل المزيد",
-    "loadingMore": "جارٍ تحميل المزيد…"
+    "loadingMore": "جارٍ تحميل المزيد…",
+    "workflowNotification": {
+      "title": "{title}",
+      "body": "{message}"
+    }
   }
 }

@@ -235,15 +235,30 @@ export function WorkflowBuilderHeader({
             Needs review
           </span>
         ) : null}
-        <div className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs">
+        <div
+          className="flex items-center gap-2 rounded-md border px-2 py-1 text-xs"
+          title={t("builder.publishToggleHint")}
+        >
           <span
             className={cn(
+              "flex items-center gap-1.5 font-medium",
               workflowStatus === "published"
-                ? "text-muted-foreground"
-                : "font-medium",
+                ? "text-emerald-600 dark:text-emerald-400"
+                : "text-muted-foreground",
             )}
           >
-            Draft
+            <span
+              aria-hidden
+              className={cn(
+                "size-2 rounded-full",
+                workflowStatus === "published"
+                  ? "bg-emerald-500"
+                  : "bg-muted-foreground/50",
+              )}
+            />
+            {workflowStatus === "published"
+              ? t("builder.statusPublished")
+              : t("builder.statusDraft")}
           </span>
           <Switch
             checked={workflowStatus === "published"}
@@ -255,15 +270,6 @@ export function WorkflowBuilderHeader({
             onCheckedChange={(checked) => setPublished(checked === true)}
             aria-label={tA11y("workflowPublishState")}
           />
-          <span
-            className={cn(
-              workflowStatus === "published"
-                ? "font-medium"
-                : "text-muted-foreground",
-            )}
-          >
-            Publish
-          </span>
         </div>
         <Button
           size="sm"
@@ -499,6 +505,7 @@ export function WorkflowBuilderBody({
     logOpen,
     setLogOpen,
     stepStatus,
+    stepInfoByNode,
     retryRun,
     stopRun,
     onRetryRun,
@@ -622,6 +629,7 @@ export function WorkflowBuilderBody({
                     collaboratorsByNode={collaboration.collaboratorsByNode}
                     runStatusByStep={stepStatus.statusByStep}
                     runErrorByStep={stepStatus.errorByStep}
+                    stepInfoByNode={stepInfoByNode}
                     activeStepId={stepStatus.activeStepId}
                     retryableStepId={stepStatus.latestFailure?.stepId}
                     isRunRunning={stepStatus.isRunning}
@@ -683,6 +691,7 @@ export function WorkflowBuilderBody({
                   nodes={document.nodes}
                   edges={document.edges}
                   runStatusByStep={stepStatus.statusByStep}
+                  stepInfoByNode={stepInfoByNode}
                   activeStepId={stepStatus.activeStepId}
                   onOpenNode={onOpenNode}
                   onDeleteNode={onDeleteNode}
@@ -855,7 +864,8 @@ export function WorkflowAutosaveDialog({
 }: {
   ctx: ReturnType<typeof useWorkflowBuilder>;
 }) {
-  const { showAutosave, setShowAutosave, mutateDocument } = ctx;
+  const { showAutosave, setShowAutosave, mutateDocument, markAutosaveIntroSeen } =
+    ctx;
   return (
     <>
       <Dialog open={showAutosave} onOpenChange={setShowAutosave}>
@@ -875,11 +885,7 @@ export function WorkflowAutosaveDialog({
                   ...current,
                   settings: { ...current.settings, autoSave: false },
                 }));
-                try {
-                  window.sessionStorage.setItem("workflow-autosave-intro", "1");
-                } catch {
-                  // Storage may be unavailable; the choice still applies here.
-                }
+                markAutosaveIntroSeen();
                 setShowAutosave(false);
               }}
             >
@@ -891,11 +897,7 @@ export function WorkflowAutosaveDialog({
                   ...current,
                   settings: { ...current.settings, autoSave: true },
                 }));
-                try {
-                  window.sessionStorage.setItem("workflow-autosave-intro", "1");
-                } catch {
-                  // Storage may be unavailable; the choice still applies here.
-                }
+                markAutosaveIntroSeen();
                 setShowAutosave(false);
               }}
             >

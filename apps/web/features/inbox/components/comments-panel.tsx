@@ -104,6 +104,7 @@ export function CommentsPanel({
       </div>
       <div className="shrink-0 border-t bg-amber-500/5 p-3">
         <RichTextEditor
+          ai="note"
           value={draft}
           onChange={setDraft}
           ariaLabel="Write an internal comment"

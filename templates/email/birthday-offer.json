@@ -1,0 +1,80 @@
+{
+  "id": "birthday-offer",
+  "locale": "en",
+  "name": "Birthday offer",
+  "description": "A personal birthday greeting with a gift. Pairs with the Birthday reminder trigger.",
+  "tier": "pro",
+  "category": "retention",
+  "subject": "Happy birthday, {{contact.first_name | friend}}!",
+  "preheader": "A small gift from us, just for you.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#fdf2f8",
+      "link": "#be185d"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "Happy birthday!",
+        "level": "h1",
+        "align": "center",
+        "color": "#be185d"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "center"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "We hope your day is full of good things. To celebrate, here is a little gift from all of us.",
+        "align": "center"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "{{custom_values.birthday_gift | A special birthday treat}}",
+        "align": "center",
+        "color": "#be185d"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "Claim your gift",
+        "url": "https://example.com/birthday",
+        "align": "center",
+        "background": "#be185d",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "Valid for 14 days. Just show this email or use the button above.",
+        "align": "center",
+        "color": "#595959"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

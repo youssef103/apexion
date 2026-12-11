@@ -22,6 +22,9 @@ export function workflowFieldSpecsForKind(kind: string): WorkflowFieldSpec[] {
  */
 const MERGE_FIELDS: Record<string, readonly string[]> = {
   sendEmail: ["to", "subject", "body"],
+  sendSms: ["to", "message"],
+  internalNotification: ["title", "message"],
+  sendWhatsapp: ["to", "message"],
   contactAddNote: ["title", "body"],
   bookingNote: ["note"],
   contactAddTask: ["title"],

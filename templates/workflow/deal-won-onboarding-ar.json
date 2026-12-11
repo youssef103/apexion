@@ -1,0 +1,126 @@
+{
+  "id": "deal-won-onboarding-ar",
+  "locale": "ar",
+  "name": "صفقة رابحة: بدء العمل مع العميل",
+  "description": "رحّب بالعملاء الجدد، واحجز مكالمة البداية، وتابعهم بعد أسبوع.",
+  "tier": "pro",
+  "category": "sales",
+  "steps": [
+    {
+      "kind": "opportunityStatus",
+      "name": "تم تحديد صفقة كرابحة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تم تحديد صفقة كرابحة"
+        },
+        {
+          "key": "status",
+          "value": "Won"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال الترحيب والخطوات التالية",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال الترحيب والخطوات التالية"
+        },
+        {
+          "key": "subject",
+          "value": "أهلًا بك معنا، {{contact.first_name | وشكرًا لك}}"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>شكرًا لاختيارك لنا. إليك ما سيحدث بعد ذلك: سنحدد موعد مكالمة البداية ونرسل لك كل ما تحتاجه لتنطلق.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "جدولة مكالمة البداية",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "جدولة مكالمة البداية"
+        },
+        {
+          "key": "title",
+          "value": "مكالمة البداية مع {{contact.full_name | العميل}}"
+        },
+        {
+          "key": "dueIn",
+          "value": "2"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "انتظار 7 أيام",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "انتظار 7 أيام"
+        },
+        {
+          "key": "timePeriod",
+          "value": "7"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال رسالة متابعة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة متابعة"
+        },
+        {
+          "key": "subject",
+          "value": "كيف تسير الأمور؟"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>مرّ أسبوع. كيف تسير الأمور؟ ردّ علينا بأي سؤال وسنساعدك فورًا.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "تذكير الفريق",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تذكير الفريق"
+        },
+        {
+          "key": "title",
+          "value": "تم إرسال متابعة البدء"
+        },
+        {
+          "key": "message",
+          "value": "تابع مع {{contact.full_name | العميل}} إن لم يردّ."
+        }
+      ]
+    }
+  ]
+}

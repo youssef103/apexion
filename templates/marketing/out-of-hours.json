@@ -1,0 +1,11 @@
+{
+  "id": "out-of-hours",
+  "locale": "en",
+  "name": "Out of hours",
+  "description": "Sets expectations when the team is away.",
+  "tier": "free",
+  "category": "chat",
+  "type": "text",
+  "subject": null,
+  "body": "Thanks for your message, {{contact.first_name | there}}. We are away right now and will reply as soon as we are back. If it is urgent, please mention that in your message."
+}

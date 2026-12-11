@@ -128,6 +128,7 @@ export function TextsSection({ form }: { form: CalendarWidgetForm }) {
           name="confirmationMessage"
           render={({ field }) => (
             <RichTextEditor
+              ai="generic"
               id="calendar-widget-confirmation"
               value={field.value}
               onChange={field.onChange}

@@ -28,6 +28,7 @@ import {
   type Channel,
 } from "@systemcraft/shared";
 import { after } from "next/server";
+import { dispatchWorkflowTriggers } from "@/features/workflows/dispatch";
 import { agentTakesOver } from "@/lib/agent/activation";
 import { runAgentTurn } from "@/lib/agent/run-turn";
 import { notifyWorkspace } from "@/lib/orpc/handlers/notifications";
@@ -197,6 +198,8 @@ export async function handleInboundMessage(input: {
   mailboxId?: string;
   /** False when the mailbox's agent replies are off: the owner answers. */
   agentAllowed?: boolean;
+  /** Email: the subject line, passed on to the Inbound email workflow trigger. */
+  subject?: string;
 }): Promise<{ conversationId: string; visitorId: string } | null> {
   const { workspaceId, channel, externalId } = input;
   if (
@@ -333,5 +336,27 @@ export async function handleInboundMessage(input: {
       }),
     );
   }
+  if (channel === "email" && write.visitorMessageId) {
+    const address = senderAddress(externalId);
+    await dispatchWorkflowTriggers({
+      workspaceId,
+      triggerKind: "inboundEmail",
+      contactKey: address,
+      contact: { email: address },
+      data: {
+        from: address,
+        subject: input.subject ?? "",
+        messageBody: safeText,
+        conversationId: write.conversationId,
+        visitorMessageId: write.visitorMessageId,
+      },
+    });
+  }
   return { conversationId: write.conversationId, visitorId: visitor.id };
+}
+
+/** `Name <a@b.com>` and `a@b.com` both give `a@b.com`, lower-cased. */
+function senderAddress(value: string): string {
+  const match = value.match(/<([^<>]+)>/);
+  return (match?.[1] ?? value).trim().toLowerCase();
 }

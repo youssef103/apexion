@@ -1,0 +1,126 @@
+{
+  "id": "deal-won-onboarding",
+  "locale": "en",
+  "name": "Deal won: onboarding",
+  "description": "Welcome new customers, book the kick-off call and check in a week later.",
+  "tier": "pro",
+  "category": "sales",
+  "steps": [
+    {
+      "kind": "opportunityStatus",
+      "name": "A deal is marked won",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "A deal is marked won"
+        },
+        {
+          "key": "status",
+          "value": "Won"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send welcome and next steps",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send welcome and next steps"
+        },
+        {
+          "key": "subject",
+          "value": "Welcome aboard, {{contact.first_name | and thank you}}"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Thank you for choosing us. Here is what happens next: we will schedule a kick-off call and send you everything you need to get started.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "Schedule kick-off call",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Schedule kick-off call"
+        },
+        {
+          "key": "title",
+          "value": "Kick-off call with {{contact.full_name | the customer}}"
+        },
+        {
+          "key": "dueIn",
+          "value": "2"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "Wait 7 days",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Wait 7 days"
+        },
+        {
+          "key": "timePeriod",
+          "value": "7"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send check-in",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send check-in"
+        },
+        {
+          "key": "subject",
+          "value": "How is everything going?"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>It has been a week. How is everything going? Reply with any question and we will help right away.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "Remind the team",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Remind the team"
+        },
+        {
+          "key": "title",
+          "value": "Onboarding check-in sent"
+        },
+        {
+          "key": "message",
+          "value": "Follow up with {{contact.full_name | the customer}} if they have not replied."
+        }
+      ]
+    }
+  ]
+}

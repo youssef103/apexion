@@ -8,7 +8,9 @@ import {
   leadCapturedPayloadSchema,
   resolveMergeTokens,
   WORKFLOW_APPOINTMENT_TRANSITION_PATH,
+  notificationKeys,
   WORKFLOW_SEND_EMAIL_PATH,
+  WORKFLOW_SEND_MESSAGE_PATH,
   workflowAppointmentTransitionResultSchema,
   workflowSendEmailResultSchema,
   type WorkflowExtensionActionKind,
@@ -42,6 +44,8 @@ import {
   listCustomValues,
   listContacts,
   listTags,
+  consumeRateLimit,
+  createNotifications,
   listNotesByContact,
   listOpportunities,
   listPipelines,
@@ -99,6 +103,8 @@ export type ActionOutcome = {
 
 type WorkflowActionHandlerInput = {
   workspaceId: string;
+  workflowId: string;
+  nodeId: string;
   context: WorkflowExecutionContext;
   config: Record<string, unknown>;
   idempotencyKey: string;
@@ -133,6 +139,10 @@ export const WORKFLOW_EXTENSION_ACTION_HANDLERS: Record<
     });
   },
   sendEmail: (input) => sendWorkflowEmail(input),
+  rateLimit: (input) => applyRateLimit(input),
+  internalNotification: (input) => sendInternalNotification(input),
+  sendSms: (input) => sendWorkflowMessage("sms", input),
+  sendWhatsapp: (input) => sendWorkflowMessage("whatsapp", input),
 };
 
 /** `{{contact.email}}`-style tokens from the enrolled contact and run values. */
@@ -275,7 +285,12 @@ async function sendWorkflowEmail({
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) {
     return done("Send email skipped: no valid recipient address on this run");
   }
-  if (!subject || !body.trim()) {
+  // The message is rich text, so "<p></p>" is as empty as "".
+  const visibleBody = body
+    .replace(/<[^>]*>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+  if (!subject || !visibleBody) {
     return done("Send email skipped: the subject or message is empty");
   }
   if (respectsDnd(config) && (await emailDndBlocks(workspaceId, to))) {
@@ -314,6 +329,183 @@ async function sendWorkflowEmail({
   const result = workflowSendEmailResultSchema.parse(await response.json());
   if (result.status === "failed") throw new Error(result.detail);
   return done(result.detail);
+}
+
+/**
+ * Sends a text through the workspace's SMS or WhatsApp channel. The web route
+ * owns the provider call and allows one attempt per step.
+ */
+async function sendWorkflowMessage(
+  channel: "sms" | "whatsapp",
+  {
+    workspaceId,
+    context,
+    config,
+    idempotencyKey,
+    signal,
+    done,
+  }: WorkflowActionHandlerInput,
+): Promise<ActionOutcome> {
+  const label = channel === "sms" ? "SMS" : "WhatsApp";
+  const merge = await workflowMerger(
+    workspaceId,
+    context,
+    text(config["to"]) || "{{contact.phone}}",
+    text(config["message"]),
+  );
+  const to = merge(text(config["to"]) || "{{contact.phone}}", true).trim();
+  const body = merge(text(config["message"])).trim();
+  if (to.replace(/\D/g, "").length < 8) {
+    return done(`Send ${label} skipped: no valid phone number on this run`);
+  }
+  if (!body) return done(`Send ${label} skipped: the message is empty`);
+  if (respectsDnd(config)) {
+    const ids = await findContactsForChannelAddress(workspaceId, channel, to);
+    for (const id of ids) {
+      const contact = await readActiveContactFull(workspaceId, id);
+      if (contact && dndBlockingField(contact, channel)) {
+        return done(
+          `Send ${label} skipped: the contact has Do Not Disturb on for ${label}`,
+        );
+      }
+    }
+  }
+  const secret = process.env["FUNCTIONS_SECRET"];
+  const origin = process.env["NEXT_PUBLIC_APP_URL"];
+  if (!secret || !origin)
+    throw new Error(`Workflow ${label} is not configured`);
+  const raw = JSON.stringify({
+    workspaceId,
+    idempotencyKey,
+    channel,
+    to,
+    body: body.slice(0, 1600),
+    expiresAt: Date.now() + 55_000,
+  });
+  const response = await fetch(new URL(WORKFLOW_SEND_MESSAGE_PATH, origin), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-systemcraft-signature": createHmac("sha256", secret)
+        .update(`workflow-send-message:${raw}`)
+        .digest("hex"),
+    },
+    body: raw,
+    redirect: "error",
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+      : AbortSignal.timeout(30_000),
+  });
+  if (!response.ok) {
+    throw new Error(`Send ${label} was not accepted (${response.status})`);
+  }
+  const result = workflowSendEmailResultSchema.parse(await response.json());
+  // The route allows one send attempt per step, so a retry could only report
+  // "already attempted" and hide the real error: fail the step for good.
+  if (result.status === "failed") throw new PermanentStepError(result.detail);
+  return done(result.detail);
+}
+
+/**
+ * Notifies the workspace's team. Written straight to the notification list
+ * (not through the swallow-errors helper) so a failure shows on the step.
+ */
+async function sendInternalNotification({
+  workspaceId,
+  workflowId,
+  context,
+  config,
+  done,
+}: WorkflowActionHandlerInput): Promise<ActionOutcome> {
+  const merge = await workflowMerger(
+    workspaceId,
+    context,
+    text(config["title"]),
+    text(config["message"]),
+  );
+  const title = merge(text(config["title"]), true).trim().slice(0, 120);
+  const message = merge(text(config["message"])).trim().slice(0, 500);
+  if (!title) return done("Internal notification skipped: the title is empty");
+  if (!UUID.test(workflowId)) {
+    return done("Internal notification skipped: no workflow to link to");
+  }
+  const records = await createNotifications(workspaceId, {
+    type: "workflow_notification",
+    ...notificationKeys("workflow_notification"),
+    params: { title, message },
+    entityType: "workflow",
+    entityId: workflowId,
+  });
+  if (
+    records.length > 0 &&
+    process.env["REALTIME_URL"] &&
+    process.env["REALTIME_PUBLISH_SECRET"]
+  ) {
+    const { publishWorkspaceEvent } = await import("./realtime.ts");
+    await publishWorkspaceEvent(workspaceId, {
+      type: "notification.created",
+    }).catch(() => undefined);
+  }
+  return done(
+    records.length > 0
+      ? `Notified ${records.length} team member${records.length === 1 ? "" : "s"}`
+      : "Internal notification skipped: no team member to notify",
+  );
+}
+
+/**
+ * Lets a set number of runs through per period. Over the limit, the run is
+ * marked and `advance` ends it at this step. The counter is the shared
+ * Postgres window, so every worker counts together.
+ */
+async function applyRateLimit({
+  workspaceId,
+  workflowId,
+  nodeId,
+  context,
+  config,
+  done,
+}: WorkflowActionHandlerInput): Promise<ActionOutcome> {
+  const limit = Math.min(
+    100_000,
+    Math.max(1, Math.floor(number(config["limit"])) || 10),
+  );
+  const hours = Math.min(
+    720,
+    Math.max(1, Math.floor(number(config["perHours"])) || 24),
+  );
+  const perContact = text(config["scope"]).startsWith("Each");
+  const who = perContact
+    ? text(
+        [
+          context.values["contactId"],
+          context.contact["id"],
+          context.contact["email"],
+        ].find((value) => typeof value === "string" && value.length > 0),
+      )
+    : "";
+  const decision = await consumeRateLimit({
+    // Scoped to the workflow: a duplicated or imported workflow keeps its
+    // node ids, and must not share a counter with the original.
+    key: `workflow-rate:${workspaceId}:${workflowId}:${nodeId}:${who}`,
+    limit,
+    windowMs: hours * 60 * 60 * 1000,
+  });
+  const next = (limited: boolean): WorkflowExecutionContext => ({
+    ...context,
+    values: { ...context.values, rateLimited: limited },
+  });
+  if (decision === "unavailable") {
+    return done(
+      "Rate limit not enforced: the limiter is unavailable",
+      next(false),
+    );
+  }
+  if (decision.allowed) return done("Within the rate limit", next(false));
+  return done(
+    `Rate limit reached (${limit} per ${hours} hour${hours === 1 ? "" : "s"}); this run ends here`,
+    next(true),
+  );
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -666,6 +858,7 @@ export async function applyWorkflowAction(
   runId: string,
   idempotencyKey: string,
   signal?: AbortSignal,
+  workflowId = "",
 ): Promise<ActionOutcome> {
   void runId;
   const config = configSchemaForKind(node.kind).parse(node.config);
@@ -684,6 +877,8 @@ export async function applyWorkflowAction(
   if (handler) {
     return handler({
       workspaceId,
+      workflowId,
+      nodeId: node.id,
       context,
       config,
       idempotencyKey,

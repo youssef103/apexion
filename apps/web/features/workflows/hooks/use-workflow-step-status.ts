@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { ExecutionLog } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { realtimeEnabled } from "@/lib/realtime/use-realtime-room";
 import {
   deriveWorkflowStatus,
   deriveWorkflowStatusFromSnapshot,
@@ -21,6 +22,10 @@ export type {
 
 /** How often the canvas re-reads the log while a run is still active. */
 const LIVE_POLL_MS = 3_000;
+/** How often it checks for a new run when nothing is running. */
+const IDLE_POLL_MS = 15_000;
+/** With realtime on, events do the work; this only covers a missed event. */
+const REALTIME_SAFETY_POLL_MS = 60_000;
 
 /** Polls compact step status; detailed history is read only while its panel is open. */
 export function useWorkflowStepStatus(
@@ -29,7 +34,14 @@ export function useWorkflowStepStatus(
 ): WorkflowStepStatus {
   const statusQuery = useQuery({
     ...orpc.workflows.runStatus.queryOptions({ input: { workflowId } }),
-    refetchInterval: LIVE_POLL_MS,
+    // Fast only while a run is active; a hidden tab does not poll at all.
+    refetchInterval: (query) =>
+      realtimeEnabled
+        ? REALTIME_SAFETY_POLL_MS
+        : query.state.data?.isRunning
+          ? LIVE_POLL_MS
+          : IDLE_POLL_MS,
+    refetchIntervalInBackground: false,
   });
   const snapshot = statusQuery.data;
   const historyQuery = useQuery({

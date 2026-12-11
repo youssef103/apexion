@@ -27,6 +27,8 @@ import {
 } from "@/features/workflows/lib/dirty-state";
 import { useHistory } from "@/features/workflows/hooks/use-history";
 import { useWorkflowStepStatus } from "@/features/workflows/hooks/use-workflow-step-status";
+import { useWorkflowStepStats } from "@/features/workflows/hooks/use-workflow-step-stats";
+import { buildStepInfo } from "@/features/workflows/lib/step-info";
 import { shouldGuardWorkflowNavigation } from "@/features/workflows/lib/workflow-navigation-guard";
 import type {
   NodeMenuAction,
@@ -142,19 +144,32 @@ export function useWorkflowBuilder({ id }: { id: string }) {
   const [reloading, setReloading] = useState(false);
   const [reloadError, setReloadError] = useState<string | null>(null);
   const [showTest, setShowTest] = useState(false);
-  const [showAutosave, setShowAutosave] = useState(() => {
-    try {
-      return window.sessionStorage.getItem("workflow-autosave-intro") !== "1";
-    } catch {
-      return true;
-    }
-  });
+  // Whether anyone in the workspace has answered the autosave intro is kept
+  // with the workspace's workflow settings, so it follows people across devices.
+  const [showAutosave, setShowAutosave] = useState(
+    !globalWorkflowSettings.autosaveIntroSeen,
+  );
+  const markAutosaveIntroSeen = useCallback(() => {
+    queryClient.setQueryData(
+      orpc.workflows.globalSettingsGet.queryOptions().queryKey,
+      (current: typeof globalWorkflowSettings | undefined) =>
+        current ? { ...current, autosaveIntroSeen: true } : current,
+    );
+    void client.workflows
+      .globalSettingsUpdate({ autosaveIntroSeen: true })
+      .catch(() => undefined);
+  }, [queryClient]);
   const [error, setError] = useState<string | null>(null);
   const [recentOpen, setRecentOpen] = useState(false);
   const history = useHistory({ document, name });
   const preflightIssues = useMemo(
     () => workflowPreflightIssues(document),
     [document],
+  );
+  const stepStats = useWorkflowStepStats(id);
+  const stepInfoByNode = useMemo(
+    () => buildStepInfo(stepStats.data?.steps, preflightIssues),
+    [stepStats.data, preflightIssues],
   );
   const publishErrors = useMemo(
     () => preflightIssues.filter((issue) => issue.severity === "error"),
@@ -881,6 +896,7 @@ export function useWorkflowBuilder({ id }: { id: string }) {
     logOpen,
     setLogOpen,
     stepStatus,
+    stepInfoByNode,
     retryRun,
     stopRun,
     onRetryRun,
@@ -918,6 +934,7 @@ export function useWorkflowBuilder({ id }: { id: string }) {
     showTest,
     setShowTest,
     showAutosave,
+    markAutosaveIntroSeen,
     setShowAutosave,
     error,
     recentOpen,

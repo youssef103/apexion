@@ -1,0 +1,81 @@
+{
+  "id": "welcome-ar",
+  "locale": "ar",
+  "name": "ترحيب",
+  "description": "ترحيب دافئ مع أول ثلاثة أمور يمكنك القيام بها.",
+  "tier": "free",
+  "category": "onboarding",
+  "subject": "أهلًا بك في {{custom_values.company_name | مجتمعنا}}",
+  "preheader": "إليك طريقة البدء في ثلاث خطوات.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "أهلًا بك معنا",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "شكرًا لانضمامك إلينا. يسعدنا وجودك، ونريدك أن تستفيد من أول يوم.",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "أكمل ملفك الشخصي لنُلائم ما نرسله إليك.",
+          "احجز مكالمة تعريفية قصيرة إن رغبت في بداية موجَّهة.",
+          "ردّ على هذه الرسالة بأي سؤال. شخص حقيقي يقرأ كل رد."
+        ],
+        "ordered": true
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "ابدأ الآن",
+        "url": "https://example.com/start",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "مع أطيب التحيات،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

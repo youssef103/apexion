@@ -129,7 +129,10 @@ const workflowFields = [
   "updatedAt",
 ] as const;
 
-type WorkflowRow = Omit<WorkflowRecord, "createdAt" | "updatedAt" | "deletedAt"> & {
+type WorkflowRow = Omit<
+  WorkflowRecord,
+  "createdAt" | "updatedAt" | "deletedAt"
+> & {
   createdAt: { toString(): string };
   updatedAt: { toString(): string };
   deletedAt: { toString(): string } | null;
@@ -156,6 +159,7 @@ export type WorkflowGlobalSettingsRecord = {
   pauseFrom: string | null;
   pauseTo: string | null;
   workflowAi: boolean;
+  autosaveIntroSeen: boolean;
 };
 
 export type WorkflowGlobalSettingsUpdate =
@@ -170,6 +174,7 @@ const globalSettingsFields = [
   "pauseFrom",
   "pauseTo",
   "workflowAi",
+  "autosaveIntroSeen",
 ] as const;
 
 async function readGlobalSettings(
@@ -231,6 +236,9 @@ export async function updateWorkflowGlobalSettings(
         ? { pauseFrom: update.pauseFrom }
         : {}),
       ...(update.pauseTo !== undefined ? { pauseTo: update.pauseTo } : {}),
+      ...(update.autosaveIntroSeen !== undefined
+        ? { autosaveIntroSeen: update.autosaveIntroSeen }
+        : {}),
       ...(update.workflowAi !== undefined
         ? { workflowAi: update.workflowAi }
         : {}),
@@ -525,9 +533,17 @@ export async function submitWorkflowForReview(
 ): Promise<WorkflowRecord | null> {
   const updated = await getDb()
     .orm.public.Workflow.select(...workflowFields)
-    .where({ id, workspaceId, deletedAt: null, status: "draft", needsReview: false })
+    .where({
+      id,
+      workspaceId,
+      deletedAt: null,
+      status: "draft",
+      needsReview: false,
+    })
     .update({ needsReview: true });
-  return updated ? toWorkflow(updated as WorkflowRow) : getWorkflow(workspaceId, id);
+  return updated
+    ? toWorkflow(updated as WorkflowRow)
+    : getWorkflow(workspaceId, id);
 }
 
 /** Moves a workflow to trash without deleting its graph or execution history. */
@@ -583,7 +599,7 @@ export async function restoreWorkflow(
   return getWorkflow(workspaceId, id);
 }
 
-type PublishedWorkflow = {
+export type PublishedWorkflow = {
   id: string;
   publishedVersion: number;
   document: JsonValue;
@@ -1298,6 +1314,32 @@ export async function getWorkflowRunStatus(
   };
 }
 
+/** How many runs reached each step, and how many failed there, lately. */
+export async function getWorkflowStepStats(
+  workspaceId: string,
+  workflowId: string,
+  days: number,
+): Promise<Array<{ stepId: string; ran: number; failed: number }>> {
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT step_id AS "stepId",
+           count(DISTINCT run_id) FILTER (WHERE status = 'ran') AS ran,
+           count(DISTINCT run_id) FILTER (WHERE status = 'failed') AS failed
+    FROM workflow_logs
+    WHERE workspace_id = ${workspaceId}::uuid
+      AND workflow_id = ${workflowId}::uuid
+      AND step_id IS NOT NULL
+      AND created_at >= now() - make_interval(days => ${days}::int)
+    GROUP BY step_id`
+    .returnsRow({
+      stepId: "pg/uuid@1",
+      ran: "pg/int8number@1",
+      failed: "pg/int8number@1",
+    })
+    .build();
+  return db.runtime().query(query);
+}
+
 export async function countWorkflowLogs(
   workspaceId: string,
   workflowIds: readonly string[],
@@ -1750,4 +1792,295 @@ export async function recordStepResult(input: {
       throw error;
     }
   }
+}
+
+/**
+ * One page of a daily enrollment scan. Rows are ordered, so a caller pages
+ * with `offset` until a page comes back shorter than `limit` (default 2000).
+ */
+export type EnrollmentPage = { offset?: number; limit?: number };
+
+export type DatedEnrollmentRow = {
+  workspaceId: string;
+  workflowId: string;
+  publishedVersion: number;
+  contactId: string;
+  contactName: string;
+  /** The trigger step that matched, so two triggers in one workflow stay apart. */
+  nodeId: string;
+  /** The task, or the custom field, that made today the date. */
+  sourceId: string;
+};
+
+/**
+ * Open tasks due on `day` (UTC, "YYYY-MM-DD") minus each task-reminder
+ * trigger's `daysBefore`, one row per linked contact and published workflow.
+ */
+export async function listTaskReminderEnrollments(
+  day: string,
+  page: EnrollmentPage = {},
+): Promise<DatedEnrollmentRow[]> {
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT w.workspace_id AS "workspaceId",
+           w.id AS "workflowId",
+           w.published_version AS "publishedVersion",
+           c.id AS "contactId",
+           c.name::text AS "contactName",
+           (n.node ->> 'id') AS "nodeId",
+           t.id AS "sourceId"
+    FROM workflows w
+    JOIN workflow_snapshots s
+      ON s.workflow_id = w.id AND s.version = w.published_version
+    CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'nodes') AS n(node)
+    JOIN crm_tasks t ON t.workspace_id = w.workspace_id
+    JOIN crm_task_contacts tc ON tc.task_id = t.id
+    JOIN crm_contacts c ON c.id = tc.contact_id AND c.workspace_id = w.workspace_id
+    WHERE w.status::text = 'published'
+      AND w.deleted_at IS NULL
+      AND c.deleted_at IS NULL
+      AND n.node ->> 'type' = 'trigger'
+      AND n.node ->> 'kind' = 'taskReminder'
+      AND t.done_at IS NULL
+      AND t.due_at IS NOT NULL
+      AND (t.due_at AT TIME ZONE 'UTC')::date
+        = ${day}::date + (
+          CASE WHEN n.node -> 'config' ->> 'daysBefore' ~ '^[0-9]{1,3}$'
+            THEN (n.node -> 'config' ->> 'daysBefore')::int ELSE 0 END
+        )
+    ORDER BY w.workspace_id, w.id, t.id, c.id
+    LIMIT ${page.limit ?? 2000}::int OFFSET ${page.offset ?? 0}::int`
+    .returnsRow({
+      workspaceId: "pg/uuid@1",
+      workflowId: "pg/uuid@1",
+      publishedVersion: "pg/int4@1",
+      contactId: "pg/uuid@1",
+      contactName: "pg/text@1",
+      nodeId: "pg/text@1",
+      sourceId: "pg/uuid@1",
+    })
+    .build();
+  return db.runtime().query(query);
+}
+
+/**
+ * Contacts whose custom Date field (named by the trigger's `fieldSlug`) is
+ * `day` plus the trigger's `daysBefore`. Values are stored as ISO dates.
+ */
+export async function listCustomDateEnrollments(
+  day: string,
+  page: EnrollmentPage = {},
+): Promise<DatedEnrollmentRow[]> {
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT w.workspace_id AS "workspaceId",
+           w.id AS "workflowId",
+           w.published_version AS "publishedVersion",
+           c.id AS "contactId",
+           c.name::text AS "contactName",
+           (n.node ->> 'id') AS "nodeId",
+           f.id AS "sourceId"
+    FROM workflows w
+    JOIN workflow_snapshots s
+      ON s.workflow_id = w.id AND s.version = w.published_version
+    CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'nodes') AS n(node)
+    JOIN crm_custom_fields f
+      ON f.workspace_id = w.workspace_id
+     AND f.slug = (n.node -> 'config' ->> 'fieldSlug')
+    JOIN crm_custom_values v ON v.field_id = f.id
+    JOIN crm_contacts c ON c.id = v.contact_id AND c.workspace_id = w.workspace_id
+    WHERE w.status::text = 'published'
+      AND w.deleted_at IS NULL
+      AND c.deleted_at IS NULL
+      AND n.node ->> 'type' = 'trigger'
+      AND n.node ->> 'kind' = 'customDateReminder'
+      AND f.type::text = 'date'
+      AND f.archived_at IS NULL
+      AND v.value ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}'
+      AND left(v.value, 10)
+        = to_char(
+            ${day}::date + (
+              CASE WHEN n.node -> 'config' ->> 'daysBefore' ~ '^[0-9]{1,3}$'
+                THEN (n.node -> 'config' ->> 'daysBefore')::int ELSE 0 END
+            ),
+            'YYYY-MM-DD'
+          )
+    ORDER BY w.workspace_id, w.id, f.id, c.id
+    LIMIT ${page.limit ?? 2000}::int OFFSET ${page.offset ?? 0}::int`
+    .returnsRow({
+      workspaceId: "pg/uuid@1",
+      workflowId: "pg/uuid@1",
+      publishedVersion: "pg/int4@1",
+      contactId: "pg/uuid@1",
+      contactName: "pg/text@1",
+      nodeId: "pg/text@1",
+      sourceId: "pg/uuid@1",
+    })
+    .build();
+  return db.runtime().query(query);
+}
+
+const DATED_COLUMNS = {
+  workspaceId: "pg/uuid@1",
+  workflowId: "pg/uuid@1",
+  publishedVersion: "pg/int4@1",
+  contactId: "pg/uuid@1",
+  contactName: "pg/text@1",
+  nodeId: "pg/text@1",
+  sourceId: "pg/uuid@1",
+} as const;
+
+/**
+ * Contacts carrying the tag a scheduler trigger names, for each published
+ * workflow whose schedule falls on `day` (UTC): every day, the chosen weekday,
+ * or the chosen day of the month. `weekday` is the English day name.
+ */
+export async function listSchedulerEnrollments(
+  day: { weekday: string; dayOfMonth: number },
+  page: EnrollmentPage = {},
+): Promise<DatedEnrollmentRow[]> {
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT w.workspace_id AS "workspaceId",
+           w.id AS "workflowId",
+           w.published_version AS "publishedVersion",
+           c.id AS "contactId",
+           c.name::text AS "contactName",
+           (n.node ->> 'id') AS "nodeId",
+           t.id AS "sourceId"
+    FROM workflows w
+    JOIN workflow_snapshots s
+      ON s.workflow_id = w.id AND s.version = w.published_version
+    CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'nodes') AS n(node)
+    JOIN crm_tags t
+      ON t.workspace_id = w.workspace_id
+     AND lower(t.name::text) = lower(trim(n.node -> 'config' ->> 'tag'))
+    JOIN crm_contact_tags ct ON ct.tag_id = t.id
+    JOIN crm_contacts c ON c.id = ct.contact_id AND c.workspace_id = w.workspace_id
+    WHERE w.status::text = 'published'
+      AND w.deleted_at IS NULL
+      AND c.deleted_at IS NULL
+      AND n.node ->> 'type' = 'trigger'
+      AND n.node ->> 'kind' = 'scheduler'
+      AND (
+        coalesce(n.node -> 'config' ->> 'frequency', 'Daily') = 'Daily'
+        OR (
+          n.node -> 'config' ->> 'frequency' = 'Weekly'
+          AND coalesce(n.node -> 'config' ->> 'dayOfWeek', 'Monday') = ${day.weekday}
+        )
+        OR (
+          n.node -> 'config' ->> 'frequency' = 'Monthly'
+          AND (
+            CASE WHEN n.node -> 'config' ->> 'dayOfMonth' ~ '^[0-9]{1,2}$'
+              THEN (n.node -> 'config' ->> 'dayOfMonth')::int ELSE 1 END
+          ) = ${day.dayOfMonth}::int
+        )
+      )
+    ORDER BY w.workspace_id, w.id, c.id
+    LIMIT ${page.limit ?? 2000}::int OFFSET ${page.offset ?? 0}::int`
+    .returnsRow(DATED_COLUMNS)
+    .build();
+  return db.runtime().query(query);
+}
+
+/**
+ * Contacts whose engagement score has reached an engagement-score trigger's
+ * threshold and who have not been enrolled in that workflow yet. The score is
+ * computed, not stored: 5 points per message the contact sent, 10 per
+ * appointment.
+ */
+export async function listEngagementScoreEnrollments(
+  page: EnrollmentPage = {},
+): Promise<DatedEnrollmentRow[]> {
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT w.workspace_id AS "workspaceId",
+           w.id AS "workflowId",
+           w.published_version AS "publishedVersion",
+           c.id AS "contactId",
+           c.name::text AS "contactName",
+           (n.node ->> 'id') AS "nodeId",
+           c.id AS "sourceId"
+    FROM workflows w
+    JOIN workflow_snapshots s
+      ON s.workflow_id = w.id AND s.version = w.published_version
+    CROSS JOIN LATERAL jsonb_array_elements(s.document -> 'nodes') AS n(node)
+    JOIN crm_contacts c ON c.workspace_id = w.workspace_id
+    CROSS JOIN LATERAL (
+      SELECT (
+        5 * (
+          SELECT count(*) FROM messages m
+          JOIN conversations cv ON cv.id = m.conversation_id
+          WHERE cv.crm_contact_id = c.id AND m.author::text = 'visitor'
+        )
+        + 10 * (SELECT count(*) FROM appointments a WHERE a.contact_id = c.id)
+      ) AS score
+    ) sc
+    WHERE w.status::text = 'published'
+      AND w.deleted_at IS NULL
+      AND c.deleted_at IS NULL
+      AND n.node ->> 'type' = 'trigger'
+      AND n.node ->> 'kind' = 'contactEngagementScore'
+      AND sc.score >= (
+        CASE WHEN n.node -> 'config' ->> 'threshold' ~ '^[0-9]{1,6}$'
+          THEN (n.node -> 'config' ->> 'threshold')::int ELSE 20 END
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM workflow_enrollments e
+        WHERE e.workflow_id = w.id AND e.contact_key = c.id::text
+      )
+    ORDER BY w.workspace_id, w.id, c.id
+    LIMIT ${page.limit ?? 2000}::int OFFSET ${page.offset ?? 0}::int`
+    .returnsRow(DATED_COLUMNS)
+    .build();
+  return db.runtime().query(query);
+}
+
+export type BirthdayEnrollmentRow = {
+  workspaceId: string;
+  workflowId: string;
+  publishedVersion: number;
+  contactId: string;
+  contactName: string;
+};
+
+/**
+ * Contacts whose birthday is one of `monthDays` ("MM-DD", UTC), paired with
+ * each published workflow that has a birthday trigger in its published
+ * snapshot, one page at a time; duplicate keys make a re-run harmless.
+ */
+export async function listBirthdayEnrollments(
+  monthDays: readonly string[],
+  page: EnrollmentPage = {},
+): Promise<BirthdayEnrollmentRow[]> {
+  const first = monthDays[0] ?? "";
+  const second = monthDays[1] ?? first;
+  const db = getDb();
+  const query = db.raw.sql`
+    SELECT w.workspace_id AS "workspaceId",
+           w.id AS "workflowId",
+           w.published_version AS "publishedVersion",
+           c.id AS "contactId",
+           c.name::text AS "contactName"
+    FROM workflows w
+    JOIN workflow_snapshots s
+      ON s.workflow_id = w.id AND s.version = w.published_version
+    JOIN crm_contacts c ON c.workspace_id = w.workspace_id
+    WHERE w.status::text = 'published'
+      AND w.deleted_at IS NULL
+      AND c.deleted_at IS NULL
+      AND c.date_of_birth IS NOT NULL
+      AND s.document -> 'nodes' @> '[{"type":"trigger","kind":"birthdayReminder"}]'::jsonb
+      AND to_char(c.date_of_birth AT TIME ZONE 'UTC', 'MM-DD') IN (${first}, ${second})
+    ORDER BY w.workspace_id, w.id, c.id
+    LIMIT ${page.limit ?? 2000}::int OFFSET ${page.offset ?? 0}::int`
+    .returnsRow({
+      workspaceId: "pg/uuid@1",
+      workflowId: "pg/uuid@1",
+      publishedVersion: "pg/int4@1",
+      contactId: "pg/uuid@1",
+      contactName: "pg/text@1",
+    })
+    .build();
+  return db.runtime().query(query);
 }

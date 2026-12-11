@@ -1,0 +1,82 @@
+{
+  "id": "hot-lead-alert",
+  "locale": "en",
+  "name": "Hot lead alert (engagement score)",
+  "description": "When a contact's engagement score passes your threshold, alert the team and open a deal.",
+  "tier": "pro",
+  "category": "leads",
+  "steps": [
+    {
+      "kind": "contactEngagementScore",
+      "name": "Engagement score reaches 50",
+      "settings": [
+        {
+          "key": "name",
+          "value": "Engagement score reaches 50"
+        },
+        {
+          "key": "threshold",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "Alert the team",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Alert the team"
+        },
+        {
+          "key": "title",
+          "value": "A hot lead is ready"
+        },
+        {
+          "key": "message",
+          "value": "{{contact.full_name | A contact}} is highly engaged. Reach out today."
+        }
+      ]
+    },
+    {
+      "kind": "opportunityCreate",
+      "name": "Open a deal",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Open a deal"
+        },
+        {
+          "key": "title",
+          "value": "{{contact.full_name | Hot lead}}"
+        },
+        {
+          "key": "amount",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "Call the lead",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Call the lead"
+        },
+        {
+          "key": "title",
+          "value": "Call {{contact.first_name | the lead}}"
+        },
+        {
+          "key": "dueIn",
+          "value": "1"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    }
+  ]
+}

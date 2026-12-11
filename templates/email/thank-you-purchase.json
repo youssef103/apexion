@@ -1,0 +1,83 @@
+{
+  "id": "thank-you-purchase",
+  "locale": "en",
+  "name": "Thank you for your purchase",
+  "description": "Order thanks with what happens next.",
+  "tier": "free",
+  "category": "sales",
+  "subject": "Thank you for your order",
+  "preheader": "Here is what happens next.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "Thank you for your order",
+        "level": "h1",
+        "align": "left"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "left"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "We have received your order and we are getting it ready.",
+        "align": "left"
+      },
+      {
+        "id": "~b4",
+        "type": "heading",
+        "text": "What happens next",
+        "level": "h2",
+        "align": "left"
+      },
+      {
+        "id": "~b5",
+        "type": "list",
+        "items": [
+          "You will get a confirmation with the details.",
+          "We will notify you as soon as it is on its way.",
+          "Our support team is one reply away if you need anything."
+        ],
+        "ordered": true
+      },
+      {
+        "id": "~b6",
+        "type": "button",
+        "label": "View your order",
+        "url": "https://example.com/orders",
+        "align": "left",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "Thank you for supporting us,\n{{custom_values.company_name | The team}}",
+        "align": "left"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

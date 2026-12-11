@@ -1,0 +1,90 @@
+{
+  "id": "monthly-win-back-ar",
+  "locale": "ar",
+  "name": "استعادة العملاء شهريًا",
+  "description": "كل شهر، أعد التواصل مع جهات الاتصال الموسومة كغير نشطة برسالة بريد، ثم رسالة نصية إن لم يردّوا.",
+  "tier": "pro",
+  "category": "retention",
+  "steps": [
+    {
+      "kind": "scheduler",
+      "name": "في اليوم الأول من كل شهر",
+      "settings": [
+        {
+          "key": "name",
+          "value": "في اليوم الأول من كل شهر"
+        },
+        {
+          "key": "tag",
+          "value": "inactive"
+        },
+        {
+          "key": "frequency",
+          "value": "Monthly"
+        },
+        {
+          "key": "dayOfMonth",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال رسالة استعادة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة استعادة"
+        },
+        {
+          "key": "subject",
+          "value": "نفتقدك يا {{contact.first_name | صديقنا}}"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>مضى وقت طويل. تحسّن الكثير منذ زيارتك الأخيرة، ويسعدنا أن نُريك ذلك.</p><p>ردّ على هذه الرسالة وسنكون سعداء بمساعدتك.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "انتظار 7 أيام",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "انتظار 7 أيام"
+        },
+        {
+          "key": "timePeriod",
+          "value": "7"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendSms",
+      "name": "إرسال رسالة نصية للاطمئنان",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة نصية للاطمئنان"
+        },
+        {
+          "key": "message",
+          "value": "مرحبًا {{contact.first_name | عزيزي العميل}}، معك {{custom_values.company_name | الفريق}}. أرسلنا لك رسالة بريد. ردّ هنا إن رغبت في الحديث."
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

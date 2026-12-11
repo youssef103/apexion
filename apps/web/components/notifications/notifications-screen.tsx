@@ -29,7 +29,7 @@ import {
 import { BellIcon, CheckCheckIcon } from "lucide-react";
 import { notificationPageOptions } from "@/lib/notifications/pages";
 import { client, orpc } from "@/lib/orpc/client";
-import { inboxRoute, routes } from "@/lib/routes";
+import { inboxRoute, routes, workflowBuilderRoute } from "@/lib/routes";
 import type { Notification, NotificationFilter } from "@systemcraft/shared";
 import { localizedHref } from "@/i18n/links";
 
@@ -45,6 +45,9 @@ function entityHref(notification: Notification, locale: string): string {
       `${routes.appointments}?${new URLSearchParams({ appointmentId: notification.entityId })}`,
       locale,
     );
+  }
+  if (notification.entityType === "workflow") {
+    return localizedHref(workflowBuilderRoute(notification.entityId), locale);
   }
   return localizedHref(
     `${routes.knowledge}?${new URLSearchParams({ sourceId: notification.entityId })}`,

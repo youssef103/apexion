@@ -1,0 +1,82 @@
+{
+  "id": "win-back-ar",
+  "locale": "ar",
+  "name": "نفتقدك (استعادة العملاء)",
+  "description": "رسالة دافئة لإعادة التواصل مع سبب للعودة.",
+  "tier": "pro",
+  "category": "retention",
+  "subject": "{{contact.first_name | مرحبًا}}، نفتقدك",
+  "preheader": "تغيّر الكثير منذ زيارتك الأخيرة.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "مضى وقت طويل",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "لاحظنا أننا لم نرك منذ فترة، ويسعدنا أن نرحّب بعودتك. إليك الجديد منذ زيارتك الأخيرة:",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "تجربة أسرع وأبسط.",
+          "خيارات جديدة بناءً على طلبات العملاء.",
+          "عرض شخصي لك وحدك."
+        ],
+        "ordered": false
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "عُد واطّلع",
+        "url": "https://example.com/welcome-back",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "لم تعد مهتمًا؟ لا مشكلة. يمكنك تعديل ما يصلك في أي وقت عبر الرابط أدناه.",
+        "align": "right"
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "نأمل رؤيتك قريبًا،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

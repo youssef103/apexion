@@ -301,6 +301,23 @@ export type WorkflowSendEmailRequest = z.infer<
   typeof workflowSendEmailRequestSchema
 >;
 
+/** Path of the web route the workflow SMS and WhatsApp steps call. */
+export const WORKFLOW_SEND_MESSAGE_PATH =
+  "/api/internal/channels/workflow-send";
+
+export const workflowSendMessageRequestSchema = z.object({
+  workspaceId: z.uuid(),
+  idempotencyKey: z.string().min(1).max(300),
+  channel: z.enum(["sms", "whatsapp"]),
+  /** A phone number; the route normalizes it for the provider. */
+  to: z.string().min(5).max(40),
+  body: z.string().min(1).max(1600),
+  expiresAt: z.number().int(),
+});
+export type WorkflowSendMessageRequest = z.infer<
+  typeof workflowSendMessageRequestSchema
+>;
+
 export const workflowSendEmailResultSchema = z.object({
   status: z.enum(["sent", "duplicate", "skipped", "failed"]),
   detail: z.string(),

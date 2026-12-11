@@ -1,0 +1,80 @@
+{
+  "id": "birthday-offer-ar",
+  "locale": "ar",
+  "name": "عرض عيد الميلاد",
+  "description": "تهنئة شخصية بعيد الميلاد مع هدية. تعمل مع مشغّل تذكير أعياد الميلاد.",
+  "tier": "pro",
+  "category": "retention",
+  "subject": "عيد ميلاد سعيد يا {{contact.first_name | صديقنا}}!",
+  "preheader": "هدية صغيرة منا، لك وحدك.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#fdf2f8",
+      "link": "#be185d"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "عيد ميلاد سعيد!",
+        "level": "h1",
+        "align": "center",
+        "color": "#be185d"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "center"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "نتمنى أن يكون يومك مليئًا بكل ما هو جميل. وللاحتفال بك، إليك هدية صغيرة من كل فريقنا.",
+        "align": "center"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "{{custom_values.birthday_gift | مفاجأة خاصة بعيد ميلادك}}",
+        "align": "center",
+        "color": "#be185d"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "احصل على هديتك",
+        "url": "https://example.com/birthday",
+        "align": "center",
+        "background": "#be185d",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "صالحة لمدة 14 يومًا. يكفي أن تُظهر هذه الرسالة أو تستخدم الزر أعلاه.",
+        "align": "center",
+        "color": "#595959"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

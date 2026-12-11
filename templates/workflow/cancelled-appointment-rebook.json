@@ -1,0 +1,68 @@
+{
+  "id": "cancelled-appointment-rebook",
+  "locale": "en",
+  "name": "Cancelled appointment: win the rebooking",
+  "description": "When someone cancels, offer to rebook and give your team a task to follow up.",
+  "tier": "free",
+  "category": "appointments",
+  "steps": [
+    {
+      "kind": "appointmentBooked",
+      "name": "An appointment is cancelled",
+      "settings": [
+        {
+          "key": "name",
+          "value": "An appointment is cancelled"
+        },
+        {
+          "key": "status",
+          "value": "Cancelled"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Offer a new time",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Offer a new time"
+        },
+        {
+          "key": "subject",
+          "value": "Let us find a better time"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>We are sorry we missed you. If you would still like to meet, reply with a time that suits you and we will arrange it.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "Create a follow-up task",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Create a follow-up task"
+        },
+        {
+          "key": "title",
+          "value": "Call {{contact.first_name | the contact}} to rebook"
+        },
+        {
+          "key": "dueIn",
+          "value": "2"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    }
+  ]
+}

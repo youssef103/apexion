@@ -1,0 +1,42 @@
+{
+  "id": "birthday-greeting-ar",
+  "locale": "ar",
+  "name": "تهنئة عيد الميلاد",
+  "description": "أرسل تهنئة شخصية في عيد ميلاد كل جهة اتصال.",
+  "tier": "free",
+  "category": "retention",
+  "steps": [
+    {
+      "kind": "birthdayReminder",
+      "name": "اليوم عيد ميلاد جهة اتصال",
+      "settings": [
+        {
+          "key": "name",
+          "value": "اليوم عيد ميلاد جهة اتصال"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال رسالة عيد الميلاد",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة عيد الميلاد"
+        },
+        {
+          "key": "subject",
+          "value": "عيد ميلاد سعيد يا {{contact.first_name | صديقنا}}!"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>يتمنى لك الجميع هنا عيد ميلاد رائعًا. نأمل أن يكون عامك القادم مليئًا بكل ما هو جميل.</p><p>{{custom_values.company_name | الفريق}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "id": "review-ask-text",
+  "locale": "en",
+  "name": "Review request (text)",
+  "description": "Asks for a review in one short message.",
+  "tier": "free",
+  "category": "reputation",
+  "type": "text",
+  "subject": null,
+  "body": "Thanks for choosing {{custom_values.company_name | us}}, {{contact.first_name | there}}! If you have a minute, a quick review helps a lot: https://example.com/review"
+}

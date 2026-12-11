@@ -30,6 +30,7 @@ import {
   workflowDocumentSchema,
   WORKFLOW_ACTIONS_CATALOG,
   WORKFLOW_TRIGGERS,
+  WORKFLOW_UNAVAILABLE_TRIGGER_KINDS,
   workflowPreflightIssues,
   listExecutionLogsSchema,
   workflowSummarySchema,
@@ -209,7 +210,7 @@ test("preflight warns about no-op configuration and unreachable steps", () => {
         issue.code === "missingActionInput" &&
         issue.nodeId === create.id &&
         issue.field === "Contact name" &&
-        issue.severity === "warning",
+        issue.severity === "error",
     ),
   );
   assert.ok(
@@ -227,7 +228,61 @@ test("preflight warns about no-op configuration and unreachable steps", () => {
     ),
   );
   assert.equal(
-    issues.some((issue) => issue.severity === "error"),
+    issues.some((issue) => issue.code === "graphInvalid"),
+    false,
+  );
+});
+
+test("every trigger in the catalog is wired", () => {
+  assert.deepEqual([...WORKFLOW_UNAVAILABLE_TRIGGER_KINDS], []);
+  for (const kind of [
+    "scheduler",
+    "contactEngagementScore",
+    "taskReminder",
+    "customDateReminder",
+    "inboundEmail",
+    "birthdayReminder",
+  ]) {
+    const item = WORKFLOW_TRIGGERS.find((entry) => entry.kind === kind);
+    assert.equal(item?.functional, true, kind);
+  }
+});
+
+test("preflight blocks triggers that nothing dispatches", (t) => {
+  const unavailable = WORKFLOW_UNAVAILABLE_TRIGGER_KINDS[0];
+  if (!unavailable) {
+    t.skip("every trigger is wired");
+    return;
+  }
+  const trigger = node(unavailable, "trigger");
+  const action = node("contactAddNote", "action", { note: "Hi" });
+  const issues = workflowPreflightIssues(graph(trigger, action));
+  assert.ok(
+    issues.some(
+      (issue) =>
+        issue.code === "triggerUnavailable" &&
+        issue.severity === "error" &&
+        issue.nodeId === trigger.id,
+    ),
+  );
+});
+
+test("preflight warns when an AI message has no chat conversation", () => {
+  const booking = node("appointmentBooked", "trigger");
+  const message = node("aiMessage", "action", { prompt: "Confirm" });
+  assert.ok(
+    workflowPreflightIssues(graph(booking, message)).some(
+      (issue) =>
+        issue.code === "aiMessageNoConversation" &&
+        issue.severity === "warning" &&
+        issue.nodeId === message.id,
+    ),
+  );
+  const chat = node("visitorMessage", "trigger");
+  assert.equal(
+    workflowPreflightIssues(graph(chat, message)).some(
+      (issue) => issue.code === "aiMessageNoConversation",
+    ),
     false,
   );
 });
@@ -490,7 +545,7 @@ test("action catalog renders every GHL category and action exactly once", () => 
     Slack: 6,
     "Send data": 2,
     "Google Sheets": 11,
-    Internal: 18,
+    Internal: 20,
     "Workflow AI": 1,
     "External AI models": 2,
     Eliza: 2,
@@ -967,4 +1022,21 @@ test("simulate stops a backward loop with a failed step instead of hanging", () 
   );
   assert.equal(steps.at(-1)?.status, "failed");
   assert.match(steps.at(-1)?.detail ?? "", /Loop limit reached/);
+});
+
+test("a rate limit step that marked the run limited ends it", () => {
+  const trigger = node("contactCreated", "trigger");
+  const limit = node("rateLimit", "action", { limit: 1, perHours: 1 });
+  const note = node("contactAddNote", "action", { note: "Hi" });
+  const document = graph(trigger, limit, note);
+  document.edges = [
+    { id: randomUUID(), source: trigger.id, target: limit.id, sourceHandle: "out", label: "" },
+    { id: randomUUID(), source: limit.id, target: note.id, sourceHandle: "out", label: "" },
+  ];
+  const base = { contact: {} as never, trigger: { kind: "contactCreated", data: {} }, visits: {} };
+  const open = advance(document, limit, { ...base, values: { rateLimited: false } });
+  assert.equal(open.node?.id, note.id);
+  const limited = advance(document, limit, { ...base, values: { rateLimited: true } });
+  assert.equal(limited.node, null);
+  assert.equal(limited.error, undefined);
 });

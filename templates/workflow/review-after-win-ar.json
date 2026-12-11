@@ -1,0 +1,64 @@
+{
+  "id": "review-after-win-ar",
+  "locale": "ar",
+  "name": "طلب تقييم بعد صفقة رابحة",
+  "description": "اطلب تقييمًا بعد ثلاثة أيام من ربح الصفقة.",
+  "tier": "free",
+  "category": "reputation",
+  "steps": [
+    {
+      "kind": "opportunityStatus",
+      "name": "تم تحديد صفقة كرابحة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تم تحديد صفقة كرابحة"
+        },
+        {
+          "key": "status",
+          "value": "Won"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "انتظار 3 أيام",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "انتظار 3 أيام"
+        },
+        {
+          "key": "timePeriod",
+          "value": "3"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "طلب تقييم",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "طلب تقييم"
+        },
+        {
+          "key": "subject",
+          "value": "كيف كان أداؤنا؟"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>شكرًا لك مرة أخرى على اختيارنا. إذا كنت راضيًا عن التجربة، فإن تقييمًا قصيرًا يعني لنا الكثير ويساعد الآخرين على العثور علينا.</p><p>{{custom_values.review_link | ردّ على هذه الرسالة بملاحظاتك}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

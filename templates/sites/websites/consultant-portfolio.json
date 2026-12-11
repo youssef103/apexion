@@ -1,0 +1,937 @@
+{
+  "id": "consultant-portfolio",
+  "locale": "en",
+  "kind": "websites",
+  "name": "Consultant or freelancer site",
+  "description": "Personal brand site: expertise, process, proof, pricing and a clear way to book.",
+  "tier": "pro",
+  "category": "services",
+  "document": {
+    "kind": "websites",
+    "version": 1,
+    "pages": [
+      {
+        "id": "~i47",
+        "name": "Home",
+        "slug": "home",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "Clear strategy. Real results.",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "I help growing businesses solve their hardest problems and turn plans into action.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/book Book a discovery call",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "Numbers",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "12 years",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "of experience",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "80+",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "clients served",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "95%",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "work with me again",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "Benefits",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "heading",
+                    "content": "Strategy",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i17",
+                    "type": "text",
+                    "content": "A clear plan tied to your goals.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i24",
+                "blocks": [
+                  {
+                    "id": "~i18",
+                    "type": "heading",
+                    "content": "Execution",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i19",
+                    "type": "text",
+                    "content": "Hands-on help to get it done.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i25",
+                "blocks": [
+                  {
+                    "id": "~i20",
+                    "type": "heading",
+                    "content": "Coaching",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "text",
+                    "content": "Build skills in your team.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i32",
+            "name": "How it works",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i33",
+                "blocks": [
+                  {
+                    "id": "~i26",
+                    "type": "heading",
+                    "content": "1. Discover",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i27",
+                    "type": "text",
+                    "content": "A free call to understand your situation.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i34",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "2. Plan",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "text",
+                    "content": "A clear proposal with scope, timeline and price.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i35",
+                "blocks": [
+                  {
+                    "id": "~i30",
+                    "type": "heading",
+                    "content": "3. Deliver",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i31",
+                    "type": "text",
+                    "content": "Regular updates and measurable results.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i37",
+            "name": "Testimonial",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i38",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "testimonial",
+                    "content": "Her clarity changed how our whole team works.",
+                    "settings": {
+                      "author": "Maya K.",
+                      "role": "Founder, Northwind",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i42",
+            "name": "Call to action",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i43",
+                "blocks": [
+                  {
+                    "id": "~i39",
+                    "type": "heading",
+                    "content": "Let us find out if we are a good fit",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i40",
+                    "type": "text",
+                    "content": "Book a free 30 minute discovery call.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i41",
+                    "type": "button",
+                    "content": "https://example.com/book Book a call",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i45",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i46",
+                "blocks": [
+                  {
+                    "id": "~i44",
+                    "type": "text",
+                    "content": "Your Name. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Expert help, clear results",
+          "description": "Independent expert helping you get results."
+        }
+      },
+      {
+        "id": "~i71",
+        "name": "Work with me",
+        "slug": "work-with-me",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i60",
+            "name": "Pricing",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i61",
+                "blocks": [
+                  {
+                    "id": "~i48",
+                    "type": "heading",
+                    "content": "Strategy day",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i49",
+                    "type": "heading",
+                    "content": "$900",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i50",
+                    "type": "text",
+                    "content": "A focused day\nWritten plan\nFollow-up call",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i51",
+                    "type": "button",
+                    "content": "https://example.com/buy Book a strategy day",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i62",
+                "blocks": [
+                  {
+                    "id": "~i52",
+                    "type": "heading",
+                    "content": "Monthly advisory",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i53",
+                    "type": "heading",
+                    "content": "$2,400",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i54",
+                    "type": "text",
+                    "content": "Weekly calls\nUnlimited chat\nReview of your work",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i55",
+                    "type": "button",
+                    "content": "https://example.com/buy Start advisory",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i63",
+                "blocks": [
+                  {
+                    "id": "~i56",
+                    "type": "heading",
+                    "content": "Project",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i57",
+                    "type": "heading",
+                    "content": "Custom",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i58",
+                    "type": "text",
+                    "content": "Defined scope\nFixed price\nClear milestones",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i59",
+                    "type": "button",
+                    "content": "https://example.com/buy Request a quote",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i66",
+            "name": "FAQ",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i67",
+                "blocks": [
+                  {
+                    "id": "~i64",
+                    "type": "heading",
+                    "content": "Frequently asked questions",
+                    "settings": {
+                      "fontSize": "32px",
+                      "tablet.fontSize": "27px",
+                      "phone.fontSize": "22px",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "~i65",
+                    "type": "faq",
+                    "content": "How do we start?\nBook a free discovery call. We will agree if and how I can help.\n\nDo you work remotely?\nYes, with clients anywhere.\n\nHow is work billed?\nFixed fees, agreed before we begin.",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i69",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i70",
+                "blocks": [
+                  {
+                    "id": "~i68",
+                    "type": "text",
+                    "content": "Your Name. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Work with me",
+          "description": "Ways to work together and pricing."
+        }
+      },
+      {
+        "id": "~i94",
+        "name": "Case studies",
+        "slug": "case-studies",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i74",
+            "name": "Intro",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24",
+              "align": "center"
+            },
+            "columns": [
+              {
+                "id": "~i75",
+                "blocks": [
+                  {
+                    "id": "~i72",
+                    "type": "heading",
+                    "content": "Case studies",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i73",
+                    "type": "text",
+                    "content": "A few examples of the problems I solve and the results that follow.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i82",
+            "name": "Cases",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i83",
+                "blocks": [
+                  {
+                    "id": "~i76",
+                    "type": "heading",
+                    "content": "Case one",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i77",
+                    "type": "text",
+                    "content": "Challenge, approach and result in two or three sentences.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i84",
+                "blocks": [
+                  {
+                    "id": "~i78",
+                    "type": "heading",
+                    "content": "Case two",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i79",
+                    "type": "text",
+                    "content": "Describe the numbers: time saved, revenue added, cost cut.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i85",
+                "blocks": [
+                  {
+                    "id": "~i80",
+                    "type": "heading",
+                    "content": "Case three",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i81",
+                    "type": "text",
+                    "content": "End with a short quote from the client.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i89",
+            "name": "Call to action",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i90",
+                "blocks": [
+                  {
+                    "id": "~i86",
+                    "type": "heading",
+                    "content": "Want results like these?",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i87",
+                    "type": "text",
+                    "content": "Start with a free discovery call.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i88",
+                    "type": "button",
+                    "content": "https://example.com/book Book a call",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i92",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i93",
+                "blocks": [
+                  {
+                    "id": "~i91",
+                    "type": "text",
+                    "content": "Your Name. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Case studies",
+          "description": "Selected client results."
+        }
+      },
+      {
+        "id": "~i105",
+        "name": "Contact",
+        "slug": "contact",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i99",
+            "name": "Hero with form",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "80",
+              "phone.paddingY": "44",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i100",
+                "blocks": [
+                  {
+                    "id": "~i95",
+                    "type": "heading",
+                    "content": "Say hello",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i96",
+                    "type": "text",
+                    "content": "Share a few details and I will reply within one working day.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i97",
+                    "type": "text",
+                    "content": "Your details stay private.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i101",
+                "blocks": [
+                  {
+                    "id": "~i98",
+                    "type": "form",
+                    "content": "Send message",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i103",
+            "name": "Footer",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i104",
+                "blocks": [
+                  {
+                    "id": "~i102",
+                    "type": "text",
+                    "content": "Your Name. All rights reserved.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Contact",
+          "description": "Start a conversation."
+        }
+      }
+    ],
+    "settings": {}
+  }
+}

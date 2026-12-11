@@ -1,0 +1,666 @@
+{
+  "id": "product-sales-funnel",
+  "locale": "en",
+  "kind": "funnels",
+  "name": "Product sales funnel",
+  "description": "A complete long-form sales page with proof, pricing, FAQ and a deadline, then a thank-you page.",
+  "tier": "pro",
+  "category": "sales",
+  "document": {
+    "kind": "funnels",
+    "version": 1,
+    "steps": [
+      {
+        "id": "~i68",
+        "name": "Sales page",
+        "slug": "offer",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "The simplest way to get the result you want",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "One clear promise, backed by proof. Join thousands of customers who already made the switch.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/buy Get started today",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "Numbers",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "10k+",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "happy customers",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "4.9/5",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "average rating",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "30 days",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "money-back guarantee",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "Benefits",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "heading",
+                    "content": "Save time",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i17",
+                    "type": "text",
+                    "content": "Replace manual work with a process that runs itself.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i24",
+                "blocks": [
+                  {
+                    "id": "~i18",
+                    "type": "heading",
+                    "content": "Reduce risk",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i19",
+                    "type": "text",
+                    "content": "Proven steps and clear guardrails at every stage.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i25",
+                "blocks": [
+                  {
+                    "id": "~i20",
+                    "type": "heading",
+                    "content": "See results",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "text",
+                    "content": "Track progress and know exactly what is working.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i32",
+            "name": "How it works",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i33",
+                "blocks": [
+                  {
+                    "id": "~i26",
+                    "type": "heading",
+                    "content": "1. Choose your plan",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i27",
+                    "type": "text",
+                    "content": "Pick the option that fits you today.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i34",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "2. Get instant access",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "text",
+                    "content": "Start right away, with guided setup.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i35",
+                "blocks": [
+                  {
+                    "id": "~i30",
+                    "type": "heading",
+                    "content": "3. See your first results",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i31",
+                    "type": "text",
+                    "content": "Most customers see a difference in the first week.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i37",
+            "name": "Testimonial",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i38",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "testimonial",
+                    "content": "We saw results in the first week and never looked back.",
+                    "settings": {
+                      "author": "Jordan Lee",
+                      "role": "Operations lead",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i51",
+            "name": "Pricing",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i52",
+                "blocks": [
+                  {
+                    "id": "~i39",
+                    "type": "heading",
+                    "content": "Starter",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i40",
+                    "type": "heading",
+                    "content": "$29",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i41",
+                    "type": "text",
+                    "content": "Core features\nEmail support\nCancel any time",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i42",
+                    "type": "button",
+                    "content": "https://example.com/buy Choose Starter",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i53",
+                "blocks": [
+                  {
+                    "id": "~i43",
+                    "type": "heading",
+                    "content": "Pro",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i44",
+                    "type": "heading",
+                    "content": "$79",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i45",
+                    "type": "text",
+                    "content": "Everything in Starter\nPriority support\nAdvanced reports",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i46",
+                    "type": "button",
+                    "content": "https://example.com/buy Choose Pro",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i54",
+                "blocks": [
+                  {
+                    "id": "~i47",
+                    "type": "heading",
+                    "content": "Team",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i48",
+                    "type": "heading",
+                    "content": "$199",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i49",
+                    "type": "text",
+                    "content": "Everything in Pro\nUp to 10 users\nOnboarding call",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i50",
+                    "type": "button",
+                    "content": "https://example.com/buy Choose Team",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i57",
+            "name": "Deadline",
+            "settings": {
+              "background": "#fff7ed",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i58",
+                "blocks": [
+                  {
+                    "id": "~i55",
+                    "type": "heading",
+                    "content": "Launch pricing ends soon",
+                    "settings": {
+                      "fontSize": "28px",
+                      "tablet.fontSize": "24px",
+                      "phone.fontSize": "20px",
+                      "color": "#c2410c"
+                    }
+                  },
+                  {
+                    "id": "~i56",
+                    "type": "countdown",
+                    "content": "Launch pricing ends in",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i61",
+            "name": "FAQ",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i62",
+                "blocks": [
+                  {
+                    "id": "~i59",
+                    "type": "heading",
+                    "content": "Frequently asked questions",
+                    "settings": {
+                      "fontSize": "32px",
+                      "tablet.fontSize": "27px",
+                      "phone.fontSize": "22px",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "~i60",
+                    "type": "faq",
+                    "content": "Can I cancel any time?\nYes. Cancel in one click and you will not be charged again.\n\nIs there a guarantee?\nYes. If it is not right for you, ask within 30 days for a full refund.\n\nHow fast can I start?\nImmediately after checkout.\n\nDo you offer support?\nYes. Reply to any email and a real person will help.",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i66",
+            "name": "Call to action",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i67",
+                "blocks": [
+                  {
+                    "id": "~i63",
+                    "type": "heading",
+                    "content": "Ready to get started?",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i64",
+                    "type": "text",
+                    "content": "Join today and put it to work this week.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i65",
+                    "type": "button",
+                    "content": "https://example.com/buy Get started now",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Your product name",
+          "description": "A clear promise, proof and a simple way to buy."
+        }
+      },
+      {
+        "id": "~i74",
+        "name": "Thank you",
+        "slug": "thank-you",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i72",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i73",
+                "blocks": [
+                  {
+                    "id": "~i69",
+                    "type": "heading",
+                    "content": "Thank you for your order",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i70",
+                    "type": "text",
+                    "content": "A confirmation with everything you need is on its way to your inbox.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i71",
+                    "type": "button",
+                    "content": "https://example.com/account Go to my account",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Thank you",
+          "description": "Your order is confirmed."
+        }
+      }
+    ],
+    "splitTest": {
+      "enabled": false,
+      "control": "",
+      "variation": ""
+    },
+    "settings": {}
+  }
+}

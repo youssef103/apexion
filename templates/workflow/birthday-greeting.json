@@ -1,0 +1,42 @@
+{
+  "id": "birthday-greeting",
+  "locale": "en",
+  "name": "Birthday greeting",
+  "description": "Send a personal greeting on each contact's birthday.",
+  "tier": "free",
+  "category": "retention",
+  "steps": [
+    {
+      "kind": "birthdayReminder",
+      "name": "It is a contact's birthday",
+      "settings": [
+        {
+          "key": "name",
+          "value": "It is a contact's birthday"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send birthday email",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send birthday email"
+        },
+        {
+          "key": "subject",
+          "value": "Happy birthday, {{contact.first_name | friend}}!"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Everyone here wishes you a wonderful birthday. We hope the year ahead is full of good things.</p><p>{{custom_values.company_name | The team}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

@@ -59,6 +59,7 @@ async function workflowWithStepAndEdge(request: APIRequestContext) {
             autoSave: false,
             paused: false,
             workflowAi: true,
+            autosaveIntroSeen: true,
           },
           notes: { workflowNote: "", actionNotes: [] },
           stickyNotes: [],

@@ -51,6 +51,7 @@ export function ReportSummaryDialog({
           </DialogDescription>
         </DialogHeader>
         <RichTextField
+          ai="note"
           label={t("dialog.summary")}
           value={summary}
           onChange={setSummary}

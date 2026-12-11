@@ -161,6 +161,7 @@ export async function POST(request: Request): Promise<Response> {
       ),
       ...(route.mailboxId ? { mailboxId: route.mailboxId } : {}),
       agentAllowed: route.agentAllowed,
+      subject: event.data.subject ?? "",
     });
     if (written) {
       await setConversationThread(

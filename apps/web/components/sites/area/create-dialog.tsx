@@ -18,7 +18,8 @@ import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import type { SiteKind } from "@systemcraft/shared";
+import type { SiteDocument, SiteKind } from "@systemcraft/shared";
+import { TemplateLibrary } from "@/components/ui/templates/template-library";
 import { client, orpc } from "@/lib/orpc/client";
 import { sitesObjectRoute } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -84,6 +85,12 @@ export function CreateDialog({
   const { data: features } = useQuery(orpc.features.get.queryOptions());
   const aiAvailable = features?.siteAi === true && supportsAiCreate(kind);
   const [picked, setPicked] = useState<PickedTemplate | null>(null);
+  const tLibrary = useTranslations("common.templateLibrary");
+  // A ready-made template from the library (JSON read at runtime).
+  const [ready, setReady] = useState<{
+    name: string;
+    document: SiteDocument;
+  } | null>(null);
   const queryClient = useQueryClient();
   const router = useRouter();
   const area = areaFor(kind);
@@ -102,7 +109,7 @@ export function CreateDialog({
         client.sites.create({
           name,
           folderId,
-          document: fromTemplate ?? defaultDocument(kind),
+          document: ready?.document ?? fromTemplate ?? defaultDocument(kind),
         }),
       );
       if (err) throw err;
@@ -122,6 +129,7 @@ export function CreateDialog({
       setName("");
       setSource("blank");
       setPicked(null);
+      setReady(null);
       setError(null);
     }
     onOpenChange(next);
@@ -180,6 +188,31 @@ export function CreateDialog({
                 autoFocus
               />
             </Field>
+            {(["funnels", "websites", "forms", "stores"] as const).includes(
+              kind as "funnels",
+            ) ? (
+              <details className="rounded-lg border px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {ready
+                    ? `${tLibrary("start")}: ${ready.name}`
+                    : tLibrary("start")}
+                </summary>
+                <div className="mt-3 max-h-[40vh] overflow-y-auto pe-1">
+                  <TemplateLibrary
+                    area="sites"
+                    kind={kind}
+                    onPick={(result) => {
+                      if (result.area !== "sites") return;
+                      setReady({
+                        name: result.template.name,
+                        document: result.template.document,
+                      });
+                      setName((current) => current || result.template.name);
+                    }}
+                  />
+                </div>
+              </details>
+            ) : null}
             {SOURCE_KINDS.includes(kind) ? (
               <div
                 className="flex flex-col gap-2"

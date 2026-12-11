@@ -148,6 +148,10 @@ export const env = {
   get REALTIME_URL(): string | undefined {
     return process.env["REALTIME_URL"];
   },
+  /** Folder of predefined template JSON files (default: `templates/` in the repo). */
+  get TEMPLATES_DIR(): string | undefined {
+    return process.env["TEMPLATES_DIR"];
+  },
   get SITE_AI_MONTHLY_LIMIT(): string | undefined {
     return process.env["SITE_AI_MONTHLY_LIMIT"];
   },

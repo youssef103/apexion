@@ -1,0 +1,139 @@
+{
+  "id": "product-launch",
+  "locale": "en",
+  "name": "Product launch",
+  "description": "Announce something new: hero, three benefits and a clear call to action.",
+  "tier": "pro",
+  "category": "product",
+  "subject": "Introducing something new",
+  "preheader": "It is here, and we think you will like it.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#0f172a",
+      "link": "#93c5fd"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "NEW",
+        "align": "center",
+        "color": "#93c5fd"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "Say hello to your next favourite thing",
+        "level": "h1",
+        "align": "center",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "{{contact.first_name | Hi}}, we built this to solve a problem you told us about. Here is what it does.",
+        "align": "center",
+        "color": "#cbd5e1"
+      },
+      {
+        "id": "~b4",
+        "type": "button",
+        "label": "Discover it now",
+        "url": "https://example.com/launch",
+        "align": "center",
+        "background": "#2563eb",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b5",
+        "type": "spacer",
+        "height": 16
+      },
+      {
+        "id": "~b12",
+        "type": "columns",
+        "cells": [
+          [
+            {
+              "id": "~b6",
+              "type": "heading",
+              "text": "Faster",
+              "level": "h3",
+              "align": "left",
+              "color": "#ffffff"
+            },
+            {
+              "id": "~b7",
+              "type": "text",
+              "text": "Do in minutes what used to take hours.",
+              "align": "left",
+              "color": "#cbd5e1"
+            }
+          ],
+          [
+            {
+              "id": "~b8",
+              "type": "heading",
+              "text": "Simpler",
+              "level": "h3",
+              "align": "left",
+              "color": "#ffffff"
+            },
+            {
+              "id": "~b9",
+              "type": "text",
+              "text": "One clear screen. No training needed.",
+              "align": "left",
+              "color": "#cbd5e1"
+            }
+          ],
+          [
+            {
+              "id": "~b10",
+              "type": "heading",
+              "text": "Safer",
+              "level": "h3",
+              "align": "left",
+              "color": "#ffffff"
+            },
+            {
+              "id": "~b11",
+              "type": "text",
+              "text": "Built with privacy and security first.",
+              "align": "left",
+              "color": "#cbd5e1"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "~b13",
+        "type": "spacer",
+        "height": 16
+      },
+      {
+        "id": "~b14",
+        "type": "button",
+        "label": "See how it works",
+        "url": "https://example.com/how",
+        "align": "center",
+        "background": "#ffffff",
+        "color": "#0f172a"
+      },
+      {
+        "id": "~b15",
+        "type": "divider"
+      },
+      {
+        "id": "~b16",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

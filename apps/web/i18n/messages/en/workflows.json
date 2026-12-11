@@ -91,7 +91,12 @@
       "chipNurturing": "Lead nurturing",
       "chipForm": "Form automation",
       "chipEmail": "Email campaigns",
-      "chipMorePrompt": "When contact form is submitted, create contact record, send confirmation email to submitter, notify team via SMS, and create follow-up task due in 2 days"
+      "chipMorePrompt": "When contact form is submitted, create contact record, send confirmation email to submitter, notify team via SMS, and create follow-up task due in 2 days",
+      "previewTitle": "Review your draft",
+      "previewHint": "Nothing is created until you confirm. You can change every step afterwards.",
+      "createWorkflow": "Create workflow",
+      "back": "Back",
+      "stepsNeedInput": "Needs input"
     },
     "templates": {
       "emailDrip": "Email Drip Sequence",
@@ -180,9 +185,14 @@
           "incompleteCondition": "Complete the condition before publishing",
           "missingBranchPath": "Connect this condition path",
           "unreachableStep": "This step cannot be reached from a trigger",
-          "waitTooLong": "This wait is longer than the 30-day limit and will be capped"
+          "waitTooLong": "This wait is longer than the 30-day limit and will be capped",
+          "triggerUnavailable": "This trigger is not available yet and never starts the workflow",
+          "aiMessageNoConversation": "An AI message only replies in a chat conversation; this workflow's trigger has none, so the message will not be delivered"
         }
-      }
+      },
+      "statusPublished": "Published",
+      "statusDraft": "Draft",
+      "publishToggleHint": "Turn on to publish this workflow"
     },
     "runStatus": {
       "ran": "Ran",
@@ -225,7 +235,13 @@
       "minimapDock": "Minimap, drag to move",
       "nodeColor": "Color",
       "executionTimeout": "Execution timeout (seconds)",
-      "executionTimeoutHint": "Leave blank for the {defaultSeconds}-second default. Choose 1–{maximumSeconds} seconds."
+      "executionTimeoutHint": "Leave blank for the {defaultSeconds}-second default. Choose 1–{maximumSeconds} seconds.",
+      "appearanceAdvanced": "Appearance & advanced",
+      "resetColor": "Reset",
+      "colorHint": "Starts on this step's current color. Reset returns to the default for its type.",
+      "defaultColor": "Default",
+      "legendTrigger": "Trigger",
+      "legendStep": "Step"
     },
     "stepBadge": {
       "done": "Completed",
@@ -260,6 +276,24 @@
       "pill": "Pill",
       "circle": "Circle",
       "diamond": "Diamond"
+    },
+    "stepInfo": {
+      "ran": "{count, plural, one {# run} other {# runs}}",
+      "failed": "{count} failed",
+      "issueError": "Needs attention before publishing",
+      "issueWarning": "Review this step",
+      "last7Days": "Last 7 days"
+    },
+    "emailTest": {
+      "showPreview": "Preview with sample contact",
+      "hidePreview": "Hide preview",
+      "sendTest": "Send test email",
+      "sending": "Sending…",
+      "sampleHint": "Merge fields are filled with a sample contact.",
+      "noSubject": "(No subject)",
+      "failed": "The test email could not be sent. Try again.",
+      "sentTo": "Test email sent to {email}.",
+      "testHint": "Test emails go only to your own address."
     }
   }
 }

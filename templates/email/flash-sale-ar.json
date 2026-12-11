@@ -1,0 +1,80 @@
+{
+  "id": "flash-sale-ar",
+  "locale": "ar",
+  "name": "تخفيضات خاطفة",
+  "description": "عرض محدود المدة مع رمز خصم وموعد نهائي واضح.",
+  "tier": "pro",
+  "category": "promotion",
+  "subject": "48 ساعة فقط: {{custom_values.offer | عرض خاص}} لك",
+  "preheader": "رمزك بالداخل. العرض ينتهي قريبًا.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#fff7ed",
+      "link": "#c2410c"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "48 ساعة فقط",
+        "align": "center",
+        "color": "#c2410c"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "{{custom_values.offer | وفّر في طلبك القادم}}",
+        "level": "h1",
+        "align": "center"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "{{contact.first_name | مرحبًا}}، شكرًا لوجودك معنا، وإليك عرضًا حصريًا.",
+        "align": "center"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "استخدم الرمز {{custom_values.promo_code | SHUKRAN}} عند الدفع",
+        "align": "center",
+        "color": "#c2410c"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "احصل على عرضي",
+        "url": "https://example.com/sale",
+        "align": "center",
+        "background": "#c2410c",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "ينتهي العرض في {{custom_values.offer_end | التاريخ المذكور في موقعنا}} ولا يمكن دمجه مع خصومات أخرى.",
+        "align": "center",
+        "color": "#595959"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

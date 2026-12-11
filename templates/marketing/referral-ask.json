@@ -1,0 +1,11 @@
+{
+  "id": "referral-ask",
+  "locale": "en",
+  "name": "Ask for a referral",
+  "description": "Invites happy customers to refer a friend.",
+  "tier": "pro",
+  "category": "growth",
+  "type": "email",
+  "subject": "Know someone who would love this?",
+  "body": "<p>Hi {{contact.first_name | there}},</p><p>It has been a pleasure working with you. If you know a friend or colleague who could use our help, we would be grateful for an introduction.</p><p>Simply reply with their name, or forward this email. As a thank you, we will take great care of them.</p><p>Warm regards,<br>{{custom_values.company_name | The team}}</p>"
+}

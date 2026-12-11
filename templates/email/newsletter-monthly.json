@@ -1,0 +1,156 @@
+{
+  "id": "newsletter-monthly",
+  "locale": "en",
+  "name": "Monthly newsletter",
+  "description": "A scannable newsletter with a lead story, two columns and a closing quote.",
+  "tier": "pro",
+  "category": "newsletter",
+  "subject": "Your monthly update from {{custom_values.company_name | us}}",
+  "preheader": "This month: what is new, what is next and one idea to try.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#eef2f7",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "MONTHLY UPDATE",
+        "align": "left",
+        "color": "#2563eb"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "What happened this month",
+        "level": "h1",
+        "align": "left"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "left"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "A short, honest summary of what we shipped, what we learned and what is coming next.",
+        "align": "left"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "Read the full story",
+        "url": "https://example.com/news",
+        "align": "left",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "divider"
+      },
+      {
+        "id": "~b7",
+        "type": "heading",
+        "text": "Highlights",
+        "level": "h2",
+        "align": "left"
+      },
+      {
+        "id": "~b14",
+        "type": "columns",
+        "cells": [
+          [
+            {
+              "id": "~b8",
+              "type": "heading",
+              "text": "New",
+              "level": "h3",
+              "align": "left",
+              "color": "#2563eb"
+            },
+            {
+              "id": "~b9",
+              "type": "text",
+              "text": "Describe the most useful thing you launched and who it helps.",
+              "align": "left"
+            },
+            {
+              "id": "~b10",
+              "type": "button",
+              "label": "See what is new",
+              "url": "https://example.com/new",
+              "align": "left",
+              "background": "#2563eb",
+              "color": "#ffffff"
+            }
+          ],
+          [
+            {
+              "id": "~b11",
+              "type": "heading",
+              "text": "Tip of the month",
+              "level": "h3",
+              "align": "left",
+              "color": "#2563eb"
+            },
+            {
+              "id": "~b12",
+              "type": "text",
+              "text": "Share one practical tip your customers can apply today.",
+              "align": "left"
+            },
+            {
+              "id": "~b13",
+              "type": "button",
+              "label": "Try the tip",
+              "url": "https://example.com/tip",
+              "align": "left",
+              "background": "#2563eb",
+              "color": "#ffffff"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "~b15",
+        "type": "divider"
+      },
+      {
+        "id": "~b16",
+        "type": "quote",
+        "text": "Add a short customer quote here to show real results.",
+        "author": "Customer name, company",
+        "align": "left"
+      },
+      {
+        "id": "~b17",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b18",
+        "type": "text",
+        "text": "Until next month,\n{{custom_values.company_name | The team}}",
+        "align": "left"
+      },
+      {
+        "id": "~b19",
+        "type": "divider"
+      },
+      {
+        "id": "~b20",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

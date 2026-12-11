@@ -1,0 +1,172 @@
+{
+  "id": "quote-request-ar",
+  "locale": "ar",
+  "kind": "forms",
+  "name": "طلب عرض سعر (متعدد الخطوات)",
+  "description": "ثلاث خطوات قصيرة: من أنت، وما تحتاجه، والميزانية والتوقيت.",
+  "tier": "pro",
+  "category": "sales",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "الاسم الكامل",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.full_name"
+      },
+      {
+        "id": "~f2",
+        "type": "email",
+        "label": "البريد الإلكتروني",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f3",
+        "type": "text",
+        "label": "الشركة",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.company"
+      },
+      {
+        "id": "~f4",
+        "type": "select",
+        "label": "ماذا تحتاج؟",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [
+          "مشروع جديد",
+          "تحسين",
+          "دعم مستمر",
+          "لست متأكدًا بعد"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f5",
+        "type": "textarea",
+        "label": "أخبرنا المزيد",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f6",
+        "type": "select",
+        "label": "الميزانية",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "أقل من 1,000 $",
+          "من 1,000 $ إلى 5,000 $",
+          "من 5,000 $ إلى 20,000 $",
+          "أكثر من 20,000 $"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f7",
+        "type": "select",
+        "label": "متى تريد البدء؟",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "في أقرب وقت ممكن",
+          "خلال شهر",
+          "خلال 1 إلى 3 أشهر",
+          "أستكشف فقط"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s8",
+        "title": "عنك",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لإجابتك.",
+        "description": "عرّفنا بنفسك."
+      },
+      {
+        "id": "~s9",
+        "title": "مشروعك",
+        "fieldIds": [
+          "~f4",
+          "~f5"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لإجابتك.",
+        "description": "بعض التفاصيل لنستعد."
+      },
+      {
+        "id": "~s10",
+        "title": "الميزانية والتوقيت",
+        "fieldIds": [
+          "~f6",
+          "~f7"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لك. سنرسل عرض السعر خلال يومي عمل."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "task-due-soon-alert",
+  "locale": "en",
+  "name": "Task due soon alert",
+  "description": "Notify the team the day before a task is due.",
+  "tier": "free",
+  "category": "tasks",
+  "steps": [
+    {
+      "kind": "taskReminder",
+      "name": "A task is due tomorrow",
+      "settings": [
+        {
+          "key": "name",
+          "value": "A task is due tomorrow"
+        },
+        {
+          "key": "daysBefore",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "Notify the team",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Notify the team"
+        },
+        {
+          "key": "title",
+          "value": "A task is due tomorrow"
+        },
+        {
+          "key": "message",
+          "value": "Check your tasks for {{contact.full_name | a contact}}."
+        }
+      ]
+    }
+  ]
+}

@@ -47,6 +47,8 @@ const DB_NAMES = [
   "listOpportunities",
   "listPipelines",
   "listTags",
+  "consumeRateLimit",
+  "createNotifications",
   "listTasks",
   "linkConversationToContact",
   "mergeContacts",
@@ -81,7 +83,12 @@ mock.module("@systemcraft/shared", {
     workflowAppointmentTransitionResultSchema: {
       parse: (value: unknown) => value,
     },
+    notificationKeys: (type: string) => ({
+      titleKey: `notifications.${type}.title`,
+      bodyKey: `notifications.${type}.body`,
+    }),
     WORKFLOW_SEND_EMAIL_PATH: "/api/internal/mailboxes/workflow-send",
+    WORKFLOW_SEND_MESSAGE_PATH: "/api/internal/channels/workflow-send",
     workflowSendEmailResultSchema: { parse: (value: unknown) => value },
     leadCapturedPayloadSchema: {
       safeParse: (value: unknown) => {
@@ -1141,6 +1148,30 @@ test("sendEmail skips a run without a valid recipient and never calls out", asyn
   }
 });
 
+test("sendEmail treats an empty rich-text body as empty and never calls out", async () => {
+  reset();
+  const fetchMock = mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  try {
+    const result = await applyWorkflowAction(
+      KEYS.workspace,
+      node("sendEmail", {
+        to: "{{contact.email}}",
+        subject: "Hi",
+        body: "<p></p><p>&nbsp;</p>",
+      }),
+      context(),
+      KEYS.run,
+      `${KEYS.run}:send-email-empty-rich:execute`,
+    );
+    assert.match(result.detail, /subject or message is empty/);
+    assert.equal(fetchMock.mock.callCount(), 0);
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
+
 test("sendEmail respects email Do Not Disturb unless the toggle is off", async () => {
   reset();
   overrides.set("findContactsForChannelAddress", async () => [CONTACT_ID]);
@@ -1231,4 +1262,145 @@ test("conversation messages skip a contact with DND on for that channel", async 
     `${KEYS.run}:continue-dnd-off:execute`,
   );
   assert.equal(sent.detail, "Continued conversation");
+});
+
+test("sendSms and sendWhatsapp send a signed request with the phone from the contact", async () => {
+  reset();
+  const env = process.env as unknown as Record<string, string | undefined>;
+  const saved = [env["FUNCTIONS_SECRET"], env["NEXT_PUBLIC_APP_URL"]];
+  env["FUNCTIONS_SECRET"] = "workflow-message-secret";
+  env["NEXT_PUBLIC_APP_URL"] = "https://app.example.com";
+  const requests: { url: string; init: RequestInit }[] = [];
+  const fetchMock = mock.method(
+    globalThis,
+    "fetch",
+    async (url: URL, init: RequestInit) => {
+      requests.push({ url: String(url), init });
+      return Response.json({ status: "sent", detail: "Sent" });
+    },
+  );
+  try {
+    for (const kind of ["sendSms", "sendWhatsapp"] as const) {
+      await applyWorkflowAction(
+        KEYS.workspace,
+        node(kind, {
+          to: "{{contact.phone}}",
+          message: "Hi {{contact.name}}",
+          respectDnd: false,
+        }),
+        {
+          ...context(),
+          contact: {
+            ...context().contact,
+            phone: "+46 70 123 45 67",
+            name: "Test",
+          },
+        },
+        KEYS.run,
+        `${KEYS.run}:${kind}:execute`,
+      );
+    }
+    assert.equal(requests.length, 2);
+    for (const [index, channel] of ["sms", "whatsapp"].entries()) {
+      const request = requests[index]!;
+      assert.equal(
+        request.url,
+        "https://app.example.com/api/internal/channels/workflow-send",
+      );
+      const raw = String(request.init.body);
+      const payload = JSON.parse(raw) as Record<string, unknown>;
+      assert.equal(payload["channel"], channel);
+      assert.equal(payload["to"], "+46 70 123 45 67");
+      assert.equal(payload["body"], "Hi Test");
+      assert.equal(
+        new Headers(request.init.headers).get("x-systemcraft-signature"),
+        createHmac("sha256", "workflow-message-secret")
+          .update(`workflow-send-message:${raw}`)
+          .digest("hex"),
+      );
+    }
+  } finally {
+    fetchMock.mock.restore();
+    [env["FUNCTIONS_SECRET"], env["NEXT_PUBLIC_APP_URL"]] = saved;
+    if (saved[0] === undefined) delete env["FUNCTIONS_SECRET"];
+    if (saved[1] === undefined) delete env["NEXT_PUBLIC_APP_URL"];
+  }
+});
+
+test("sendSms skips a run without a phone number and never calls out", async () => {
+  reset();
+  const fetchMock = mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  try {
+    const result = await applyWorkflowAction(
+      KEYS.workspace,
+      node("sendSms", { to: "{{contact.missing}}", message: "Hi" }),
+      context(),
+      KEYS.run,
+      `${KEYS.run}:sms:execute`,
+    );
+    assert.match(result.detail, /no valid phone number/);
+    assert.equal(fetchMock.mock.callCount(), 0);
+  } finally {
+    fetchMock.mock.restore();
+  }
+});
+
+test("rateLimit lets runs through, then marks the run limited", async () => {
+  reset();
+  let calls = 0;
+  overrides.set("consumeRateLimit", async () => {
+    calls += 1;
+    return { allowed: calls <= 2, retryAfterMs: 1000 };
+  });
+  const step = node("rateLimit", {
+    limit: 2,
+    perHours: 1,
+    scope: "All contacts together",
+  });
+  const run = (n: number) =>
+    applyWorkflowAction(
+      KEYS.workspace,
+      step,
+      context(),
+      KEYS.run,
+      `${KEYS.run}:rate:${n}`,
+    );
+  assert.equal((await run(1)).context.values["rateLimited"], false);
+  assert.equal((await run(2)).context.values["rateLimited"], false);
+  const third = await run(3);
+  assert.equal(third.context.values["rateLimited"], true);
+  assert.match(third.detail, /Rate limit reached \(2 per 1 hour\)/);
+});
+
+test("internalNotification writes a workflow notification with the filled text", async () => {
+  reset();
+  const created: unknown[] = [];
+  overrides.set("createNotifications", async (_ws: unknown, input: unknown) => {
+    created.push(input);
+    return [{ id: "n1" }, { id: "n2" }];
+  });
+  const workflowId = "00000000-0000-4000-8000-0000000000aa";
+  const result = await applyWorkflowAction(
+    KEYS.workspace,
+    node("internalNotification", {
+      title: "New lead {{contact.name}}",
+      message: "Call them back",
+    }),
+    { ...context(), contact: { ...context().contact, name: "Ada" } },
+    KEYS.run,
+    `${KEYS.run}:notify:execute`,
+    undefined,
+    workflowId,
+  );
+  assert.equal(result.detail, "Notified 2 team members");
+  const input = created[0] as Record<string, unknown>;
+  assert.equal(input["type"], "workflow_notification");
+  assert.equal(input["entityType"], "workflow");
+  assert.equal(input["entityId"], workflowId);
+  assert.deepEqual(input["params"], {
+    title: "New lead Ada",
+    message: "Call them back",
+  });
 });

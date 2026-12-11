@@ -1,0 +1,83 @@
+{
+  "id": "thank-you-purchase-ar",
+  "locale": "ar",
+  "name": "شكرًا لشرائك",
+  "description": "شكر على الطلب مع توضيح الخطوات التالية.",
+  "tier": "free",
+  "category": "sales",
+  "subject": "شكرًا لطلبك",
+  "preheader": "إليك ما سيحدث بعد ذلك.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "شكرًا لطلبك",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "استلمنا طلبك ونقوم بتجهيزه.",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "heading",
+        "text": "ماذا يحدث بعد ذلك",
+        "level": "h2",
+        "align": "right"
+      },
+      {
+        "id": "~b5",
+        "type": "list",
+        "items": [
+          "ستصلك رسالة تأكيد بالتفاصيل.",
+          "سنُعلمك فور خروجه إليك.",
+          "فريق الدعم على بعد رد واحد منك إن احتجت إلى أي شيء."
+        ],
+        "ordered": true
+      },
+      {
+        "id": "~b6",
+        "type": "button",
+        "label": "عرض طلبك",
+        "url": "https://example.com/orders",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "شكرًا لدعمك لنا،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

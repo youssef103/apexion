@@ -1,0 +1,192 @@
+{
+  "id": "job-application-ar",
+  "locale": "ar",
+  "kind": "forms",
+  "name": "طلب توظيف",
+  "description": "اجمع المعلومات الأساسية والخبرة والدافع في ثلاث خطوات.",
+  "tier": "pro",
+  "category": "hiring",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "الاسم الكامل",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.full_name"
+      },
+      {
+        "id": "~f2",
+        "type": "email",
+        "label": "البريد الإلكتروني",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f3",
+        "type": "phone",
+        "label": "الهاتف",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "phone",
+        "crmField": "contact.phone"
+      },
+      {
+        "id": "~f4",
+        "type": "text",
+        "label": "الوظيفة التي تتقدّم لها",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f5",
+        "type": "select",
+        "label": "سنوات الخبرة",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "أقل من 1",
+          "من 1 إلى 3",
+          "من 3 إلى 5",
+          "من 5 إلى 10",
+          "أكثر من 10"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f6",
+        "type": "text",
+        "label": "رابط أعمالك أو ملفك الشخصي",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "helpText": "اختياري"
+      },
+      {
+        "id": "~f7",
+        "type": "textarea",
+        "label": "لماذا تريد الانضمام إلينا؟",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f8",
+        "type": "date",
+        "label": "متى يمكنك البدء؟",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f9",
+        "type": "checkbox",
+        "label": "أوافق على حفظ بياناتي لأجل هذا الطلب",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s10",
+        "title": "عنك",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لإجابتك."
+      },
+      {
+        "id": "~s11",
+        "title": "خبرتك",
+        "fieldIds": [
+          "~f4",
+          "~f5",
+          "~f6"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لإجابتك."
+      },
+      {
+        "id": "~s12",
+        "title": "الدافع",
+        "fieldIds": [
+          "~f7",
+          "~f8",
+          "~f9"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لتقديمك. سنتواصل معك قريبًا."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

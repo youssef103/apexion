@@ -1,0 +1,621 @@
+{
+  "id": "service-booking-ar",
+  "locale": "ar",
+  "kind": "websites",
+  "name": "نشاط يعتمد على المواعيد",
+  "description": "للصالونات والعيادات والاستوديوهات: الخدمات والأسعار والمواعيد وطريقة حجز سهلة.",
+  "tier": "pro",
+  "category": "appointments",
+  "document": {
+    "kind": "websites",
+    "version": 1,
+    "pages": [
+      {
+        "id": "~i27",
+        "name": "الرئيسية",
+        "slug": "home",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "القسم الرئيسي",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "اشعر بأفضل حال. احجز في دقيقة.",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "محترفون ودودون، ومواعيد مرنة، وحجز إلكتروني بسيط.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/book احجز الآن",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "المزايا",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "حجز سهل",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "اختر الوقت الذي يناسب يومك.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "فريق موثوق",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "مؤهل ودود ومتأنٍّ.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "نظافة وهدوء",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "مكان مريح مصمم من أجلك.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i17",
+            "name": "رأي عميل",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i18",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "testimonial",
+                    "content": "كان الحجز سهلًا والخدمة ممتازة.",
+                    "settings": {
+                      "author": "ليلى س.",
+                      "role": "عميلة دائمة",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "دعوة لاتخاذ إجراء",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i19",
+                    "type": "heading",
+                    "content": "هل أنت مستعد لزيارتك؟",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i20",
+                    "type": "text",
+                    "content": "اختر الوقت المناسب لك.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "button",
+                    "content": "https://example.com/book احجز موعدًا",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i25",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i26",
+                "blocks": [
+                  {
+                    "id": "~i24",
+                    "type": "text",
+                    "content": "اسم استوديوك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "احجز موعدك",
+          "description": "حجز إلكتروني سهل لخدماتنا."
+        }
+      },
+      {
+        "id": "~i51",
+        "name": "الخدمات والأسعار",
+        "slug": "services",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i40",
+            "name": "الأسعار",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i41",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "الأساسية",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "heading",
+                    "content": "40 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i30",
+                    "type": "text",
+                    "content": "30 دقيقة\nتشمل الاستشارة",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i31",
+                    "type": "button",
+                    "content": "https://example.com/buy احجز الأساسية",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i42",
+                "blocks": [
+                  {
+                    "id": "~i32",
+                    "type": "heading",
+                    "content": "المميزة",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i33",
+                    "type": "heading",
+                    "content": "75 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i34",
+                    "type": "text",
+                    "content": "60 دقيقة\nالأكثر طلبًا",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i35",
+                    "type": "button",
+                    "content": "https://example.com/buy احجز المميزة",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i43",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "heading",
+                    "content": "الفاخرة",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i37",
+                    "type": "heading",
+                    "content": "120 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i38",
+                    "type": "text",
+                    "content": "90 دقيقة\nعناية كاملة",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i39",
+                    "type": "button",
+                    "content": "https://example.com/buy احجز الفاخرة",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i46",
+            "name": "الأسئلة الشائعة",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i47",
+                "blocks": [
+                  {
+                    "id": "~i44",
+                    "type": "heading",
+                    "content": "الأسئلة المتكررة",
+                    "settings": {
+                      "fontSize": "32px",
+                      "tablet.fontSize": "27px",
+                      "phone.fontSize": "22px",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "~i45",
+                    "type": "faq",
+                    "content": "ماذا لو احتجت إلى إعادة الجدولة؟\nيمكنك التغيير قبل الموعد بـ 24 ساعة دون أي تكلفة.\n\nهل تستقبلون بلا موعد؟\nأحيانًا، لكن الحجز المسبق يضمن وقتك.\n\nكيف أدفع؟\nشخصيًا بعد زيارتك.",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i49",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i50",
+                "blocks": [
+                  {
+                    "id": "~i48",
+                    "type": "text",
+                    "content": "اسم استوديوك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "الخدمات والأسعار",
+          "description": "خدماتنا بأسعار واضحة."
+        }
+      },
+      {
+        "id": "~i69",
+        "name": "زرنا",
+        "slug": "visit",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i56",
+            "name": "التفاصيل",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "40"
+            },
+            "columns": [
+              {
+                "id": "~i57",
+                "blocks": [
+                  {
+                    "id": "~i52",
+                    "type": "heading",
+                    "content": "ساعات العمل",
+                    "settings": {
+                      "fontSize": "26px",
+                      "tablet.fontSize": "22px",
+                      "phone.fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i53",
+                    "type": "text",
+                    "content": "من الإثنين إلى الجمعة: 9:00 إلى 18:00\nالسبت: 10:00 إلى 16:00\nالأحد: مغلق",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i58",
+                "blocks": [
+                  {
+                    "id": "~i54",
+                    "type": "heading",
+                    "content": "موقعنا",
+                    "settings": {
+                      "fontSize": "26px",
+                      "tablet.fontSize": "22px",
+                      "phone.fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i55",
+                    "type": "text",
+                    "content": "أضف عنوانك وملاحظة قصيرة عن مواقف السيارات والمواصلات.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i63",
+            "name": "قسم رئيسي مع نموذج",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "80",
+              "phone.paddingY": "44",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i64",
+                "blocks": [
+                  {
+                    "id": "~i59",
+                    "type": "heading",
+                    "content": "لديك أسئلة؟ اسألنا",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i60",
+                    "type": "text",
+                    "content": "أرسل رسالة وسنرد خلال يوم عمل واحد.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i61",
+                    "type": "text",
+                    "content": "لا نشارك بياناتك أبدًا.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i65",
+                "blocks": [
+                  {
+                    "id": "~i62",
+                    "type": "form",
+                    "content": "أرسل رسالة",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i67",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i68",
+                "blocks": [
+                  {
+                    "id": "~i66",
+                    "type": "text",
+                    "content": "اسم استوديوك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "زرنا",
+          "description": "ساعات العمل والموقع وبيانات التواصل."
+        }
+      }
+    ],
+    "settings": {
+      "global.lang": "ar"
+    }
+  }
+}

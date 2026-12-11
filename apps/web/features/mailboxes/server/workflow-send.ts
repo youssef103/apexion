@@ -6,6 +6,11 @@ import {
   workflowSendEmailRequestSchema,
   type WorkflowSendEmailResult,
 } from "@systemcraft/shared";
+import {
+  looksLikeHtml,
+  richTextToPlain,
+  sanitizeRichHtml,
+} from "@/lib/rich-text/rich-text";
 import { env } from "@/platform/config/env";
 import { describeSendOutcome, sendFromMailbox } from "./send";
 
@@ -72,12 +77,26 @@ export async function handleWorkflowSendEmail(
     }
     mailboxId = mailbox.id;
   }
+  // The step's message is edited as rich text; older steps hold plain text.
+  const rich = looksLikeHtml(request.body);
+  const html = rich ? sanitizeRichHtml(request.body) : "";
+  if (rich && !html) {
+    return {
+      status: "skipped",
+      detail: "Send email skipped: the message is empty",
+    };
+  }
   const outcome = await sendFromMailbox({
     workspaceId: request.workspaceId,
     mailboxId,
     purpose: "workflow",
     idempotencyKey: `workflow:${request.idempotencyKey}`,
-    email: { to: [request.to], subject: request.subject, text: request.body },
+    email: {
+      to: [request.to],
+      subject: request.subject,
+      text: rich ? richTextToPlain(html) : request.body,
+      ...(rich ? { html } : {}),
+    },
   });
   switch (outcome.status) {
     case "sent":

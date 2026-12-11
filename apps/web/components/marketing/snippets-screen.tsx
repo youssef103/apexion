@@ -1,5 +1,6 @@
 "use client";
 
+import { TemplateLibrary } from "@/components/ui/templates/template-library";
 import { useLocale, useTranslations } from "next-intl";
 
 import {
@@ -166,6 +167,7 @@ function SnippetDialog({
   onClose: () => void;
 }) {
   const t = useTranslations("marketing");
+  const tLibrary = useTranslations("common.templateLibrary");
   const readableError = useReadableError();
   const queryClient = useQueryClient();
   const [name, setName] = useState(snippet?.name ?? "");
@@ -230,6 +232,25 @@ function SnippetDialog({
         </DialogHeader>
         <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_288px]">
           <div className="flex flex-col gap-4">
+            {snippet ? null : (
+              <details className="rounded-lg border px-3 py-2">
+                <summary className="cursor-pointer text-sm font-medium">
+                  {tLibrary("start")}
+                </summary>
+                <div className="mt-3">
+                  <TemplateLibrary
+                    area="marketing"
+                    kind={type}
+                    onPick={(result) => {
+                      if (result.area !== "marketing") return;
+                      setName(result.template.name);
+                      setSubject(result.template.subject ?? "");
+                      setBody(result.template.body);
+                    }}
+                  />
+                </div>
+              </details>
+            )}
             <Field>
               <FieldLabel htmlFor="snippet-name">{t("common.name")}</FieldLabel>
               <Input
@@ -259,6 +280,7 @@ function SnippetDialog({
               <FieldLabel htmlFor="snippet-body">{t("common.body")}</FieldLabel>
               {type === "email" ? (
                 <RichTextEditor
+                  ai="chat"
                   value={body}
                   onChange={setBody}
                   placeholder={t("snippets.typeMessage")}

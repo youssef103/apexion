@@ -1,0 +1,172 @@
+{
+  "id": "quote-request",
+  "locale": "en",
+  "kind": "forms",
+  "name": "Quote request (multi-step)",
+  "description": "Three short steps: who you are, what you need, budget and timing.",
+  "tier": "pro",
+  "category": "sales",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "Full name",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.full_name"
+      },
+      {
+        "id": "~f2",
+        "type": "email",
+        "label": "Email",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f3",
+        "type": "text",
+        "label": "Company",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.company"
+      },
+      {
+        "id": "~f4",
+        "type": "select",
+        "label": "What do you need?",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [
+          "A new project",
+          "An improvement",
+          "Ongoing support",
+          "Not sure yet"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f5",
+        "type": "textarea",
+        "label": "Tell us more",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f6",
+        "type": "select",
+        "label": "Budget",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "Under $1,000",
+          "$1,000 to $5,000",
+          "$5,000 to $20,000",
+          "Over $20,000"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f7",
+        "type": "select",
+        "label": "When do you want to start?",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "As soon as possible",
+          "Within a month",
+          "In 1 to 3 months",
+          "Just exploring"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s8",
+        "title": "About you",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3"
+        ],
+        "jumpTo": null,
+        "submitMessage": "Thanks for your response.",
+        "description": "Let us know who you are."
+      },
+      {
+        "id": "~s9",
+        "title": "Your project",
+        "fieldIds": [
+          "~f4",
+          "~f5"
+        ],
+        "jumpTo": null,
+        "submitMessage": "Thanks for your response.",
+        "description": "A few details so we can prepare."
+      },
+      {
+        "id": "~s10",
+        "title": "Budget and timing",
+        "fieldIds": [
+          "~f6",
+          "~f7"
+        ],
+        "jumpTo": null,
+        "submitMessage": "Thank you. We will send your quote within two working days."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

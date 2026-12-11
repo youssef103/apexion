@@ -1,0 +1,668 @@
+{
+  "id": "product-sales-funnel-ar",
+  "locale": "ar",
+  "kind": "funnels",
+  "name": "قمع مبيعات منتج",
+  "description": "صفحة مبيعات متكاملة بالأدلة والأسعار والأسئلة الشائعة وموعد نهائي، ثم صفحة شكر.",
+  "tier": "pro",
+  "category": "sales",
+  "document": {
+    "kind": "funnels",
+    "version": 1,
+    "steps": [
+      {
+        "id": "~i68",
+        "name": "صفحة المبيعات",
+        "slug": "offer",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "القسم الرئيسي",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "أبسط طريقة للوصول إلى النتيجة التي تريدها",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "وعد واحد واضح مدعوم بالأدلة. انضم إلى آلاف العملاء الذين انتقلوا بالفعل.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/buy ابدأ اليوم",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "أرقام",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "+10 آلاف",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "عميل سعيد",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "4.9/5",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "متوسط التقييم",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "30 يومًا",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "ضمان استرداد الأموال",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "المزايا",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "heading",
+                    "content": "وفّر الوقت",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i17",
+                    "type": "text",
+                    "content": "استبدل العمل اليدوي بعملية تعمل من تلقاء نفسها.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i24",
+                "blocks": [
+                  {
+                    "id": "~i18",
+                    "type": "heading",
+                    "content": "قلّل المخاطر",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i19",
+                    "type": "text",
+                    "content": "خطوات مجرّبة وضوابط واضحة في كل مرحلة.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i25",
+                "blocks": [
+                  {
+                    "id": "~i20",
+                    "type": "heading",
+                    "content": "شاهد النتائج",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "text",
+                    "content": "تابع التقدم واعرف بالضبط ما ينجح.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i32",
+            "name": "كيف يعمل",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i33",
+                "blocks": [
+                  {
+                    "id": "~i26",
+                    "type": "heading",
+                    "content": "1. اختر خطتك",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i27",
+                    "type": "text",
+                    "content": "اختر الخيار المناسب لك اليوم.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i34",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "2. احصل على وصول فوري",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "text",
+                    "content": "ابدأ فورًا مع إعداد موجَّه.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i35",
+                "blocks": [
+                  {
+                    "id": "~i30",
+                    "type": "heading",
+                    "content": "3. شاهد أولى نتائجك",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i31",
+                    "type": "text",
+                    "content": "يلاحظ معظم العملاء فرقًا في الأسبوع الأول.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i37",
+            "name": "رأي عميل",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i38",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "testimonial",
+                    "content": "رأينا النتائج في الأسبوع الأول ولم نتراجع أبدًا.",
+                    "settings": {
+                      "author": "خالد المنصور",
+                      "role": "مدير العمليات",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i51",
+            "name": "الأسعار",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i52",
+                "blocks": [
+                  {
+                    "id": "~i39",
+                    "type": "heading",
+                    "content": "الأساسية",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i40",
+                    "type": "heading",
+                    "content": "29 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i41",
+                    "type": "text",
+                    "content": "الميزات الأساسية\nدعم عبر البريد\nإلغاء في أي وقت",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i42",
+                    "type": "button",
+                    "content": "https://example.com/buy اختر الأساسية",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i53",
+                "blocks": [
+                  {
+                    "id": "~i43",
+                    "type": "heading",
+                    "content": "الاحترافية",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i44",
+                    "type": "heading",
+                    "content": "79 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i45",
+                    "type": "text",
+                    "content": "كل ما في الأساسية\nدعم ذو أولوية\nتقارير متقدمة",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i46",
+                    "type": "button",
+                    "content": "https://example.com/buy اختر الاحترافية",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i54",
+                "blocks": [
+                  {
+                    "id": "~i47",
+                    "type": "heading",
+                    "content": "الفريق",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i48",
+                    "type": "heading",
+                    "content": "199 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i49",
+                    "type": "text",
+                    "content": "كل ما في الاحترافية\nحتى 10 مستخدمين\nمكالمة تعريفية",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i50",
+                    "type": "button",
+                    "content": "https://example.com/buy اختر خطة الفريق",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i57",
+            "name": "الموعد النهائي",
+            "settings": {
+              "background": "#fff7ed",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i58",
+                "blocks": [
+                  {
+                    "id": "~i55",
+                    "type": "heading",
+                    "content": "أسعار الإطلاق تنتهي قريبًا",
+                    "settings": {
+                      "fontSize": "28px",
+                      "tablet.fontSize": "24px",
+                      "phone.fontSize": "20px",
+                      "color": "#c2410c"
+                    }
+                  },
+                  {
+                    "id": "~i56",
+                    "type": "countdown",
+                    "content": "تنتهي أسعار الإطلاق خلال",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i61",
+            "name": "الأسئلة الشائعة",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i62",
+                "blocks": [
+                  {
+                    "id": "~i59",
+                    "type": "heading",
+                    "content": "الأسئلة المتكررة",
+                    "settings": {
+                      "fontSize": "32px",
+                      "tablet.fontSize": "27px",
+                      "phone.fontSize": "22px",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "~i60",
+                    "type": "faq",
+                    "content": "هل يمكنني الإلغاء في أي وقت؟\nنعم. ألغِ بنقرة واحدة ولن يتم خصم أي مبلغ منك مجددًا.\n\nهل هناك ضمان؟\nنعم. إذا لم يناسبك، اطلب استرداد المبلغ كاملًا خلال 30 يومًا.\n\nما مدى سرعة البدء؟\nمباشرة بعد إتمام الدفع.\n\nهل تقدمون دعمًا؟\nنعم. ردّ على أي رسالة وسيساعدك شخص حقيقي.",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i66",
+            "name": "دعوة لاتخاذ إجراء",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i67",
+                "blocks": [
+                  {
+                    "id": "~i63",
+                    "type": "heading",
+                    "content": "هل أنت مستعد للبدء؟",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i64",
+                    "type": "text",
+                    "content": "انضم اليوم وابدأ الاستفادة منه هذا الأسبوع.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i65",
+                    "type": "button",
+                    "content": "https://example.com/buy ابدأ الآن",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "اسم منتجك",
+          "description": "وعد واضح وأدلة وطريقة شراء بسيطة."
+        }
+      },
+      {
+        "id": "~i74",
+        "name": "شكرًا لك",
+        "slug": "thank-you",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i72",
+            "name": "القسم الرئيسي",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i73",
+                "blocks": [
+                  {
+                    "id": "~i69",
+                    "type": "heading",
+                    "content": "شكرًا لطلبك",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i70",
+                    "type": "text",
+                    "content": "رسالة تأكيد بكل ما تحتاجه في الطريق إلى بريدك.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i71",
+                    "type": "button",
+                    "content": "https://example.com/account انتقل إلى حسابي",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "شكرًا لك",
+          "description": "تم تأكيد طلبك."
+        }
+      }
+    ],
+    "splitTest": {
+      "enabled": false,
+      "control": "",
+      "variation": ""
+    },
+    "settings": {
+      "global.lang": "ar"
+    }
+  }
+}

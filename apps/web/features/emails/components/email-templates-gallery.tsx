@@ -15,6 +15,7 @@ import {
 } from "@systemcraft/shared";
 import { FileTextIcon, LayoutTemplateIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { TemplateLibrary } from "@/components/ui/templates/template-library";
 import {
   buildEmailPreset,
   EMAIL_PRESET_IDS,
@@ -42,6 +43,7 @@ export function EmailTemplatesGallery({
   onApply: (applied: AppliedTemplate) => void;
 }) {
   const t = useTranslations("marketing");
+  const tLibrary = useTranslations("common.templateLibrary");
 
   function applyPreset(id: EmailPresetId) {
     onApply({
@@ -78,6 +80,22 @@ export function EmailTemplatesGallery({
           </DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
+          <section aria-labelledby="email-library-heading">
+            <h3 id="email-library-heading" className="mb-2 text-sm font-medium">
+              {tLibrary("heading")}
+            </h3>
+            <TemplateLibrary
+              area="email"
+              onPick={(result) => {
+                if (result.area !== "email") return;
+                onApply({
+                  document: result.template.document,
+                  subject: result.template.subject,
+                });
+                onOpenChange(false);
+              }}
+            />
+          </section>
           <section aria-labelledby="email-presets-heading">
             <h3 id="email-presets-heading" className="mb-2 text-sm font-medium">
               {t("emails.builder.presetsHeading")}

@@ -1,0 +1,11 @@
+{
+  "id": "appointment-reminder-text",
+  "locale": "en",
+  "name": "Appointment reminder (text)",
+  "description": "A concise reminder before a visit.",
+  "tier": "free",
+  "category": "appointments",
+  "type": "text",
+  "subject": null,
+  "body": "Reminder: you have an appointment with {{custom_values.company_name | us}} soon. Reply here if you need to change it."
+}

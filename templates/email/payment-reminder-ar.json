@@ -1,0 +1,82 @@
+{
+  "id": "payment-reminder-ar",
+  "locale": "ar",
+  "name": "تذكير بالدفع",
+  "description": "تذكير مهذّب وواضح بفاتورة غير مسدّدة.",
+  "tier": "free",
+  "category": "billing",
+  "subject": "تذكير بفاتورتك",
+  "preheader": "فاتورتك بانتظار السداد.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "تذكير بالفاتورة",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "تُظهر سجلاتنا فاتورة لم تُسدَّد بعد. إذا كنت قد سدّدتها، فشكرًا لك ويُرجى تجاهل هذه الرسالة.",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "الفاتورة: {{invoice.number | فاتورتك}}",
+          "المبلغ: {{invoice.amount | المبلغ المستحق}}",
+          "تاريخ الاستحقاق: {{invoice.due_date | تاريخ الاستحقاق}}"
+        ],
+        "ordered": false
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "عرض الفاتورة وسدادها",
+        "url": "https://example.com/invoice",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "إذا بدا لك أي خطأ، ردّ على هذه الرسالة وسنحلّه معًا.",
+        "align": "right"
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "مع خالص التحية،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

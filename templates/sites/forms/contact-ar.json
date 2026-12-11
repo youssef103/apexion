@@ -1,0 +1,94 @@
+{
+  "id": "contact-ar",
+  "locale": "ar",
+  "kind": "forms",
+  "name": "نموذج اتصال",
+  "description": "الاسم والبريد والرسالة. يحفظ الشخص كجهة اتصال.",
+  "tier": "free",
+  "category": "contact",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "الاسم الكامل",
+        "placeholder": "اسمك",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.full_name"
+      },
+      {
+        "id": "~f2",
+        "type": "email",
+        "label": "البريد الإلكتروني",
+        "placeholder": "you@example.com",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f3",
+        "type": "phone",
+        "label": "الهاتف",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "phone",
+        "crmField": "contact.phone"
+      },
+      {
+        "id": "~f4",
+        "type": "textarea",
+        "label": "كيف يمكننا مساعدتك؟",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s5",
+        "title": "تواصل معنا",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3",
+          "~f4"
+        ],
+        "jumpTo": null,
+        "submitMessage": "شكرًا لك! سنرد خلال يوم عمل واحد."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

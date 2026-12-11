@@ -977,7 +977,7 @@ function renderLeafBlock(block: EmailLeafBlock, linkColor: string): string {
           (item) => `<li style="margin:0 0 4px;">${escapeHtml(item)}</li>`,
         )
         .join("");
-      return `<${tag} style="margin:0 0 16px;padding-left:24px;font-size:16px;line-height:1.6;color:#374151;">${items}</${tag}>`;
+      return `<${tag} dir="auto" style="margin:0 0 16px;padding:0 24px;font-size:16px;line-height:1.6;color:#374151;">${items}</${tag}>`;
     }
     case "image":
       return `<div style="text-align:${block.align};margin:0 0 16px;"><img src="${safeUrl(block.url)}" alt="${escapeHtml(block.alt)}" style="max-width:${block.width}%;height:auto;border-radius:8px;" /></div>`;

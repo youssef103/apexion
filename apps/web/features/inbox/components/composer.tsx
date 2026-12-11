@@ -1,5 +1,6 @@
 "use client";
 
+import { ImproveWithAi } from "@/components/ui/ai-improve/improve-with-ai";
 import { useTranslations } from "next-intl";
 
 import {
@@ -292,6 +293,14 @@ function ChatComposer({
               <MergeFieldPicker
                 onPick={insertMerge}
                 returnFocusRef={replyRef}
+              />
+              <ImproveWithAi
+                variant="icon"
+                format="plain"
+                purpose="chat"
+                value={draft}
+                disabled={closed || reply.isPending}
+                onApply={(text) => changeDraft(text.slice(0, MESSAGE_MAX_LENGTH))}
               />
               {features.triggerLinks ? (
                 <button

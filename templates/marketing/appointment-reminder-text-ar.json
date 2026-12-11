@@ -1,0 +1,11 @@
+{
+  "id": "appointment-reminder-text-ar",
+  "locale": "ar",
+  "name": "تذكير بالموعد (رسالة نصية)",
+  "description": "تذكير موجز قبل الزيارة.",
+  "tier": "free",
+  "category": "appointments",
+  "type": "text",
+  "subject": null,
+  "body": "تذكير: لديك موعد قريب مع {{custom_values.company_name | فريقنا}}. ردّ هنا إذا أردت تغييره."
+}

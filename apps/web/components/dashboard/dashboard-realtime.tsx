@@ -214,6 +214,18 @@ export function DashboardRealtime({ children }: { children: ReactNode }) {
         });
         void queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });
         return;
+      case "workflow.step.updated":
+        void queryClient.invalidateQueries({
+          queryKey: orpc.workflows.runStatus.key({
+            input: { workflowId: event.workflowId },
+          }),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: orpc.workflows.stepStats.key({
+            input: { workflowId: event.workflowId },
+          }),
+        });
+        return;
       case "workflow.status":
       case "workflow.run.updated":
         void queryClient.invalidateQueries({ queryKey: orpc.workflows.key() });

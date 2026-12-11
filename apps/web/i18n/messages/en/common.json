@@ -33,6 +33,36 @@
       "quote": "Quote",
       "characterCount": "{count} of {max} characters",
       "tooLong": "This is too long to save. Shorten it."
+    },
+    "aiImprove": {
+      "button": "Improve with AI",
+      "title": "AI suggestion",
+      "working": "Writing…",
+      "failed": "AI help isn't available right now. Try again.",
+      "discard": "Discard",
+      "tryAgain": "Try again",
+      "use": "Use this",
+      "writeFirst": "Type some text or an idea first.",
+      "tooLong": "This text is too long for AI help.",
+      "modes": {
+        "improve": "Improve writing",
+        "fix": "Fix spelling and grammar",
+        "shorten": "Make shorter",
+        "expand": "Make longer",
+        "friendlier": "Friendlier tone",
+        "formal": "More formal",
+        "from_idea": "Write it from my idea"
+      }
+    },
+    "templateLibrary": {
+      "loading": "Loading templates…",
+      "failed": "Templates couldn't be loaded.",
+      "empty": "No templates are available here yet.",
+      "pickFailed": "That template couldn't be opened. Try another.",
+      "free": "Free",
+      "pro": "Pro",
+      "heading": "Ready-made templates",
+      "start": "Start from a template"
     }
   }
 }

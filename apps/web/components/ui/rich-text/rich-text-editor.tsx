@@ -29,7 +29,9 @@ import {
   IconButton,
   Input,
 } from "@systemcraft/design-system/components";
+import { ImproveWithAi } from "@/components/ui/ai-improve/improve-with-ai";
 import { MergeFieldPicker } from "@/components/ui/merge-fields";
+import type { TextAiPurpose } from "@systemcraft/shared";
 import {
   richValueToHtml,
   sanitizeRichHtml,
@@ -66,6 +68,11 @@ export type RichTextEditorProps = {
   onSubmitShortcut?: () => void;
   /** Set false where the output can't carry strikethrough (email). Default true. */
   strike?: boolean;
+  /**
+   * Shows "Improve with AI" in the toolbar for this kind of text. Default
+   * "generic"; pass false where AI help makes no sense.
+   */
+  ai?: TextAiPurpose | false;
 };
 
 /**
@@ -91,6 +98,7 @@ export function RichTextEditor({
   onEditor,
   onSubmitShortcut,
   strike = true,
+  ai = "generic",
 }: RichTextEditorProps) {
   const tr = useTranslations("common.richText");
   const [tooLong, setTooLong] = useState(false);
@@ -213,6 +221,12 @@ export function RichTextEditor({
             strike={strike}
             disabled={disabled}
             mergeFields={mergeFields}
+            ai={ai}
+            onApplyAi={(html) => {
+              const clean = sanitizeRichHtml(html);
+              editor.chain().focus().setContent(clean, { emitUpdate: true }).run();
+            }}
+            aiValue={value}
           />
         ) : null}
         <div className="relative" style={{ minHeight }}>
@@ -246,8 +260,14 @@ function EditorToolbar({
   strike,
   disabled,
   mergeFields,
+  ai,
+  onApplyAi,
+  aiValue,
 }: {
   editor: Editor;
+  ai: TextAiPurpose | false;
+  onApplyAi: (html: string) => void;
+  aiValue: string;
   full: boolean;
   strike: boolean;
   disabled: boolean;
@@ -408,9 +428,20 @@ function EditorToolbar({
         >
           <Redo2Icon aria-hidden />
         </ToolbarToggle>
+        {ai ? (
+          <ImproveWithAi
+            className="ms-auto"
+            variant="icon"
+            format="html"
+            purpose={ai}
+            value={richValueToHtml(aiValue)}
+            disabled={disabled}
+            onApply={onApplyAi}
+          />
+        ) : null}
         {mergeFields ? (
           <MergeFieldPicker
-            className="ms-auto"
+            className={ai ? undefined : "ms-auto"}
             disabled={disabled}
             onPick={(token) => chain().insertContent(token).run()}
           />

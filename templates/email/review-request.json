@@ -1,0 +1,72 @@
+{
+  "id": "review-request",
+  "locale": "en",
+  "name": "Review request",
+  "description": "Asks for an honest review after a visit or purchase.",
+  "tier": "free",
+  "category": "reputation",
+  "subject": "How was your experience?",
+  "preheader": "Share honest feedback when you have a moment.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "We would like to hear from you",
+        "level": "h1",
+        "align": "left"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "left"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "Thank you for choosing {{custom_values.company_name | us}}. If you have a minute, an honest review helps other people decide and helps us improve.",
+        "align": "left"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "All feedback is welcome, and leaving a review is optional.",
+        "align": "left"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "Share a review",
+        "url": "https://example.com/review",
+        "align": "left",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "With thanks,\n{{custom_values.company_name | The team}}",
+        "align": "left"
+      },
+      {
+        "id": "~b7",
+        "type": "divider"
+      },
+      {
+        "id": "~b8",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

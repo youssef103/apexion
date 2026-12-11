@@ -1,0 +1,100 @@
+{
+  "id": "new-lead-welcome",
+  "locale": "en",
+  "name": "New lead welcome sequence",
+  "description": "Greet every new contact right away and follow up two days later.",
+  "tier": "free",
+  "category": "leads",
+  "steps": [
+    {
+      "kind": "contactCreated",
+      "name": "A new contact is created",
+      "settings": [
+        {
+          "key": "name",
+          "value": "A new contact is created"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send welcome email",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send welcome email"
+        },
+        {
+          "key": "subject",
+          "value": "Welcome, {{contact.first_name | and thank you}}"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Thanks for getting in touch. We will be in contact shortly. In the meantime, just reply to this email if you have a question.</p><p>{{custom_values.company_name | The team}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "Wait 2 days",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Wait 2 days"
+        },
+        {
+          "key": "timePeriod",
+          "value": "2"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send follow-up email",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send follow-up email"
+        },
+        {
+          "key": "subject",
+          "value": "Can we help with anything?"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>We wanted to check in and see whether you have any questions. We are happy to help.</p><p>{{custom_values.company_name | The team}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "Tell the team",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Tell the team"
+        },
+        {
+          "key": "title",
+          "value": "New lead is waiting"
+        },
+        {
+          "key": "message",
+          "value": "{{contact.full_name | A new contact}} received the welcome sequence."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "id": "appointment-reminder-ar",
+  "locale": "ar",
+  "name": "تذكير بالموعد",
+  "description": "تذكير قصير يُرسل قبل الموعد بيوم.",
+  "tier": "free",
+  "category": "appointments",
+  "subject": "تذكير: موعدك غدًا",
+  "preheader": "تذكير سريع بالوقت مع طريقة لإعادة الجدولة.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "نراك غدًا",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "هذا تذكير ودّي بموعدك غدًا الساعة {{appointment.time | الوقت الذي حجزته}}.",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "يرجى الحضور قبل الموعد بخمس دقائق.",
+          "أحضر معك كل ما طلبنا منك تجهيزه.",
+          "إذا تعذّر حضورك، أخبرنا لنتمكن من إتاحة الموعد لغيرك."
+        ],
+        "ordered": false
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "إعادة الجدولة أو الإلغاء",
+        "url": "https://example.com/manage",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "شكرًا لك،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b7",
+        "type": "divider"
+      },
+      {
+        "id": "~b8",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

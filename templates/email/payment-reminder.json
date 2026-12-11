@@ -1,0 +1,82 @@
+{
+  "id": "payment-reminder",
+  "locale": "en",
+  "name": "Payment reminder",
+  "description": "A polite, clear reminder for an open invoice.",
+  "tier": "free",
+  "category": "billing",
+  "subject": "A reminder about your invoice",
+  "preheader": "Your invoice is waiting for payment.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "Invoice reminder",
+        "level": "h1",
+        "align": "left"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "left"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "Our records show an invoice that has not been paid yet. If you have already paid, thank you and please ignore this message.",
+        "align": "left"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "Invoice: {{invoice.number | your invoice}}",
+          "Amount: {{invoice.amount | the amount due}}",
+          "Due date: {{invoice.due_date | the due date}}"
+        ],
+        "ordered": false
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "View and pay invoice",
+        "url": "https://example.com/invoice",
+        "align": "left",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "If anything looks wrong, reply to this email and we will sort it out together.",
+        "align": "left"
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "Kind regards,\n{{custom_values.company_name | The team}}",
+        "align": "left"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "id": "booking-link-ar",
+  "locale": "ar",
+  "name": "مشاركة رابط الحجز",
+  "description": "يدعو الشخص إلى حجز موعد.",
+  "tier": "free",
+  "category": "chat",
+  "type": "text",
+  "subject": null,
+  "body": "يسعدنا مساعدتك في ذلك يا {{contact.first_name | عزيزي}}. يمكنك اختيار الوقت المناسب لك من هنا: https://example.com/book"
+}

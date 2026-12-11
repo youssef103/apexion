@@ -42,6 +42,8 @@ import { failStaleSources, regenerateAfterSweep } from "./stale-sources";
 import { deleteUpload, headUpload } from "./storage";
 import { regenerateSuggestedQuestions } from "./suggested-questions";
 import { processWorkflowJobs, reapStalledWorkflowRuns } from "./workflows";
+import { enqueueBirthdayWorkflows } from "./workflow-birthdays";
+import { enqueueDatedWorkflows } from "./workflow-dated-triggers";
 
 // Neon strips client-sent X-Neon-* headers at the edge, so this proves a trigger call.
 const TRIGGER_HEADER = "X-Neon-Trigger-Invocation-Id";
@@ -301,6 +303,33 @@ async function handleWorkflowStepTest(request: Request): Promise<Response> {
 
 async function handleWorkflowSchedule(): Promise<Response> {
   inBackground("workflow_schedule", {}, async () => {
+    // Daily trigger scan first, so the sweep below picks the jobs up at once.
+    try {
+      const birthdays = await enqueueBirthdayWorkflows();
+      if (birthdays.scanned) logInfo("workflows.birthdays", birthdays);
+    } catch (error) {
+      logError("workflows.birthdays", {}, error);
+    }
+    try {
+      const dated = await enqueueDatedWorkflows();
+      if (dated.scanned.length > 0) {
+        logInfo("workflows.dated", {
+          scanned: dated.scanned.join(","),
+          enqueued: dated.enqueued,
+        });
+      }
+      if (dated.failed.length > 0) {
+        logError(
+          "workflows.dated",
+          { failed: dated.failed.join(",") },
+          new Error(
+            "A date trigger scan failed and will retry on the next tick.",
+          ),
+        );
+      }
+    } catch (error) {
+      logError("workflows.dated", {}, error);
+    }
     const stalled = await reapStalledWorkflowRuns();
     const result = await processWorkflowJobs();
     logInfo("workflows.sweep", { ...result, stalled });

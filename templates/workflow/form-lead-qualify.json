@@ -1,0 +1,188 @@
+{
+  "id": "form-lead-qualify",
+  "locale": "en",
+  "name": "Form lead qualification",
+  "description": "Route form leads: companies go to sales with a deal and a task, others get a nurture email.",
+  "tier": "pro",
+  "category": "leads",
+  "steps": [
+    {
+      "kind": "formSubmitted",
+      "name": "A form is submitted",
+      "settings": [
+        {
+          "key": "name",
+          "value": "A form is submitted"
+        },
+        {
+          "key": "object",
+          "value": "Any form"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddNote",
+      "name": "Log the submission",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Log the submission"
+        },
+        {
+          "key": "title",
+          "value": "Form submitted"
+        },
+        {
+          "key": "body",
+          "value": "Submitted a form on {{custom_values.company_name | our site}}."
+        }
+      ]
+    },
+    {
+      "kind": "ifElse",
+      "name": "Is it a company?",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Is it a company?"
+        }
+      ],
+      "ref": "company",
+      "condition": {
+        "field": "companyName",
+        "operator": "Is not empty",
+        "value": ""
+      }
+    },
+    {
+      "kind": "opportunityCreate",
+      "name": "Create a deal",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Create a deal"
+        },
+        {
+          "key": "title",
+          "value": "{{contact.company | New}} opportunity"
+        },
+        {
+          "key": "amount",
+          "value": "0"
+        }
+      ],
+      "after": "company",
+      "path": "branch",
+      "ref": "deal"
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "Book a discovery call",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Book a discovery call"
+        },
+        {
+          "key": "title",
+          "value": "Qualify {{contact.full_name | the lead}}"
+        },
+        {
+          "key": "dueIn",
+          "value": "1"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ],
+      "after": "deal"
+    },
+    {
+      "kind": "internalNotification",
+      "name": "Alert sales",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Alert sales"
+        },
+        {
+          "key": "title",
+          "value": "A company lead came in"
+        },
+        {
+          "key": "message",
+          "value": "{{contact.full_name | A lead}} from {{contact.company | a company}} filled in a form."
+        }
+      ],
+      "after": "deal"
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send nurture email",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send nurture email"
+        },
+        {
+          "key": "subject",
+          "value": "Thanks for your interest"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Thanks for reaching out. Here is a short guide to help you get the most from us.</p><p>Reply any time with a question.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ],
+      "after": "company",
+      "path": "none",
+      "ref": "nurture"
+    },
+    {
+      "kind": "wait",
+      "name": "Wait 3 days",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Wait 3 days"
+        },
+        {
+          "key": "timePeriod",
+          "value": "3"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ],
+      "after": "nurture"
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send follow-up",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send follow-up"
+        },
+        {
+          "key": "subject",
+          "value": "Is there anything we can answer?"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Just checking in. We are happy to answer questions or book a short call.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ],
+      "after": "nurture"
+    }
+  ]
+}

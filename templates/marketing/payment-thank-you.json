@@ -1,0 +1,11 @@
+{
+  "id": "payment-thank-you",
+  "locale": "en",
+  "name": "Payment received",
+  "description": "Confirms a payment and thanks the customer.",
+  "tier": "pro",
+  "category": "billing",
+  "type": "email",
+  "subject": "We have received your payment",
+  "body": "<p>Hi {{contact.first_name | there}},</p><p>Thank you, we have received your payment. A receipt is attached for your records.</p><p>If you have any question about your account, just reply to this email.</p><p>Kind regards,<br>{{custom_values.company_name | The team}}</p>"
+}

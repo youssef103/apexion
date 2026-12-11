@@ -1,8 +1,5 @@
 import * as z from "zod";
-import {
-  requestedWaitMs,
-  WORKFLOW_MAX_WAIT_MS,
-} from "../workflow-limits.ts";
+import { requestedWaitMs, WORKFLOW_MAX_WAIT_MS } from "../workflow-limits.ts";
 import {
   configSchemaForKind,
   workflowFieldSpecsForKind,
@@ -78,6 +75,8 @@ const BASE_WORKFLOW_KINDS = [
   "visitorMessage",
   "leadCaptured",
   "triggerLinkClicked",
+  "inboundEmail",
+  "scheduler",
 ] as const;
 
 const BASE_WORKFLOW_ACTIONS = [
@@ -415,6 +414,23 @@ const trigger = (
   description,
 });
 
+/**
+ * A trigger kind that stays in the schema (saved documents may hold it) but
+ * that no event source dispatches yet, so the picker lists it as planned.
+ */
+const unavailableTrigger = (
+  kind: WorkflowNodeKind,
+  label: string,
+  category: string,
+): WorkflowCatalogItem => ({
+  kind,
+  label,
+  category,
+  type: "trigger",
+  functional: false,
+  description: "Planned for a later release.",
+});
+
 const deferredTrigger = (
   label: string,
   category: string,
@@ -443,12 +459,6 @@ const BASE_WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
   ),
   // Contact
   trigger(
-    "birthdayReminder",
-    "Birthday reminder",
-    "Contact",
-    "Runs on a contact's birthday.",
-  ),
-  trigger(
     "contactChanged",
     "Contact changed",
     "Contact",
@@ -467,12 +477,7 @@ const BASE_WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
     "Contact",
     "Runs when a tag is added or removed.",
   ),
-  trigger(
-    "customDateReminder",
-    "Custom date reminder",
-    "Contact",
-    "Runs on a contact custom date.",
-  ),
+  unavailableTrigger("customDateReminder", "Custom date reminder", "Contact"),
   trigger(
     "noteAdded",
     "Note added",
@@ -481,8 +486,7 @@ const BASE_WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
   ),
   deferredTrigger("Note changed", "Contact"),
   trigger("taskAdded", "Task added", "Contact", "Runs when a task is added."),
-  deferredTrigger("Task reminder", "Contact"),
-  deferredTrigger("Contact engagement score", "Contact"),
+  unavailableTrigger("taskReminder", "Task reminder", "Contact"),
   trigger(
     "taskCompleted",
     "Task completed",
@@ -503,11 +507,9 @@ const BASE_WORKFLOW_TRIGGERS: readonly WorkflowCatalogItem[] = [
     "Runs when a trigger link click is recorded.",
   ),
   ...[
-    "Scheduler",
     "Call details",
     "Email events",
     "Customer replied",
-    "Inbound email",
     "Conversation AI trigger",
     "Custom trigger",
     "Facebook lead form submitted",
@@ -859,7 +861,6 @@ const BASE_WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] = [
     "Communication",
     "Sends an email from one of the workspace's connected mailboxes.",
   ),
-  deferred("planned:Communication:Send SMS", "Send SMS", "Communication"),
   deferred("planned:Communication:Call", "Call", "Communication"),
   deferred("planned:Communication:Voicemail", "Voicemail", "Communication"),
   deferred("planned:Communication:Messenger", "Messenger", "Communication"),
@@ -928,7 +929,6 @@ const BASE_WORKFLOW_ACTIONS_CATALOG: readonly WorkflowCatalogItem[] = [
     "Log external call",
     "Communication",
   ),
-  deferred("planned:Communication:WhatsApp", "WhatsApp", "Communication"),
   deferred(
     "planned:Communication:Whatsapp: customer service window check",
     "Whatsapp: customer service window check",
@@ -1690,6 +1690,7 @@ export const workflowGlobalSettingsSchema = z
     pauseFrom: z.string().max(40).nullable(),
     pauseTo: z.string().max(40).nullable(),
     workflowAi: z.boolean(),
+    autosaveIntroSeen: z.boolean(),
   })
   .strict();
 export type WorkflowGlobalSettings = z.infer<
@@ -1920,6 +1921,40 @@ export const aiWorkflowDraftResultSchema = z
   })
   .strict();
 
+export const aiWorkflowEditSchema = z
+  .object({
+    prompt: z.string().trim().min(1).max(2000),
+    document: workflowDocumentSchema,
+  })
+  .strict();
+
+export const workflowTestEmailSchema = z
+  .object({
+    /** A mailbox address of the workspace; empty uses the default mailbox. */
+    mailbox: z.string().max(254).default(""),
+    subject: z.string().trim().min(1).max(300),
+    body: z.string().min(1).max(50_000),
+  })
+  .strict();
+export const workflowTestEmailResultSchema = z
+  .object({
+    status: z.enum(["sent", "skipped", "failed", "rate_limited"]),
+    detail: z.string(),
+    to: z.string(),
+  })
+  .strict();
+
+export const aiWorkflowEditResultSchema = z
+  .object({
+    /** The proposed document; equals the input when nothing changed. */
+    document: workflowDocumentSchema,
+    changed: z.boolean(),
+    note: z.string(),
+    added: z.array(z.string()).max(50),
+    removed: z.array(z.string()).max(50),
+  })
+  .strict();
+
 // Enrollment history, execution logs and global settings.
 export const enrollmentStatusSchema = z.enum([
   "active",
@@ -2005,6 +2040,27 @@ export const workflowStepRunSnapshotSchema = executionLogSchema.extend({
   stepId: z.string().uuid(),
 });
 
+/** Per-step run counts for the last few days, shown on the canvas cards. */
+export const workflowStepStatsResultSchema = z
+  .object({
+    days: z.number().int(),
+    steps: z
+      .array(
+        z
+          .object({
+            stepId: z.string().uuid(),
+            ran: z.number().int(),
+            failed: z.number().int(),
+          })
+          .strict(),
+      )
+      .max(500),
+  })
+  .strict();
+export type WorkflowStepStatsResult = z.infer<
+  typeof workflowStepStatsResultSchema
+>;
+
 export const workflowRunStatusResultSchema = z
   .object({
     runId: z.string().uuid().nullable(),
@@ -2076,15 +2132,28 @@ export type WorkflowPreflightIssue = {
     | "incompleteCondition"
     | "missingBranchPath"
     | "unreachableStep"
-    | "waitTooLong";
+    | "waitTooLong"
+    | "triggerUnavailable"
+    | "aiMessageNoConversation";
   severity: "error" | "warning";
   nodeId: string | null;
   nodeName: string | null;
   field: string | null;
 };
 
+/** Trigger kinds the schema accepts but that nothing in the app dispatches. */
+export const WORKFLOW_UNAVAILABLE_TRIGGER_KINDS: readonly WorkflowNodeKind[] = [
+];
+
+/** Triggers whose event carries the chat conversation an AI message replies in. */
+const CONVERSATION_TRIGGER_KINDS: readonly WorkflowNodeKind[] = [
+  "visitorMessage",
+  "leadCaptured",
+];
+
 // These fields are checked because their worker cases explicitly no-op when
-// blank; the result is a publish warning, never a document-schema rejection.
+// blank. A blank one blocks publishing (a step that does nothing is a mistake);
+// it is never a document-schema rejection, so drafts still save.
 const WORKFLOW_PREFLIGHT_INPUTS: Partial<
   Record<WorkflowNodeKind, readonly string[]>
 > = {
@@ -2176,7 +2245,7 @@ export function workflowPreflightIssues(
         );
         issues.push({
           code: "missingActionInput",
-          severity: "warning",
+          severity: "error",
           nodeId: node.id,
           nodeName: node.name,
           field: spec?.label ?? field,
@@ -2198,6 +2267,35 @@ export function workflowPreflightIssues(
             )?.label ?? field,
         });
       }
+    }
+
+    if (WORKFLOW_UNAVAILABLE_TRIGGER_KINDS.includes(node.kind)) {
+      issues.push({
+        code: "triggerUnavailable",
+        severity: "error",
+        nodeId: node.id,
+        nodeName: node.name,
+        field: null,
+      });
+    }
+
+    if (
+      node.kind === "aiMessage" &&
+      !document.nodes.some(
+        (candidate) =>
+          candidate.type === "trigger" &&
+          CONVERSATION_TRIGGER_KINDS.includes(candidate.kind),
+      )
+    ) {
+      // The reply is written into the run's chat conversation; without one
+      // it is generated and then goes nowhere.
+      issues.push({
+        code: "aiMessageNoConversation",
+        severity: "warning",
+        nodeId: node.id,
+        nodeName: node.name,
+        field: null,
+      });
     }
 
     if (

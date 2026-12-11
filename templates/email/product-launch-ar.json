@@ -1,0 +1,139 @@
+{
+  "id": "product-launch-ar",
+  "locale": "ar",
+  "name": "إطلاق منتج",
+  "description": "أعلن عن جديدك: عنوان رئيسي وثلاث فوائد ودعوة واضحة لاتخاذ إجراء.",
+  "tier": "pro",
+  "category": "product",
+  "subject": "نقدّم لك شيئًا جديدًا",
+  "preheader": "لقد وصل، ونظن أنه سيعجبك.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#0f172a",
+      "link": "#93c5fd"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "جديد",
+        "align": "center",
+        "color": "#93c5fd"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "تعرّف على شيئك المفضل القادم",
+        "level": "h1",
+        "align": "center",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "{{contact.first_name | مرحبًا}}، صنعناه لحل مشكلة أخبرتنا عنها. إليك ما يقدمه.",
+        "align": "center",
+        "color": "#cbd5e1"
+      },
+      {
+        "id": "~b4",
+        "type": "button",
+        "label": "اكتشفه الآن",
+        "url": "https://example.com/launch",
+        "align": "center",
+        "background": "#2563eb",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b5",
+        "type": "spacer",
+        "height": 16
+      },
+      {
+        "id": "~b12",
+        "type": "columns",
+        "cells": [
+          [
+            {
+              "id": "~b10",
+              "type": "heading",
+              "text": "أكثر أمانًا",
+              "level": "h3",
+              "align": "right",
+              "color": "#ffffff"
+            },
+            {
+              "id": "~b11",
+              "type": "text",
+              "text": "مبني على الخصوصية والأمان أولًا.",
+              "align": "right",
+              "color": "#cbd5e1"
+            }
+          ],
+          [
+            {
+              "id": "~b8",
+              "type": "heading",
+              "text": "أبسط",
+              "level": "h3",
+              "align": "right",
+              "color": "#ffffff"
+            },
+            {
+              "id": "~b9",
+              "type": "text",
+              "text": "شاشة واحدة واضحة. دون حاجة إلى تدريب.",
+              "align": "right",
+              "color": "#cbd5e1"
+            }
+          ],
+          [
+            {
+              "id": "~b6",
+              "type": "heading",
+              "text": "أسرع",
+              "level": "h3",
+              "align": "right",
+              "color": "#ffffff"
+            },
+            {
+              "id": "~b7",
+              "type": "text",
+              "text": "أنجز في دقائق ما كان يستغرق ساعات.",
+              "align": "right",
+              "color": "#cbd5e1"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "~b13",
+        "type": "spacer",
+        "height": 16
+      },
+      {
+        "id": "~b14",
+        "type": "button",
+        "label": "شاهد كيف يعمل",
+        "url": "https://example.com/how",
+        "align": "center",
+        "background": "#ffffff",
+        "color": "#0f172a"
+      },
+      {
+        "id": "~b15",
+        "type": "divider"
+      },
+      {
+        "id": "~b16",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

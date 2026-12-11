@@ -40,6 +40,7 @@ export async function ingestFetchedEmail(
     downloadedAttachments: email.attachments,
     mailboxId: mailbox.id,
     agentAllowed: mailbox.agentAutoReply,
+    subject: email.subject,
   });
   if (!written) return "duplicate";
   await setConversationThread(

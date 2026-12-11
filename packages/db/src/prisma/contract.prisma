@@ -2378,6 +2378,8 @@ model WorkflowGlobalSettings {
   pauseFrom       String?              @map("pause_from")
   pauseTo         String?              @map("pause_to")
   workflowAi      Boolean              @default(true) @map("workflow_ai")
+  // Set once anyone in the workspace has answered the autosave intro.
+  autosaveIntroSeen Boolean            @default(false) @map("autosave_intro_seen")
   createdAt       TimestamptzTemporal             @default(now()) @map("created_at")
   updatedAt       TimestamptzTemporal @onCreate(now()) @onUpdate(now()) @map("updated_at")
 
@@ -3915,6 +3917,7 @@ enum NotificationType {
   AppointmentCancelled = "appointment_cancelled"
   SourceFailed        = "source_failed"
   ConversationClosed  = "conversation_closed"
+  WorkflowNotification = "workflow_notification"
 }
 
 enum NotificationEntityType {
@@ -3922,6 +3925,7 @@ enum NotificationEntityType {
   Conversation = "conversation"
   Appointment  = "appointment"
   Source       = "source"
+  Workflow     = "workflow"
 }
 
 /// One row per eligible member per event. Title and body are translation keys;

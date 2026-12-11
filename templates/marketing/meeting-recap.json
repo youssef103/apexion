@@ -1,0 +1,11 @@
+{
+  "id": "meeting-recap",
+  "locale": "en",
+  "name": "Meeting recap",
+  "description": "Summarises a call and confirms next steps.",
+  "tier": "pro",
+  "category": "sales",
+  "type": "email",
+  "subject": "Recap and next steps",
+  "body": "<p>Hi {{contact.first_name | there}},</p><p>Thank you for your time today. Here is a short recap so we are aligned:</p><p><strong>What we discussed</strong><br>Add the key points here.</p><p><strong>Next steps</strong><br>Add who does what, and by when.</p><p>If I missed anything, reply and I will update it.</p><p>Best regards,<br>{{custom_values.company_name | The team}}</p>"
+}

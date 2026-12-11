@@ -9,6 +9,10 @@ import {
 import {
   aiWorkflowDraftResultSchema,
   aiWorkflowDraftSchema,
+  aiWorkflowEditResultSchema,
+  workflowTestEmailResultSchema,
+  workflowTestEmailSchema,
+  aiWorkflowEditSchema,
   createWorkflowFolderSchema,
   createWorkflowFromTemplateSchema,
   createWorkflowSchema,
@@ -32,6 +36,7 @@ import {
   workflowVersionSchema,
   workflowRunStatusInputSchema,
   workflowRunStatusResultSchema,
+  workflowStepStatsResultSchema,
 } from "../schemas/workflows";
 
 const tag = "Workflows";
@@ -367,6 +372,32 @@ export const workflowsContract = {
       )
       .input(aiWorkflowDraftSchema)
       .output(aiWorkflowDraftResultSchema),
+    aiEdit: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/ai-edit",
+          summary:
+            "Propose an edit to a linear workflow from a prompt; nothing is saved",
+          tags: [tag],
+        }),
+      )
+      .input(aiWorkflowEditSchema)
+      .output(aiWorkflowEditResultSchema),
+    sendTestEmail: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "POST",
+          path: "/workflows/send-test-email",
+          summary:
+            "Send a Send email step to the signed-in user, with sample merge data",
+          tags: [tag],
+        }),
+      )
+      .input(workflowTestEmailSchema)
+      .output(workflowTestEmailResultSchema),
     test: oc
       .errors(workflowOwnerErrors)
       .meta(
@@ -447,6 +478,18 @@ export const workflowsContract = {
       )
       .input(workflowRunStatusInputSchema)
       .output(workflowRunStatusResultSchema),
+    stepStats: oc
+      .errors(workflowOwnerErrors)
+      .meta(
+        openapi({
+          method: "GET",
+          path: "/workflows/{workflowId}/step-stats",
+          summary: "Get per-step run counts for the last 7 days",
+          tags: [tag],
+        }),
+      )
+      .input(workflowRunStatusInputSchema)
+      .output(workflowStepStatsResultSchema),
     enrollments: oc
       .errors(workflowOwnerErrors)
       .meta(

@@ -19,3 +19,5 @@ export const emails = {
   folders,
   deliverability,
 };
+
+export { loadWorkspaceMergeContext } from "./marketing/merge-context";

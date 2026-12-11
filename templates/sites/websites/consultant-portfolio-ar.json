@@ -1,0 +1,939 @@
+{
+  "id": "consultant-portfolio-ar",
+  "locale": "ar",
+  "kind": "websites",
+  "name": "موقع مستشار أو مستقل",
+  "description": "موقع علامة شخصية: الخبرة والمنهجية والأدلة والأسعار وطريقة حجز واضحة.",
+  "tier": "pro",
+  "category": "services",
+  "document": {
+    "kind": "websites",
+    "version": 1,
+    "pages": [
+      {
+        "id": "~i47",
+        "name": "الرئيسية",
+        "slug": "home",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "القسم الرئيسي",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "استراتيجية واضحة. نتائج حقيقية.",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "أساعد الشركات النامية على حل أصعب مشكلاتها وتحويل الخطط إلى أفعال.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "button",
+                    "content": "https://example.com/book احجز مكالمة تعريفية",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i12",
+            "name": "أرقام",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "48",
+              "phone.paddingY": "26",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i13",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "12 عامًا",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "من الخبرة",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "+80",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "عميلًا خدمناهم",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "95%",
+                    "settings": {
+                      "fontSize": "42px",
+                      "tablet.fontSize": "36px",
+                      "phone.fontSize": "29px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "يعودون للعمل معي",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i22",
+            "name": "المزايا",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "heading",
+                    "content": "الاستراتيجية",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i17",
+                    "type": "text",
+                    "content": "خطة واضحة مرتبطة بأهدافك.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i24",
+                "blocks": [
+                  {
+                    "id": "~i18",
+                    "type": "heading",
+                    "content": "التنفيذ",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i19",
+                    "type": "text",
+                    "content": "مساعدة عملية لإنجاز العمل.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i25",
+                "blocks": [
+                  {
+                    "id": "~i20",
+                    "type": "heading",
+                    "content": "التدريب",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "text",
+                    "content": "طوّر مهارات فريقك.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i32",
+            "name": "كيف يعمل",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i33",
+                "blocks": [
+                  {
+                    "id": "~i26",
+                    "type": "heading",
+                    "content": "1. الاستكشاف",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i27",
+                    "type": "text",
+                    "content": "مكالمة مجانية لفهم وضعك.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i34",
+                "blocks": [
+                  {
+                    "id": "~i28",
+                    "type": "heading",
+                    "content": "2. التخطيط",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i29",
+                    "type": "text",
+                    "content": "عرض واضح بالنطاق والجدول الزمني والسعر.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i35",
+                "blocks": [
+                  {
+                    "id": "~i30",
+                    "type": "heading",
+                    "content": "3. التنفيذ والتسليم",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i31",
+                    "type": "text",
+                    "content": "تحديثات منتظمة ونتائج قابلة للقياس.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i37",
+            "name": "رأي عميل",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i38",
+                "blocks": [
+                  {
+                    "id": "~i36",
+                    "type": "testimonial",
+                    "content": "وضوحها غيّر طريقة عمل فريقنا بالكامل.",
+                    "settings": {
+                      "author": "مها ك.",
+                      "role": "مؤسسة شركة نورثويند",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i42",
+            "name": "دعوة لاتخاذ إجراء",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i43",
+                "blocks": [
+                  {
+                    "id": "~i39",
+                    "type": "heading",
+                    "content": "لنكتشف إن كنا مناسبين لبعضنا",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i40",
+                    "type": "text",
+                    "content": "احجز مكالمة تعريفية مجانية مدتها 30 دقيقة.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i41",
+                    "type": "button",
+                    "content": "https://example.com/book احجز مكالمة",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i45",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i46",
+                "blocks": [
+                  {
+                    "id": "~i44",
+                    "type": "text",
+                    "content": "اسمك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "مساعدة الخبراء، ونتائج واضحة",
+          "description": "خبير مستقل يساعدك على تحقيق النتائج."
+        }
+      },
+      {
+        "id": "~i71",
+        "name": "اعمل معي",
+        "slug": "work-with-me",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i60",
+            "name": "الأسعار",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i61",
+                "blocks": [
+                  {
+                    "id": "~i48",
+                    "type": "heading",
+                    "content": "يوم الاستراتيجية",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i49",
+                    "type": "heading",
+                    "content": "900 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i50",
+                    "type": "text",
+                    "content": "يوم عمل مركّز\nخطة مكتوبة\nمكالمة متابعة",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i51",
+                    "type": "button",
+                    "content": "https://example.com/buy احجز يوم الاستراتيجية",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i62",
+                "blocks": [
+                  {
+                    "id": "~i52",
+                    "type": "heading",
+                    "content": "استشارة شهرية",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i53",
+                    "type": "heading",
+                    "content": "2,400 $",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i54",
+                    "type": "text",
+                    "content": "مكالمات أسبوعية\nمحادثة غير محدودة\nمراجعة لعملك",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i55",
+                    "type": "button",
+                    "content": "https://example.com/buy ابدأ الاستشارة",
+                    "settings": {}
+                  }
+                ]
+              },
+              {
+                "id": "~i63",
+                "blocks": [
+                  {
+                    "id": "~i56",
+                    "type": "heading",
+                    "content": "مشروع",
+                    "settings": {
+                      "fontSize": "20px",
+                      "tablet.fontSize": "17px",
+                      "phone.fontSize": "14px"
+                    }
+                  },
+                  {
+                    "id": "~i57",
+                    "type": "heading",
+                    "content": "مخصص",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i58",
+                    "type": "text",
+                    "content": "نطاق محدد\nسعر ثابت\nمراحل واضحة",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  },
+                  {
+                    "id": "~i59",
+                    "type": "button",
+                    "content": "https://example.com/buy اطلب عرض سعر",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i66",
+            "name": "الأسئلة الشائعة",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i67",
+                "blocks": [
+                  {
+                    "id": "~i64",
+                    "type": "heading",
+                    "content": "الأسئلة المتكررة",
+                    "settings": {
+                      "fontSize": "32px",
+                      "tablet.fontSize": "27px",
+                      "phone.fontSize": "22px",
+                      "align": "center"
+                    }
+                  },
+                  {
+                    "id": "~i65",
+                    "type": "faq",
+                    "content": "كيف نبدأ؟\nاحجز مكالمة تعريفية مجانية. سنتفق على إمكانية مساعدتي وكيفيتها.\n\nهل تعمل عن بُعد؟\nنعم، مع عملاء في أي مكان.\n\nكيف تُحتسب الأتعاب؟\nأتعاب ثابتة يُتفق عليها قبل البدء.",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i69",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i70",
+                "blocks": [
+                  {
+                    "id": "~i68",
+                    "type": "text",
+                    "content": "اسمك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "اعمل معي",
+          "description": "طرق العمل معًا والأسعار."
+        }
+      },
+      {
+        "id": "~i94",
+        "name": "دراسات حالة",
+        "slug": "case-studies",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i74",
+            "name": "مقدمة",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24",
+              "align": "center"
+            },
+            "columns": [
+              {
+                "id": "~i75",
+                "blocks": [
+                  {
+                    "id": "~i72",
+                    "type": "heading",
+                    "content": "دراسات حالة",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i73",
+                    "type": "text",
+                    "content": "بعض الأمثلة على المشكلات التي أحلّها والنتائج التي تتحقق.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i82",
+            "name": "الحالات",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i83",
+                "blocks": [
+                  {
+                    "id": "~i76",
+                    "type": "heading",
+                    "content": "الحالة الأولى",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i77",
+                    "type": "text",
+                    "content": "التحدي والنهج والنتيجة في جملتين أو ثلاث.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i84",
+                "blocks": [
+                  {
+                    "id": "~i78",
+                    "type": "heading",
+                    "content": "الحالة الثانية",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i79",
+                    "type": "text",
+                    "content": "صِف الأرقام: الوقت الموفَّر، والإيرادات المضافة، والتكلفة المخفَّضة.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i85",
+                "blocks": [
+                  {
+                    "id": "~i80",
+                    "type": "heading",
+                    "content": "الحالة الثالثة",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i81",
+                    "type": "text",
+                    "content": "اختم باقتباس قصير من العميل.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i89",
+            "name": "دعوة لاتخاذ إجراء",
+            "settings": {
+              "background": "#2563eb",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i90",
+                "blocks": [
+                  {
+                    "id": "~i86",
+                    "type": "heading",
+                    "content": "هل تريد نتائج مثل هذه؟",
+                    "settings": {
+                      "fontSize": "36px",
+                      "tablet.fontSize": "31px",
+                      "phone.fontSize": "25px"
+                    }
+                  },
+                  {
+                    "id": "~i87",
+                    "type": "text",
+                    "content": "ابدأ بمكالمة تعريفية مجانية.",
+                    "settings": {
+                      "color": "#dbeafe",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i88",
+                    "type": "button",
+                    "content": "https://example.com/book احجز مكالمة",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i92",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i93",
+                "blocks": [
+                  {
+                    "id": "~i91",
+                    "type": "text",
+                    "content": "اسمك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "دراسات حالة",
+          "description": "نتائج مختارة للعملاء."
+        }
+      },
+      {
+        "id": "~i105",
+        "name": "التواصل",
+        "slug": "contact",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i99",
+            "name": "قسم رئيسي مع نموذج",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "80",
+              "phone.paddingY": "44",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i100",
+                "blocks": [
+                  {
+                    "id": "~i95",
+                    "type": "heading",
+                    "content": "قل مرحبًا",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i96",
+                    "type": "text",
+                    "content": "شارك بعض التفاصيل وسأرد خلال يوم عمل واحد.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i97",
+                    "type": "text",
+                    "content": "بياناتك تبقى خاصة.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i101",
+                "blocks": [
+                  {
+                    "id": "~i98",
+                    "type": "form",
+                    "content": "إرسال الرسالة",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i103",
+            "name": "التذييل",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#cbd5e1",
+              "align": "center",
+              "paddingY": "40",
+              "phone.paddingY": "22",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i104",
+                "blocks": [
+                  {
+                    "id": "~i102",
+                    "type": "text",
+                    "content": "اسمك. جميع الحقوق محفوظة.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "التواصل",
+          "description": "ابدأ محادثة."
+        }
+      }
+    ],
+    "settings": {
+      "global.lang": "ar"
+    }
+  }
+}

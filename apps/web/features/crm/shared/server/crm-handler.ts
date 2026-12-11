@@ -643,15 +643,27 @@ export const updateOpportunity = ownerProcedure.crm.updateOpportunity.handler(
         },
       );
       if (!opportunity) throw new CrmOpportunityNotFoundError();
-      await dispatchWorkflowTriggers({
-        workspaceId: context.workspaceId,
-        triggerKind:
-          update.status !== undefined
-            ? "opportunityStatus"
-            : "opportunityChanged",
-        contactKey: opportunity.id,
-        data: { status: opportunity.status },
-      });
+      // A status change is also a change: a workflow on "opportunity changed"
+      // must still run when the same edit touched other fields.
+      const otherFieldsChanged = Object.entries(update).some(
+        ([key, value]) => key !== "status" && value !== undefined,
+      );
+      const triggerKinds = [
+        ...(update.status !== undefined
+          ? (["opportunityStatus"] as const)
+          : []),
+        ...(update.status === undefined || otherFieldsChanged
+          ? (["opportunityChanged"] as const)
+          : []),
+      ];
+      for (const triggerKind of triggerKinds) {
+        await dispatchWorkflowTriggers({
+          workspaceId: context.workspaceId,
+          triggerKind,
+          contactKey: opportunity.id,
+          data: { status: opportunity.status },
+        });
+      }
       return opportunity;
     } catch (error) {
       throw translateRelated(error);

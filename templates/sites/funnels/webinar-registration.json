@@ -1,0 +1,295 @@
+{
+  "id": "webinar-registration",
+  "locale": "en",
+  "kind": "funnels",
+  "name": "Webinar registration funnel",
+  "description": "Register attendees, confirm, and keep them excited with a countdown.",
+  "tier": "free",
+  "category": "events",
+  "document": {
+    "kind": "funnels",
+    "version": 1,
+    "steps": [
+      {
+        "id": "~i15",
+        "name": "Register",
+        "slug": "register",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "Webinar hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "88",
+              "phone.paddingY": "48",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "Free live webinar: learn the 3 steps to get started",
+                    "settings": {
+                      "fontSize": "44px",
+                      "tablet.fontSize": "37px",
+                      "phone.fontSize": "31px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "Join us live and leave with a clear plan you can use right away.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "19px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "countdown",
+                    "content": "The webinar starts soon",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i9",
+            "name": "Register",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i10",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "What you will learn",
+                    "settings": {
+                      "fontSize": "28px",
+                      "tablet.fontSize": "24px",
+                      "phone.fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "1. The three mistakes to avoid.\n2. A simple framework that works.\n3. Live Q and A with our team.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i11",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "form",
+                    "content": "Save my seat",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i13",
+            "name": "Testimonial",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i12",
+                    "type": "testimonial",
+                    "content": "I picked up more in one hour than in a month of guessing.",
+                    "settings": {
+                      "author": "Alex P.",
+                      "role": "Past attendee",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Join our free webinar",
+          "description": "Save your seat for our free live webinar."
+        }
+      },
+      {
+        "id": "~i31",
+        "name": "Confirmed",
+        "slug": "confirmed",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i19",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i20",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "heading",
+                    "content": "You are in!",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i17",
+                    "type": "text",
+                    "content": "We have saved your seat. A confirmation with the link is on its way to your inbox.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i18",
+                    "type": "button",
+                    "content": "https://example.com/calendar Add to my calendar",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i27",
+            "name": "How it works",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i28",
+                "blocks": [
+                  {
+                    "id": "~i21",
+                    "type": "heading",
+                    "content": "1. Check your email",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i22",
+                    "type": "text",
+                    "content": "Open the confirmation and add it to your calendar.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i29",
+                "blocks": [
+                  {
+                    "id": "~i23",
+                    "type": "heading",
+                    "content": "2. Prepare a question",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i24",
+                    "type": "text",
+                    "content": "Bring one question for the live Q and A.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i30",
+                "blocks": [
+                  {
+                    "id": "~i25",
+                    "type": "heading",
+                    "content": "3. Join on time",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i26",
+                    "type": "text",
+                    "content": "Use the link in the reminder we send before we start.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "You are registered",
+          "description": "Your seat is saved."
+        }
+      }
+    ],
+    "splitTest": {
+      "enabled": false,
+      "control": "",
+      "variation": ""
+    },
+    "settings": {}
+  }
+}

@@ -248,6 +248,7 @@ function NoteForm({
           {t("note")}
         </FieldLabel>
         <RichTextEditor
+          ai="note"
           ariaLabel={t("note")}
           placeholder={t("writeANote")}
           minHeight="5rem"

@@ -319,6 +319,7 @@ function BulkMessageForm({
             </FieldLabel>
             {rich ? (
               <RichTextEditor
+                ai="email"
                 value={bodyHtml}
                 onChange={setBodyHtml}
                 ariaLabel={t("message")}

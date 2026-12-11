@@ -1,0 +1,130 @@
+{
+  "id": "event-registration-ar",
+  "locale": "ar",
+  "kind": "forms",
+  "name": "التسجيل في فعالية",
+  "description": "سجّل في فعالية مع الاحتياجات الغذائية وعدد الضيوف.",
+  "tier": "free",
+  "category": "events",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "الاسم الأول",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 50,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.first_name"
+      },
+      {
+        "id": "~f2",
+        "type": "text",
+        "label": "اسم العائلة",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 50,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.last_name"
+      },
+      {
+        "id": "~f3",
+        "type": "email",
+        "label": "البريد الإلكتروني",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f4",
+        "type": "select",
+        "label": "عدد الضيوف",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "أنا فقط",
+          "2",
+          "3",
+          "4 أو أكثر"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f5",
+        "type": "text",
+        "label": "الاحتياجات الغذائية",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "helpText": "اختياري"
+      },
+      {
+        "id": "~f6",
+        "type": "checkbox",
+        "label": "أوافق على التواصل معي بخصوص هذه الفعالية",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s7",
+        "title": "احجز مقعدك",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3",
+          "~f4",
+          "~f5",
+          "~f6"
+        ],
+        "jumpTo": null,
+        "submitMessage": "تم تسجيلك! التأكيد في الطريق إليك."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

@@ -1145,6 +1145,22 @@
         "auditLogs": {
           "name": "Audit log",
           "description": "Every change made in your workspace, across all features, in one place."
+        },
+        "aiAssistInbox": {
+          "name": "AI writing help in the inbox",
+          "description": "Improve with AI for replies and emails you write in the inbox and bulk messages."
+        },
+        "aiAssistMarketing": {
+          "name": "AI writing help in marketing",
+          "description": "Improve with AI for marketing emails and campaign copy."
+        },
+        "aiAssistWorkflows": {
+          "name": "AI writing help in workflows",
+          "description": "Improve with AI for the messages and emails your workflows send."
+        },
+        "aiAssistNotes": {
+          "name": "AI writing help in notes and CRM",
+          "description": "Improve with AI for notes, tasks, deals, companies and other long text fields."
         }
       },
       "summary": "{on} of {total} on",

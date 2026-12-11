@@ -1,0 +1,100 @@
+{
+  "id": "new-lead-welcome-ar",
+  "locale": "ar",
+  "name": "سلسلة الترحيب بالعملاء المحتملين الجدد",
+  "description": "رحّب بكل جهة اتصال جديدة فورًا وتابعها بعد يومين.",
+  "tier": "free",
+  "category": "leads",
+  "steps": [
+    {
+      "kind": "contactCreated",
+      "name": "تم إنشاء جهة اتصال جديدة",
+      "settings": [
+        {
+          "key": "name",
+          "value": "تم إنشاء جهة اتصال جديدة"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال رسالة الترحيب",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة الترحيب"
+        },
+        {
+          "key": "subject",
+          "value": "أهلًا بك، {{contact.first_name | وشكرًا لك}}"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>شكرًا لتواصلك معنا. سنكلّمك قريبًا. وفي هذه الأثناء، ردّ على هذه الرسالة إن كان لديك أي سؤال.</p><p>{{custom_values.company_name | الفريق}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "انتظار يومين",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "انتظار يومين"
+        },
+        {
+          "key": "timePeriod",
+          "value": "2"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال رسالة متابعة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة متابعة"
+        },
+        {
+          "key": "subject",
+          "value": "هل يمكننا مساعدتك في شيء؟"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>أردنا الاطمئنان عليك ومعرفة إن كانت لديك أي أسئلة. يسعدنا مساعدتك.</p><p>{{custom_values.company_name | الفريق}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "إخبار الفريق",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إخبار الفريق"
+        },
+        {
+          "key": "title",
+          "value": "عميل محتمل جديد بالانتظار"
+        },
+        {
+          "key": "message",
+          "value": "تلقّى {{contact.full_name | جهة اتصال جديدة}} سلسلة الترحيب."
+        }
+      ]
+    }
+  ]
+}

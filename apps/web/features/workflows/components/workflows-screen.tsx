@@ -51,8 +51,16 @@ import { useTranslations } from "next-intl";
 import { ManageFieldsButton, useTableColumns } from "@/components/ui/table-kit";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { WorkflowSummary } from "@systemcraft/shared";
+import { cn } from "@/lib/utils";
+import {
+  buildDraftDocument,
+  catalogItemForKind,
+  workflowPreflightIssues,
+  type TemplateResult,
+  type WorkflowSummary,
+} from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { TemplateLibrary } from "@/components/ui/templates/template-library";
 import { realtimeEnabled } from "@/lib/realtime/use-realtime-room";
 import { workflowBuilderRoute } from "@/lib/routes";
 import { WorkflowsSubnav } from "./workflows-subnav";
@@ -66,6 +74,7 @@ function formatDate(value: string): string {
 
 export function WorkflowsScreen() {
   const t = useTranslations("workflows");
+  const tLibrary = useTranslations("common.templateLibrary");
   const cols = useTableColumns("workflows-list", [
     { id: "name", label: t("common.name"), locked: true },
     { id: "status", label: t("common.status") },
@@ -171,12 +180,49 @@ export function WorkflowsScreen() {
     onError: (err: Error) => setError(err.message || t("list.templateFailed")),
   });
 
+  // The draft is shown for review first; nothing is created until confirmed.
+  const createFromLibrary = useMutation({
+    mutationFn: async (result: TemplateResult) => {
+      if (result.area !== "workflow") throw new Error(t("list.templateFailed"));
+      const { document } = buildDraftDocument(
+        result.template.steps,
+        () => crypto.randomUUID(),
+      );
+      const [err, created] = await safe(
+        client.workflows.create({
+          name: result.template.name,
+          folderId: null,
+          document,
+        }),
+      );
+      if (err) throw err;
+      return created;
+    },
+    onSuccess: async (created) => {
+      await refresh();
+      setTemplatesOpen(false);
+      router.push(workflowBuilderRoute(created.id));
+    },
+    onError: (err: Error) => setError(err.message || t("list.templateFailed")),
+  });
+
+  const [draft, setDraft] = useState<Awaited<
+    ReturnType<typeof client.workflows.aiDraft>
+  > | null>(null);
   const buildWithAi = useMutation({
     mutationFn: async () => {
-      const [draftErr, draft] = await safe(
+      const [draftErr, result] = await safe(
         client.workflows.aiDraft({ prompt }),
       );
       if (draftErr) throw draftErr;
+      return result;
+    },
+    onSuccess: (result) => setDraft(result),
+    onError: (err: Error) => setError(err.message || t("ai.buildFailed")),
+  });
+  const createDraft = useMutation({
+    mutationFn: async () => {
+      if (!draft) throw new Error(t("ai.buildFailed"));
       const [err, created] = await safe(
         client.workflows.create({
           name: draft.name,
@@ -185,12 +231,13 @@ export function WorkflowsScreen() {
         }),
       );
       if (err) throw err;
-      return { created, note: draft.note };
+      return created;
     },
-    onSuccess: async ({ created }) => {
+    onSuccess: async (created) => {
       await refresh();
       setAiOpen(false);
       setPrompt("");
+      setDraft(null);
       router.push(workflowBuilderRoute(created.id));
     },
     onError: (err: Error) => setError(err.message || t("ai.buildFailed")),
@@ -659,7 +706,13 @@ export function WorkflowsScreen() {
           </DialogContent>
         </Dialog>
 
-        <Dialog open={aiOpen} onOpenChange={setAiOpen}>
+        <Dialog
+          open={aiOpen}
+          onOpenChange={(open) => {
+            setAiOpen(open);
+            if (!open) setDraft(null);
+          }}
+        >
           <DialogContent className="max-h-[90dvh] w-[calc(100vw-2rem)] overflow-y-auto p-0 sm:max-w-4xl">
             <div className="relative">
               <div className="flex flex-col items-center px-8 pt-10 pb-6 text-center">
@@ -674,7 +727,65 @@ export function WorkflowsScreen() {
                 </DialogDescription>
               </div>
 
-              <div className="relative px-4 pb-3 sm:px-10">
+              {draft ? (
+                <div className="px-4 pb-8 sm:px-10">
+                  <h3 className="text-sm font-semibold">
+                    {t("ai.previewTitle")}: {draft.name}
+                  </h3>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {draft.note} {t("ai.previewHint")}
+                  </p>
+                  <ol className="mt-3 space-y-2">
+                    {draft.document.nodes.map((node, index) => {
+                      const blocked = workflowPreflightIssues(
+                        draft.document,
+                      ).some(
+                        (issue) =>
+                          issue.nodeId === node.id &&
+                          issue.severity === "error",
+                      );
+                      return (
+                        <li
+                          key={node.id}
+                          className="flex items-center gap-3 rounded-lg border px-3 py-2 text-sm"
+                        >
+                          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs">
+                            {index + 1}
+                          </span>
+                          <span className="flex-1">
+                            {node.name}
+                            <span className="text-muted-foreground">
+                              {" "}
+                              ·{" "}
+                              {catalogItemForKind(node.kind)?.label ??
+                                node.kind}
+                            </span>
+                          </span>
+                          {blocked ? (
+                            <span className="text-xs text-amber-600 dark:text-amber-400">
+                              {t("ai.stepsNeedInput")}
+                            </span>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  <div className="mt-4 flex justify-end gap-2">
+                    <Button variant="outline" onClick={() => setDraft(null)}>
+                      {t("ai.back")}
+                    </Button>
+                    <Button
+                      disabled={createDraft.isPending}
+                      onClick={() => createDraft.mutate()}
+                    >
+                      {t("ai.createWorkflow")}
+                    </Button>
+                  </div>
+                </div>
+              ) : null}
+              <div
+                className={cn("relative px-4 pb-3 sm:px-10", draft && "hidden")}
+              >
                 <div className="rounded-2xl border bg-background p-5 shadow-sm transition-[border-color,box-shadow] duration-150 ease-out-expo focus-within:border-primary focus-within:shadow-md motion-reduce:transition-none">
                   <Textarea
                     value={prompt}
@@ -708,9 +819,19 @@ export function WorkflowsScreen() {
                 </div>
               </div>
 
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-muted/40" />
+              <div
+                className={cn(
+                  "pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-muted/40",
+                  draft && "hidden",
+                )}
+              />
 
-              <div className="relative flex flex-wrap items-center justify-center gap-2 px-4 pt-6 pb-8 sm:gap-3 sm:px-8 sm:pt-8 sm:pb-10">
+              <div
+                className={cn(
+                  "relative flex flex-wrap items-center justify-center gap-2 px-4 pt-6 pb-8 sm:gap-3 sm:px-8 sm:pt-8 sm:pb-10",
+                  draft && "hidden",
+                )}
+              >
                 {[
                   t("ai.chipNurturing"),
                   t("ai.chipForm"),
@@ -738,7 +859,7 @@ export function WorkflowsScreen() {
         </Dialog>
 
         <Dialog open={templatesOpen} onOpenChange={setTemplatesOpen}>
-          <DialogContent>
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
             <DialogHeader>
               <DialogTitle>{t("list.templates")}</DialogTitle>
               <DialogDescription>
@@ -768,6 +889,16 @@ export function WorkflowsScreen() {
                   {template.name}
                 </Button>
               ))}
+            </div>
+            <div className="mt-4 border-t pt-4">
+              <h3 className="mb-2 text-sm font-medium">
+                {tLibrary("heading")}
+              </h3>
+              <TemplateLibrary
+                area="workflow"
+                disabled={busy}
+                onPick={(result) => createFromLibrary.mutateAsync(result)}
+              />
             </div>
           </DialogContent>
         </Dialog>

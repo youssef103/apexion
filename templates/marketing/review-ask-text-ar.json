@@ -1,0 +1,11 @@
+{
+  "id": "review-ask-text-ar",
+  "locale": "ar",
+  "name": "طلب تقييم (رسالة نصية)",
+  "description": "يطلب تقييمًا في رسالة قصيرة واحدة.",
+  "tier": "free",
+  "category": "reputation",
+  "type": "text",
+  "subject": null,
+  "body": "شكرًا لاختيارك {{custom_values.company_name | فريقنا}} يا {{contact.first_name | عزيزي}}! إن كان لديك دقيقة، فإن تقييمًا سريعًا يفيدنا كثيرًا: https://example.com/review"
+}

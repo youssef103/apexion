@@ -1,0 +1,82 @@
+{
+  "id": "hot-lead-alert-ar",
+  "locale": "ar",
+  "name": "تنبيه عميل محتمل ساخن (درجة التفاعل)",
+  "description": "عندما تتجاوز درجة تفاعل جهة اتصال الحد الذي حددته، نبّه الفريق وافتح صفقة.",
+  "tier": "pro",
+  "category": "leads",
+  "steps": [
+    {
+      "kind": "contactEngagementScore",
+      "name": "وصول درجة التفاعل إلى 50",
+      "settings": [
+        {
+          "key": "name",
+          "value": "وصول درجة التفاعل إلى 50"
+        },
+        {
+          "key": "threshold",
+          "value": "50"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "تنبيه الفريق",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تنبيه الفريق"
+        },
+        {
+          "key": "title",
+          "value": "عميل محتمل ساخن جاهز"
+        },
+        {
+          "key": "message",
+          "value": "{{contact.full_name | جهة اتصال}} متفاعل جدًا. تواصل معه اليوم."
+        }
+      ]
+    },
+    {
+      "kind": "opportunityCreate",
+      "name": "فتح صفقة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "فتح صفقة"
+        },
+        {
+          "key": "title",
+          "value": "{{contact.full_name | عميل محتمل ساخن}}"
+        },
+        {
+          "key": "amount",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "الاتصال بالعميل المحتمل",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "الاتصال بالعميل المحتمل"
+        },
+        {
+          "key": "title",
+          "value": "اتصل بـ {{contact.first_name | العميل المحتمل}}"
+        },
+        {
+          "key": "dueIn",
+          "value": "1"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    }
+  ]
+}

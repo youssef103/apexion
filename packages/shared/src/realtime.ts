@@ -176,6 +176,11 @@ export const workspaceEventSchema = z.discriminatedUnion("type", [
     revision: z.number().int(),
   }),
   z.object({
+    // A step of some run finished or changed; open builders re-read run status.
+    type: z.literal("workflow.step.updated"),
+    workflowId: z.string(),
+  }),
+  z.object({
     type: z.literal("workflow.run.updated"),
     workflowId: z.string(),
     totalEnrolled: z.number().int(),

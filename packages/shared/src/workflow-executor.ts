@@ -274,6 +274,11 @@ export function advance(
   let node: WorkflowNode | null = null;
   let handle: WorkflowEdgeHandle = "out";
 
+  if (current.kind === "rateLimit" && context.values["rateLimited"] === true) {
+    // Over the limit: the run ends here.
+    return { node: null, handle, context };
+  }
+
   if (current.kind === "ifElse") {
     const branches =
       (current.config["branches"] as WorkflowBranch[] | undefined) ?? [];
@@ -342,7 +347,6 @@ export function triggerNodeFor(
 }
 
 export { waitDurationMs } from "./workflow-limits.ts";
-
 
 // ---------------------------------------------------------------------------
 // Simulation used by Test workflow. It never writes to the database.

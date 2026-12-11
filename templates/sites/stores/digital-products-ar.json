@@ -1,0 +1,52 @@
+{
+  "id": "digital-products-ar",
+  "locale": "ar",
+  "kind": "stores",
+  "name": "متجر منتجات رقمية",
+  "description": "كتب إلكترونية وقوالب وحزمة دورات بمستويات أسعار بسيطة. لا حاجة إلى شحن.",
+  "tier": "pro",
+  "category": "digital",
+  "document": {
+    "kind": "stores",
+    "version": 1,
+    "setup": {
+      "catalog": true,
+      "payments": false,
+      "shipping": false
+    },
+    "products": [
+      {
+        "id": "~p1",
+        "name": "كتاب إلكتروني للمبتدئين",
+        "price": 19
+      },
+      {
+        "id": "~p2",
+        "name": "حزمة قوالب",
+        "price": 29
+      },
+      {
+        "id": "~p3",
+        "name": "تسجيل ورشة عمل",
+        "price": 49
+      },
+      {
+        "id": "~p4",
+        "name": "الدورة الكاملة",
+        "price": 99
+      },
+      {
+        "id": "~p5",
+        "name": "الدورة مع التدريب الفردي",
+        "price": 249
+      },
+      {
+        "id": "~p6",
+        "name": "حزمة الوصول الكامل",
+        "price": 149
+      }
+    ],
+    "payments": {},
+    "shipping": {}
+  }
+}

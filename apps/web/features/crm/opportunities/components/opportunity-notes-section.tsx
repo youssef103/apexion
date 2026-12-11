@@ -128,6 +128,7 @@ export function OpportunityNotesSection({
         </Field>
         <Field>
           <RichTextEditor
+            ai="note"
             ariaLabel={t("note")}
             placeholder={t("writeANote")}
             minHeight="5rem"

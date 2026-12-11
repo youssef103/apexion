@@ -703,6 +703,7 @@ export function OpportunityDetailsForm({
       <Field data-invalid={!!errors.notes}>
         <FieldLabel>{t("notes")}</FieldLabel>
         <RichTextEditor
+          ai="note"
           ariaLabel={t("opportunityNotes")}
           placeholder={t("anythingWorthRememberingAboutThisDeal")}
           value={values.notes ?? ""}

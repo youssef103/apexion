@@ -35,6 +35,8 @@ import { portalContract } from "./contracts/portal";
 import { channelsContract } from "./contracts/channels";
 import { mailboxesContract } from "./contracts/mailboxes";
 import { workflowsContract } from "./contracts/workflows";
+import { textAiContract } from "./contracts/text-ai";
+import { templatesContract } from "./contracts/templates";
 import { mediaStorageContract } from "./contracts/media";
 import { marketingContract } from "./contracts/marketing";
 import { dashboardContract } from "./contracts/dashboard";
@@ -380,6 +382,8 @@ export const contract = {
   externalApi: externalApiContract,
   ...sitesContract,
   ...workflowsContract,
+  ...textAiContract,
+  ...templatesContract,
   ...mediaStorageContract,
   ...marketingContract,
   ...portalContract,

@@ -420,6 +420,7 @@ export function EmailComposer({
               onFocusCapture={() => setLastField("body")}
             >
               <RichTextEditor
+                ai="email"
                 value={bodyHtml}
                 onChange={(html) => {
                   latestHtml.current = html;

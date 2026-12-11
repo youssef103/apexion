@@ -1,0 +1,188 @@
+{
+  "id": "form-lead-qualify-ar",
+  "locale": "ar",
+  "name": "تأهيل العملاء المحتملين من النماذج",
+  "description": "وجّه العملاء المحتملين من النماذج: الشركات تذهب إلى المبيعات مع صفقة ومهمة، وغيرها يتلقى رسالة رعاية.",
+  "tier": "pro",
+  "category": "leads",
+  "steps": [
+    {
+      "kind": "formSubmitted",
+      "name": "تم إرسال نموذج",
+      "settings": [
+        {
+          "key": "name",
+          "value": "تم إرسال نموذج"
+        },
+        {
+          "key": "object",
+          "value": "Any form"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddNote",
+      "name": "تسجيل الإرسال",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تسجيل الإرسال"
+        },
+        {
+          "key": "title",
+          "value": "تم إرسال النموذج"
+        },
+        {
+          "key": "body",
+          "value": "أرسل نموذجًا على {{custom_values.company_name | موقعنا}}."
+        }
+      ]
+    },
+    {
+      "kind": "ifElse",
+      "name": "هل هي شركة؟",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "هل هي شركة؟"
+        }
+      ],
+      "ref": "company",
+      "condition": {
+        "field": "companyName",
+        "operator": "Is not empty",
+        "value": ""
+      }
+    },
+    {
+      "kind": "opportunityCreate",
+      "name": "إنشاء صفقة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إنشاء صفقة"
+        },
+        {
+          "key": "title",
+          "value": "فرصة {{contact.company | جديدة}}"
+        },
+        {
+          "key": "amount",
+          "value": "0"
+        }
+      ],
+      "after": "company",
+      "path": "branch",
+      "ref": "deal"
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "حجز مكالمة تعريفية",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "حجز مكالمة تعريفية"
+        },
+        {
+          "key": "title",
+          "value": "تأهيل {{contact.full_name | العميل المحتمل}}"
+        },
+        {
+          "key": "dueIn",
+          "value": "1"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ],
+      "after": "deal"
+    },
+    {
+      "kind": "internalNotification",
+      "name": "تنبيه المبيعات",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تنبيه المبيعات"
+        },
+        {
+          "key": "title",
+          "value": "وصل عميل محتمل من شركة"
+        },
+        {
+          "key": "message",
+          "value": "{{contact.full_name | عميل محتمل}} من {{contact.company | شركة}} عبّأ نموذجًا."
+        }
+      ],
+      "after": "deal"
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال رسالة رعاية",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال رسالة رعاية"
+        },
+        {
+          "key": "subject",
+          "value": "شكرًا لاهتمامك"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>شكرًا لتواصلك معنا. إليك دليلًا قصيرًا لتستفيد منا إلى أقصى حد.</p><p>ردّ علينا في أي وقت بأي سؤال.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ],
+      "after": "company",
+      "path": "none",
+      "ref": "nurture"
+    },
+    {
+      "kind": "wait",
+      "name": "انتظار 3 أيام",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "انتظار 3 أيام"
+        },
+        {
+          "key": "timePeriod",
+          "value": "3"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ],
+      "after": "nurture"
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال متابعة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال متابعة"
+        },
+        {
+          "key": "subject",
+          "value": "هل هناك ما يمكننا الإجابة عنه؟"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>نطمئن عليك فقط. يسعدنا الإجابة عن أسئلتك أو حجز مكالمة قصيرة.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ],
+      "after": "nurture"
+    }
+  ]
+}

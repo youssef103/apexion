@@ -1,0 +1,86 @@
+{
+  "id": "appointment-confirm-and-remind",
+  "locale": "en",
+  "name": "Appointment confirmation and reminder",
+  "description": "Confirm a booking instantly, then send a reminder the next day.",
+  "tier": "free",
+  "category": "appointments",
+  "steps": [
+    {
+      "kind": "appointmentBooked",
+      "name": "An appointment is booked",
+      "settings": [
+        {
+          "key": "name",
+          "value": "An appointment is booked"
+        },
+        {
+          "key": "status",
+          "value": "Booked"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send confirmation",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send confirmation"
+        },
+        {
+          "key": "subject",
+          "value": "Your appointment is confirmed"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Your appointment is booked. We look forward to seeing you.</p><p>You can reschedule at any time by replying to this email.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "Wait 1 day",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Wait 1 day"
+        },
+        {
+          "key": "timePeriod",
+          "value": "1"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send reminder",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send reminder"
+        },
+        {
+          "key": "subject",
+          "value": "A reminder about your appointment"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>This is a friendly reminder about your upcoming appointment. Reply if you need to change the time.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

@@ -22,10 +22,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
   Textarea,
 } from "@systemcraft/design-system/components";
 import {
@@ -35,14 +31,14 @@ import {
   PlusIcon,
   SearchIcon,
   SendIcon,
-  SparklesIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { useMemo, useState } from "react";
+import { Component, Suspense, useMemo, useState, type ReactNode } from "react";
 import {
   CONDITION_FIELDS,
+  catalogItemForKind,
   type WorkflowDocument,
   type WorkflowVersion,
 } from "@systemcraft/shared";
@@ -51,6 +47,7 @@ import { workflowBuilderRoute } from "@/lib/routes";
 import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
 import { richTextPreview } from "@/lib/rich-text/rich-text";
 import { cn } from "@/lib/utils";
+import { useWorkflowStepStats } from "@/features/workflows/hooks/use-workflow-step-stats";
 import type { RailPanelId } from "@/features/workflows/lib/builder-types";
 
 const STICKY_COLORS = [
@@ -122,7 +119,63 @@ export type RailPanelsProps = {
   runtimeErrors?: Array<{ stepId: string; stepName: string; message: string }>;
 };
 
+/** Keeps a failing side panel from taking the whole builder down. */
+class PanelErrorBoundary extends Component<
+  { children: ReactNode; onClose: () => void; resetKey: string },
+  { failed: boolean; key: string }
+> {
+  state = { failed: false, key: this.props.resetKey };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  static getDerivedStateFromProps(
+    props: { resetKey: string },
+    state: { failed: boolean; key: string },
+  ) {
+    return props.resetKey === state.key
+      ? null
+      : { failed: false, key: props.resetKey };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <PanelShell title="Something went wrong" onClose={this.props.onClose}>
+        <p className="text-sm text-muted-foreground">
+          This panel couldn&apos;t load. Your workflow is unaffected.
+        </p>
+        <Button
+          size="sm"
+          variant="outline"
+          className="mt-3"
+          onClick={() => this.setState({ failed: false })}
+        >
+          Try again
+        </Button>
+      </PanelShell>
+    );
+  }
+}
+
 export function RailPanel(props: RailPanelsProps) {
+  return (
+    <PanelErrorBoundary onClose={props.onClose} resetKey={props.panel}>
+      <Suspense
+        fallback={
+          <PanelShell title="Loading…" onClose={props.onClose}>
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          </PanelShell>
+        }
+      >
+        <RailPanelContent {...props} />
+      </Suspense>
+    </PanelErrorBoundary>
+  );
+}
+
+function RailPanelContent(props: RailPanelsProps) {
   switch (props.panel) {
     case "comments":
       return <NotesPanel {...props} />;
@@ -176,6 +229,7 @@ function NotesPanel({
           <AccordionTrigger>Workflow note</AccordionTrigger>
           <AccordionContent>
             <RichTextEditor
+              ai="note"
               value={notes.workflowNote}
               onChange={setWorkflowNote}
               ariaLabel={tA11y("workflowNote")}
@@ -240,6 +294,7 @@ function NotesPanel({
             {target ? (
               <div className="mt-2">
                 <RichTextEditor
+                  ai="note"
                   value={draft}
                   onChange={setDraft}
                   ariaLabel={tA11y("actionNote")}
@@ -372,40 +427,54 @@ function ErrorsPanel({
   );
 }
 
-function StatsPanel({ document, onClose, onOpenLogs }: RailPanelsProps) {
-  const { data: enrollments } = useSuspenseQuery(
-    orpc.workflows.enrollments.queryOptions({
-      input: { workflowId: document.nodes[0]?.id ?? "", page: 1, pageSize: 1 },
-    }),
-  );
-  const attempted = enrollments.total;
+function StatsPanel({
+  workflowId,
+  document,
+  onClose,
+  onOpenLogs,
+}: RailPanelsProps) {
+  const stats = useWorkflowStepStats(workflowId);
+  const byStep = new Map(stats.data?.steps.map((step) => [step.stepId, step]));
+  const days = stats.data?.days ?? 7;
   return (
     <PanelShell
       title="Stats view"
-      subtitle="Enrollment and execution counts per step."
+      subtitle={`Runs and failures per step, last ${days} days.`}
       onClose={onClose}
     >
-      <Badge variant="secondary" className="mb-3">
-        Stats view
-      </Badge>
-      <div className="space-y-2">
-        {document.nodes.map((node) => (
+      {stats.isError ? (
+        <p className="mb-3 text-xs text-destructive">
+          Couldn&apos;t load stats.{" "}
           <button
-            key={node.id}
             type="button"
-            onClick={onOpenLogs}
-            className="w-full rounded-md border p-3 text-left text-sm hover:bg-muted"
+            className="underline"
+            onClick={() => void stats.refetch()}
           >
-            <span className="font-medium">{node.name}</span>
-            <span className="mt-1 block text-xs text-muted-foreground">
-              Attempted: {attempted}. Click to view detailed statistics
-            </span>
+            Try again
           </button>
-        ))}
+        </p>
+      ) : null}
+      <div className="space-y-2">
+        {document.nodes.map((node) => {
+          const row = byStep.get(node.id);
+          return (
+            <button
+              key={node.id}
+              type="button"
+              onClick={onOpenLogs}
+              className="w-full rounded-md border p-3 text-left text-sm hover:bg-muted"
+            >
+              <span className="font-medium">{node.name}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">
+                {stats.isPending
+                  ? "Loading…"
+                  : `Ran: ${row?.ran ?? 0} · Failed: ${row?.failed ?? 0}`}
+                . Click to view logs
+              </span>
+            </button>
+          );
+        })}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        No enrollments yet — counts update from real run records.
-      </p>
     </PanelShell>
   );
 }
@@ -851,112 +920,126 @@ function HistoryPanel({
   );
 }
 
-function AiPanel({ document, onClose }: RailPanelsProps) {
+function AiPanel({ document, onClose, onDocumentChange }: RailPanelsProps) {
   const tA11y = useTranslations("a11y");
-  const [tab, setTab] = useState("build");
   const [prompt, setPrompt] = useState("");
-  const [result, setResult] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const describe = async () => {
+  const [failed, setFailed] = useState(false);
+  const [proposal, setProposal] = useState<{
+    document: WorkflowDocument;
+    changed: boolean;
+    note: string;
+    added: string[];
+    removed: string[];
+  } | null>(null);
+  const [showSteps, setShowSteps] = useState(false);
+
+  const propose = async () => {
     setPending(true);
+    setFailed(false);
+    setProposal(null);
     const [error, response] = await safe(
-      client.workflows.aiDraft({ prompt: `Describe this workflow: ${prompt}` }),
+      client.workflows.aiEdit({ prompt, document }),
     );
     setPending(false);
-    setResult(
-      error
-        ? "Couldn't describe the workflow right now."
-        : `${response.name} — ${response.note}`,
-    );
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    setProposal(response);
   };
+
   return (
     <PanelShell title="Workflow AI" onClose={onClose}>
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="w-full">
-          <TabsTrigger value="build">Build</TabsTrigger>
-          <TabsTrigger value="chat">Chat</TabsTrigger>
-        </TabsList>
-        <TabsContent value="build" className="mt-4">
-          <h3 className="text-sm font-semibold">
-            What would you like to change?
-          </h3>
-          <Textarea
-            rows={4}
-            className="mt-2"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Describe changes to your workflow..."
-            aria-label={tA11y("describeWorkflowChanges")}
-          />
-          <div className="mt-2 flex justify-end gap-2">
-            <Button variant="ghost" size="icon" aria-label={tA11y("dictate")}>
-              <SparklesIcon className="size-3.5" />
-            </Button>
-            <Button
-              size="sm"
-              disabled={!prompt.trim() || pending}
-              onClick={() => void describe()}
-            >
-              <SendIcon className="size-3.5" /> Send
-            </Button>
-          </div>
-          <div className="mt-4 space-y-2">
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={() =>
-                setPrompt("Edit this workflow – Tell AI what to modify")
-              }
-            >
-              Edit this workflow – Tell AI what to modify
-            </Button>
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={() =>
-                setPrompt(
-                  "Describe this workflow – Walk through what this workflow does",
-                )
-              }
-            >
-              Describe this workflow – Walk through what this workflow does
-            </Button>
-          </div>
-          {result ? (
-            <p className="mt-3 rounded-md bg-muted/40 p-3 text-xs">{result}</p>
+      <h3 className="text-sm font-semibold">What would you like to change?</h3>
+      <Textarea
+        rows={4}
+        className="mt-2"
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+        placeholder="For example: add a 2-day wait before the reminder"
+        aria-label={tA11y("describeWorkflowChanges")}
+      />
+      <div className="mt-2 flex justify-end">
+        <Button
+          size="sm"
+          disabled={!prompt.trim() || pending}
+          onClick={() => void propose()}
+        >
+          <SendIcon className="size-3.5" />
+          {pending ? "Thinking…" : "Suggest change"}
+        </Button>
+      </div>
+      {failed ? (
+        <p className="mt-3 rounded-md bg-destructive/10 p-3 text-xs text-destructive">
+          Couldn&apos;t get a suggestion right now. Nothing was changed.
+        </p>
+      ) : null}
+      {proposal ? (
+        <div className="mt-3 space-y-2 rounded-md border p-3 text-xs">
+          <p>{proposal.note}</p>
+          {proposal.added.length > 0 ? (
+            <p className="text-emerald-600 dark:text-emerald-400">
+              Adds: {proposal.added.join(", ")}
+            </p>
           ) : null}
-          <p className="mt-3 text-xs text-muted-foreground">
-            This workflow has {document.nodes.length} steps. AI suggestions are
-            review-only; the graph is never changed silently.
-          </p>
-        </TabsContent>
-        <TabsContent value="chat" className="mt-4">
-          <p className="text-sm text-muted-foreground">
-            Ask about this workflow. Answers come from the Neon AI Gateway.
-          </p>
-          <Textarea
-            rows={4}
-            className="mt-2"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="Ask a question..."
-            aria-label={tA11y("askAboutWorkflow")}
-          />
-          <Button
-            size="sm"
-            className="mt-2"
-            disabled={!prompt.trim() || pending}
-            onClick={() => void describe()}
-          >
-            Send
-          </Button>
-          {result ? (
-            <p className="mt-3 rounded-md bg-muted/40 p-3 text-xs">{result}</p>
+          {proposal.removed.length > 0 ? (
+            <p className="text-destructive">
+              Removes: {proposal.removed.join(", ")}
+            </p>
           ) : null}
-        </TabsContent>
-      </Tabs>
+          {proposal.changed ? (
+            <div className="flex justify-end gap-2 pt-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setProposal(null)}
+              >
+                Discard
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  onDocumentChange(proposal.document);
+                  setProposal(null);
+                  setPrompt("");
+                }}
+              >
+                Apply to canvas
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mt-4">
+        <Button
+          variant="outline"
+          className="w-full justify-start"
+          aria-expanded={showSteps}
+          onClick={() => setShowSteps((value) => !value)}
+        >
+          Describe this workflow
+        </Button>
+        {showSteps ? (
+          <ol className="mt-2 list-decimal space-y-1 ps-5 text-xs">
+            {document.nodes.map((node) => (
+              <li key={node.id}>
+                {node.name}
+                <span className="text-muted-foreground">
+                  {" "}
+                  ({catalogItemForKind(node.kind)?.label ?? node.kind})
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </div>
+      <p className="mt-3 text-xs text-muted-foreground">
+        This workflow has {document.nodes.length} steps. A suggestion is only a
+        preview: nothing changes until you apply it, and you can undo it from
+        the history. Workflows where paths rejoin can&apos;t be edited by AI
+        yet.
+      </p>
     </PanelShell>
   );
 }
-
-export type { RailPanelId };

@@ -10,3 +10,4 @@ export {
 export { routeResendInbound } from "./resend-inbound";
 export { isAutomatedEmail } from "./mime";
 export { handleWorkflowSendEmail } from "./workflow-send";
+export { describeSendOutcome, sendFromMailbox } from "./send";

@@ -1,0 +1,11 @@
+{
+  "id": "payment-thank-you-ar",
+  "locale": "ar",
+  "name": "استلام الدفعة",
+  "description": "يؤكد استلام الدفعة ويشكر العميل.",
+  "tier": "pro",
+  "category": "billing",
+  "type": "email",
+  "subject": "استلمنا دفعتك",
+  "body": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>شكرًا لك، لقد استلمنا دفعتك. أرفقنا إيصالًا لسجلاتك.</p><p>إذا كان لديك أي سؤال عن حسابك، ردّ على هذه الرسالة.</p><p>مع خالص التحية،<br>{{custom_values.company_name | الفريق}}</p>"
+}

@@ -24,6 +24,7 @@ import {
   getRun,
   getStepResult,
   getPublishedWorkflow,
+  type PublishedWorkflow,
   listStalledWorkflowRuns,
   nextQueuedWorkflowJobAt,
   recordStepResult,
@@ -45,7 +46,40 @@ import {
   withTimeout,
 } from "./step-errors.ts";
 
-const BATCH = 1;
+/** Jobs claimed and run together per batch. */
+const BATCH = 4;
+
+const lastStepEvent = new Map<string, number>();
+const STEP_EVENT_MIN_GAP_MS = 400;
+
+/**
+ * Tells open builders that a step changed so they re-read run status instead
+ * of polling. Fire and forget: a slow or missing realtime server never delays
+ * the worker, and a skipped event is covered by the builder's safety refresh.
+ */
+function announceStep(workspaceId: string, workflowId: string): void {
+  if (!process.env["REALTIME_URL"] || !process.env["REALTIME_PUBLISH_SECRET"]) {
+    return;
+  }
+  const now = Date.now();
+  if (now - (lastStepEvent.get(workflowId) ?? 0) < STEP_EVENT_MIN_GAP_MS)
+    return;
+  lastStepEvent.set(workflowId, now);
+  if (lastStepEvent.size > 500) lastStepEvent.clear();
+  void import("./realtime.ts")
+    .then(({ publishWorkspaceEvent }) =>
+      publishWorkspaceEvent(workspaceId, {
+        type: "workflow.step.updated",
+        workflowId,
+      }),
+    )
+    .catch(() => undefined);
+}
+
+async function logStep(input: Parameters<typeof createLog>[0]): Promise<void> {
+  await createLog(input);
+  announceStep(input.workspaceId, input.workflowId);
+}
 
 /**
  * Longest time one worker run keeps claiming, checked between batches. It
@@ -77,59 +111,69 @@ function json(input: string | unknown): Record<string, unknown> {
     : {};
 }
 
-/** Claims and processes one batch of due workflow jobs. */
+/**
+ * Claims and processes one batch of due workflow jobs. The jobs of a batch run
+ * side by side: a run has one pending job at a time, so no two of them touch
+ * the same run.
+ */
 export async function processWorkflowBatch(): Promise<{
   claimed: number;
   done: number;
 }> {
   const jobs = await claimWorkflowJobs(BATCH);
-  let done = 0;
-  for (const job of jobs) {
-    try {
-      await processJob(job);
-      await completeWorkflowJob(job.workspaceId, job.id, job.revision);
-      done += 1;
-    } catch (error) {
-      const permanent = error instanceof PermanentStepError;
-      const timedOut = error instanceof StepTimeoutError;
-      const retryAt = Temporal.Instant.fromEpochMilliseconds(
-        Date.now() + backoffMs(job.attempts),
-      );
-      const failed = await failWorkflowJob(
-        job.workspaceId,
-        job.id,
-        job.revision,
-        errorDetails(error),
-        retryAt,
-        permanent,
-        timedOut ? 2 : WORKFLOW_JOB_MAX_ATTEMPTS,
-      );
-      if (failed && job.runId) {
-        const run = await getRun(job.workspaceId, job.runId);
-        const payload = json(job.payload) as Partial<StepPayload>;
-        const stepName =
-          payload.stepName ??
-          (run
-            ? await publishedStepName(job.workspaceId, run, payload.nodeId)
-            : null) ??
-          "Step";
-        await createLog({
-          workspaceId: job.workspaceId,
-          workflowId: job.workflowId,
-          runId: job.runId,
-          stepId: payload.nodeId ?? null,
-          stepName,
-          status: "failed",
-          message: errorMessage(error).slice(0, 500),
-          attempt: Math.max(1, job.attempts),
-        });
-      }
-      if (failed && (permanent || timedOut || job.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS)) {
-        await failRunForJob(job);
-      }
+  const outcomes = await Promise.all(jobs.map(processClaimedJob));
+  return { claimed: jobs.length, done: outcomes.filter(Boolean).length };
+}
+
+/** Runs one claimed job and settles it; true when it completed. */
+async function processClaimedJob(job: WorkflowJobRecord): Promise<boolean> {
+  try {
+    await processJob(job);
+    await completeWorkflowJob(job.workspaceId, job.id, job.revision);
+    return true;
+  } catch (error) {
+    const permanent = error instanceof PermanentStepError;
+    const timedOut = error instanceof StepTimeoutError;
+    const retryAt = Temporal.Instant.fromEpochMilliseconds(
+      Date.now() + backoffMs(job.attempts),
+    );
+    const failed = await failWorkflowJob(
+      job.workspaceId,
+      job.id,
+      job.revision,
+      errorDetails(error),
+      retryAt,
+      permanent,
+      timedOut ? 2 : WORKFLOW_JOB_MAX_ATTEMPTS,
+    );
+    if (failed && job.runId) {
+      const run = await getRun(job.workspaceId, job.runId);
+      const payload = json(job.payload) as Partial<StepPayload>;
+      const stepName =
+        payload.stepName ??
+        (run
+          ? await publishedStepName(job.workspaceId, run, payload.nodeId)
+          : null) ??
+        "Step";
+      await logStep({
+        workspaceId: job.workspaceId,
+        workflowId: job.workflowId,
+        runId: job.runId,
+        stepId: payload.nodeId ?? null,
+        stepName,
+        status: "failed",
+        message: errorMessage(error).slice(0, 500),
+        attempt: Math.max(1, job.attempts),
+      });
     }
+    if (
+      failed &&
+      (permanent || timedOut || job.attempts >= WORKFLOW_JOB_MAX_ATTEMPTS)
+    ) {
+      await failRunForJob(job);
+    }
+    return false;
   }
-  return { claimed: jobs.length, done };
 }
 
 /**
@@ -142,7 +186,8 @@ export async function processWorkflowJobs(
   options: { timeoutMs?: number } = {},
 ): Promise<{ claimed: number; done: number }> {
   const result = { claimed: 0, done: 0 };
-  const deadline = Date.now() + (options.timeoutMs ?? WORKFLOW_SWEEP_TIMEOUT_MS);
+  const deadline =
+    Date.now() + (options.timeoutMs ?? WORKFLOW_SWEEP_TIMEOUT_MS);
   for (;;) {
     const batch = await processWorkflowBatch();
     result.claimed += batch.claimed;
@@ -174,7 +219,7 @@ export async function reapStalledWorkflowRuns(): Promise<number> {
       finished: true,
     });
     if (!updated) continue;
-    await createLog({
+    await logStep({
       workspaceId: run.workspaceId,
       workflowId: run.workflowId,
       runId: run.id,
@@ -190,9 +235,7 @@ export async function reapStalledWorkflowRuns(): Promise<number> {
 }
 
 /** A job that can't retry any more ends its run; the stack stays on the job. */
-async function failRunForJob(
-  job: WorkflowJobRecord,
-): Promise<void> {
+async function failRunForJob(job: WorkflowJobRecord): Promise<void> {
   if (!job.runId) return;
   const run = await getRun(job.workspaceId, job.runId);
   if (!run || run.status === "completed" || run.status === "failed") return;
@@ -217,13 +260,51 @@ async function publishedStepName(
   nodeId: string | undefined,
 ): Promise<string | null> {
   if (!nodeId) return null;
-  const workflow = await getPublishedWorkflow(
+  const workflow = await loadPublishedWorkflow(
     workspaceId,
     run.workflowId,
     (json(run.context) as RunContext).publishedVersion,
   );
   if (!workflow) return null;
   return findNode(workflow.document as WorkflowDocument, nodeId)?.name ?? null;
+}
+
+/**
+ * A published version is an immutable snapshot, so a step of a long run can
+ * reuse it instead of reading it again from the database for every step.
+ * Reads with no pinned version ask for the live one and are never cached.
+ */
+const PUBLISHED_CACHE_MAX = 200;
+const publishedCache = new Map<string, PublishedWorkflow>();
+
+export function clearPublishedWorkflowCache(): void {
+  publishedCache.clear();
+}
+
+async function loadPublishedWorkflow(
+  workspaceId: string,
+  workflowId: string,
+  version?: number,
+): Promise<PublishedWorkflow | null> {
+  if (version === undefined) {
+    return getPublishedWorkflow(workspaceId, workflowId);
+  }
+  const key = `${workspaceId}:${workflowId}:${version}`;
+  const hit = publishedCache.get(key);
+  if (hit) {
+    publishedCache.delete(key);
+    publishedCache.set(key, hit);
+    return hit;
+  }
+  const loaded = await getPublishedWorkflow(workspaceId, workflowId, version);
+  if (loaded) {
+    publishedCache.set(key, loaded);
+    if (publishedCache.size > PUBLISHED_CACHE_MAX) {
+      const oldest = publishedCache.keys().next().value;
+      if (oldest !== undefined) publishedCache.delete(oldest);
+    }
+  }
+  return loaded;
 }
 
 function backoffMs(attempts: number): number {
@@ -240,7 +321,7 @@ async function processJob(job: WorkflowJobRecord): Promise<void> {
 
 async function processEnroll(job: WorkflowJobRecord): Promise<void> {
   const payload = json(job.payload) as unknown as EnrollPayload;
-  const workflow = await getPublishedWorkflow(
+  const workflow = await loadPublishedWorkflow(
     job.workspaceId,
     payload.workflowId,
     payload.publishedVersion,
@@ -283,14 +364,12 @@ async function processEnroll(job: WorkflowJobRecord): Promise<void> {
     run.status === "stopped"
   )
     return;
-  if (
-    Date.now() - Date.parse(run.startedAt) >= WORKFLOW_MAX_RUN_MS
-  ) {
+  if (Date.now() - Date.parse(run.startedAt) >= WORKFLOW_MAX_RUN_MS) {
     throw new PermanentStepError(
       `Workflow run timed out after ${WORKFLOW_MAX_RUN_MS / 86_400_000} days.`,
     );
   }
-  await createLog({
+  await logStep({
     workspaceId: job.workspaceId,
     workflowId: workflow.id,
     runId: run.id,
@@ -305,7 +384,7 @@ async function processEnroll(job: WorkflowJobRecord): Promise<void> {
       finished: true,
     });
     if (next.error) {
-      await createLog({
+      await logStep({
         workspaceId: job.workspaceId,
         workflowId: workflow.id,
         runId: run.id,
@@ -376,7 +455,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
   )
     return;
   const context = json(run.context) as unknown as RunContext;
-  const workflow = await getPublishedWorkflow(
+  const workflow = await loadPublishedWorkflow(
     job.workspaceId,
     run.workflowId,
     context.publishedVersion,
@@ -389,7 +468,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
       finished: true,
     });
     if (failed) {
-      await createLog({
+      await logStep({
         workspaceId: job.workspaceId,
         workflowId: run.workflowId,
         runId: run.id,
@@ -434,6 +513,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
         run.id,
         idempotencyKey,
         controller.signal,
+        workflow.id,
       ),
       node.timeoutMs ?? WORKFLOW_STEP_TIMEOUT.defaultMs,
       `Step "${node.name}"`,
@@ -454,7 +534,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
     });
   }
 
-  await createLog({
+  await logStep({
     workspaceId: job.workspaceId,
     workflowId: workflow.id,
     runId: run.id,
@@ -514,7 +594,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
   });
   if (!advanced) return;
   if (next.error) {
-    await createLog({
+    await logStep({
       workspaceId: job.workspaceId,
       workflowId: workflow.id,
       runId: run.id,
@@ -529,7 +609,7 @@ async function processStep(job: WorkflowJobRecord): Promise<void> {
   }
 
   if (waiting) {
-    await createLog({
+    await logStep({
       workspaceId: job.workspaceId,
       workflowId: workflow.id,
       runId: run.id,

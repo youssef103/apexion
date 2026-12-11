@@ -1,0 +1,72 @@
+{
+  "id": "review-request-ar",
+  "locale": "ar",
+  "name": "طلب تقييم",
+  "description": "يطلب تقييمًا صادقًا بعد زيارة أو شراء.",
+  "tier": "free",
+  "category": "reputation",
+  "subject": "كيف كانت تجربتك؟",
+  "preheader": "شاركنا رأيك الصادق عندما يتسع وقتك.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "يسعدنا أن نسمع منك",
+        "level": "h1",
+        "align": "right"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "مرحبًا {{contact.first_name | عزيزي العميل}}،",
+        "align": "right"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "شكرًا لاختيارك {{custom_values.company_name | فريقنا}}. إن كان لديك دقيقة، فإن تقييمك الصادق يساعد الآخرين على القرار ويساعدنا على التحسّن.",
+        "align": "right"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "نرحّب بكل الآراء، وكتابة التقييم اختيارية.",
+        "align": "right"
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "اكتب تقييمًا",
+        "url": "https://example.com/review",
+        "align": "right",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "مع الشكر،\n{{custom_values.company_name | الفريق}}",
+        "align": "right"
+      },
+      {
+        "id": "~b7",
+        "type": "divider"
+      },
+      {
+        "id": "~b8",
+        "type": "text",
+        "text": "وصلتك هذه الرسالة لأنك أحد عملائنا أو لأنك طلبت أن تصلك أخبارنا. {{custom_values.company_name | فريقنا}}",
+        "align": "right",
+        "color": "#595959"
+      }
+    ]
+  }
+}

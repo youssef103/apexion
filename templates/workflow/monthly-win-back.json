@@ -1,0 +1,90 @@
+{
+  "id": "monthly-win-back",
+  "locale": "en",
+  "name": "Monthly win-back",
+  "description": "Each month, re-engage contacts tagged inactive with an email, then a text if they stay quiet.",
+  "tier": "pro",
+  "category": "retention",
+  "steps": [
+    {
+      "kind": "scheduler",
+      "name": "Every month on day 1",
+      "settings": [
+        {
+          "key": "name",
+          "value": "Every month on day 1"
+        },
+        {
+          "key": "tag",
+          "value": "inactive"
+        },
+        {
+          "key": "frequency",
+          "value": "Monthly"
+        },
+        {
+          "key": "dayOfMonth",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Send win-back email",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send win-back email"
+        },
+        {
+          "key": "subject",
+          "value": "We miss you, {{contact.first_name | friend}}"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>It has been a while. A lot has improved since your last visit, and we would love to show you.</p><p>Reply to this email and we will be happy to help.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "Wait 7 days",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Wait 7 days"
+        },
+        {
+          "key": "timePeriod",
+          "value": "7"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendSms",
+      "name": "Send a check-in text",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Send a check-in text"
+        },
+        {
+          "key": "message",
+          "value": "Hi {{contact.first_name | there}}, it is {{custom_values.company_name | the team}}. We sent you an email. Reply here if you would like to talk."
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

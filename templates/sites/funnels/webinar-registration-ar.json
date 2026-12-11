@@ -1,0 +1,297 @@
+{
+  "id": "webinar-registration-ar",
+  "locale": "ar",
+  "kind": "funnels",
+  "name": "قمع التسجيل في ندوة عبر الإنترنت",
+  "description": "سجّل الحضور وأكّد لهم وأبقِ حماسهم بعدّ تنازلي.",
+  "tier": "free",
+  "category": "events",
+  "document": {
+    "kind": "funnels",
+    "version": 1,
+    "steps": [
+      {
+        "id": "~i15",
+        "name": "سجّل",
+        "slug": "register",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i4",
+            "name": "القسم الرئيسي للندوة",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "88",
+              "phone.paddingY": "48",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i5",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "ندوة مباشرة مجانية: تعرّف على 3 خطوات للبدء",
+                    "settings": {
+                      "fontSize": "44px",
+                      "tablet.fontSize": "37px",
+                      "phone.fontSize": "31px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "انضم إلينا مباشرة واخرج بخطة واضحة تستخدمها فورًا.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "19px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "countdown",
+                    "content": "الندوة تبدأ قريبًا",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i9",
+            "name": "سجّل",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "72",
+              "phone.paddingY": "40",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i10",
+                "blocks": [
+                  {
+                    "id": "~i6",
+                    "type": "heading",
+                    "content": "ما ستتعلمه",
+                    "settings": {
+                      "fontSize": "28px",
+                      "tablet.fontSize": "24px",
+                      "phone.fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i7",
+                    "type": "text",
+                    "content": "1. الأخطاء الثلاثة التي يجب تجنبها.\n2. إطار عمل بسيط وفعّال.\n3. أسئلة وأجوبة مباشرة مع فريقنا.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i11",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "form",
+                    "content": "احجز مقعدي",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i13",
+            "name": "رأي عميل",
+            "settings": {
+              "background": "#f8fafc",
+              "align": "center",
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i14",
+                "blocks": [
+                  {
+                    "id": "~i12",
+                    "type": "testimonial",
+                    "content": "تعلمت في ساعة واحدة أكثر مما تعلمته في شهر من التخمين.",
+                    "settings": {
+                      "author": "سارة ع.",
+                      "role": "حضرت سابقًا",
+                      "fontSize": "20px",
+                      "phone.fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "انضم إلى ندوتنا المجانية",
+          "description": "احجز مقعدك في ندوتنا المباشرة المجانية."
+        }
+      },
+      {
+        "id": "~i31",
+        "name": "تم التأكيد",
+        "slug": "confirmed",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i19",
+            "name": "القسم الرئيسي",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i20",
+                "blocks": [
+                  {
+                    "id": "~i16",
+                    "type": "heading",
+                    "content": "أنت معنا!",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i17",
+                    "type": "text",
+                    "content": "حجزنا مقعدك. رسالة التأكيد مع الرابط في الطريق إلى بريدك.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i18",
+                    "type": "button",
+                    "content": "https://example.com/calendar أضف إلى تقويمي",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i27",
+            "name": "كيف يعمل",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i28",
+                "blocks": [
+                  {
+                    "id": "~i21",
+                    "type": "heading",
+                    "content": "1. تحقق من بريدك",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i22",
+                    "type": "text",
+                    "content": "افتح رسالة التأكيد وأضفها إلى تقويمك.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i29",
+                "blocks": [
+                  {
+                    "id": "~i23",
+                    "type": "heading",
+                    "content": "2. جهّز سؤالًا",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i24",
+                    "type": "text",
+                    "content": "أحضر سؤالًا واحدًا للأسئلة والأجوبة المباشرة.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i30",
+                "blocks": [
+                  {
+                    "id": "~i25",
+                    "type": "heading",
+                    "content": "3. انضم في الموعد",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px",
+                      "color": "#2563eb"
+                    }
+                  },
+                  {
+                    "id": "~i26",
+                    "type": "text",
+                    "content": "استخدم الرابط في التذكير الذي نرسله قبل البدء.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "تم تسجيلك",
+          "description": "تم حفظ مقعدك."
+        }
+      }
+    ],
+    "splitTest": {
+      "enabled": false,
+      "control": "",
+      "variation": ""
+    },
+    "settings": {
+      "global.lang": "ar"
+    }
+  }
+}

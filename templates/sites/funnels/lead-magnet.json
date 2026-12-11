@@ -1,0 +1,228 @@
+{
+  "id": "lead-magnet",
+  "locale": "en",
+  "kind": "funnels",
+  "name": "Lead magnet funnel",
+  "description": "Offer a free guide in exchange for an email, then thank them and point to the next step.",
+  "tier": "free",
+  "category": "lead generation",
+  "document": {
+    "kind": "funnels",
+    "version": 1,
+    "steps": [
+      {
+        "id": "~i18",
+        "name": "Opt-in",
+        "slug": "get-the-guide",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i5",
+            "name": "Hero with form",
+            "settings": {
+              "background": "#f8fafc",
+              "paddingY": "80",
+              "phone.paddingY": "44",
+              "gap": "48"
+            },
+            "columns": [
+              {
+                "id": "~i6",
+                "blocks": [
+                  {
+                    "id": "~i1",
+                    "type": "heading",
+                    "content": "Get the free guide",
+                    "settings": {
+                      "fontSize": "40px",
+                      "tablet.fontSize": "34px",
+                      "phone.fontSize": "28px"
+                    }
+                  },
+                  {
+                    "id": "~i2",
+                    "type": "text",
+                    "content": "A short, practical guide you can use today. Enter your details and we will send it straight to your inbox.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "18px"
+                    }
+                  },
+                  {
+                    "id": "~i3",
+                    "type": "text",
+                    "content": "No spam. Unsubscribe at any time.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "14px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i7",
+                "blocks": [
+                  {
+                    "id": "~i4",
+                    "type": "form",
+                    "content": "Send me the guide",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "~i14",
+            "name": "Benefits",
+            "settings": {
+              "paddingY": "64",
+              "phone.paddingY": "35",
+              "gap": "32"
+            },
+            "columns": [
+              {
+                "id": "~i15",
+                "blocks": [
+                  {
+                    "id": "~i8",
+                    "type": "heading",
+                    "content": "Practical",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i9",
+                    "type": "text",
+                    "content": "Clear steps you can apply this week.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i16",
+                "blocks": [
+                  {
+                    "id": "~i10",
+                    "type": "heading",
+                    "content": "Short",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i11",
+                    "type": "text",
+                    "content": "A ten minute read.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "~i17",
+                "blocks": [
+                  {
+                    "id": "~i12",
+                    "type": "heading",
+                    "content": "Free",
+                    "settings": {
+                      "fontSize": "22px",
+                      "tablet.fontSize": "19px",
+                      "phone.fontSize": "15px"
+                    }
+                  },
+                  {
+                    "id": "~i13",
+                    "type": "text",
+                    "content": "No card, no catch.",
+                    "settings": {
+                      "color": "#475569",
+                      "fontSize": "17px"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Get the free guide",
+          "description": "Download the free guide and start today."
+        }
+      },
+      {
+        "id": "~i24",
+        "name": "Thank you",
+        "slug": "thank-you",
+        "blocks": [],
+        "sections": [
+          {
+            "id": "~i22",
+            "name": "Hero",
+            "settings": {
+              "background": "#0f172a",
+              "color": "#ffffff",
+              "align": "center",
+              "paddingY": "96",
+              "phone.paddingY": "53",
+              "gap": "24"
+            },
+            "columns": [
+              {
+                "id": "~i23",
+                "blocks": [
+                  {
+                    "id": "~i19",
+                    "type": "heading",
+                    "content": "Check your inbox",
+                    "settings": {
+                      "fontSize": "48px",
+                      "tablet.fontSize": "41px",
+                      "phone.fontSize": "34px"
+                    }
+                  },
+                  {
+                    "id": "~i20",
+                    "type": "text",
+                    "content": "The guide is on its way. It can take a minute to arrive, so check your spam folder if you do not see it.",
+                    "settings": {
+                      "color": "#cbd5e1",
+                      "fontSize": "20px"
+                    }
+                  },
+                  {
+                    "id": "~i21",
+                    "type": "button",
+                    "content": "https://example.com/book Book a free call",
+                    "settings": {}
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "title": "Thank you",
+          "description": "Check your inbox for the guide."
+        }
+      }
+    ],
+    "splitTest": {
+      "enabled": false,
+      "control": "",
+      "variation": ""
+    },
+    "settings": {}
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "id": "appointment-confirm-and-remind-ar",
+  "locale": "ar",
+  "name": "تأكيد الموعد والتذكير به",
+  "description": "أكّد الحجز فورًا ثم أرسل تذكيرًا في اليوم التالي.",
+  "tier": "free",
+  "category": "appointments",
+  "steps": [
+    {
+      "kind": "appointmentBooked",
+      "name": "تم حجز موعد",
+      "settings": [
+        {
+          "key": "name",
+          "value": "تم حجز موعد"
+        },
+        {
+          "key": "status",
+          "value": "Booked"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال التأكيد",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال التأكيد"
+        },
+        {
+          "key": "subject",
+          "value": "تم تأكيد موعدك"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>تم حجز موعدك. نتطلع إلى رؤيتك.</p><p>يمكنك إعادة الجدولة في أي وقت بالرد على هذه الرسالة.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "انتظار يوم واحد",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "انتظار يوم واحد"
+        },
+        {
+          "key": "timePeriod",
+          "value": "1"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "إرسال التذكير",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إرسال التذكير"
+        },
+        {
+          "key": "subject",
+          "value": "تذكير بموعدك"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>هذا تذكير ودّي بموعدك القادم. ردّ علينا إذا أردت تغيير الوقت.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

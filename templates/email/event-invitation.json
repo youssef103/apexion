@@ -1,0 +1,133 @@
+{
+  "id": "event-invitation",
+  "locale": "en",
+  "name": "Event invitation",
+  "description": "An invitation with date, time and place in three columns.",
+  "tier": "pro",
+  "category": "events",
+  "subject": "You are invited: {{custom_values.event_name | our upcoming event}}",
+  "preheader": "Save the date and reserve your seat.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f0fdf4",
+      "link": "#15803d"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "text",
+        "text": "YOU ARE INVITED",
+        "align": "center",
+        "color": "#15803d"
+      },
+      {
+        "id": "~b2",
+        "type": "heading",
+        "text": "{{custom_values.event_name | Our upcoming event}}",
+        "level": "h1",
+        "align": "center"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "center"
+      },
+      {
+        "id": "~b4",
+        "type": "text",
+        "text": "Join us for an evening of learning, conversation and good company. Seats are limited, so reserve yours now.",
+        "align": "center"
+      },
+      {
+        "id": "~b11",
+        "type": "columns",
+        "cells": [
+          [
+            {
+              "id": "~b5",
+              "type": "heading",
+              "text": "When",
+              "level": "h3",
+              "align": "center",
+              "color": "#15803d"
+            },
+            {
+              "id": "~b6",
+              "type": "text",
+              "text": "{{custom_values.event_date | Date to be confirmed}}",
+              "align": "center"
+            }
+          ],
+          [
+            {
+              "id": "~b7",
+              "type": "heading",
+              "text": "Where",
+              "level": "h3",
+              "align": "center",
+              "color": "#15803d"
+            },
+            {
+              "id": "~b8",
+              "type": "text",
+              "text": "{{custom_values.event_place | Venue to be confirmed}}",
+              "align": "center"
+            }
+          ],
+          [
+            {
+              "id": "~b9",
+              "type": "heading",
+              "text": "Who",
+              "level": "h3",
+              "align": "center",
+              "color": "#15803d"
+            },
+            {
+              "id": "~b10",
+              "type": "text",
+              "text": "Open to customers and friends",
+              "align": "center"
+            }
+          ]
+        ]
+      },
+      {
+        "id": "~b12",
+        "type": "button",
+        "label": "Reserve my seat",
+        "url": "https://example.com/event",
+        "align": "center",
+        "background": "#15803d",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b13",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b14",
+        "type": "text",
+        "text": "Cannot make it? Reply to let us know and we will keep you posted on the next one.",
+        "align": "center",
+        "color": "#595959"
+      },
+      {
+        "id": "~b15",
+        "type": "divider"
+      },
+      {
+        "id": "~b16",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

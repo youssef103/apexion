@@ -39,6 +39,10 @@
     "loadFailed": "We couldn't load your notifications.",
     "loadFailedHint": "Try again in a moment.",
     "loadMore": "Load more",
-    "loadingMore": "Loading more…"
+    "loadingMore": "Loading more…",
+    "workflowNotification": {
+      "title": "{title}",
+      "body": "{message}"
+    }
   }
 }

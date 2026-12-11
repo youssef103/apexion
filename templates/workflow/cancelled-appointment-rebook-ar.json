@@ -1,0 +1,68 @@
+{
+  "id": "cancelled-appointment-rebook-ar",
+  "locale": "ar",
+  "name": "موعد ملغى: استعادة الحجز",
+  "description": "عندما يلغي أحدهم موعده، اعرض إعادة الحجز وكلّف فريقك بمتابعته.",
+  "tier": "free",
+  "category": "appointments",
+  "steps": [
+    {
+      "kind": "appointmentBooked",
+      "name": "تم إلغاء موعد",
+      "settings": [
+        {
+          "key": "name",
+          "value": "تم إلغاء موعد"
+        },
+        {
+          "key": "status",
+          "value": "Cancelled"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "اقتراح موعد جديد",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "اقتراح موعد جديد"
+        },
+        {
+          "key": "subject",
+          "value": "دعنا نجد وقتًا أنسب"
+        },
+        {
+          "key": "body",
+          "value": "<p>مرحبًا {{contact.first_name | عزيزي العميل}}،</p><p>نأسف لأننا لم نلتقِ بك. إذا كنت لا تزال ترغب في اللقاء، ردّ علينا بالوقت المناسب لك وسنرتّب الموعد.</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "kind": "contactAddTask",
+      "name": "إنشاء مهمة متابعة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إنشاء مهمة متابعة"
+        },
+        {
+          "key": "title",
+          "value": "اتصل بـ {{contact.first_name | جهة الاتصال}} لإعادة الحجز"
+        },
+        {
+          "key": "dueIn",
+          "value": "2"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    }
+  ]
+}

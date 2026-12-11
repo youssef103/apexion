@@ -1,0 +1,11 @@
+{
+  "id": "follow-up-text",
+  "locale": "en",
+  "name": "Follow-up text",
+  "description": "A short, polite nudge by text or chat.",
+  "tier": "free",
+  "category": "follow-up",
+  "type": "text",
+  "subject": null,
+  "body": "Hi {{contact.first_name | there}}, just checking in on my last message. Is there anything I can answer for you?"
+}

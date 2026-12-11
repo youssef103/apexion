@@ -1,0 +1,70 @@
+{
+  "id": "inbound-email-triage-ar",
+  "locale": "ar",
+  "name": "فرز البريد الوارد بالذكاء الاصطناعي",
+  "description": "لخّص كل بريد وارد، وسجّله على جهة الاتصال، وأبلغ فريقك.",
+  "tier": "pro",
+  "category": "support",
+  "steps": [
+    {
+      "kind": "inboundEmail",
+      "name": "تم استلام بريد إلكتروني",
+      "settings": [
+        {
+          "key": "name",
+          "value": "تم استلام بريد إلكتروني"
+        }
+      ]
+    },
+    {
+      "kind": "aiSummarize",
+      "name": "تلخيص الرسالة",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تلخيص الرسالة"
+        },
+        {
+          "key": "prompt",
+          "value": "لخّص هذه الرسالة في جملتين قصيرتين وحدّد ما يريده المرسل."
+        }
+      ]
+    },
+    {
+      "kind": "contactAddNote",
+      "name": "تسجيل الملخص",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "تسجيل الملخص"
+        },
+        {
+          "key": "title",
+          "value": "بريد وارد"
+        },
+        {
+          "key": "body",
+          "value": "كتب {{contact.full_name | المرسل}} إلينا. راجع الملخص أعلاه."
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "إبلاغ الفريق",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إبلاغ الفريق"
+        },
+        {
+          "key": "title",
+          "value": "بريد جديد من جهة اتصال"
+        },
+        {
+          "key": "message",
+          "value": "أرسل {{contact.full_name | أحد جهات الاتصال}} بريدًا إلكترونيًا. افتح جهة الاتصال لقراءة الملخص."
+        }
+      ]
+    }
+  ]
+}

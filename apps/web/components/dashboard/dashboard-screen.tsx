@@ -895,6 +895,7 @@ export function DashboardScreen({ asOf }: { asOf: number }) {
             <span id="dashboard-sticky-note-label">{t("stickyNote")}</span>
             {editing ? (
               <RichTextEditor
+                ai="note"
                 value={note}
                 labelledBy="dashboard-sticky-note-label"
                 ariaLabel={t("stickyNote")}

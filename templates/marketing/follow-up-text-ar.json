@@ -1,0 +1,11 @@
+{
+  "id": "follow-up-text-ar",
+  "locale": "ar",
+  "name": "رسالة متابعة",
+  "description": "تذكير قصير ومهذّب عبر رسالة نصية أو المحادثة.",
+  "tier": "free",
+  "category": "follow-up",
+  "type": "text",
+  "subject": null,
+  "body": "مرحبًا {{contact.first_name | عزيزي}}، أطمئن على رسالتي الأخيرة. هل هناك ما يمكنني الإجابة عنه؟"
+}

@@ -338,6 +338,7 @@ export function CompanyDrawer({
                 <Field data-invalid={!!errors.notes}>
                   <FieldLabel>{t("notes")}</FieldLabel>
                   <RichTextEditor
+                    ai="note"
                     ariaLabel={t("companyNotes")}
                     placeholder={t("anythingWorthRememberingAboutThisCompany")}
                     value={notes ?? ""}

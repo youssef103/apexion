@@ -48,6 +48,8 @@ import * as mcp from "./handlers/mcp";
 import * as billing from "./handlers/billing";
 import * as agencyBilling from "./handlers/agency-billing";
 import * as sites from "./handlers/sites";
+import * as textAi from "./handlers/text-ai";
+import * as templates from "./handlers/templates";
 import * as siteDomains from "./handlers/site-domains";
 import * as siteTemplates from "./handlers/sites-templates";
 import * as siteAi from "./handlers/sites-ai";
@@ -567,6 +569,8 @@ export const router = base.router({
   roles,
   platform: gateWrites(platform, "platform.manage"),
   tenant,
+  textAi: { improve: textAi.improve },
+  templates: { list: templates.list, get: templates.get },
   sites: gateWrites(
     {
       list: sites.list,
@@ -630,10 +634,13 @@ export const router = base.router({
       templates: workflows.templates,
       createFromTemplate: workflows.createFromTemplate,
       aiDraft: workflows.aiDraft,
+      aiEdit: workflows.aiEdit,
+      sendTestEmail: workflows.sendTestEmail,
       test: workflows.test,
       testStep: workflows.testStep,
       enrollments: workflows.enrollments,
       runStatus: workflows.runStatus,
+      stepStats: workflows.stepStats,
       logs: workflows.logs,
       runFailure: workflows.runFailure,
       retryRun: workflows.retryRun,

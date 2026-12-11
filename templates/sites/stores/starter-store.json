@@ -1,0 +1,52 @@
+{
+  "id": "starter-store",
+  "locale": "en",
+  "kind": "stores",
+  "name": "Starter store",
+  "description": "Six sample products to replace with your own. Payments and shipping still need to be connected.",
+  "tier": "free",
+  "category": "retail",
+  "document": {
+    "kind": "stores",
+    "version": 1,
+    "setup": {
+      "catalog": true,
+      "payments": false,
+      "shipping": false
+    },
+    "products": [
+      {
+        "id": "~p1",
+        "name": "Classic tee",
+        "price": 25
+      },
+      {
+        "id": "~p2",
+        "name": "Everyday tote bag",
+        "price": 18
+      },
+      {
+        "id": "~p3",
+        "name": "Ceramic mug",
+        "price": 14
+      },
+      {
+        "id": "~p4",
+        "name": "Notebook set",
+        "price": 12
+      },
+      {
+        "id": "~p5",
+        "name": "Canvas cap",
+        "price": 20
+      },
+      {
+        "id": "~p6",
+        "name": "Gift card",
+        "price": 50
+      }
+    ],
+    "payments": {},
+    "shipping": {}
+  }
+}

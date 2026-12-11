@@ -1,0 +1,130 @@
+{
+  "id": "event-registration",
+  "locale": "en",
+  "kind": "forms",
+  "name": "Event registration",
+  "description": "Register for an event with dietary needs and guest count.",
+  "tier": "free",
+  "category": "events",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "First name",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 50,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.first_name"
+      },
+      {
+        "id": "~f2",
+        "type": "text",
+        "label": "Last name",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 50,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.last_name"
+      },
+      {
+        "id": "~f3",
+        "type": "email",
+        "label": "Email",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f4",
+        "type": "select",
+        "label": "Number of guests",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "Just me",
+          "2",
+          "3",
+          "4 or more"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f5",
+        "type": "text",
+        "label": "Dietary needs",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "helpText": "Optional"
+      },
+      {
+        "id": "~f6",
+        "type": "checkbox",
+        "label": "I agree to be contacted about this event",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s7",
+        "title": "Reserve your seat",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3",
+          "~f4",
+          "~f5",
+          "~f6"
+        ],
+        "jumpTo": null,
+        "submitMessage": "You are registered! A confirmation is on its way."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

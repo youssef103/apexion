@@ -1,0 +1,42 @@
+{
+  "id": "task-due-soon-alert-ar",
+  "locale": "ar",
+  "name": "تنبيه اقتراب موعد مهمة",
+  "description": "أبلغ الفريق قبل موعد استحقاق المهمة بيوم.",
+  "tier": "free",
+  "category": "tasks",
+  "steps": [
+    {
+      "kind": "taskReminder",
+      "name": "مهمة يحل موعدها غدًا",
+      "settings": [
+        {
+          "key": "name",
+          "value": "مهمة يحل موعدها غدًا"
+        },
+        {
+          "key": "daysBefore",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "إبلاغ الفريق",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "إبلاغ الفريق"
+        },
+        {
+          "key": "title",
+          "value": "مهمة يحل موعدها غدًا"
+        },
+        {
+          "key": "message",
+          "value": "راجع مهامك الخاصة بـ {{contact.full_name | جهة اتصال}}."
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import {
+  findMailboxByAddress,
   createWorkflow,
   createWorkflowFolder,
   isUniqueViolation,
@@ -9,6 +10,7 @@ import {
   getWorkflow,
   getWorkflowGlobalSettings,
   getWorkflowRunStatus,
+  getWorkflowStepStats,
   updateWorkflowGlobalSettings,
   listEnrollments,
   listLogs,
@@ -32,9 +34,13 @@ import {
   AGENT_MODELS,
   emptyWorkflowDocument,
   simulate,
+  applyDraftEdit,
+  buildDraftDocument,
+  isTreeWorkflowDocument,
   validateWorkflowGraph,
-  WORKFLOW_ACTIONS,
-  WORKFLOW_KINDS,
+  workflowDraftCatalog,
+  workflowDraftPrompt,
+  workflowPreflightIssues,
   WORKFLOW_TEMPLATES,
   WorkflowFolderInUseError,
   WorkflowFolderNotFoundError,
@@ -44,10 +50,24 @@ import {
   WorkflowVersionConflictError,
   ForbiddenError,
   UnauthorizedError,
+  isLocationFeatureEnabled,
+  resolveMergeTokens,
+  resolveMergeTokensInHtml,
   workflowDocumentSchema,
   workflowStepTestResponseSchema,
   type WorkflowDocument,
 } from "@systemcraft/shared";
+import { loadWorkspaceMergeContext } from "@/features/emails/server";
+import {
+  describeSendOutcome,
+  sendFromMailbox,
+} from "@/features/mailboxes/server";
+import {
+  looksLikeHtml,
+  richTextToPlain,
+  sanitizeRichHtml,
+} from "@/lib/rich-text/rich-text";
+import { checkSharedLimit } from "@/platform/security/shared-rate-limit";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { languageModel, reasoningOptions } from "@/lib/agent/models";
@@ -400,7 +420,21 @@ export const publish = ownerProcedure.workflows.publish.handler(
     if (context.member.role === "member" && !current.needsReview) {
       throw new WorkflowNeedsReviewError();
     }
-    const issues = validateWorkflowGraph(requireDocument(current));
+    const document = requireDocument(current);
+    // The builder already blocks these; the server repeats it so an API call
+    // cannot publish a step that is missing a required input.
+    const issues = [
+      ...validateWorkflowGraph(document),
+      ...workflowPreflightIssues(document)
+        .filter((issue) => issue.severity === "error")
+        .filter((issue) => issue.code !== "graphInvalid")
+        .map(
+          (issue) =>
+            `${issue.code}: ${issue.nodeName ?? issue.nodeId ?? "workflow"}${
+              issue.field ? ` (${issue.field})` : ""
+            }`,
+        ),
+    ];
     if (issues.length > 0) {
       throw new WorkflowGraphInvalidError({ data: { issues } });
     }
@@ -709,39 +743,114 @@ export const createFromTemplate =
     },
   );
 
+const DRAFT_CATALOG = workflowDraftCatalog();
+const DRAFT_KINDS = DRAFT_CATALOG.map((item) => item.kind) as [
+  string,
+  ...string[],
+];
+
+/**
+ * Fields that let a step sit on a branch. Plain strings, so every provider
+ * accepts them; empty means "the usual": follow the previous step, no condition.
+ */
+const branchFields = {
+  ref: z.string().max(40),
+  after: z.string().max(60),
+  path: z.string().max(10),
+  conditionField: z.string().max(60),
+  conditionOperator: z.string().max(40),
+  conditionValue: z.string().max(400),
+};
+
+function branchOf(step: {
+  ref: string;
+  after: string;
+  path: string;
+  conditionField: string;
+  conditionOperator: string;
+  conditionValue: string;
+}) {
+  return {
+    ref: step.ref || undefined,
+    after: step.after || undefined,
+    path: step.path || undefined,
+    condition: step.conditionField
+      ? {
+          field: step.conditionField,
+          operator: step.conditionOperator,
+          value: step.conditionValue,
+        }
+      : null,
+  };
+}
+
+const BRANCH_RULES =
+  "To branch, add an ifElse step with conditionField, conditionOperator and conditionValue (a contact field, one of its operators, and a value; tags take a comma list). " +
+  "Give it a short ref. Put the step that runs when the condition is met right after it with after set to that ref and path 'branch', and the step for when it is not met with after set to that ref and path 'none'. " +
+  "Without a branch leave ref, after, path and the condition fields empty: each step then simply follows the previous one. ";
+
 const draftSchema = z.object({
   name: z.string().min(1).max(120),
   steps: z
     .array(
       z.object({
-        kind: z.enum([
-          ...(WORKFLOW_KINDS as readonly string[]),
-          ...(WORKFLOW_ACTIONS as readonly string[]),
-        ] as [string, ...string[]]),
+        kind: z.enum(DRAFT_KINDS),
         name: z.string().min(1).max(120),
+        // Values are strings so every provider accepts the structured output;
+        // the server converts each by its field's type and drops bad guesses.
+        settings: z
+          .array(
+            z.object({ key: z.string().max(60), value: z.string().max(4000) }),
+          )
+          .max(12),
+        ...branchFields,
       }),
     )
     .min(1)
     .max(12),
 });
 
+/** AI drafts and edits share one budget per user per workspace. */
+const WORKFLOW_AI_LIMIT = { limit: 30, windowMs: 60 * 60 * 1000 } as const;
+
+async function workflowAiAllowed(context: {
+  workspaceId: string;
+  user: { id: string };
+}): Promise<boolean> {
+  const limit = await checkSharedLimit({
+    key: `workflow-ai:${context.workspaceId}:${context.user.id}`,
+    ...WORKFLOW_AI_LIMIT,
+  });
+  return limit.allowed;
+}
+
 export const aiDraft = ownerProcedure.workflows.aiDraft.handler(
   async ({ context, input }) => {
     assertFeature(context.workspaceFeatures, "workflows");
+    if (!(await workflowAiAllowed(context))) {
+      return {
+        name: "AI draft",
+        document: templateDocument("email-drip", "AI draft"),
+        note: "You've used a lot of AI help this hour, so a starter workflow was created instead.",
+      };
+    }
     const spec = AGENT_MODELS.answer;
-    const kinds = [...WORKFLOW_KINDS, ...WORKFLOW_ACTIONS].join(", ");
     let generated: z.infer<typeof draftSchema>;
     try {
       const result = await generateText({
         model: languageModel(spec),
         system:
-          "You design simple automations. Return a short name and an ordered list of steps. The first step must be a trigger. Use only the allowed kinds.",
-        prompt: `Allowed kinds: ${kinds}\nRequested automation: ${input.prompt}`,
+          "You design simple automations as an ordered list of steps. The first step must be a trigger; every later step must be an action. " +
+          BRANCH_RULES +
+          "Use only the listed kinds. Fill each step's settings with the field keys listed for that kind (values as plain strings; use 'true' or 'false' for switches, " +
+          "one of the listed options for choices, and merge fields like {{contact.first_name}} in text). Leave a setting out when unsure instead of guessing. " +
+          "Email bodies are short HTML paragraphs.",
+        prompt: `${workflowDraftPrompt(DRAFT_CATALOG)}\n\nRequested automation: ${input.prompt}`,
         output: Output.object({ schema: draftSchema }),
         providerOptions: reasoningOptions(spec),
-        maxOutputTokens: 400,
+        maxOutputTokens: 1600,
         maxRetries: 1,
-        abortSignal: AbortSignal.timeout(12_000),
+        abortSignal: AbortSignal.timeout(25_000),
       });
       generated = result.output;
     } catch {
@@ -751,10 +860,12 @@ export const aiDraft = ownerProcedure.workflows.aiDraft.handler(
         note: "The AI gateway was unavailable, so a starter workflow was created instead.",
       };
     }
+    const byKind = new Map(DRAFT_CATALOG.map((item) => [item.kind, item]));
+    // The first step must be a trigger and the rest actions.
     const steps = generated.steps.filter((step, index) =>
       index === 0
-        ? (WORKFLOW_KINDS as readonly string[]).includes(step.kind)
-        : (WORKFLOW_ACTIONS as readonly string[]).includes(step.kind),
+        ? byKind.get(step.kind)?.type === "trigger"
+        : byKind.get(step.kind)?.type === "action",
     );
     if (steps.length === 0) {
       return {
@@ -763,26 +874,244 @@ export const aiDraft = ownerProcedure.workflows.aiDraft.handler(
         note: "A starter workflow was created from your prompt.",
       };
     }
-    const document = emptyWorkflowDocument();
-    document.nodes = steps.map((step, index) => ({
-      id: randomUUID(),
-      type: index === 0 ? "trigger" : "action",
-      kind: step.kind as WorkflowDocument["nodes"][number]["kind"],
-      name: step.name,
-      position: { x: 120 + index * 240, y: 220 },
-      config: step.kind === "wait" ? { timePeriod: 1, unit: "days" } : {},
-    }));
-    document.edges = document.nodes.slice(0, -1).map((node, index) => ({
-      id: randomUUID(),
-      source: node.id,
-      target: document.nodes[index + 1]!.id,
-      sourceHandle: "out",
-      label: "",
-    }));
+    const { document, errorCount } = buildDraftDocument(
+      steps.map((step) => ({
+        kind: step.kind,
+        name: step.name,
+        settings: step.settings,
+        ...branchOf(step),
+      })),
+      randomUUID,
+    );
     return {
       name: generated.name,
       document,
-      note: "Drafted with the Neon AI Gateway. Review each step before publishing.",
+      note:
+        errorCount > 0
+          ? `Drafted with the Neon AI Gateway. ${errorCount} ${errorCount === 1 ? "step still needs" : "steps still need"} input before you can publish.`
+          : "Drafted with the Neon AI Gateway. Review each step before publishing.",
+    };
+  },
+);
+
+const editSchema = z.object({
+  note: z.string().max(400),
+  steps: z
+    .array(
+      z.object({
+        // Set when the step is one of the current steps; empty for a new step.
+        existingId: z.string().max(60),
+        kind: z.string().max(60),
+        name: z.string().min(1).max(120),
+        settings: z
+          .array(
+            z.object({ key: z.string().max(60), value: z.string().max(4000) }),
+          )
+          .max(12),
+        ...branchFields,
+      }),
+    )
+    .min(1)
+    .max(15),
+});
+
+const TEST_EMAIL_LIMIT = { limit: 10, windowMs: 60 * 60 * 1000 } as const;
+
+/**
+ * Sends the Send email step to the signed-in user only, with merge fields
+ * filled from a sample contact and a "[Test]" subject. Capped per user per
+ * workspace, so it cannot be used to push mail out of the platform.
+ */
+export const sendTestEmail = ownerProcedure.workflows.sendTestEmail.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    const to = context.user.email;
+    if (!isLocationFeatureEnabled(context.workspaceFeatures, "workflowEmail")) {
+      return {
+        status: "skipped" as const,
+        detail: "Workflow emails are turned off for this workspace.",
+        to,
+      };
+    }
+    const limit = await checkSharedLimit({
+      key: `workflow-test-email:${context.workspaceId}:${context.user.id}`,
+      ...TEST_EMAIL_LIMIT,
+    });
+    if (!limit.allowed) {
+      return {
+        status: "rate_limited" as const,
+        detail: `Too many test emails. Try again in ${Math.max(1, Math.ceil(limit.retryAfterMs / 60_000))} minutes.`,
+        to,
+      };
+    }
+    let mailboxId: string | null = null;
+    if (input.mailbox.trim()) {
+      const mailbox = await findMailboxByAddress(
+        context.workspaceId,
+        input.mailbox,
+      );
+      if (!mailbox) {
+        return {
+          status: "skipped" as const,
+          detail: `No mailbox ${input.mailbox} in this workspace.`,
+          to,
+        };
+      }
+      mailboxId = mailbox.id;
+    }
+    const merge = await loadWorkspaceMergeContext({
+      workspaceId: context.workspaceId,
+      features: context.workspaceFeatures,
+    });
+    const subject = `[Test] ${resolveMergeTokens(input.subject, { ...merge, singleLine: true })}`;
+    const rich = looksLikeHtml(input.body);
+    const html = rich
+      ? sanitizeRichHtml(resolveMergeTokensInHtml(input.body, merge))
+      : "";
+    if (rich && !html) {
+      return {
+        status: "skipped" as const,
+        detail: "The message is empty.",
+        to,
+      };
+    }
+    const outcome = await sendFromMailbox({
+      workspaceId: context.workspaceId,
+      mailboxId,
+      purpose: "workflow",
+      idempotencyKey: `workflow-test:${randomUUID()}`,
+      email: {
+        to: [to],
+        subject,
+        text: rich
+          ? richTextToPlain(html)
+          : resolveMergeTokens(input.body, merge),
+        ...(rich ? { html } : {}),
+      },
+    });
+    if (outcome.status === "sent") {
+      return { status: "sent" as const, detail: `Sent to ${to}`, to };
+    }
+    if (outcome.status === "failed" || outcome.status === "over_budget") {
+      return {
+        status: "failed" as const,
+        detail: describeSendOutcome(outcome),
+        to,
+      };
+    }
+    return {
+      status: "skipped" as const,
+      detail: describeSendOutcome(outcome),
+      to,
+    };
+  },
+);
+
+export const aiEdit = ownerProcedure.workflows.aiEdit.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    const unchanged = (note: string) => ({
+      document: input.document,
+      changed: false,
+      note,
+      added: [],
+      removed: [],
+    });
+    // Steps that rejoin, or a router, cannot be rebuilt as a tree without loss.
+    if (!isTreeWorkflowDocument(input.document)) {
+      return unchanged(
+        "This workflow has paths that rejoin or a router, which AI can't edit safely yet. Edit it by hand.",
+      );
+    }
+    if (!(await workflowAiAllowed(context))) {
+      return unchanged(
+        "You've used a lot of AI help this hour. Try again later; nothing was changed.",
+      );
+    }
+    const spec = AGENT_MODELS.answer;
+    const parentOf = new Map(
+      input.document.edges.map((edge) => [
+        edge.target,
+        { id: edge.source, handle: edge.sourceHandle },
+      ]),
+    );
+    const current = input.document.nodes
+      .map((node) => {
+        const parent = parentOf.get(node.id);
+        const place = parent
+          ? ` after ${parent.id}${parent.handle === "out" ? "" : ` on path ${parent.handle}`}`
+          : "";
+        return `- id ${node.id}: ${node.kind} "${node.name}"${place} config ${JSON.stringify(node.config).slice(0, 400)}`;
+      })
+      .join("\n");
+    let generated: z.infer<typeof editSchema>;
+    try {
+      const result = await generateText({
+        model: languageModel(spec),
+        system:
+          "You edit an existing automation: steps, some of which branch. Return the complete new list of steps, parents before the steps that follow them. " +
+          BRANCH_RULES +
+          "For a step that keeps its place, leave after and path empty only if it follows the previous listed step; otherwise set after to its parent's id and path to its branch. " +
+          "For a step that stays, copy its id into existingId and its kind; add settings only for fields you change. " +
+          "For a new step leave existingId empty and use only the listed kinds. The first step must remain a trigger. " +
+          "Make only the change that was asked for. Setting values are plain strings ('true' or 'false' for switches).",
+        prompt: `${workflowDraftPrompt(DRAFT_CATALOG)}\n\nCurrent steps in order:\n${current}\n\nRequested change: ${input.prompt}`,
+        output: Output.object({ schema: editSchema }),
+        providerOptions: reasoningOptions(spec),
+        maxOutputTokens: 1800,
+        maxRetries: 1,
+        abortSignal: AbortSignal.timeout(25_000),
+      });
+      generated = result.output;
+    } catch {
+      return unchanged("The AI gateway was unavailable. Nothing was changed.");
+    }
+    const existingIds = new Set(input.document.nodes.map((node) => node.id));
+    const byKind = new Map(DRAFT_CATALOG.map((item) => [item.kind, item]));
+    const steps = generated.steps.filter((step) =>
+      step.existingId
+        ? existingIds.has(step.existingId)
+        : byKind.get(step.kind)?.type === "action",
+    );
+    const first = steps[0];
+    const firstIsTrigger = first
+      ? first.existingId
+        ? input.document.nodes.find((node) => node.id === first.existingId)
+            ?.type === "trigger"
+        : byKind.get(first.kind)?.type === "trigger"
+      : false;
+    if (!first || !firstIsTrigger) {
+      return unchanged(
+        "The suggestion did not keep a trigger first, so nothing was changed.",
+      );
+    }
+    const edit = applyDraftEdit(
+      input.document,
+      steps.map((step) => ({
+        existingId: step.existingId || null,
+        kind: step.kind,
+        name: step.name,
+        settings: step.settings,
+        ...branchOf(step),
+      })),
+      randomUUID,
+    );
+    const changed =
+      edit.added.length > 0 ||
+      edit.removed.length > 0 ||
+      JSON.stringify(edit.document.nodes) !==
+        JSON.stringify(input.document.nodes);
+    return {
+      document: edit.document,
+      changed,
+      note: changed
+        ? generated.note ||
+          (edit.errorCount > 0
+            ? `${edit.errorCount} ${edit.errorCount === 1 ? "step needs" : "steps need"} input before you can publish.`
+            : "Review the change, then apply it.")
+        : "No change was needed.",
+      added: edit.added.slice(0, 50),
+      removed: edit.removed.slice(0, 50),
     };
   },
 );
@@ -890,6 +1219,23 @@ export const runStatus = ownerProcedure.workflows.runStatus.handler(
         ...toLog(item),
         stepId: item.stepId,
       })),
+    };
+  },
+);
+
+const STEP_STATS_DAYS = 7;
+
+export const stepStats = ownerProcedure.workflows.stepStats.handler(
+  async ({ context, input }) => {
+    assertFeature(context.workspaceFeatures, "workflows");
+    await loadOwned(context.workspaceId, input.workflowId);
+    return {
+      days: STEP_STATS_DAYS,
+      steps: await getWorkflowStepStats(
+        context.workspaceId,
+        input.workflowId,
+        STEP_STATS_DAYS,
+      ),
     };
   },
 );

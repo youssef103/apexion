@@ -315,11 +315,14 @@ mock.module("./step-errors.ts", {
   },
 });
 
-const { processWorkflowBatch, processWorkflowJobs } = await import(
-  "./workflows.ts",
-);
+const {
+  clearPublishedWorkflowCache,
+  processWorkflowBatch,
+  processWorkflowJobs,
+} = await import("./workflows.ts");
 
 function reset(nodes: WorkflowNode[]) {
+  clearPublishedWorkflowCache();
   state.jobs = [];
   state.runs.clear();
   state.stepResults.clear();

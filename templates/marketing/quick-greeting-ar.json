@@ -1,0 +1,11 @@
+{
+  "id": "quick-greeting-ar",
+  "locale": "ar",
+  "name": "تحية سريعة",
+  "description": "رد أول ودّي في المحادثة.",
+  "tier": "free",
+  "category": "chat",
+  "type": "text",
+  "subject": null,
+  "body": "مرحبًا {{contact.first_name | عزيزي}}، شكرًا لتواصلك معنا! كيف يمكنني مساعدتك اليوم؟"
+}

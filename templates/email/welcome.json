@@ -1,0 +1,81 @@
+{
+  "id": "welcome",
+  "locale": "en",
+  "name": "Welcome",
+  "description": "A warm welcome with the three things to do first.",
+  "tier": "free",
+  "category": "onboarding",
+  "subject": "Welcome to {{custom_values.company_name | our community}}",
+  "preheader": "Here is how to get started in three steps.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "Welcome aboard",
+        "level": "h1",
+        "align": "left"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "left"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "Thank you for joining us. We are glad you are here, and we want you to get value from day one.",
+        "align": "left"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "Complete your profile so we can tailor what we send you.",
+          "Book a short intro call if you would like a guided start.",
+          "Reply to this email with any question. A real person reads every reply."
+        ],
+        "ordered": true
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "Get started",
+        "url": "https://example.com/start",
+        "align": "left",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "spacer",
+        "height": 8
+      },
+      {
+        "id": "~b7",
+        "type": "text",
+        "text": "Warm regards,\n{{custom_values.company_name | The team}}",
+        "align": "left"
+      },
+      {
+        "id": "~b8",
+        "type": "divider"
+      },
+      {
+        "id": "~b9",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

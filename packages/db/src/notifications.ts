@@ -9,10 +9,11 @@ export type NotificationTypeValue =
   | "appointment_created"
   | "appointment_cancelled"
   | "source_failed"
-  | "conversation_closed";
+  | "conversation_closed"
+  | "workflow_notification";
 
 export type NotificationEntityTypeValue =
-  "conversation" | "appointment" | "source";
+  "conversation" | "appointment" | "source" | "workflow";
 
 export type NotificationParams = Record<string, string | number>;
 

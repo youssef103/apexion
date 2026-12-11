@@ -1,5 +1,6 @@
 "use client";
 
+import { ImproveWithAi } from "@/components/ui/ai-improve/improve-with-ai";
 import {
   Accordion,
   AccordionContent,
@@ -26,6 +27,7 @@ import {
 } from "@systemcraft/design-system/components";
 import {
   ArrowLeftIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
   ListFilterIcon,
   LockIcon,
@@ -41,8 +43,12 @@ import { useMemo, useRef, useState } from "react";
 import {
   WORKFLOW_ACTIONS_CATALOG,
   WORKFLOW_STEP_TIMEOUT,
+  buildSampleContact,
+  resolveMergeTokens,
+  resolveMergeTokensInHtml,
   WORKFLOW_APPS,
   WORKFLOW_TRIGGERS,
+  catalogItemForKind,
   isWorkflowMergeField,
   workflowFieldSpecsForKind,
   type WorkflowCatalogItem,
@@ -50,8 +56,16 @@ import {
   type WorkflowNode,
 } from "@systemcraft/shared";
 import { client, orpc } from "@/lib/orpc/client";
+import { sanitizeEmailHtml } from "@/lib/email/email-html";
+import { looksLikeHtml, plainTextToHtml } from "@/lib/rich-text/rich-text";
 import { cn } from "@/lib/utils";
 import { MergeInput, MergeTextarea } from "@/components/ui/merge-fields";
+import { RichTextEditor } from "@/components/ui/rich-text/rich-text-editor";
+import {
+  defaultNodeColor,
+  NODE_COLOR_PRESETS,
+  parseHexColor,
+} from "@/features/workflows/lib/node-colors";
 import { ConditionBuilder } from "./condition-builder";
 
 type PanelMode = "trigger" | "action";
@@ -124,23 +138,32 @@ export function AddPanel({
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [maximized, setMaximized] = useState(false);
+  const [showPlanned, setShowPlanned] = useState(false);
   const groupRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   const source =
     mode === "trigger" ? WORKFLOW_TRIGGERS : WORKFLOW_ACTIONS_CATALOG;
+  // Planned steps can't be added, so they stay out of the way (and out of the
+  // counts) until asked for.
+  const plannedCount = useMemo(
+    () => source.filter((item) => !item.functional).length,
+    [source],
+  );
   const groups = useMemo(
     () =>
       groupByCategory(source)
         .map((group) => ({
           ...group,
-          entries: group.entries.filter((item) =>
-            search
-              ? item.label.toLowerCase().includes(search.toLowerCase())
-              : true,
-          ),
+          entries: group.entries
+            .filter((item) => showPlanned || item.functional)
+            .filter((item) =>
+              search
+                ? item.label.toLowerCase().includes(search.toLowerCase())
+                : true,
+            ),
         }))
         .filter((group) => group.entries.length > 0),
-    [source, search],
+    [source, search, showPlanned],
   );
   const appGroups = useMemo(() => {
     const installed = WORKFLOW_APPS.filter(
@@ -254,6 +277,30 @@ export function AddPanel({
           className="min-h-0 flex-1 overflow-y-auto px-3 py-2"
           data-panel-scroll
         >
+          {tab === "list" && plannedCount > 0 ? (
+            <div className="flex items-center justify-between px-1 pb-2 text-xs text-muted-foreground">
+              <span>
+                {showPlanned
+                  ? "Showing steps that are coming soon"
+                  : "Showing steps you can use today"}
+              </span>
+              <button
+                type="button"
+                aria-pressed={showPlanned}
+                onClick={() => setShowPlanned((value) => !value)}
+                className="font-medium text-primary hover:underline"
+              >
+                {showPlanned ? "Hide" : "Show"} {plannedCount} coming soon
+              </button>
+            </div>
+          ) : null}
+          {tab === "list" && groups.length === 0 ? (
+            <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+              {search
+                ? "No steps match your search."
+                : "No steps available yet."}
+            </p>
+          ) : null}
           {tab === "list" ? (
             <Accordion
               value={(effectiveExpanded ? [effectiveExpanded] : []) as never}
@@ -461,10 +508,182 @@ type ConfigPanelProps = {
   onClose: () => void;
 };
 
+/**
+ * Color and timeout, folded away until wanted. The color picker starts on what
+ * the step shows today (its own color, or the default for its type), a half
+ * typed hex never clears the color, and Reset returns to the default.
+ */
+function AppearanceSection({
+  color,
+  defaultColor,
+  onColorChange,
+  timeoutMs,
+  onTimeoutChange,
+}: {
+  color?: string;
+  defaultColor: string;
+  onColorChange?: (color?: string) => void;
+  timeoutMs?: number;
+  onTimeoutChange?: (timeoutMs: number | undefined) => void;
+}) {
+  const t = useTranslations("workflows.canvas");
+  const [open, setOpen] = useState(false);
+  const [hexDraft, setHexDraft] = useState<string | null>(null);
+  const current = color ?? defaultColor;
+  return (
+    <section className="rounded-lg border">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="builderpanels-appearance"
+        onClick={() => setOpen((value) => !value)}
+        className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-medium"
+      >
+        <span className="flex-1">{t("appearanceAdvanced")}</span>
+        <span
+          aria-hidden
+          className="size-3 rounded-full border"
+          style={{ backgroundColor: current }}
+        />
+        <ChevronDownIcon
+          className={cn(
+            "size-4 text-muted-foreground transition-transform",
+            open && "rotate-180",
+          )}
+        />
+      </button>
+      {open ? (
+        <div
+          id="builderpanels-appearance"
+          className="space-y-5 border-t px-3 py-3"
+        >
+          {onColorChange ? (
+            <Field>
+              <FieldLabel htmlFor="builderpanels-nodecolor">
+                {t("nodeColor")}
+              </FieldLabel>
+              <div className="flex items-center gap-2">
+                <input
+                  id="builderpanels-nodecolor"
+                  type="color"
+                  aria-label={t("nodeColor")}
+                  value={current}
+                  onChange={(event) => {
+                    setHexDraft(null);
+                    onColorChange(event.target.value);
+                  }}
+                  className="size-9 rounded-md border bg-background p-1"
+                />
+                <Input
+                  value={hexDraft ?? current}
+                  placeholder={defaultColor}
+                  aria-label={t("nodeColor")}
+                  spellCheck={false}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setHexDraft(value);
+                    const parsed = parseHexColor(value);
+                    if (parsed) onColorChange(parsed);
+                  }}
+                  onBlur={() => setHexDraft(null)}
+                  className="flex-1 font-mono text-xs"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={color === undefined}
+                  onClick={() => {
+                    setHexDraft(null);
+                    onColorChange(undefined);
+                  }}
+                >
+                  {t("resetColor")}
+                </Button>
+              </div>
+              <div
+                className="flex flex-wrap gap-1.5"
+                role="group"
+                aria-label={t("nodeColor")}
+              >
+                {NODE_COLOR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    title={preset.label}
+                    aria-label={preset.label}
+                    aria-pressed={current.toLowerCase() === preset.value}
+                    onClick={() => {
+                      setHexDraft(null);
+                      onColorChange(preset.value);
+                    }}
+                    className={cn(
+                      "size-6 rounded-full border-2 border-transparent outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      current.toLowerCase() === preset.value &&
+                        "border-foreground",
+                    )}
+                    style={{ backgroundColor: preset.value }}
+                  />
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {color === undefined ? t("defaultColor") : t("colorHint")}
+              </p>
+            </Field>
+          ) : null}
+          {onTimeoutChange ? (
+            <Field>
+              <FieldLabel htmlFor="builderpanels-executiontimeout">
+                {t("executionTimeout")}
+              </FieldLabel>
+              <Input
+                id="builderpanels-executiontimeout"
+                type="number"
+                min={WORKFLOW_STEP_TIMEOUT.minimumMs / 1000}
+                max={WORKFLOW_STEP_TIMEOUT.maximumMs / 1000}
+                step={1}
+                value={timeoutMs === undefined ? "" : String(timeoutMs / 1000)}
+                placeholder={String(WORKFLOW_STEP_TIMEOUT.defaultMs / 1000)}
+                aria-label={t("executionTimeout")}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "") {
+                    onTimeoutChange(undefined);
+                    return;
+                  }
+                  const seconds = Number(value);
+                  if (
+                    Number.isInteger(seconds) &&
+                    seconds >= WORKFLOW_STEP_TIMEOUT.minimumMs / 1000 &&
+                    seconds <= WORKFLOW_STEP_TIMEOUT.maximumMs / 1000
+                  ) {
+                    onTimeoutChange(seconds * 1000);
+                  }
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("executionTimeoutHint", {
+                  defaultSeconds: String(
+                    WORKFLOW_STEP_TIMEOUT.defaultMs / 1000,
+                  ),
+                  maximumSeconds: String(
+                    WORKFLOW_STEP_TIMEOUT.maximumMs / 1000,
+                  ),
+                })}
+              </p>
+            </Field>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 function ConfigShell({
   title,
   description,
   color,
+  defaultColor,
   onColorChange,
   timeoutMs,
   onTimeoutChange,
@@ -475,6 +694,8 @@ function ConfigShell({
   title: string;
   description: string;
   color?: string;
+  /** What the step looks like with no color of its own. */
+  defaultColor: string;
   onColorChange?: (color?: string) => void;
   timeoutMs?: number;
   onTimeoutChange?: (timeoutMs: number | undefined) => void;
@@ -483,7 +704,6 @@ function ConfigShell({
   children: React.ReactNode;
 }) {
   const tA11y = useTranslations("a11y");
-  const t = useTranslations("workflows.canvas");
   return (
     <aside
       className="flex h-full w-[min(380px,80vw)] shrink-0 flex-col border-l bg-background shadow-sm"
@@ -530,74 +750,16 @@ function ConfigShell({
         </Button>
       </div>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4">
-        {onColorChange ? (
-          <Field>
-            <FieldLabel htmlFor="builderpanels-nodecolor">
-              {t("nodeColor")}
-            </FieldLabel>
-            <div className="flex items-center gap-2">
-              <input
-                id="builderpanels-nodecolor"
-                type="color"
-                aria-label={t("nodeColor")}
-                value={color ?? "#3b82f6"}
-                onChange={(event) => onColorChange(event.target.value)}
-                className="size-9 rounded-md border bg-background p-1"
-              />
-              <Input
-                value={color ?? ""}
-                placeholder="#3b82f6"
-                aria-label={t("nodeColor")}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  onColorChange(
-                    /^#[0-9a-fA-F]{6}$/.test(value) ? value : undefined,
-                  );
-                }}
-                className="flex-1 font-mono text-xs"
-              />
-            </div>
-          </Field>
-        ) : null}
-        {onTimeoutChange ? (
-          <Field>
-            <FieldLabel htmlFor="builderpanels-executiontimeout">
-              {t("executionTimeout")}
-            </FieldLabel>
-            <Input
-              id="builderpanels-executiontimeout"
-              type="number"
-              min={WORKFLOW_STEP_TIMEOUT.minimumMs / 1000}
-              max={WORKFLOW_STEP_TIMEOUT.maximumMs / 1000}
-              step={1}
-              value={timeoutMs === undefined ? "" : String(timeoutMs / 1000)}
-              placeholder={String(WORKFLOW_STEP_TIMEOUT.defaultMs / 1000)}
-              aria-label={t("executionTimeout")}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (value === "") {
-                  onTimeoutChange(undefined);
-                  return;
-                }
-                const seconds = Number(value);
-                if (
-                  Number.isInteger(seconds) &&
-                  seconds >= WORKFLOW_STEP_TIMEOUT.minimumMs / 1000 &&
-                  seconds <= WORKFLOW_STEP_TIMEOUT.maximumMs / 1000
-                ) {
-                  onTimeoutChange(seconds * 1000);
-                }
-              }}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t("executionTimeoutHint", {
-                defaultSeconds: String(WORKFLOW_STEP_TIMEOUT.defaultMs / 1000),
-                maximumSeconds: String(WORKFLOW_STEP_TIMEOUT.maximumMs / 1000),
-              })}
-            </p>
-          </Field>
-        ) : null}
         {children}
+        {onColorChange || onTimeoutChange ? (
+          <AppearanceSection
+            color={color}
+            defaultColor={defaultColor}
+            onColorChange={onColorChange}
+            timeoutMs={timeoutMs}
+            onTimeoutChange={onTimeoutChange}
+          />
+        ) : null}
       </div>
       <div className="flex justify-end gap-2 border-t px-4 py-3">
         <Button variant="outline" size="sm" onClick={onClose}>
@@ -791,7 +953,26 @@ function SpecField({
       </Field>
     );
   }
-  if (merge && (spec.kind === "textarea" || spec.kind === "richtext")) {
+  if (merge && spec.kind === "richtext") {
+    const labelId = `builderpanels-${spec.key}-label`;
+    return (
+      <Field>
+        <FieldLabel id={labelId}>{spec.label}</FieldLabel>
+        <RichTextEditor
+          ai="workflow"
+          value={String(value ?? "")}
+          onChange={(html) => onChange(html)}
+          ariaLabel={spec.label}
+          labelledBy={labelId}
+          placeholder={spec.placeholder}
+          minHeight="140px"
+          mergeFields
+          strike={false}
+        />
+      </Field>
+    );
+  }
+  if (merge && spec.kind === "textarea") {
     return (
       <Field>
         <FieldLabel htmlFor={`builderpanels-${spec.key}`}>
@@ -805,6 +986,14 @@ function SpecField({
           placeholder={spec.placeholder}
           onValueChange={(next) => onChange(next)}
         />
+        <div className="flex justify-end">
+          <ImproveWithAi
+            format="plain"
+            purpose="workflow"
+            value={String(value ?? "")}
+            onApply={(next) => onChange(next)}
+          />
+        </div>
       </Field>
     );
   }
@@ -977,6 +1166,88 @@ function AppointmentTypePicker({
   );
 }
 
+/** Preview with a sample contact, and a test send to the signed-in user. */
+function EmailTestTools({ config }: { config: Record<string, unknown> }) {
+  const t = useTranslations("workflows.emailTest");
+  const [open, setOpen] = useState(false);
+  const subject = typeof config["subject"] === "string" ? config["subject"] : "";
+  const body = typeof config["body"] === "string" ? config["body"] : "";
+  const mailbox =
+    typeof config["mailbox"] === "string" ? config["mailbox"] : "";
+  const preview = useMemo(() => {
+    const sample = { contact: buildSampleContact() };
+    const html = looksLikeHtml(body) ? body : plainTextToHtml(body);
+    return {
+      subject: resolveMergeTokens(subject, { ...sample, singleLine: true }),
+      html: sanitizeEmailHtml(resolveMergeTokensInHtml(html, sample)),
+    };
+  }, [subject, body]);
+  const send = useMutation({
+    mutationFn: () =>
+      client.workflows.sendTestEmail({ mailbox, subject, body }),
+  });
+  const canSend = subject.trim().length > 0 && body.trim().length > 0;
+  return (
+    <div className="space-y-2 rounded-md border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? t("hidePreview") : t("showPreview")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!canSend || send.isPending}
+          onClick={() => send.mutate()}
+        >
+          {send.isPending ? t("sending") : t("sendTest")}
+        </Button>
+      </div>
+      {open ? (
+        <div className="space-y-2 text-sm">
+          <p className="text-muted-foreground text-xs">{t("sampleHint")}</p>
+          <p className="font-medium">
+            {preview.subject || t("noSubject")}
+          </p>
+          <div
+            dir="auto"
+            className="wrap-anywhere space-y-2 [&_a]:underline [&_ol]:list-decimal [&_ol]:ps-5 [&_ul]:list-disc [&_ul]:ps-5"
+            dangerouslySetInnerHTML={{ __html: preview.html }}
+          />
+        </div>
+      ) : null}
+      {send.isError ? (
+        <p role="alert" className="text-destructive text-xs">
+          {t("failed")}
+        </p>
+      ) : null}
+      {send.data ? (
+        <p
+          role="status"
+          className={cn(
+            "text-xs",
+            send.data.status === "sent"
+              ? "text-muted-foreground"
+              : "text-destructive",
+          )}
+        >
+          {send.data.status === "sent"
+            ? t("sentTo", { email: send.data.to })
+            : send.data.detail}
+        </p>
+      ) : (
+        <p className="text-muted-foreground text-xs">{t("testHint")}</p>
+      )}
+    </div>
+  );
+}
+
 function SchemaDrivenFields({
   kind,
   config,
@@ -1019,6 +1290,7 @@ function SchemaDrivenFields({
             />
           ),
         )}
+      {kind === "sendEmail" ? <EmailTestTools config={config} /> : null}
     </>
   );
 }
@@ -1034,7 +1306,11 @@ export function NodeConfigPanel({
   onClose,
 }: ConfigPanelProps) {
   const tA11y = useTranslations("a11y");
-  const colorProps = { color: node.color, onColorChange };
+  const colorProps = {
+    color: node.color,
+    defaultColor: defaultNodeColor(node.type),
+    onColorChange,
+  };
   const timeoutProps =
     node.type === "action"
       ? { timeoutMs: node.timeoutMs, onTimeoutChange }
@@ -1142,9 +1418,7 @@ export function NodeConfigPanel({
         onClose={onClose}
       >
         <Field>
-          <FieldLabel htmlFor="builderpanels-actionname">
-            Action name
-          </FieldLabel>
+          <FieldLabel htmlFor="builderpanels-actionname">Step name</FieldLabel>
           <Input
             id="builderpanels-actionname"
             value={node.name}
@@ -1230,7 +1504,7 @@ export function NodeConfigPanel({
         onClose={onClose}
       >
         <Field>
-          <UpperLabel>Action name</UpperLabel>
+          <UpperLabel>Step name</UpperLabel>
           <Input
             value={node.name}
             onChange={(event) => onNameChange(event.target.value)}
@@ -1352,7 +1626,7 @@ export function NodeConfigPanel({
       {...colorProps}
       {...timeoutProps}
       title={node.name}
-      description={node.kind}
+      description={catalogItemForKind(node.kind)?.label ?? node.kind}
       onSave={onSave}
       onClose={onClose}
     >

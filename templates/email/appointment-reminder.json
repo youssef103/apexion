@@ -1,0 +1,76 @@
+{
+  "id": "appointment-reminder",
+  "locale": "en",
+  "name": "Appointment reminder",
+  "description": "A short reminder sent the day before.",
+  "tier": "free",
+  "category": "appointments",
+  "subject": "Reminder: your appointment is tomorrow",
+  "preheader": "A quick reminder with the time and a way to reschedule.",
+  "document": {
+    "version": 1,
+    "style": {
+      "width": 600,
+      "font": "arial",
+      "background": "#f5f5f5",
+      "link": "#2563eb"
+    },
+    "blocks": [
+      {
+        "id": "~b1",
+        "type": "heading",
+        "text": "See you tomorrow",
+        "level": "h1",
+        "align": "left"
+      },
+      {
+        "id": "~b2",
+        "type": "text",
+        "text": "Hi {{contact.first_name | there}},",
+        "align": "left"
+      },
+      {
+        "id": "~b3",
+        "type": "text",
+        "text": "This is a friendly reminder about your appointment tomorrow at {{appointment.time | the time you booked}}.",
+        "align": "left"
+      },
+      {
+        "id": "~b4",
+        "type": "list",
+        "items": [
+          "Please arrive five minutes early.",
+          "Bring anything we asked you to prepare.",
+          "If you cannot make it, let us know so we can free up the slot."
+        ],
+        "ordered": false
+      },
+      {
+        "id": "~b5",
+        "type": "button",
+        "label": "Reschedule or cancel",
+        "url": "https://example.com/manage",
+        "align": "left",
+        "background": "#262626",
+        "color": "#ffffff"
+      },
+      {
+        "id": "~b6",
+        "type": "text",
+        "text": "Thank you,\n{{custom_values.company_name | The team}}",
+        "align": "left"
+      },
+      {
+        "id": "~b7",
+        "type": "divider"
+      },
+      {
+        "id": "~b8",
+        "type": "text",
+        "text": "You are receiving this email because you are a customer or have asked to hear from us. {{custom_values.company_name | Our team}}",
+        "align": "left",
+        "color": "#595959"
+      }
+    ]
+  }
+}

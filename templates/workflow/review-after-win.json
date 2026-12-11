@@ -1,0 +1,64 @@
+{
+  "id": "review-after-win",
+  "locale": "en",
+  "name": "Review request after a won deal",
+  "description": "Ask for a review three days after you win a deal.",
+  "tier": "free",
+  "category": "reputation",
+  "steps": [
+    {
+      "kind": "opportunityStatus",
+      "name": "A deal is marked won",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "A deal is marked won"
+        },
+        {
+          "key": "status",
+          "value": "Won"
+        }
+      ]
+    },
+    {
+      "kind": "wait",
+      "name": "Wait 3 days",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Wait 3 days"
+        },
+        {
+          "key": "timePeriod",
+          "value": "3"
+        },
+        {
+          "key": "unit",
+          "value": "days"
+        }
+      ]
+    },
+    {
+      "kind": "sendEmail",
+      "name": "Ask for a review",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Ask for a review"
+        },
+        {
+          "key": "subject",
+          "value": "How did we do?"
+        },
+        {
+          "key": "body",
+          "value": "<p>Hi {{contact.first_name | there}},</p><p>Thank you again for choosing us. If you are happy with how it went, a short review would mean a lot and helps others find us.</p><p>{{custom_values.review_link | Reply to this email with your feedback}}</p>"
+        },
+        {
+          "key": "respectDnd",
+          "value": "true"
+        }
+      ]
+    }
+  ]
+}

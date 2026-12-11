@@ -654,6 +654,7 @@ export function PreviewDialog({
             <Field>
               <FieldLabel>{t("dialogs.description")}</FieldLabel>
               <RichTextEditor
+                ai="note"
                 value={description ?? ""}
                 onChange={(html) =>
                   form.setValue("description", html, { shouldDirty: true })

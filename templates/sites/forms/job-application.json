@@ -1,0 +1,192 @@
+{
+  "id": "job-application",
+  "locale": "en",
+  "kind": "forms",
+  "name": "Job application",
+  "description": "Collect the basics, experience and motivation in three steps.",
+  "tier": "pro",
+  "category": "hiring",
+  "document": {
+    "kind": "forms",
+    "version": 1,
+    "fields": [
+      {
+        "id": "~f1",
+        "type": "text",
+        "label": "Full name",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "crmField": "contact.full_name"
+      },
+      {
+        "id": "~f2",
+        "type": "email",
+        "label": "Email",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "email",
+        "crmField": "contact.email"
+      },
+      {
+        "id": "~f3",
+        "type": "phone",
+        "label": "Phone",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "phone",
+        "crmField": "contact.phone"
+      },
+      {
+        "id": "~f4",
+        "type": "text",
+        "label": "Role you are applying for",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f5",
+        "type": "select",
+        "label": "Years of experience",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [
+          "Less than 1",
+          "1 to 3",
+          "3 to 5",
+          "5 to 10",
+          "More than 10"
+        ],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f6",
+        "type": "text",
+        "label": "Link to your portfolio or profile",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none",
+        "helpText": "Optional"
+      },
+      {
+        "id": "~f7",
+        "type": "textarea",
+        "label": "Why do you want to join us?",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f8",
+        "type": "date",
+        "label": "When could you start?",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": false,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      },
+      {
+        "id": "~f9",
+        "type": "checkbox",
+        "label": "I agree that you store my details for this application",
+        "placeholder": "",
+        "shortLabel": "",
+        "queryKey": "",
+        "width": 100,
+        "required": true,
+        "hidden": false,
+        "options": [],
+        "alignment": "left",
+        "validation": "none"
+      }
+    ],
+    "slides": [
+      {
+        "id": "~s10",
+        "title": "About you",
+        "fieldIds": [
+          "~f1",
+          "~f2",
+          "~f3"
+        ],
+        "jumpTo": null,
+        "submitMessage": "Thanks for your response."
+      },
+      {
+        "id": "~s11",
+        "title": "Your experience",
+        "fieldIds": [
+          "~f4",
+          "~f5",
+          "~f6"
+        ],
+        "jumpTo": null,
+        "submitMessage": "Thanks for your response."
+      },
+      {
+        "id": "~s12",
+        "title": "Motivation",
+        "fieldIds": [
+          "~f7",
+          "~f8",
+          "~f9"
+        ],
+        "jumpTo": null,
+        "submitMessage": "Thank you for applying. We will be in touch soon."
+      }
+    ],
+    "integrations": {
+      "embedType": "standard",
+      "cookieConsent": false,
+      "connections": []
+    },
+    "styles": {}
+  }
+}

@@ -29,6 +29,8 @@ import {
   type WorkflowNode,
 } from "@systemcraft/shared";
 import { cn } from "@/lib/utils";
+import type { StepInfo } from "@/features/workflows/lib/step-info";
+import { StepInfoLine } from "./step-info-line";
 import {
   StickyNoteCard,
   StickyPalette,
@@ -45,6 +47,7 @@ export type StandardBuilderProps = {
   onAddFirst: () => void;
   stickyNotes?: StickyNoteData[];
   runStatusByStep?: Record<string, "ran" | "skipped" | "failed" | "waiting">;
+  stepInfoByNode?: Record<string, StepInfo>;
   activeStepId?: string | null;
   stickyVisible?: boolean;
   onToggleSticky?: () => void;
@@ -122,6 +125,7 @@ export function StandardBuilder({
   onUpdateSticky,
   onDeleteSticky,
   runStatusByStep = {},
+  stepInfoByNode = {},
   activeStepId = null,
 }: StandardBuilderProps) {
   const tA11y = useTranslations("a11y");
@@ -252,6 +256,10 @@ export function StandardBuilder({
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                       {summaryFor(node)}
                     </span>
+                    <StepInfoLine
+                      info={stepInfoByNode[node.id]}
+                      className="mt-1 text-xs"
+                    />
                     {status ? (
                       <span
                         role={status === "failed" ? "alert" : "status"}

@@ -64,7 +64,7 @@ export const featureCatalog: readonly FeatureCatalogEntry[] = [
   entry(
     "conversations",
     "inbox",
-    kids(undefined, ["inboxEmail", "snippets"]),
+    kids(undefined, ["inboxEmail", "snippets", "aiAssistInbox"]),
     kids("channels", [
       "channelSms",
       "channelWhatsapp",
@@ -78,7 +78,7 @@ export const featureCatalog: readonly FeatureCatalogEntry[] = [
     kids(undefined, ["agentHandoff", "knowledge"]),
     kids("aiProviders", ["agentOpenai", "agentGemini", "agentCustom"]),
   ),
-  entry("crm", "contacts"),
+  entry("crm", "contacts", kids(undefined, ["aiAssistNotes"])),
   entry("crm", "companies"),
   entry("crm", "pipeline"),
   entry("crm", "crmImports"),
@@ -113,6 +113,7 @@ export const featureCatalog: readonly FeatureCatalogEntry[] = [
   entry(
     "email",
     "marketingEmails",
+    kids(undefined, ["aiAssistMarketing"]),
     kids("emailProviders", [
       "marketingEmailLoops",
       "marketingEmailBrevo",
@@ -175,7 +176,11 @@ export const featureCatalog: readonly FeatureCatalogEntry[] = [
   entry("sites", "qrCodes"),
   entry("sites", "analytics"),
   entry("sites", "siteAi"),
-  entry("automation", "workflows", kids(undefined, ["workflowEmail"])),
+  entry(
+    "automation",
+    "workflows",
+    kids(undefined, ["workflowEmail", "aiAssistWorkflows"]),
+  ),
   entry(
     "reports",
     "reports",

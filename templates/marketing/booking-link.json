@@ -1,0 +1,11 @@
+{
+  "id": "booking-link",
+  "locale": "en",
+  "name": "Share booking link",
+  "description": "Invites the person to book a time.",
+  "tier": "free",
+  "category": "chat",
+  "type": "text",
+  "subject": null,
+  "body": "Happy to help with that, {{contact.first_name | there}}. You can pick a time that suits you here: https://example.com/book"
+}

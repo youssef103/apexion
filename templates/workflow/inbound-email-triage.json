@@ -1,0 +1,70 @@
+{
+  "id": "inbound-email-triage",
+  "locale": "en",
+  "name": "Inbound email triage with AI",
+  "description": "Summarise each inbound email, log it on the contact and notify your team.",
+  "tier": "pro",
+  "category": "support",
+  "steps": [
+    {
+      "kind": "inboundEmail",
+      "name": "An email is received",
+      "settings": [
+        {
+          "key": "name",
+          "value": "An email is received"
+        }
+      ]
+    },
+    {
+      "kind": "aiSummarize",
+      "name": "Summarise the email",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Summarise the email"
+        },
+        {
+          "key": "prompt",
+          "value": "Summarise this email in two short sentences and name what the sender wants."
+        }
+      ]
+    },
+    {
+      "kind": "contactAddNote",
+      "name": "Log the summary",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Log the summary"
+        },
+        {
+          "key": "title",
+          "value": "Inbound email"
+        },
+        {
+          "key": "body",
+          "value": "{{contact.full_name | The sender}} wrote in. See the summary above."
+        }
+      ]
+    },
+    {
+      "kind": "internalNotification",
+      "name": "Notify the team",
+      "settings": [
+        {
+          "key": "actionName",
+          "value": "Notify the team"
+        },
+        {
+          "key": "title",
+          "value": "New email from a contact"
+        },
+        {
+          "key": "message",
+          "value": "{{contact.full_name | A contact}} sent an email. Open the contact to read the summary."
+        }
+      ]
+    }
+  ]
+}
